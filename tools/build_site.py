@@ -1,5 +1,6 @@
 """Build a deterministic public site or the exact deployed legacy site."""
 import argparse
+from collections import Counter
 import hashlib
 import json
 from pathlib import Path
@@ -15,7 +16,7 @@ import pages
 
 ORIGIN = 'https://wordtreegarden.com'
 STROKE_SOURCE = 'stroke-data/verified-tw.js'
-STROKE_GUARD = 'stroke-data/catalog-status.js'
+STROKE_LOADER = 'stroke-data/catalog-loader.js'
 STROKE_PACK_BYTES = 640 * 1024
 LEGACY = {
     '.nojekyll': '8b137891791fe96927ad78e64b0aad7bded08bdc',
@@ -58,8 +59,36 @@ def compact_json(value):
     return json.dumps(value, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
 
 
+def pack_group(glyphs, group, files):
+    header = b'{"license":"Arphic Public License","source":"verified-tw.js","characters":{'
+    limit = STROKE_PACK_BYTES - len(header) - 2
+    output = []
+    batch = []
+    length = 0
+
+    def flush():
+        raw = header + b','.join(batch) + b'}}'
+        name = 'stroke-data/catalog-' + group + '-' + hashlib.sha256(raw).hexdigest()[:16] + '.json'
+        files[name] = raw
+        output.append([name, len(batch)])
+        batch.clear()
+
+    for char, glyph in glyphs:
+        entry = compact_json({char: glyph})[1:-1]
+        if len(entry) > limit:
+            raise ValueError(f'Stroke catalog entry exceeds the pack size: {char}')
+        if batch and length + 1 + len(entry) > limit:
+            flush()
+            length = 0
+        length += len(entry) + bool(batch)
+        batch.append(entry)
+    if batch:
+        flush()
+    return output
+
+
 def package_strokes(raw):
-    # The original remains available with its complete upstream notices and license.
+    # The complete original is retained with its provenance and license.
     assignment = b'window.VERIFIED_TW_STROKES = '
     _, separator, payload = raw.partition(assignment)
     if not separator or not payload.rstrip().endswith(b';'):
@@ -67,41 +96,36 @@ def package_strokes(raw):
     catalog = json.loads(payload.rstrip()[:-1])
     glyphs = catalog['characters']
     catalog['characters'] = {}
-    revision = hashlib.sha256(raw).hexdigest()[:12]
-    prefix = f'stroke-data/catalog-{revision}'
-    credit = (b'// AnimCJK and Make Me a Hanzi, Arphic Public License. Original outlines unchanged.\n'
-              b'// Source and full notices: verified-tw.js, README.md, ARPHICPL.txt.\n')
-    part_start = credit + b'Object.assign(window.VERIFIED_TW_STROKES?.characters ?? {},{'
-    part_end = b'});\n'
-    limit = STROKE_PACK_BYTES - len(part_start) - len(part_end)
-    index = (credit + assignment + compact_json(catalog) + b';\n'
-             + (f'window.worksheetStrokeCatalogReady = () => '
-                f'Object.keys(window.VERIFIED_TW_STROKES.characters).length === {len(glyphs)};\n').encode())
-    parts = {f'{prefix}-index.js': index}
-    batch = bytearray()
-    for char, glyph in glyphs.items():
-        record = compact_json({char: glyph})[1:-1]
-        if len(record) > limit:
-            raise ValueError(f'Stroke catalog entry exceeds the pack size: {char}')
-        if batch and len(batch) + 1 + len(record) > limit:
-            parts[f'{prefix}-{len(parts):02d}.js'] = part_start + batch + part_end
-            batch.clear()
-        if batch:
-            batch.extend(b',')
-        batch.extend(record)
-    if batch:
-        parts[f'{prefix}-{len(parts):02d}.js'] = part_start + batch + part_end
-    return parts
+
+    # Prioritize the house sample and common characters in our own low-grade stories.
+    frequency = Counter(char for lesson in pages.READING_LESSONS.values()
+                        for passage in lesson['passages'] for char in passage if char in glyphs)
+    starter = set('山水日月木林雨') | {char for char, _ in frequency.most_common(240)}
+    files = {}
+    groups = {
+        'starter': pack_group(((c, v) for c, v in glyphs.items() if c in starter), 'starter', files),
+        'remaining': pack_group(((c, v) for c, v in glyphs.items() if c not in starter), 'remaining', files),
+    }
+    index = {
+        'counts': {char: value['strokeCount'] for char, value in glyphs.items()},
+        'starter': ''.join(char for char in glyphs if char in starter),
+        'groups': groups,
+    }
+    metadata = (assignment + compact_json(catalog) + b';\n'
+                + b'window.WORKSHEET_STROKE_INDEX = ' + compact_json(index) + b';\n')
+    index_file = 'stroke-data/catalog-index-' + hashlib.sha256(metadata).hexdigest()[:16] + '.js'
+    files[index_file] = metadata
+    return index_file, files
 
 
-def use_stroke_packs(html, packs):
+def use_stroke_packs(html, index_file):
     source = f'<script src="{STROKE_SOURCE}"></script>'.encode()
-    renderer = b'<script src="script.js"></script>'
-    if html.count(source) != 1 or html.count(renderer) != 1:
+    if html.count(source) != 1:
         raise ValueError('Pinned worksheet no longer matches the stroke catalog loader')
-    scripts = '\n        '.join(f'<script defer src="{part}"></script>' for part in packs).encode()
-    guard = f'<script defer src="{STROKE_GUARD}"></script>'.encode()
-    return html.replace(source, scripts).replace(renderer, b'<script defer src="script.js"></script>\n        ' + guard)
+    scripts = '\n        '.join(f'<script src="{name}"></script>' for name in (index_file, STROKE_LOADER))
+    html = html.replace(source, scripts.encode(), 1)
+    # Preserve execution order while allowing the browser to fetch dependencies together.
+    return re.sub(rb'<script src="([^"]+)"></script>', rb'<script defer src="\1"></script>', html)
 
 
 def build_hub():
@@ -117,15 +141,15 @@ def build_hub():
             raw = module_names(raw.replace(b'\r\n', b'\n'))
         files[name] = raw
     stroke_source = checked(CHINESE / STROKE_SOURCE, pins['chinese-runtime/' + STROKE_SOURCE])
-    stroke_packs = package_strokes(stroke_source)
+    index_file, stroke_packs = package_strokes(stroke_source)
     for name, pack in stroke_packs.items():
         files['zh-worksheet/' + name] = pack
-    guard = (SITE / 'worksheet-catalog-status.js').read_bytes().replace(b'\r\n', b'\n')
-    files['zh-worksheet/' + STROKE_GUARD] = guard
+    loader = (SITE / 'worksheet-catalog.js').read_bytes().replace(b'\r\n', b'\n')
+    files['zh-worksheet/' + STROKE_LOADER] = loader
     for name in sorted(pages.STATIC_CHINESE_FILES - {'cloudStorage.mjs', 'googleAuth.mjs', STROKE_SOURCE}):
         raw = checked(CHINESE / name, pins['chinese-runtime/' + name])
         if name == 'index.html':
-            raw = use_stroke_packs(pages.render_worksheet(raw, vendor, static=True), stroke_packs)
+            raw = use_stroke_packs(pages.render_worksheet(raw, vendor, static=True), index_file)
         if name.endswith(('.mjs', '.js', '.html')):
             raw = module_names(raw)
         dest = name[:-4] + '.js' if name.endswith('.mjs') else name

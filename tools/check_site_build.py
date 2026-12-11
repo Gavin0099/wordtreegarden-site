@@ -1,4 +1,5 @@
 """Verify key public artifact boundaries after both site builds."""
+import json
 from pathlib import Path
 import re
 import sys
@@ -37,3 +38,32 @@ for script in hub.rglob('*.js'):
         target = hub / ref.lstrip('/') if ref.startswith('/') else script.parent / ref
         assert target.is_file(), (script, ref)
 print('JavaScript module references resolve')
+
+
+# Validate the exact packaged routes and compare all licensed records before upload.
+worksheet = hub / 'zh-worksheet'
+html = (worksheet / 'index.html').read_text(encoding='utf-8')
+scripts = re.findall(r'<script defer src="([^"]+)"></script>', html)
+for ref in scripts:
+    target = hub / ref.lstrip('/') if ref.startswith('/') else worksheet / ref
+    assert target.is_file(), ref
+assert 'stroke-data/verified-tw.js' not in scripts
+assert 'stroke-data/catalog-loader.js' in scripts and 'script.js' in scripts
+index_script, = [ref for ref in scripts if ref.startswith('stroke-data/catalog-index-')]
+source = (worksheet / 'stroke-data/verified-tw.js').read_text(encoding='utf-8')
+original = json.loads(source.split('window.VERIFIED_TW_STROKES = ', 1)[1].strip()[:-1])
+metadata = (worksheet / index_script).read_text(encoding='utf-8')
+index = json.loads(metadata.split('window.WORKSHEET_STROKE_INDEX = ', 1)[1].strip()[:-1])
+assert index['counts'] == {char: glyph['strokeCount'] for char, glyph in original['characters'].items()}
+combined = {}
+for group, paths in index['groups'].items():
+    group_chars = set()
+    for name, count in paths:
+        part = json.loads((worksheet / name).read_bytes())['characters']
+        assert len(part) == count and not combined.keys() & part.keys(), name
+        combined.update(part)
+        group_chars.update(part)
+    if group == 'starter':
+        assert group_chars == set(index['starter']), 'Starter index differs from its assets'
+assert combined == original['characters'], 'Packaged shapes differ from the pinned source'
+print(f'Stroke transport and {len(combined)} verified glyph records match')

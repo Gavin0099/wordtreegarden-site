@@ -30,30 +30,36 @@ def pdf_check(data):
     return len(pdf.pages)
 
 def check_stroke_catalog_retry(browser, base):
-    missing_part = re.compile(r'/zh-worksheet/stroke-data/catalog-[0-9a-f]+-01\.js$')
+    starter = re.compile(r'/zh-worksheet/stroke-data/catalog-starter-[0-9a-f]+\.json$')
     with browser.new_context(locale='zh-TW') as ctx:
-        ctx.route(missing_part, lambda route: route.abort())
+        ctx.route(starter, lambda route: route.abort())
         shell = ctx.new_page()
         shell.goto(base + '/tools/chinese-worksheet/')
-        expect(shell.locator('.zh-retry')).to_be_visible()
-        shell.locator('#zh-input').fill('山、木、雨')
-        expect(shell.locator('#zh-generate')).to_be_disabled()
+        generate = shell.locator('#zh-generate')
+        words = shell.locator('#zh-input')
+        words.fill('山、木、雨')
+        reading = shell.locator('.zh-reading-list input').nth(1)
+        reading.fill('ㄇㄨˋ')
+        generate.click()
+        expect(shell.locator('.zh-status')).to_contain_text('已保留輸入與注音')
+        expect(words).to_have_value('山、木、雨')
+        expect(reading).to_have_value('ㄇㄨˋ')
         expect(shell.locator('#zh-download')).to_be_disabled()
-
-        direct = ctx.new_page()
-        direct.goto(base + '/zh-worksheet/index.html?local=1')
-        expect(direct.get_by_text('國字筆順資料載入不完整，請重新載入這個工具。')).to_be_visible()
-        expect(direct.locator('#generateBtn')).to_be_disabled()
-        direct.close()
-
-        ctx.unroute(missing_part)
-        shell.locator('.zh-retry').click()
-        expect(shell.locator('#zh-generate')).to_be_enabled(timeout=30000)
-        expect(shell.locator('#zh-input')).to_have_value('山、木、雨')
-        shell.locator('#zh-generate').click()
+        ctx.unroute(starter)
+        generate.click()
         expect(shell.locator('#zh-download')).to_be_enabled()
-        steps = shell.frame_locator('.zh-engine').locator('#sheets-container .sec-strokes').nth(1)
+        engine = shell.frame_locator('.zh-engine')
+        steps = engine.locator('#sheets-container .sec-strokes').nth(1)
         expect(steps.locator('.stroke-step')).to_have_count(4)
+        assert engine.locator("body").evaluate(
+            "(body) => !Object.hasOwn(body.ownerDocument.defaultView.VERIFIED_TW_STROKES.characters, '鬱')")
+        words.fill('鬱')
+        generate.click()
+        expect(shell.locator('#zh-download')).to_be_enabled()
+        count = engine.locator("body").evaluate(
+            "(body) => body.ownerDocument.defaultView.WORKSHEET_STROKE_INDEX.counts['鬱']")
+        assert count >= 20
+        expect(engine.locator('#sheets-container .sec-strokes').first.locator('.stroke-step')).to_have_count(count)
         return True
 
 
