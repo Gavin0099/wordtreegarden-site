@@ -1,0 +1,3 @@
+# Preserve the reviewed bytes of worksheet assets and vendored dependencies.
+edu-hub/chinese-runtime/** -text
+edu-hub/site/vendor/** -text

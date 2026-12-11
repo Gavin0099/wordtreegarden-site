@@ -1,0 +1,258 @@
+.dictation [hidden] {
+  display:none!important
+}
+.dictation-editor label {
+  font-weight:750;
+  display:block;
+  font-size:17px
+}
+.dictation-editor p,.dictation-toolbar p {
+  font-size:13px;
+  color:var(--muted,#65736a);
+  margin:8px 0 12px
+}
+.dictation textarea {
+  width:100%;
+  resize:vertical;
+  min-height:150px;
+  border:1px solid #aebdaf;
+  border-radius:4px;
+  padding:12px;
+  font:16px/1.6 inherit;
+  font-family:inherit
+}
+.dictation button {
+  border:0;
+  border-radius:4px;
+  background:var(--green,#2f5949);
+  color:white;
+  padding:11px 18px;
+  font:700 14px inherit;
+  font-family:inherit;
+  cursor:pointer
+}
+.dictation-actions {
+  display:flex;
+  align-items:center;
+  gap:16px;
+  flex-wrap:wrap;
+  margin-top:14px
+}
+.dictation-actions span {
+  font-size:13px;
+  color:#52665a
+}
+.dictation-results {
+  margin-top:30px;
+  border-top:1px solid #dce2d5;
+  padding-top:20px
+}
+.dictation-toolbar fieldset {
+  border:0;
+  margin:0 0 12px;
+  padding:0;
+  display:flex;
+  gap:18px;
+  flex-wrap:wrap
+}
+.dictation-toolbar legend {
+  font-weight:700;
+  margin-bottom:8px
+}
+.dictation-toolbar label {
+  cursor:pointer;
+  font-size:14px
+}
+.dictation-preview-scroll {
+  background:#e8ece6;
+  padding:16px;
+  min-width:0
+}
+[data-dictation-preview] {
+  width:100%;
+  max-width:210mm;
+  margin:auto
+}
+.dictation-page-frame {
+  position:relative;
+  width:100%;
+  height:calc(297mm * var(--dictation-scale, 1));
+  overflow:hidden;
+  margin-bottom:16px
+}
+.dictation-page-frame:last-child {
+  margin-bottom:0
+}
+.dictation-page {
+  box-sizing:border-box;
+  width:210mm;
+  height:297mm;
+  padding:16mm 18mm 13mm;
+  background:#fff;
+  color:#1d2721;
+  margin:0;
+  position:absolute;
+  top:0;
+  left:0;
+  transform:scale(var(--dictation-scale, 1));
+  transform-origin:top left;
+  display:flex;
+  flex-direction:column;
+  box-shadow:0 2px 8px #0002;
+  font-family:Arial,'Microsoft JhengHei',sans-serif;
+  line-height:1.35;
+  break-after:page;
+  page-break-after:always
+}
+.dictation-page:last-child {
+  margin-bottom:0;
+  break-after:auto;
+  page-break-after:auto
+}
+.dictation-page-head {
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-end;
+  border-bottom:1px solid #66766c;
+  padding-bottom:6mm
+}
+.dictation-page-head small {
+  font-size:9pt;
+  letter-spacing:.12em
+}
+.dictation-page-head h2 {
+  font:700 20pt Arial,'Microsoft JhengHei',sans-serif;
+  margin:3mm 0 0
+}
+.dictation-page-meta {
+  font-size:10pt;
+  line-height:2
+}
+.dictation-page-intro {
+  font-size:10pt;
+  margin:5mm 0 2mm
+}
+.dictation-rows {
+  padding:0;
+  margin:0;
+  list-style:none;
+  flex:1;
+  display:grid;
+  grid-template-rows:repeat(8,1fr)
+}
+.dictation-rows li {
+  min-height:0;
+  display:flex;
+  align-items:center;
+  gap:5mm;
+  font-size:12pt
+}
+.dictation-number {
+  width:9mm;
+  flex:none;
+  text-align:right
+}
+.dictation-line {
+  height:70%;
+  border-bottom:1px solid #68726b;
+  flex:1
+}
+.dictation-answer {
+  width:48%;
+  overflow-wrap:anywhere;
+  font-weight:700
+}
+.dictation-hint {
+  flex:1;
+  overflow-wrap:anywhere;
+  font-size:10pt
+}
+.dictation-page-foot {
+  font-size:9pt;
+  color:#54645a;
+  border-top:1px solid #c9d0ca;
+  padding-top:4mm;
+  text-align:right;
+  background:white;
+  display:block
+}
+.dictation-page-foot p {
+  margin:0
+}
+@page {
+  size:A4;
+  margin:0
+}
+@media print {
+  body:has(.dictation-results:not([hidden])) > *:not(#app) {
+    display: none !important;
+  }
+  body:has(.dictation-results:not([hidden])) #app *:not(:has([data-dictation-preview])):not([data-dictation-preview]):not([data-dictation-preview] *) {
+    display: none !important;
+  }
+  body:has(.dictation-results:not([hidden])) #app *:has([data-dictation-preview]) {
+    display: block !important;
+    position: static !important;
+    width: auto !important;
+    max-width: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: none !important;
+    overflow: visible !important;
+  }
+  body:has(.dictation-results:not([hidden])) [data-dictation-preview] {
+    width: 210mm;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+  body:has(.dictation-results:not([hidden])) .dictation-page-frame {
+    width: 210mm;
+    height: 297mm;
+    margin: 0;
+    overflow: visible;
+    break-after: page;
+    page-break-after: always;
+  }
+  body:has(.dictation-results:not([hidden])) .dictation-page-frame:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+  body:has(.dictation-results:not([hidden])) .dictation-page {
+    transform: none;
+    margin: 0;
+    box-shadow: none;
+    break-after: auto;
+    page-break-after: auto;
+  }
+}
+
+.spelling-rows { grid-template-rows:repeat(6,1fr); }
+.spelling-rows li { align-items:flex-start; padding-top:2mm; box-sizing:border-box; }
+.spelling-exercise { flex:1; min-width:0; display:flex; flex-direction:column; }
+.spelling-model { overflow-wrap:anywhere; font-weight:700; }
+.spelling-line { width:100%; height:9mm; box-sizing:border-box; border-bottom:1px solid #68726b; color:#65736a; font-size:8pt; display:flex; align-items:flex-end; }
+#dictation-seed {width:11em; max-width:100%; padding:8px;}
+
+.cards-page { padding: 12mm 14mm; }
+.cards-head { height: 12mm; font-weight: 700; font-size: 15pt; display: flex; justify-content: space-between; align-items: center; }
+.cards-head span { font-size: 9pt; font-weight: 400; }
+.cards-grid { display: grid; grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(3, 78mm); }
+.word-card { box-sizing: border-box; border: 1px dashed #59645d; padding: 8mm; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; overflow-wrap: anywhere; word-break: break-word; }
+.word-card strong { font-size: 20pt; line-height: 1.2; }
+.word-card span { font-size: 11pt; line-height: 1.3; margin-top: 5mm; }
+
+/* Dictation uses the same restrained paper header while preserving spelling and cards. */
+.dictation-page:not(.cards-page):has(.print-brand) { padding:12mm 14mm; }
+.dictation-page:has(.print-brand) .dictation-page-head { padding-bottom:3mm; }
+.dictation-page:has(.print-brand) .dictation-page-head h2 { font-size:19pt; margin:1mm 0 0; }
+.dictation-page:has(.print-brand) .dictation-page-intro { margin:3mm 0 2mm; }
+.dictation-two-column .dictation-rows { grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:repeat(5,1fr); grid-auto-flow:column; column-gap:8mm; }
+.dictation-parent .dictation-rows { grid-template-rows:repeat(16,1fr); }
+.dictation-parent .dictation-rows li { font-size:11pt; gap:3mm; }
+.dictation-parent .dictation-answer { width:48%; }
+.dictation-parent .dictation-hint { font-size:9pt; }
+.dictation-parent-long .dictation-rows { grid-template-rows:repeat(8,1fr); }

@@ -1,30 +1,60 @@
-name: Publish introduction site
-
-# Publication remains an explicit manual action.
+name: Build and publish site
 on:
+  pull_request:
   workflow_dispatch:
-
+    inputs:
+      target:
+        description: Site to publish
+        required: true
+        type: choice
+        options: [hub, legacy]
+      expected_sha:
+        description: Exact main commit approved for publication
+        required: true
+        type: string
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
 concurrency:
-  group: pages
+  group: ${{ github.event_name == 'workflow_dispatch' && 'pages-production' || format('pages-pr-{0}', github.event.pull_request.number) }}
   cancel-in-progress: false
-
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Build both targets and check artifacts
+        run: |
+          python tools/build_site.py --out "$RUNNER_TEMP/hub" --mode hub
+          python tools/build_site.py --out "$RUNNER_TEMP/legacy" --mode legacy
+          python tools/check_site_build.py "$RUNNER_TEMP/hub" "$RUNNER_TEMP/legacy"
+      - name: Validate dispatch approval
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          ACTUAL_SHA: ${{ github.sha }}
+          REF_NAME: ${{ github.ref }}
+        run: |
+          test "$REF_NAME" = refs/heads/main
+          test "$EXPECTED_SHA" = "$ACTUAL_SHA"
+      - uses: actions/upload-pages-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          path: ${{ runner.temp }}/${{ inputs.target }}
+  deploy:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v6
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v4
-        with:
-          path: site
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4

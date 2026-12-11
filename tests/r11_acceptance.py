@@ -1,0 +1,210 @@
+"""Local-only R11 browser smoke. Requires playwright and pypdf; --receipt is outside the served tree."""
+import argparse
+import json
+import socket
+import subprocess
+import sys
+import time
+from io import BytesIO
+from pathlib import Path
+from urllib.parse import urlsplit
+from urllib.request import urlopen
+from xml.etree import ElementTree
+from playwright.sync_api import sync_playwright, expect
+from pypdf import PdfReader
+
+ROUTES = ['/', '/workbench/', '/tools/chinese-worksheet/', '/tools/english-dictation/',
+          '/tools/english-spelling/', '/tools/chinese-exam/', '/tools/english-flashcards/',
+          '/reading/', '/reading/library/']
+BACKUP = {'format':'edu-week-backup','version':1,'subjects':{
+    'zh':{'text':'山水日月','largeStrokes':False,'readings':[{'char':'山','zhuyin':'ㄕㄢ'}, {'char':'水','zhuyin':'ㄕㄨㄟˇ'}, {'char':'日','zhuyin':''}, {'char':'月','zhuyin':''}]},
+    'en':{'version':1,'materials':[{'word':'cat','hint':'貓'}, {'word':'sun','hint':'太陽'}], 'order':[0,1], 'seed':42,'shuffled':False,'count':2}}}
+
+def pdf_check(data):
+    pdf = PdfReader(BytesIO(data))
+    assert pdf.pages
+    for p in pdf.pages:
+        assert abs(float(p.mediabox.width)-595.28)<1 and abs(float(p.mediabox.height)-841.89)<1
+        assert p.cropbox == p.mediabox, 'PDF crop box differs from media box'
+    return len(pdf.pages)
+
+def run(base, channel):
+    errors, outbound, result = [], [], {'routes':[], 'pdf_pages':{}, 'reading':{}}
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(channel=channel)
+        ctx = browser.new_context(accept_downloads=True, locale='zh-TW', viewport={'width':375,'height':812})
+        def guard(route):
+            if urlsplit(route.request.url).netloc != urlsplit(base).netloc:
+                outbound.append(route.request.url); route.abort()
+            else: route.continue_()
+        ctx.route('**/*', guard)
+        page = ctx.new_page()
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        page.on('response', lambda r: errors.append(f'{r.status} {r.url}') if r.status >= 400 else None)
+        for route in ROUTES:
+            response = page.goto(base+route)
+            assert response.status == 200, route
+            page.locator('main h1').first.wait_for()
+            page.reload()
+            assert page.locator('main h1').count(), route
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), route
+            result['routes'].append(route)
+        # Public SEO metadata must be self-consistent; private workbench stays unindexed.
+        page.goto(base+'/')
+        canonical=page.locator('link[rel=canonical]').get_attribute('href')
+        assert canonical and page.locator('meta[name=robots]').get_attribute('content').lower().startswith('index')
+        origin=canonical.rstrip('/')
+        with urlopen(base+'/sitemap.xml') as response:
+            sitemap=ElementTree.fromstring(response.read())
+        locations={e.text for e in sitemap.findall('{http://www.sitemaps.org/schemas/sitemap/0.9}url/{http://www.sitemaps.org/schemas/sitemap/0.9}loc')}
+        for route in ROUTES:
+            if route == '/workbench/': continue
+            assert origin+route in locations, (route,locations)
+            page.goto(base+route)
+            assert page.locator('link[rel=canonical]').get_attribute('href') == origin+route
+            assert page.locator('meta[name=robots]').get_attribute('content').lower().startswith('index')
+        page.goto(base+'/workbench/')
+        assert 'noindex' in page.locator('meta[name=robots]').get_attribute('content').lower()
+        assert origin+'/workbench/' not in locations
+        page.goto(base+'/')
+        hrefs=set(page.locator('a[href]').evaluate_all('(es)=>es.map(e=>e.getAttribute("href"))'))
+        result['external_hrefs']=sorted(h for h in hrefs if h.startswith(('http:','https:','mailto:')))
+        assert {'https://gavin0099.github.io/english-vocab-trainer/support.html',
+                'https://gavin0099.github.io/english-vocab-trainer/privacy.html'} <= hrefs, 'Home must link directly to the original support and privacy pages'
+        page.goto(base+'/app/')
+        app_hrefs=set(page.locator('a[href]').evaluate_all('(es)=>es.map(e=>e.getAttribute("href"))'))
+        expected_hrefs={'https://gavin0099.github.io/english-vocab-trainer/',
+            'https://gavin0099.github.io/english-vocab-trainer/support.html',
+            'https://gavin0099.github.io/english-vocab-trainer/privacy.html',
+            'https://apps.apple.com/tw/app/id6797821317'}
+        assert expected_hrefs <= app_hrefs
+        result['preserved_app_hrefs']=sorted(expected_hrefs)
+        result['sitemap_entries']=len(locations)
+        page.goto(base+'/tools/chinese-worksheet/')
+        expect(page.locator('#zh-generate')).to_be_enabled(timeout=30000)
+        page.locator('#zh-input').fill('山、木、雨')
+        page.locator('#zh-generate').click()
+        try:
+            expect(page.locator('#zh-download')).to_be_enabled(timeout=10000)
+        except AssertionError as exc:
+            raise AssertionError(f'Chinese generation failed; errors={errors}; outbound={outbound}; body={page.locator("body").inner_text()[-1800:]}') from exc
+        with page.expect_download(timeout=45000) as download: page.locator('#zh-download').click()
+        result['pdf_pages']['chinese_download'] = pdf_check(Path(download.value.path()).read_bytes())
+        for slug in ('dictation','spelling'):
+            page.goto(base+'/tools/english-'+slug+'/')
+            page.locator('#dictation-input').fill('cat | 貓\nsun | 太陽')
+            page.locator('#dictation-generate').click()
+            if slug == 'dictation': page.locator('[data-dictation-role="both"]').check()
+            page.locator('[data-sheet]').first.wait_for()
+            data=page.pdf(format='A4',prefer_css_page_size=True,print_background=True)
+            pages=PdfReader(BytesIO(data)).pages
+            assert 'cat' in (pages[-1].extract_text() or '') and 'sun' in (pages[-1].extract_text() or '')
+            if slug=='dictation': assert 'cat' not in (pages[0].extract_text() or '')
+            result['pdf_pages'][slug]=pdf_check(data)
+        page.goto(base+'/tools/chinese-exam/')
+        page.locator('#words').fill('晴天 ㄑㄧㄥˊ ㄊㄧㄢ\n學校 ㄒㄩㄝˊ ㄒㄧㄠˋ')
+        page.locator('#generate').click()
+        assert page.locator('.question').count()==2
+        assert all(not s.strip() for s in page.locator('.character').all_text_contents())
+        for role in ('child','answers'):
+            page.locator('#'+role).click()
+            if role=='answers': assert '晴' in page.locator('#pages').inner_text()
+            result['pdf_pages']['exam_'+role]=pdf_check(page.pdf(prefer_css_page_size=True,print_background=True))
+        page.goto(base+'/tools/english-flashcards/')
+        page.locator('#dictation-input').fill('school bus | 校車\nsun | 太陽')
+        page.locator('#dictation-generate').click()
+        assert page.locator('.word-card').count()==2
+        data=page.pdf(prefer_css_page_size=True,print_background=True)
+        assert 'school bus' in PdfReader(BytesIO(data)).pages[0].extract_text()
+        result['pdf_pages']['cards']=pdf_check(data)
+        page.goto(base+'/reading/library/')
+        cards=page.locator('.lesson-card')
+        expect(cards).to_have_count(12)
+        links=cards.locator('a')
+        assert all(name.strip() for name in links.all_text_contents()), 'Reading links require accessible names'
+        links.first.focus()
+        assert links.first.evaluate('(el)=>document.activeElement===el')
+        urls=links.evaluate_all('(es)=>es.map(e=>e.href)')
+        assert len(urls)==12 and len(set(urls))==12
+        for name in ('故事','科學','生活資訊'):
+            page.locator(f'[data-genre-filter="{name}"]').click()
+            expect(page.locator('.lesson-card:visible')).to_have_count(4)
+        page.locator('[data-band="middle"]').click()
+        expect(page.locator('.library-empty')).to_be_visible()
+        for url in urls:
+            page.goto(url)
+            assert page.locator('#story-passages p').count()==4
+            for mode in ('student','parent'):
+                page.goto(url+('&' if '?' in url else '?')+'print='+mode)
+                page.locator('#print-button').wait_for()
+                page.emulate_media(media='print')
+                assert page.locator('.sheet').evaluate('el=>el.scrollHeight <= el.clientHeight+1')
+                assert pdf_check(page.pdf(format='A4',prefer_css_page_size=True,print_background=True))==1
+                page.emulate_media(media='screen')
+        page.goto(urls[0])
+        lesson=page.evaluate('() => ({questions})')
+        page.locator('#story-next').click(); page.locator('#story-questions').click()
+        q=page.locator('#question-1')
+        q.locator('input').nth((lesson['questions'][0]['correct']+1)%3).check()
+        q.locator('[data-check]').click(); expect(q.locator('.feedback')).to_contain_text('再想一想')
+        q.locator('[data-reveal]').click(); expect(page.locator('#story-clue')).to_contain_text(lesson['questions'][0]['evidence'])
+        page.locator('#return-question').click()
+        q.locator('input').nth(lesson['questions'][0]['correct']).check()
+        q.locator('[data-check]').click(); expect(q.locator('.feedback')).to_contain_text('找到了')
+        result['reading']={'lesson_links':12,'filters':3,'print_pdfs':24,'sample_hint_and_correct':True}
+        page.goto(base+'/workbench/')
+        page.evaluate("localStorage.setItem('r11-unrelated-synthetic','keep')")
+        details=page.locator('details').filter(has=page.locator('[data-import]'))
+        if not details.evaluate('(el)=>el.open'): details.locator('summary').click()
+        page.locator('[data-import]').set_input_files({'name':'synthetic.json','mimeType':'application/json','buffer':json.dumps(BACKUP,ensure_ascii=False).encode()})
+        expect(page.locator('[data-preview]')).to_be_visible()
+        assert page.evaluate("localStorage.getItem('edu-week-v2')") is None
+        page.locator('[data-confirm]').click()
+        page.wait_for_function("() => !!localStorage.getItem('edu-week-v2')")
+        saved=page.evaluate("JSON.parse(localStorage.getItem('edu-week-v2'))")
+        assert {k:v['recipe'] for k,v in saved['subjects'].items()} == BACKUP['subjects']
+        assert page.evaluate("localStorage.getItem('r11-unrelated-synthetic')")=='keep'
+        result['synthetic_v1_migration']=True
+        assert page.evaluate('navigator.serviceWorker.getRegistrations().then(r=>r.length)')==0
+        result['service_worker_registrations']=0
+        result['browser']={'channel':channel,'version':browser.version,'viewport':'375x812 emulated, not hardware'}
+        result['errors']=errors; result['external_requests']=outbound
+        assert not errors and not outbound, (errors,outbound)
+        ctx.close(); browser.close()
+    return result
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    source=parser.add_mutually_exclusive_group(required=True)
+    source.add_argument('--directory',type=Path); source.add_argument('--base')
+    parser.add_argument('--receipt',type=Path,required=True)
+    parser.add_argument('--channel',choices=['chrome','msedge'],default='chrome')
+    args=parser.parse_args(); server=None
+    if args.directory:
+        directory=args.directory.resolve(); receipt=args.receipt.resolve()
+        if receipt.is_relative_to(directory): parser.error('receipt must be outside public directory')
+        with socket.socket() as sock: sock.bind(('127.0.0.1',0)); port=sock.getsockname()[1]
+        forbidden={'cloudConfig.local.mjs','firebaseConfig.js','service-worker.js','sw.js', 'week.json'}
+        found=[str(p.relative_to(directory)) for p in directory.rglob('*') if p.is_file() and (p.name in forbidden or '.git' in p.parts or 'evidence' in p.parts)]
+        if found: raise AssertionError(f'Private or service-worker files exposed: {found}')
+        base=f'http://127.0.0.1:{port}'
+        server=subprocess.Popen([sys.executable,'-m','http.server',str(port),'--bind','127.0.0.1','--directory',str(directory)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        for _ in range(100):
+            try:
+                with urlopen(base,timeout=1): break
+            except OSError: time.sleep(.1)
+        else: raise RuntimeError('server did not start')
+    else:
+        base=args.base.rstrip('/')
+        if urlsplit(base).hostname not in ('localhost','127.0.0.1','::1'): parser.error('--base must be loopback')
+    result={'base':base,'status':'failed'}
+    try:
+        result.update(run(base,args.channel)); result['status']='passed'
+    except Exception as exc:
+        result['failure']=repr(exc); raise
+    finally:
+        args.receipt.parent.mkdir(parents=True,exist_ok=True)
+        args.receipt.write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+        if server: server.terminate(); server.wait(timeout=10)
+    print(json.dumps(result,ensure_ascii=False,indent=2))
+if __name__=='__main__': main()

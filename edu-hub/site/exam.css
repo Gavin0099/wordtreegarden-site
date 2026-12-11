@@ -1,0 +1,80 @@
+*{box-sizing:border-box}body{margin:0;background:#f6f5ef;color:#233b33;font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif}header{padding:20px max(5vw,24px);display:flex;justify-content:space-between;background:#fff}a{color:#245b49;text-decoration:none;font-weight:700}main{max-width:1440px;margin:auto;padding:42px 5vw}.intro{max-width:720px}.intro span,.result-head span{font-size:.75rem;letter-spacing:.12em;color:#568675;font-weight:800}.intro h1{font-size:clamp(2rem,4vw,3.4rem);margin:.4em 0}.intro p,.hint,.editor p{color:#64756c;line-height:1.7}.layout{display:grid;grid-template-columns:minmax(270px,380px) minmax(0,1fr);gap:26px;margin-top:36px;align-items:start}.editor,.result{background:#fff;border:1px solid #e4e9df;border-radius:20px;padding:26px;box-shadow:0 10px 35px #2745320a}h2{margin:0;font-size:1.35rem}label{display:block;font-weight:700;margin:20px 0 8px}textarea,select{width:100%;font:inherit;border:1px solid #c5d2c9;border-radius:10px;padding:12px;color:#233b33;background:#fff}textarea{resize:vertical;line-height:1.7}button{font:inherit;cursor:pointer;border:1px solid #b8cfc1;border-radius:9px;padding:10px 14px;background:#fff;color:#245b49;font-weight:700}button:focus-visible,textarea:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #e59e45;outline-offset:2px}button:disabled{opacity:.45;cursor:not-allowed}#generate,#print{background:#265e4b;color:white;border-color:#265e4b}#generate{margin-top:24px;width:100%}button[aria-pressed=true]{background:#dbece1}.result-head{display:flex;justify-content:space-between;gap:15px;align-items:center;flex-wrap:wrap}.controls{display:flex;flex-wrap:wrap;gap:8px}.hint{font-size:.88rem}#status{min-height:1.5em;color:#a3422c}.empty{padding:90px 20px;text-align:center;color:#84958a;background:#f6f8f4;border-radius:12px}.sheet{background:white;border:1px solid #e2e2dd;max-width:210mm;min-height:270mm;margin:20px auto;padding:16mm 18mm;color:#222;box-shadow:0 3px 18px #0001}.sheet h2{text-align:center;font-size:22pt}.sheet-meta{text-align:center;margin:8mm 0}.questions{padding-left:9mm;margin:0}.question{min-height:23mm;padding:3mm 0;break-inside:avoid}.question-type{display:inline-block;font-size:9pt;color:#555;width:18mm;vertical-align:middle}.word{display:inline-flex;gap:3mm;vertical-align:middle}.cell{display:inline-flex;flex-direction:column;text-align:center;min-width:11mm}.reading{font-size:11pt;min-height:7mm;white-space:nowrap}.character{font-size:20pt;border-bottom:1px solid #666;min-height:10mm}.sheet-footer{text-align:right;font-size:9pt;margin-top:7mm}footer{text-align:center;padding:30px;color:#73857a}@media(max-width:800px){main{padding:30px 16px}.layout{grid-template-columns:1fr}.editor,.result{padding:20px}.sheet{min-height:0;padding:8mm 6mm}.question{min-height:20mm}.word{gap:1mm}.cell{min-width:8mm}.reading{font-size:9pt}.character{font-size:16pt}}@page{size:A4;margin:12mm}@media print{body{background:white}header,.intro,.editor,.result-head,.result>.hint,body>footer{display:none!important}main,.result{padding:0;margin:0;max-width:none;border:0;box-shadow:none}.layout{display:block;margin:0}.sheet{width:auto;min-height:0;height:273mm;margin:0;padding:8mm 6mm;border:0;box-shadow:none;break-after:page}.sheet:last-child{break-after:auto}.question{min-height:23mm}}
+/* Keep the printed prompts legible and leave room for handwriting. */
+.word{gap:1mm}.cell{min-width:13mm}.reading{font-size:14pt;min-height:8mm}.character{min-height:12mm}
+@media(max-width:800px){.result{min-width:0}#pages{width:100%;overflow-x:auto}.sheet{min-width:470px}.cell{min-width:13mm}.reading{font-size:14pt}.character{font-size:20pt}}
+@media print{#pages{overflow:visible}.sheet{min-width:0}}
+
+.tool-navigation ul { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; padding-inline-start: 1.25rem; margin-block: 1.5rem; }
+@media print { .tool-navigation { display: none !important; } }
+/* Match the learning desk while leaving the print sheet untouched. */
+body {
+  background:#f7f3e9;
+  color:#233c36
+}
+header {
+  background:#f7f3e9;
+  border-bottom:1px solid #d7d8c9
+}
+header a:first-child {
+  font-family:Georgia,"PMingLiU",serif
+}
+main {
+  padding-top:50px
+}
+.intro h1 {
+  font-family:Georgia,"PMingLiU",serif;
+  letter-spacing:.03em
+}
+.intro span,.result-head span {
+  color:#a54f35
+}
+.editor,.result {
+  border-radius:0;
+  border-color:#d8ddcf;
+  box-shadow:8px 8px 0 #ebe5d8
+}
+.editor {
+  background:#fdfbf5
+}
+.result {
+  background:#fffefa
+}
+.empty {
+  border-radius:0;
+  background:#f5f2e9;
+  color:#53645c
+}
+textarea,select,button {
+  border-radius:4px
+}
+#generate,#print {
+  background:#244c40;
+  border-color:#244c40
+}
+@media print {
+  .editor,.result {
+  box-shadow:none
+}
+
+}
+
+@media print {
+  main {
+  padding-top:0
+}
+
+}
+
+/* Exam paper: bounded ten-character rows and visible writing cells. */
+.sheet { padding:10mm 8mm; }
+.sheet h2 { font-size:20pt; }
+.sheet-meta { margin:5mm 0; }
+.questions { padding-left:8mm; }
+.question { min-height:23mm; padding:2mm 0; border-bottom:.25mm solid #bbb; }
+.question-type { width:15mm; }
+.word { gap:0; }
+.cell { width:13.5mm; min-width:13.5mm; }
+.reading { font-size:10pt; min-height:7mm; }
+.character { border:1px solid #888; min-height:12mm; line-height:12mm; font-size:19pt; }
+.sheet-footer { margin-top:3mm; }
+@media print { .sheet { height:273mm; padding:3mm 2mm; } }

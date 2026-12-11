@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#FAF8F4">
+    <title>國字學習小幫手</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="attribution.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="task-layout.css" media="screen">
+    <link rel="stylesheet" href="tokens.css" media="screen">
+</head>
+
+<body>
+    <!-- 0. Onboarding Modal (Spec v1.1) -->
+    <dialog id="onboardingModal" class="onboarding-overlay" aria-labelledby="onboardingTitle">
+        <div class="onboarding-card">
+            <h2 id="onboardingTitle">設定生字練習紙</h2>
+            <p>選擇練習紙的年級與學期。</p>
+
+            <div class="onboarding-q">
+                <label>1. 孩子的年級是？</label>
+                <div class="grade-grid" id="obGradeGrid">
+                    <button type="button" class="ob-btn" data-value="1" autofocus>一年級</button>
+                    <button class="ob-btn" data-value="2">二年級</button>
+                    <button class="ob-btn" data-value="3">三年級</button>
+                    <button class="ob-btn" data-value="4">四年級</button>
+                    <button class="ob-btn" data-value="5">五年級</button>
+                    <button class="ob-btn" data-value="6">六年級</button>
+                </div>
+            </div>
+
+            <div class="onboarding-q">
+                <label>2. 目前學期是？</label>
+                <div class="sem-toggle" id="obSemToggle">
+                    <button class="ob-btn" data-value="A">上學期</button>
+                    <button class="ob-btn" data-value="B">下學期</button>
+                </div>
+            </div>
+
+            <button id="obStartBtn" class="btn-primary-hero" style="width: 100%; margin-top: 1rem;" disabled>
+                開始練習
+            </button>
+            <div class="onboarding-tools">
+                <a class="btn-text" href="vocabulary.html">老師詞庫與出卷</a>
+                <a class="btn-text" href="learning.html">國字查詢</a>
+                <button id="obSkipBtn" type="button" class="btn-text">稍後設定</button>
+            </div>
+        </div>
+    </dialog>
+
+    <!-- 1. Minimal Header -->
+    <header class="minimal-header">
+        <nav class="task-nav" aria-label="學習工具">
+            <a href="vocabulary.html" data-workspace-link>老師詞庫</a>
+            <a href="learning.html" data-workspace-link>國字查詢</a>
+            <a href="index.html" data-workspace-link aria-current="page">首頁</a>
+            <details class="task-nav-more">
+                <summary>資料與設定</summary>
+                <div class="task-nav-menu">
+                    <a href="backup.html">本機備份與還原</a>
+                    <a href="sync.html" id="worksheetAccount">雲端同步</a>
+                </div>
+            </details>
+        </nav>
+    </header>
+
+    <!-- 2. Main Hero Section (The Brain) -->
+    <main class="hero-section">
+        <div class="container home-overview">
+            <div class="home-task-intro">
+                <p>國字學習小幫手</p>
+                <h1>今天想幫孩子練習什麼？</h1>
+                <p>依照學校進度，練生字、出考卷、複習錯題。</p>
+                <nav class="home-task-grid" aria-label="學習任務">
+                    <a href="#smartCard"><strong>列印生字本</strong><span>每課生字、筆順、描紅和田字格</span></a>
+                    <a id="homeVocabulary" href="vocabulary.html" data-workspace-link><strong>製作考卷</strong><span>老師詞庫、注音和隨機抽題</span></a>
+                    <a href="review.html" data-workspace-link><strong>錯題複習</strong><span>記錄寫錯的題目、再出一份考卷</span></a>
+                    <a href="learning.html" data-workspace-link><strong>查詢國字</strong><span>查生字課次及是否教過</span></a>
+                </nav>
+            </div>
+            <div class="smart-card" id="smartCard">
+                <!-- Loading State -->
+                <div class="card-loading" id="cardLoading">正在準備練習紙...</div>
+
+                <!-- Content State -->
+                <div class="card-content" style="display: none;">
+                    <p id="heroSubTitle" class="hero-subtitle">一年級 上學期</p>
+                    <h2 id="heroTitle" class="hero-title">第 1 課：初始課程</h2>
+
+                    <div class="hero-actions">
+                        <button id="heroActionBtn" class="btn-primary-hero">
+                            <span class="icon">✨</span> 下載練習簿 (10秒)
+                        </button>
+                        <p class="hero-hint">
+                            <span class="icon-shield">🛡</span> 已為您準備好練習紙
+                        </p>
+                    </div>
+                </div>
+                <section id="currentWorksheet" aria-labelledby="worksheetTitle" hidden>
+                    <p class="hero-subtitle" id="worksheetContext"></p>
+                    <h2 class="hero-title" id="worksheetTitle"></h2>
+                    <p class="hero-hint" id="worksheetNotice" role="status"></p>
+                    <div id="worksheetLessons" hidden>
+                        <label for="worksheetLesson">練習課次</label>
+                        <select id="worksheetLesson" class="form-select"></select>
+                    </div>
+                    <div class="worksheet-actions">
+                        <button id="prepareWorksheet" class="btn-primary-hero" type="button" hidden>準備練習簿</button>
+                        <a id="worksheetSettings" class="btn-text" href="learning.html">設定學校教材</a>
+                    </div>
+                </section>
+            </div>
+
+            <div class="secondary-actions">
+                <!-- Fallback / Advanced Toggle -->
+                <button id="toggleCustomBtn" class="btn-text" disabled>
+                    想練習別課？前往自訂設定
+                </button>
+            </div>
+            <details class="home-stroke-help">
+                <summary>筆順與字形說明</summary>
+                <p>本練習簿以教育部標準字體為字形與筆順的參考。若與課本不同，可依學校教材練習。</p>
+            </details>
+        </div>
+
+        <!-- 3. Legacy Controls (Hidden by default) -->
+        <div id="legacyControls" class="container mt-4" style="display: none;">
+            <div class="row g-4">
+                <!-- Left: Settings Panel -->
+                <div class="col-lg-4">
+                    <div class="card shadow-sm border-0">
+                        <div class="card-header bg-white border-0 pt-4 px-4">
+                            <h5 class="mb-0 fw-bold">自訂設定</h5>
+                        </div>
+                        <div class="card-body p-4">
+                            <!-- Grade Selection (Grid) -->
+                            <div class="mb-4 legacy-course-field">
+                                <label class="form-label text-muted small mb-2">年級</label>
+                                <div class="grade-selector">
+                                    <button type="button" class="grade-card active" data-value="1">一年級</button>
+                                    <button type="button" class="grade-card" data-value="2">二年級</button>
+                                    <button type="button" class="grade-card" data-value="3">三年級</button>
+                                    <button type="button" class="grade-card" data-value="4">四年級</button>
+                                    <button type="button" class="grade-card" data-value="5">五年級</button>
+                                    <button type="button" class="grade-card" data-value="6">六年級</button>
+                                </div>
+                            </div>
+
+                            <!-- Semester & Lesson -->
+                            <div class="row mb-3 legacy-course-field">
+                                <div class="col-6">
+                                    <label class="form-label text-muted small">學期</label>
+                                    <select id="semesterSelect" class="form-select form-select-sm">
+                                        <option value="A">上學期</option>
+                                        <option value="B">下學期</option>
+                                    </select>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label text-muted small">課程</label>
+                                    <select id="lessonSelect" class="form-select form-select-sm">
+                                        <option value="1">第 1 課</option>
+                                        <!-- Dynamic Population -->
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Manual Input -->
+                            <div class="mb-3">
+                                <label for="characters" class="form-label text-muted small">手動輸入生字</label>
+                                <textarea id="characters" class="form-control" rows="3"
+                                    placeholder="在此貼上生字..."></textarea>
+                            </div>
+
+                            <!-- Grid Settings -->
+                            <div class="mb-3">
+                                <label class="form-label text-muted small">格線</label>
+                                <select id="gridType" class="form-select form-select-sm">
+                                    <option value="tian">田字格</option>
+                                    <option value="mi">米字格</option>
+                                    <option value="square">方格</option>
+                                </select>
+                            </div>
+
+                            <!-- Actions -->
+                            <div class="d-grid gap-2">
+                                <!-- Align with primary color -->
+                                <button id="generateBtn" class="btn btn-primary"
+                                    style="background-color: var(--primary-sage); border: none;">
+                                    更新預覽
+                                </button>
+                                <button id="resetAppBtn" class="btn btn-link btn-sm text-muted mt-3"
+                                    style="font-size: 0.9rem; text-decoration: none; opacity: 0.6;">
+                                    ⚙️ 重新初始化系統設定
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Preview Panel -->
+                <div class="col-lg-8">
+                    <div class="card shadow-sm border-0 h-100">
+                        <div
+                            class="card-header bg-white border-0 pt-4 px-4 d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0 fw-bold">練習簿預覽</h5>
+                            <!-- Hidden button to keep script compatibility -->
+                            <button id="downloadBtn" style="display: none;"></button>
+                        </div>
+                        <div class="card-body p-4 bg-light">
+                            <div class="worksheet-actions" id="worksheetPreviewActions" hidden>
+                                <button id="worksheetPrint" class="btn-primary-hero" type="button">列印 / 儲存為 PDF</button>
+                                <button id="worksheetPdf" class="btn-text" type="button">下載 PDF</button>
+                            </div>
+                            <div id="previewSection" class="preview-container text-center" style="min-height: 500px;">
+                                <!-- Sheets will be rendered here -->
+                                <!-- Target container for JS logic -->
+                                <div id="sheets-container"></div>
+
+                                <div class="empty-state py-5">
+                                    <div style="font-size: 2.5rem; margin-bottom: 1rem; opacity: 0.3;">📋</div>
+                                    <h5 style="color: var(--text-dark); margin-bottom: 1rem;">練習簿配置已準備就緒</h5>
+                                    <ul
+                                        style="text-align: left; display: inline-block; list-style: none; padding: 0; color: #666; font-size: 0.9rem; line-height: 1.8;">
+                                        <li>● 格式：標準 A4 尺寸</li>
+                                        <li id="legacyWorksheetEdition">● 教材：載入中</li>
+                                        <li>● 內容：筆順教學 + 描紅練習 + 自行書寫</li>
+                                        <li>● 樣式：標準田字格</li>
+                                    </ul>
+                                    <p style="margin-top: 1.5rem; font-size: 0.85rem; color: #999;">按下列印即可取得純淨 A4 格式</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+
+        <!-- Scripts -->
+        <script src="db_core.js"></script>
+        <script src="curriculum_data.js"></script>
+        <script src="storageManager.js"></script>
+        <script src="recommendationEngine.js"></script>
+
+        <script src="https://cdn.jsdelivr.net/npm/cnchar@3.2.6/cnchar.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/cnchar-order@3.2.6/cnchar.order.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/cnchar-trad@3.2.6/cnchar.trad.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/cnchar-draw@3.2.6/cnchar.draw.min.js"></script>
+
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+        <script src="stroke-data/verified-tw.js"></script>
+        <script src="script.js"></script>
+
+        <script>
+            // Inline UI logic to hide empty state when generated
+            const genBtn = document.getElementById('generateBtn');
+            if (genBtn) {
+                genBtn.addEventListener('click', () => {
+                    const empty = document.querySelector('.empty-state');
+                    if (empty) empty.style.display = 'none';
+                });
+            }
+        </script>
+
+
+        <!-- Footer with Feedback & Credits -->
+        <!-- UI Pro Footer -->
+        <footer id="appFooter" class="ui-pro-footer">
+            <div class="footer-container">
+
+                <!-- Source Credits (Subtle) -->
+                <div class="source-credit">
+                    <p>
+                        字型：<a href="https://language.moe.gov.tw/material/info?m=9fe3fe82-8bbf-44c0-961d-873ea079e284">中華民國教育部標準楷書 4.0</a>（CC BY-ND 3.0 TW）
+                        · 筆順圖：<a href="stroke-data/README.md">AnimCJK、文鼎科技與 Make Me a Hanzi</a>（Arphic Public License）
+                        · 核對依據：<a href="https://stroke-order.learningweb.moe.edu.tw/">教育部國字標準字體筆順學習網</a>
+                    </p>
+                </div>
+
+                <div class="footer-divider"></div>
+
+                <!-- Author & Feedback (Card Style) -->
+                <div class="footer-main-card">
+                    <div class="footer-author">
+                        <div class="author-icon">🛠️</div>
+                        <div class="author-text">
+                            <h4>關於本站</h4>
+                            <p>這是一個工程師爸爸為了女兒開發的小工具。<br>目前為 Beta 測試版，免費提供使用。</p>
+                        </div>
+                    </div>
+
+                    <div class="footer-action">
+                        <a href="https://docs.google.com/forms/d/e/1FAIpQLSf2VfN4hgcv3be2s2AD20uF9b-Zth7JkEvQuFSQ4uJ8y-eKeA/viewform"
+                            target="_blank" class="feedback-btn action-pulse">
+                            <span class="btn-icon">🐛</span>
+                            <span class="btn-text">發現問題 / 許願功能</span>
+                        </a>
+                        <div class="feedback-hint">您的建議能讓這個工具更好用！</div>
+                    </div>
+                </div>
+
+                <!-- Copyright -->
+                <div class="footer-copyright">
+                    © 2026 生字練習簿生成器
+                </div>
+            </div>
+        </footer>
+
+        <style>
+            /* UI Pro Footer Styles */
+            .ui-pro-footer {
+                margin-top: 4rem;
+                padding: 3rem 1rem;
+                background: linear-gradient(to bottom, #f8fafc, #f1f5f9);
+                border-top: 1px solid #e2e8f0;
+                color: #475569;
+                font-family: 'Segoe UI', system-ui, sans-serif;
+            }
+
+            .footer-container {
+                max-width: 800px;
+                margin: 0 auto;
+                text-align: center;
+            }
+
+            /* Source Credit */
+            .source-credit {
+                font-size: 0.85rem;
+                color: #94a3b8;
+                line-height: 1.6;
+                margin-bottom: 2rem;
+            }
+
+            .source-credit a {
+                color: #64748b;
+                text-decoration: underline;
+                text-decoration-color: #cbd5e1;
+                transition: color 0.2s;
+            }
+
+            .source-credit a:hover {
+                color: #334155;
+            }
+
+            .license-badge {
+                display: inline-block;
+                background: #f0fdf4;
+                color: #166534;
+                padding: 0.25rem 0.75rem;
+                border-radius: 999px;
+                font-size: 0.75rem;
+                margin-top: 0.5rem;
+                border: 1px solid #bbf7d0;
+            }
+
+            .footer-divider {
+                height: 1px;
+                background: linear-gradient(90deg, transparent, #e2e8f0, transparent);
+                margin: 0 auto 2.5rem auto;
+                width: 60%;
+            }
+
+            /* Main Card */
+            .footer-main-card {
+                background: white;
+                border-radius: 16px;
+                padding: 2rem;
+                box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+                border: 1px solid #f1f5f9;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                gap: 1.5rem;
+                margin-bottom: 2rem;
+            }
+
+            .footer-author {
+                display: flex;
+                align-items: center;
+                gap: 1rem;
+                text-align: left;
+            }
+
+            .author-icon {
+                font-size: 2rem;
+                background: #eff6ff;
+                width: 3.5rem;
+                height: 3.5rem;
+                border-radius: 50%;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+
+            .author-text h4 {
+                margin: 0 0 0.25rem 0;
+                color: #1e293b;
+                font-size: 1.1rem;
+                font-weight: 600;
+            }
+
+            .author-text p {
+                margin: 0;
+                font-size: 0.9rem;
+                color: #64748b;
+                line-height: 1.4;
+            }
+
+            /* Button */
+            .feedback-btn {
+                display: inline-flex;
+                align-items: center;
+                gap: 0.5rem;
+                background: #60a5fa;
+                /* Lighter Blue-400 */
+                color: white;
+                padding: 0.75rem 1.5rem;
+                border-radius: 12px;
+                text-decoration: none;
+                font-weight: 600;
+                box-shadow: 0 4px 6px -1px rgba(59, 130, 246, 0.2);
+                transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            }
+
+            .feedback-btn:hover {
+                background: #3b82f6;
+                /* Blue-500 */
+                transform: translateY(-2px);
+                box-shadow: 0 10px 15px -3px rgba(59, 130, 246, 0.3);
+            }
+
+            .feedback-btn:active {
+                transform: translateY(0);
+            }
+
+            .feedback-hint {
+                margin-top: 0.5rem;
+                font-size: 0.8rem;
+                color: #94a3b8;
+            }
+
+            .footer-copyright {
+                font-size: 0.8rem;
+                color: #cbd5e1;
+            }
+
+            /* Animations */
+            @keyframes pulse-subtle {
+
+                0%,
+                100% {
+                    transform: scale(1);
+                }
+
+                50% {
+                    transform: scale(1.02);
+                }
+            }
+
+            .action-pulse:hover {
+                animation: pulse-subtle 2s infinite;
+            }
+
+            @media print {
+                .ui-pro-footer {
+                    display: none !important;
+                }
+            }
+
+            @media (min-width: 640px) {
+                .footer-main-card {
+                    flex-direction: row;
+                    justify-content: space-between;
+                    padding: 2.5rem;
+                    text-align: left;
+                }
+
+                .footer-action {
+                    text-align: right;
+                }
+            }
+        </style>
+
+</body>
+
+</html>

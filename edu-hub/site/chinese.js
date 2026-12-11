@@ -1,0 +1,350 @@
+window.EduChinese = {
+  mount(host) {
+    host.innerHTML = `
+      <div class="zh-work">
+        <div class="zh-editor">
+          <label for="zh-input">輸入這次要練習的國字</label>
+          <p>可以直接貼上文字，空白會自動略過。</p>
+          <textarea id="zh-input" rows="5" placeholder="例如：山水日月木林雨"></textarea>
+          <button type="button" class="zh-sample">填入範例</button>
+          <div class="zh-readings"><p>逐字校正注音（留空使用預設讀音；重複字請分別確認）</p><div class="zh-reading-list"></div></div>
+          <div class="zh-large-option-wrap" hidden>
+            <label class="zh-large-option"><input type="checkbox" id="zh-large-strokes"> <span class="zh-large-option-text"></span></label>
+            <p>20 筆以上且有完整筆順資料的字，每種字加一頁。</p>
+          </div>
+          <div class="zh-actions">
+            <button id="zh-generate" type="button" disabled>產生練習紙</button>
+            <button id="zh-download" type="button" disabled>下載 PDF</button>
+          </div>
+          <p class="zh-status" role="status" aria-live="polite">正在載入國字工具…</p>
+          <button type="button" class="zh-retry" hidden>重新載入國字工具</button>
+          <p class="zh-warning" role="status"></p>
+          <a class="zh-fallback" href="/zh-worksheet/index.html?local=1">開啟完整國字工具 ↗</a>
+        </div>
+        <section class="zh-preview" aria-label="國字練習紙預覽">
+          <div class="zh-preview-head"><strong>練習紙預覽</strong><span class="zh-page-number"></span></div>
+          <div data-zh-preview><p class="zh-empty">輸入文字並產生練習紙後，就能在這裡查看。</p></div>
+          <div class="zh-pagination" hidden>
+            <button type="button" class="zh-prev">上一頁</button>
+            <button type="button" class="zh-next">下一頁</button>
+          </div>
+        </section>
+      </div>
+      <iframe class="zh-engine" title="國字練習工具背景執行" src="/zh-worksheet/index.html?local=1" tabindex="-1" aria-hidden="true" inert></iframe>`;
+
+    const $ = (selector) => host.querySelector(selector);
+    const input = $("#zh-input");
+    const generate = $("#zh-generate");
+    const download = $("#zh-download");
+    const largeStrokes = $("#zh-large-strokes");
+    const status = $(".zh-status");
+    const warning = $(".zh-warning");
+    const engine = $(".zh-engine");
+    const preview = $("[data-zh-preview]");
+    const pagination = $(".zh-pagination");
+    let win,
+      pages = [],
+      page = 0,
+      generatedText = null,
+      generatedLargeStrokes = false,
+      busy = false,
+      resizeObserver,
+      entries = [];
+
+    const charsOf = text => Array.from(text).filter(char => !/[\s、,，;；]/u.test(char));
+    const validReading = value => !value || /^(?:˙[\u3105-\u312f\u31a0-\u31bf]{1,3}|[\u3105-\u312f\u31a0-\u31bf]{1,3}[ˊˇˋ˙]?)$/.test(value);
+    function updateLargeOption() {
+      const eligible = win ? [...new Set(charsOf(input.value))].filter(char => (win.verifiedWorksheetStrokes(char)?.length || 0) >= 20) : [];
+      $(".zh-large-option-wrap").hidden = eligible.length === 0;
+      $(".zh-large-option-text").textContent = `附上高筆畫筆順放大頁（${eligible.length} 個字，加 ${eligible.length} 頁）`;
+    }
+    function syncEntries() {
+      const chars = charsOf(input.value);
+      const previous = entries;
+      let prefix = 0, suffix = 0;
+      while (prefix < chars.length && prefix < previous.length && chars[prefix] === previous[prefix].char) prefix++;
+      while (suffix < chars.length - prefix && suffix < previous.length - prefix && chars[chars.length - 1 - suffix] === previous[previous.length - 1 - suffix].char) suffix++;
+      const counts = (items, char) => items.filter(item => item === char).length;
+      const oldChars = previous.map(item => item.char);
+      const ambiguous = new Set([...new Set([...oldChars, ...chars])].filter(char => {
+        const a = counts(oldChars, char), b = counts(chars, char);
+        return a !== b && Math.max(a, b) > 1;
+      }));
+      const reset = previous.some(item => item.zhuyin && ambiguous.has(item.char));
+      entries = chars.map((char, i) => {
+        const oldIndex = i < prefix ? i : i >= chars.length - suffix ? previous.length - (chars.length - i) : -1;
+        return { char, zhuyin: oldIndex >= 0 && !ambiguous.has(char) ? previous[oldIndex].zhuyin : "" };
+      });
+      const list = $(".zh-reading-list");
+      list.replaceChildren();
+      entries.forEach((entry, i) => {
+        const label = document.createElement("label");
+        label.textContent = `${i + 1}. ${entry.char}`;
+        const field = document.createElement("input");
+        field.value = entry.zhuyin; field.placeholder = "預設";
+        field.setAttribute("aria-label", `第 ${i + 1} 字 ${entry.char} 的注音`);
+        field.addEventListener("input", () => { entry.zhuyin = field.value.trim(); invalidate(); });
+        label.append(field); list.append(label);
+      });
+      updateLargeOption();
+      return reset;
+    }
+
+    function invalidate() {
+      generatedText = null;
+      download.disabled = true;
+      if (pages.length) {
+        status.textContent = "內容已變更，預覽為舊版，請重新產生練習紙。";
+        preview.classList.add("zh-stale");
+      }
+      warning.textContent = "";
+    }
+
+    function showPage() {
+      const doc = win.document;
+      const links = [...doc.querySelectorAll('link[rel="stylesheet"]')]
+        .map((element) => `<link rel="stylesheet" href="${element.href}">`)
+        .join("");
+      const frame = document.createElement("iframe");
+      frame.title = `練習紙第 ${page + 1} 頁`;
+      frame.className = "zh-page-frame";
+      frame.srcdoc = `<!doctype html><html lang="zh-Hant"><head>${links}
+        <style>html,body{margin:0;background:white!important}.sheet-page{margin:0!important;box-shadow:none!important}</style>
+        </head><body>${pages[page].outerHTML}</body></html>`;
+      const viewport = document.createElement("div");
+      viewport.className = "zh-page-viewport";
+      viewport.append(frame);
+      if (resizeObserver) resizeObserver.disconnect();
+      preview.replaceChildren(viewport);
+      preview.classList.remove("zh-stale");
+      const resize = () => {
+        if (!viewport.isConnected) return;
+        const scale = viewport.clientWidth / 794;
+        frame.style.transform = `scale(${scale})`;
+        viewport.style.height = `${1123 * scale}px`;
+      };
+      resizeObserver = new ResizeObserver(resize);
+      resizeObserver.observe(viewport);
+      resize();
+      $(".zh-page-number").textContent = `第 ${page + 1} / ${pages.length} 頁`;
+      pagination.hidden = pages.length < 2;
+      $(".zh-prev").disabled = page === 0;
+      $(".zh-next").disabled = page === pages.length - 1;
+    }
+
+    const retry = $(".zh-retry");
+    let loadTimer;
+    function loading() {
+      clearTimeout(loadTimer);
+      win = null;
+      generate.disabled = true;
+      retry.hidden = true;
+      status.textContent = "正在載入國字工具…";
+      loadTimer = setTimeout(() => {
+        retry.hidden = false;
+        status.textContent = "國字工具載入時間較長。可重新載入工具，輸入和注音會保留。";
+      }, 12000);
+    }
+    function loadFailed() {
+      clearTimeout(loadTimer);
+      win = null;
+      generate.disabled = true;
+      retry.hidden = false;
+      status.textContent = "國字工具載入失敗。可重新載入工具，輸入和注音會保留。";
+    }
+    retry.addEventListener("click", () => {
+      loading();
+      engine.src = "/zh-worksheet/index.html?local=1";
+    });
+    loading();
+    engine.addEventListener("load", () => {
+      // The legacy onboarding may autofocus inside the background iframe.
+      // Only clear that focus; never move focus away from a visible control.
+      const releaseHiddenFocus = () => {
+        if (document.activeElement === engine) engine.blur();
+      };
+      releaseHiddenFocus();
+      setTimeout(releaseHiddenFocus, 0);
+      setTimeout(releaseHiddenFocus, 500);
+      try {
+        win = engine.contentWindow;
+        if (
+          typeof win.renderSheets !== "function" ||
+          !win.document.querySelector("#worksheetPdf")
+        ) {
+          throw new Error("工具初始化未完成");
+        }
+        clearTimeout(loadTimer);
+        retry.hidden = true;
+        generate.disabled = false;
+        updateLargeOption();
+        status.textContent = "工具已準備好。";
+      } catch (error) {
+        loadFailed();
+      }
+    });
+    engine.addEventListener("error", loadFailed);
+    input.addEventListener("input", () => {
+      const reset = syncEntries(); invalidate();
+      if (reset) status.textContent = "重複字的位置有歧義，相關注音已清除，請重新確認。";
+    });
+    largeStrokes.addEventListener("change", invalidate);
+    $(".zh-sample").addEventListener("click", () => {
+      input.value = "山水日月木林雨";
+      syncEntries();
+      invalidate();
+      input.focus();
+    });
+    generate.addEventListener("click", () => {
+      const characters = Array.from(input.value).filter(
+        (char) => !/[\s、,，;；]/u.test(char),
+      );
+      if (!characters.length) {
+        invalidate();
+        status.textContent =
+          "請輸入至少一個國字；空白、頓號、逗號和分號可用來分隔。";
+        input.focus();
+        return;
+      }
+      const unsupported = [
+        ...new Set(characters.filter((char) => !/\p{Script=Han}/u.test(char))),
+      ];
+      if (unsupported.length) {
+        invalidate();
+        status.textContent = `請移除或修改不支援的字元：${unsupported.join("、")}。此工具接受國字與指定分隔符。`;
+        input.focus();
+        return;
+      }
+      const invalid = entries.findIndex(entry => !validReading(entry.zhuyin));
+      if (invalid !== -1) {
+        invalidate();
+        status.textContent = `第 ${invalid + 1} 字注音格式錯誤，請使用注音符號及選填的尾端聲調。`;
+        $(".zh-reading-list").querySelectorAll("input")[invalid].focus();
+        return;
+      }
+      try {
+        win.renderSheets(characters.join(""), null, entries.map(entry => entry.zhuyin), { largeStrokes: largeStrokes.checked });
+        pages = [
+          ...win.document.querySelectorAll("#sheets-container .sheet-page"),
+        ];
+        if (!pages.length) throw new Error("沒有產生頁面");
+        page = 0;
+        showPage();
+        const missing = [...new Set(characters)].filter(
+          (char) =>
+            !win.verifiedWorksheetStrokes(char),
+        );
+        const missingReading = [...win.document.querySelectorAll("#sheets-container .zhuyin-missing")].length;
+        warning.textContent = [missing.length ? `以下字目前沒有可用筆順資料：${missing.join("、")}。請參考教育部筆順資料。` : "", missingReading ? `有 ${missingReading} 字缺少注音，請逐字填寫。` : ""].filter(Boolean).join(" ");
+        generatedText = input.value;
+        generatedLargeStrokes = largeStrokes.checked;
+        download.disabled = false;
+        status.textContent = `已產生 ${pages.length} 頁。請確認預覽內容。`;
+      } catch (error) {
+        invalidate();
+        status.textContent = "產生失敗，請重試或開啟完整國字工具。";
+      }
+    });
+    $(".zh-prev").addEventListener("click", () => {
+      if (page > 0) {
+        page--;
+        showPage();
+      }
+    });
+    $(".zh-next").addEventListener("click", () => {
+      if (page < pages.length - 1) {
+        page++;
+        showPage();
+      }
+    });
+
+    download.addEventListener("click", async () => {
+      if (busy || generatedText === null || input.value !== generatedText || largeStrokes.checked !== generatedLargeStrokes) {
+        invalidate();
+        status.textContent = "內容已變更，請重新產生練習紙。";
+        return;
+      }
+      busy = true;
+      download.disabled = true;
+      generate.disabled = true;
+      input.readOnly = true;
+      largeStrokes.disabled = true;
+      $(".zh-reading-list").querySelectorAll("input").forEach(field => { field.disabled = true; });
+      $(".zh-sample").disabled = true;
+      status.textContent = "正在準備 PDF，請稍候…";
+      const button = win.document.querySelector("#worksheetPdf");
+      const originalAlert = win.alert;
+      let nativeError = "";
+      win.alert = (message) => {
+        nativeError = String(message);
+      };
+      try {
+        const mobile =
+          /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
+            navigator.userAgent,
+          );
+        if (mobile) {
+          status.textContent = "正在準備列印；請在系統畫面確認或儲存 PDF。";
+          const finished = new Promise((resolve) =>
+            win.addEventListener("afterprint", resolve, { once: true }),
+          );
+          button.click();
+          await finished;
+          status.textContent =
+            nativeError || "列印畫面已關閉，請確認是否已儲存或列印。";
+        } else {
+          button.click();
+          if (nativeError) {
+            status.textContent = nativeError;
+          } else if (!button.disabled) {
+            status.textContent = "PDF 未開始產生，請使用完整工具重試。";
+          } else {
+            await new Promise((resolve) => {
+              const observer = new MutationObserver(() => {
+                if (!button.disabled) {
+                  observer.disconnect();
+                  resolve();
+                }
+              });
+              observer.observe(button, {
+                attributes: true,
+                attributeFilter: ["disabled"],
+              });
+              if (!button.disabled) {
+                observer.disconnect();
+                resolve();
+              }
+            });
+            status.textContent =
+              nativeError || "PDF 產生程序已結束，請確認瀏覽器下載的檔案。";
+          }
+        }
+      } catch (error) {
+        status.textContent = "PDF 產生失敗，請開啟完整工具重試。";
+      } finally {
+        win.alert = originalAlert;
+        busy = false;
+        input.readOnly = false;
+        largeStrokes.disabled = false;
+        $(".zh-reading-list").querySelectorAll("input").forEach(field => { field.disabled = false; });
+        $(".zh-sample").disabled = false;
+        generate.disabled = false;
+        download.disabled =
+          generatedText === null || input.value !== generatedText || largeStrokes.checked !== generatedLargeStrokes;
+      }
+    });
+    return {
+      getRecipe() { return { text: input.value, readings: entries.map(({char, zhuyin}) => ({char, zhuyin})), largeStrokes: largeStrokes.checked }; },
+      loadRecipe(recipe) {
+        if (!recipe || typeof recipe.text !== "string" || !Array.isArray(recipe.readings)) throw new TypeError("無效的國語教材");
+        if (recipe.largeStrokes !== undefined && typeof recipe.largeStrokes !== "boolean") throw new TypeError("無效的放大頁選項");
+        const chars = charsOf(recipe.text);
+        if (chars.length !== recipe.readings.length || recipe.readings.some((item, i) => !item || item.char !== chars[i] || typeof item.zhuyin !== "string" || !validReading(item.zhuyin))) throw new TypeError("國語教材與注音不相符");
+        input.value = recipe.text;
+        largeStrokes.checked = recipe.largeStrokes ?? false;
+        entries = recipe.readings.map(item => ({char: item.char, zhuyin: item.zhuyin}));
+        syncEntries(); invalidate();
+      }
+    };
+  },
+};

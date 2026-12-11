@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <!-- page metadata -->
+  <link rel="stylesheet" href="/print-system.css">
+  <link rel="stylesheet" href="/reading.css">
+  <script defer src="/reading-lessons.js"></script>
+  <script defer src="/reading.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到主要內容</a>
+  <header class="site-header">
+    <a class="brand" href="/">✳ <span>字樹學習園地</span></a>
+    <nav aria-label="主要導覽"><a href="/">首頁</a><a href="/reading/library/">閱讀圖書館</a><a href="/workbench/">我的練習桌</a></nav>
+  </header>
+  <main id="main">
+    <div id="reading-app">
+      <section class="hero">
+        <div>
+          <p class="eyebrow">低年級閱讀</p>
+          <h1>小書架，站起來了</h1>
+          <p>書一本一本滑下來了。小安和小禾想了什麼辦法？</p>
+          <a class="primary" href="#story">開始讀故事 <span aria-hidden="true">↘</span></a>
+        </div>
+        <img class="hero-art" src="/assets/story-bookshelf.png" alt="小安和小禾在教室看見歪斜的書架">
+      </section>
+      <div class="content">
+        <article id="story" class="story" tabindex="-1">
+          <div class="story-heading">
+            <div><h2>讀故事</h2><p id="story-page" aria-live="polite"></p></div>
+          </div>
+          <div id="story-passages">
+            <p id="passage-1">啪、啪！下課鐘剛響，教室角落的小書架一歪，兩本圖畫書滑到地上。準備借書的小禾走過來，小安提醒他先退開。</p>
+            <p id="passage-2">小安請小禾留在學習角入口。她去找老師，說書架的一隻腳比較短，下面有空隙。</p>
+            <p id="passage-3">老師請大家站遠一點，修好短腳，再把書架固定在牆邊。老師輕輕推了推，書架沒有再搖。</p>
+            <p id="passage-4">老師說可以靠近了，兩人才把圖畫書排回書架。「明天借書的人，就不用蹲在地上找了！」小安笑著說。</p>
+          </div>
+          <div id="story-return" hidden>
+            <p id="story-clue"></p><a id="return-question" href="#questions">回到題目</a>
+          </div>
+          <div id="story-controls" class="question-nav" hidden>
+            <button type="button" id="story-back">上一頁</button>
+            <button type="button" id="story-next">繼續讀</button>
+            <button type="button" id="story-questions">開始作答</button>
+          </div>
+        </article>
+        <div class="section-label questions-label"><span>想一想</span><button type="button" id="reread">再讀故事</button></div>
+        <noscript><p>你可以先讀故事。要作答或列印題目，請啟用瀏覽器的 JavaScript。</p></noscript>
+        <p id="reading-progress" role="status" aria-live="polite">已完成 0 / 4 題</p>
+        <div id="questions"></div>
+        <section class="print-card">
+          <div>
+            <h2>想用紙筆讀故事？</h2>
+            <p>孩子練習單和家長解答各是一張 A4。</p>
+          </div>
+          <div class="print-links">
+            <a id="print-student" href="/reading/?print=student">孩子練習單 ↗</a>
+            <a id="print-parent" href="/reading/?print=parent">家長解答與線索 ↗</a>
+          </div>
+        </section>
+        <p class="privacy">這頁只記得這次的作答。關閉或重新整理後會重新開始。</p>
+      </div>
+    </div>
+    <section id="print-view" hidden>
+      <div class="print-toolbar">
+        <a href="/reading/">← 回到閱讀練習</a>
+        <button id="print-button" type="button">列印 / 存成 PDF</button>
+        <p>請選 A4 紙張與預設縮放。</p>
+      </div>
+      <div id="print-content"></div>
+    </section>
+  </main>
+  <footer><a href="/">字樹學習園地</a></footer>
+</body>
+</html>
