@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <!-- page metadata -->
+  <link rel="stylesheet" href="/reading.css">
+  <script defer src="/reading-lessons.js"></script>
+  <script defer src="/reading-library.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到主要內容</a>
+  <header class="site-header">
+    <a class="brand" href="/">✳ <span>字樹學習園地</span></a>
+    <nav aria-label="主要導覽"><a href="/">首頁</a><a href="/workbench/">我的練習桌</a></nav>
+  </header>
+  <main class="library" id="main">
+    <h1>挑一篇文章來讀</h1>
+    <div class="library-filters" role="group" aria-label="選擇年級" hidden>
+      <button type="button" data-band="low" aria-pressed="true">低年級（一、二年級）</button>
+      <button type="button" data-band="middle" aria-pressed="false">中年級（三、四年級）</button>
+      <button type="button" data-band="high" aria-pressed="false">高年級（五、六年級）</button>
+    </div>
+    <div class="library-filters" role="group" aria-label="文章類型" hidden>
+      <button type="button" data-genre-filter="" aria-pressed="true">全部</button>
+      <button type="button" data-genre-filter="故事" aria-pressed="false">故事</button>
+      <button type="button" data-genre-filter="科學" aria-pressed="false">科普</button>
+      <button type="button" data-genre-filter="生活資訊" aria-pressed="false">生活資訊</button>
+    </div>
+    <p id="library-count" role="status" hidden></p>
+    <div id="library-result" aria-live="polite">
+      <article class="lesson-card" data-grade="low" data-genre="故事">
+        <img src="/assets/story-bookshelf.png" alt="小安和小禾在教室看見歪斜的書架">
+        <div>
+          <p class="eyebrow">低年級 · 原創短篇</p>
+          <h2>小書架，站起來了</h2>
+          <p>圖畫書掉下來了。小安和小禾想到什麼辦法？</p>
+          <a class="primary" href="/reading/">開始閱讀 →</a>
+        </div>
+      </article>
+      <div class="library-empty" hidden>
+        <h2>這個年段目前沒有文章</h2>
+        <p>目前可以選讀低年級的短篇。</p>
+        <a href="/reading/">先讀低年級故事 →</a>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

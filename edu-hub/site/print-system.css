@@ -1,0 +1,2 @@
+.print-brand { color:#333; font:700 9pt/1.3 Arial,"Microsoft JhengHei",sans-serif; letter-spacing:.04em; border-bottom:1px solid #777; padding-bottom:2mm; margin-bottom:4mm; }
+@media print { .print-brand { color:#000; border-color:#555; } }

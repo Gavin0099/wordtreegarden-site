@@ -1,0 +1,19 @@
+/* The pinned worksheet engine draws the same sheet for its PDF export and its preview. */
+body .sheet-page {
+  --grid-blue: #595959;
+  position: relative;
+  background: white;
+}
+
+body .sheet-page::before {
+  content: "字樹學習園地 · 國字練習簿";
+  position: absolute;
+  top: 3mm;
+  left: 10mm;
+  font: 700 8pt/1.25 "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+  color: #444;
+}
+
+body .large-stroke-page::before {
+  content: "字樹學習園地 · 筆順放大圖";
+}

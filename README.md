@@ -1,4 +1,31 @@
-# 字樹花園獨立介紹頁
+# 字樹學習園地
+
+這是 [wordtreegarden.com](https://wordtreegarden.com/) 的官網儲存庫。R11 以 EDU-HUB R10 `609502ff5a3d665bbec73b61d7132e906c3dc42b` 為產品基準，提供國語生字簿和考卷、英文聽寫和拼字、英文單字卡、12 篇低年級閱讀，以及可備份與接續教材的工作台。既有字樹花園 App 介紹在 `/app/`。
+
+## 建置 R11 候選
+
+從乾淨 checkout 執行下列指令。建置本身使用 Python 3.11 以上標準函式庫。使用新的輸出目錄。
+
+```sh
+python tools/build_site.py --out dist/hub --mode hub
+python -m http.server 8886 --bind 127.0.0.1 --directory dist/hub
+```
+
+開啟[本機官網候選](http://127.0.0.1:8886/)。本機原型與正式網域各自使用瀏覽器儲存。搬移本週教材時，在原網址的工作台下載備份，於新網址預覽及確認匯入。個人單字本可沿用每行一詞或片語的貼上格式。
+
+R11 網站來源位於 `edu-hub/site/`，國語匯出沿用 `edu-hub/chinese-runtime/` 的已固定核心和署名，來源摘要記在 `edu-hub/r10-source.json`。Actions 建置結果才是 Pages 的上傳內容。正式切換使用現有 `github-pages` 環境的手動工作流程。[發布與回退手冊](deployment/R11_RELEASE.md)
+
+在有 Chrome 或 Edge 的電腦可重跑實際出卷、教材備份與閱讀。靜態產物檢查使用同次建置的兩個目錄。
+
+```sh
+python tools/build_site.py --out dist/legacy --mode legacy
+python tools/check_site_build.py dist/hub dist/legacy
+python -m pip install -r requirements-test.txt
+python tests/r11_acceptance.py --directory dist/hub --channel chrome --receipt artifacts/r11-chrome.json
+python tests/r11_acceptance.py --directory dist/hub --channel msedge --receipt artifacts/r11-edge.json
+```
+
+## 原官網基準
 
 字樹花園的獨立靜態介紹頁，建立於 2026-10-08。網站內容位於 `site/`，使用 GitHub Pages 發布。
 
@@ -6,7 +33,7 @@
 
 使用 `Gavin0099/wordtreegarden-site` 作為獨立公開儲存庫。本資料夾位於現有專案旁邊，不會被現有練習網站的部署流程載入。
 
-## 本機預覽
+### 原站本機預覽
 
 ```powershell
 Set-Location E:\BackUp\Git_EE\wordtreegarden-site
@@ -15,16 +42,16 @@ python -m http.server 8765 --bind 127.0.0.1 --directory site
 
 開啟 `http://127.0.0.1:8765/`。頁面為 HTML/CSS 靜態頁，不需安裝套件或建置；FAQ 使用瀏覽器原生 details，沒有登入、追蹤程式或表單。
 
-## 結構
+### 原站結構
 
 - `site/`：唯一發布內容。含介紹頁、樣式與品牌素材。
-- `.github/workflows/pages.yml`：手動執行的 GitHub Pages 工作流程，僅上傳 `site/`。
+- `.github/workflows/pages.yml`：GitHub Pages 的既有發布工作流程。R11 可選擇建置新版或重新部署原站。
 - `SETUP.md`：購買、網域驗證、DNS、HTTPS、轉寄與驗收步驟。
 - `deployment/CNAME`：未啟用的網域名稱備稿。這個 Actions 發布方式以 Pages 設定中的 Custom domain 為準，CNAME 檔不能取代該設定。
 - `deployment/dns-records.csv`：本次網站 DNS 設定參照表；不包含既有郵件與憑證記錄，不可用它整批取代 DNS。
 - `artifacts/`：本機驗證與截圖，不包含在 Pages 上傳範圍。
 
-## 正式網址與內容檢查
+### 原站發行時的驗證
 
 1. 本頁聯絡信箱為 `hello@wordtreegarden.com`，免費轉寄至 `reiko0099@gmail.com`。使用者於 2026-10-08 回報測試信已在 Gmail 垃圾信箱收到，兩個 mailto 連結已更新。
 2. 網域已在 GitHub 個人帳號驗證，並綁定此獨立儲存庫；已開啟 Enforce HTTPS。
@@ -33,7 +60,7 @@ python -m http.server 8765 --bind 127.0.0.1 --directory site
 5. 練習示意已明確標註，沒有將概念圖稱為 App 截圖。iOS 和網頁版的差異也已說明。
 6. 隱私與支援直接連到既有網址，不改 App Store 上的既有連結。
 
-## 素材與文案來源
+### 原站素材與文案來源
 
 品牌方向參考 `english-vocab-trainer/DESIGN.md`，年齡與起點參考該專案 README；聯絡與訪客資料說明參考已上線的支援頁。
 

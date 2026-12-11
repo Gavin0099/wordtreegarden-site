@@ -1,0 +1,176 @@
+"""Static public tool descriptions and shared private preview rendering."""
+from dataclasses import dataclass
+from html import escape
+import json
+import re
+from pathlib import Path
+
+ROBOTS_PRIVATE = "noindex, nofollow, noarchive"
+CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
+       "img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob:; frame-src 'self' blob:; "
+       "object-src 'none'; form-action 'none'; base-uri 'none'")
+
+
+@dataclass(frozen=True)
+class Page:
+    subject: str
+    heading: str
+    description: str
+    directions: str = ""
+
+    @property
+    def title(self):
+        return self.heading + "｜字樹學習園地" if self.subject else "字樹學習園地｜國語與英文練習工具"
+
+
+PAGES = {
+    "": Page("", "字樹學習園地", "家長與老師可以用自己的生字、詞語和英文單字，製作可列印的國語與英文學習單。",
+             "先選擇今天要練習的項目。每項工具都能先看預覽，再列印或存成 PDF。"),
+    "tools/chinese-worksheet": Page("zh", "自訂國字練習紙", "輸入國字，校正多音字的注音，製作含逐筆示範、描紅和田字格的 A4 練習紙。",
+                                    "可貼上本週生字。需要時逐字調整讀音，確認預覽後再下載 PDF。"),
+    "tools/english-dictation": Page("en", "英文單字聽寫卷", "一次輸入英文單字，製作孩子的聽寫卷和題號一致的家長朗讀表。",
+                                    "每行輸入一個單字，中文提示選填。先選題數與順序，再分別預覽孩子卷和朗讀表。"),
+    "tools/english-spelling": Page("spelling", "英文拼字練習單", "用自己的英文單字製作拼字練習單，讓孩子先照著範例抄寫，再遮住範例默寫。",
+                                   "可貼上單字，也可手動選用這個瀏覽器已保留的英文教材。"),
+    "tools/english-flashcards": Page("cards", "英文單字卡", "把英文單字和提示排在同一面，製作可剪下攜帶的 A4 複習卡。",
+                                     "每行輸入一個單字與選填的中文提示，確認卡片順序後再列印。"),
+    "tools/chinese-exam": Page("exam", "國語考卷", "輸入詞語與注音，製作國字填空、注音填空或混合題型，另印題號一致的答案。"),
+}
+SUBJECTS = {page.subject: route for route, page in PAGES.items() if page.subject != "exam"}
+PRIVATE_PAGES = {
+    "workbench": Page("workbench", "我的練習桌", "接續這台裝置保留的教材，或管理國語與英文教材備份。"),
+}
+# reading-lessons.js is the source of truth for titles, descriptions and passages.
+def _reading_lessons():
+    source = (Path(__file__).parent / "reading-lessons.js").read_text(encoding="utf-8")
+    _, marker, data = source.partition("const readingLessons = ")
+    if not marker or not data.rstrip().endswith(";"):
+        raise ValueError("Expected a JSON array assigned to readingLessons")
+    result = {}
+    for lesson in json.loads(data.rstrip()[:-1]):
+        slug = lesson["slug"]
+        if slug in result or not re.fullmatch(r"[a-z0-9-]+", slug) or not lesson["passages"]:
+            raise ValueError("Invalid reading lesson: " + slug)
+        result[slug] = lesson
+    if not result:
+        raise ValueError("No reading lessons found")
+    return result
+
+
+READING_LESSONS = _reading_lessons()
+PAGES.update({
+    "reading": Page("reading", "小書架，站起來了", "書一本一本滑下來了。小安和小禾想了什麼辦法？"),
+    "reading/library": Page("reading-library", "國小閱讀故事", "依國小年段找故事，讀完可練習找線索和訂正。"),
+})
+PAGES.update({f"reading/{slug}": Page("reading", lesson["title"], lesson["intro"])
+              for slug, lesson in READING_LESSONS.items()})
+PUBLIC_ROUTES = tuple(PAGES)
+
+SITE_FILES = {"site.css", "site.js", "week.js", "chinese.js", "chinese.css", "dictation.js", "dictation.css",
+              "exam.css", "exam.js", "reading.css", "reading.js", "reading-library.js", "reading-lessons.js",
+              "print-system.css", "worksheet-print.css", "r9.css", "assets/study-desk.webp",
+              "assets/story-bookshelf.png", "assets/share.png", "assets/r9-worksheet.webp", "assets/r9-dictation.webp",
+              "assets/r9-exam.webp", "assets/r9-reading.webp"}
+CHINESE_FILES = set("""
+index.html styles.css attribution.css task-layout.css tokens.css db_core.js script.js
+storageManager.js recommendationEngine.js worksheetHome.mjs characterLookup.mjs cloudStorage.mjs
+cloudConfig.mjs googleAuth.mjs learningData.mjs backupData.mjs offlineFamilySync.mjs
+indexedDbQueueStorage.mjs offlineQueue.mjs vocabularyData.mjs examData.mjs
+fonts/edukai-4.0.ttf fonts/README.md fonts/font-face.css stroke-data/verified-tw.js
+stroke-data/README.md stroke-data/ARPHICPL.txt stroke-notice.css stroke-notice.js
+""".split())
+# The static worksheet uses the original local code with a local-only storage adapter.
+STATIC_CHINESE_FILES = CHINESE_FILES - {
+    "cloudConfig.mjs", "backupData.mjs", "offlineFamilySync.mjs", "indexedDbQueueStorage.mjs", "offlineQueue.mjs"
+}
+def route_url(route):
+    return f"/{route}/" if route else "/"
+
+
+def tool_links(current_route):
+    home = '<li><a href="/">首頁</a></li>' if current_route else ""
+    links = home + "".join(
+        f'<li><a href="{route_url(route)}">{escape(page.heading)}</a></li>'
+        for route, page in PAGES.items() if route.startswith("tools/") and route != current_route and page.subject != "cards"
+    )
+    links += '<li><a href="/reading/library/">閱讀圖書館</a></li><li><a href="/workbench/">我的練習桌</a></li>'
+    if current_route in ("tools/english-dictation", "tools/english-spelling"):
+        links += ('<li><details><summary>其他輸出格式</summary>'
+                  '<a href="/tools/english-flashcards/">英文單字卡</a></details></li>')
+    return links
+
+
+def page_metadata(page, route, origin, static):
+    robots = "index, follow" if origin else ROBOTS_PRIVATE
+    canonical = f'<link rel="canonical" href="{escape(origin.rstrip("/") + route_url(route), quote=True)}">\n' if origin else ""
+    og = (f'<meta property="og:type" content="website">\n<meta property="og:title" content="{escape(page.title, quote=True)}">\n'
+          f'<meta property="og:description" content="{escape(page.description, quote=True)}">\n'
+          f'<meta property="og:url" content="{escape(origin.rstrip("/") + route_url(route), quote=True)}">\n'
+          f'<meta property="og:image" content="{escape(origin.rstrip("/"), quote=True)}/assets/share.png">\n'
+          '<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n'
+          '<meta property="og:image:alt" content="字樹學習園地的國語、英文與閱讀學習單">\n'
+          '<meta property="og:locale" content="zh_TW">\n') if origin else ""
+    # Headers can enforce additional rules, but this policy also works on plain file hosting.
+    policy = f'<meta http-equiv="Content-Security-Policy" content="{escape(CSP, quote=True)}">\n' if static else ""
+    referrer = '<meta name="referrer" content="no-referrer">\n' if static else ""
+    return (f'<title>{escape(page.title)}</title>\n'
+            f'<meta name="description" content="{escape(page.description, quote=True)}">\n'
+            f'<meta name="robots" content="{robots}">\n{canonical}{og}{referrer}{policy}')
+
+
+def render_page(site, route, origin=None, *, static=False):
+    if route in PRIVATE_PAGES:
+        page = PRIVATE_PAGES[route]
+        origin = None
+    else:
+        page = PAGES[route]
+    template = site / {
+        "exam": "exam.html",
+        "reading": "reading.html",
+        "reading-library": "reading-library.html",
+    }.get(page.subject, "index.html")
+    html = template.read_text(encoding="utf-8")
+    html = html.replace("<!-- page metadata -->", page_metadata(page, route, origin, static), 1)
+    if page.subject == "reading":
+        slug = route.removeprefix("reading/") if route.startswith("reading/") else None
+        if slug in READING_LESSONS:
+            lesson = READING_LESSONS[slug]
+            html = html.replace("<h1>小書架，站起來了</h1>", f"<h1>{escape(lesson['title'])}</h1>")
+            html = html.replace("書一本一本滑下來了。小安和小禾想了什麼辦法？", escape(lesson["intro"]))
+            paragraphs = "\n".join(f'<p id="passage-{i}">{escape(text)}</p>' for i, text in enumerate(lesson["passages"], 1))
+            html = re.sub(r'(<div id="story-passages">).*?(</div>)', lambda m: m.group(1) + paragraphs + m.group(2), html, count=1, flags=re.S)
+            html = html.replace('<img class="hero-art"', '<img hidden class="hero-art"')
+        return html
+    if page.subject == "reading-library":
+        cards = "".join(f'<article class="lesson-card text-card" data-grade="low" data-genre="{escape(item["genre"], quote=True)}"><div><p class="eyebrow">低年級 · {escape(item["genre"])}</p><h2>{escape(item["title"])}</h2><p>{escape(item["intro"])}</p><a class="primary" href="/reading/{slug}/">開始閱讀 →</a></div></article>' for slug, item in READING_LESSONS.items())
+        return html.replace('      <div class="library-empty" hidden>', cards + '\n      <div class="library-empty" hidden>', 1)
+    if page.subject == "exam":
+        return html.replace("<!-- page tools -->", f'<nav class="tool-navigation" aria-label="其他學習工具"><ul>{tool_links(route)}</ul></nav>', 1)
+    html = html.replace('<html lang="zh-Hant">', f'<html lang="zh-Hant" data-tool="{page.subject}">', 1)
+    tool_asset = "chinese" if page.subject == "zh" else "dictation" if page.subject in ("en", "spelling", "cards") else ""
+    assets = (f'<link rel="stylesheet" href="/{tool_asset}.css">\n'
+              f'<script defer src="/{tool_asset}.js"></script>\n') if tool_asset else ""
+    html = html.replace("<!-- tool assets -->", assets, 1)
+    directions = ("請啟用 JavaScript 以讀取本機保留的教材。" if page.subject == "workbench" else page.directions)
+    initial = (f'<main id="main" class="static-intro wrap"><h1>{escape(page.heading)}</h1>'
+               f'<p>{escape(page.description)}</p><p>{escape(directions)}</p>'
+               f'<nav id="tools" aria-label="學習工具"><ul>{tool_links(route)}</ul></nav></main>')
+    if not route:
+        initial = initial.replace('<nav id="tools"', '<p id="learning">選擇國語、英文或閱讀練習。</p><p id="parents">家長與老師可依自己的教材準備練習。</p><p><a href="/app/">認識英文單字 App</a> · <a href="https://apps.apple.com/tw/app/id6797821317">App Store 下載</a></p><p id="contact"><a href="mailto:hello@wordtreegarden.com">聯絡我們</a> · <a href="https://gavin0099.github.io/english-vocab-trainer/privacy.html">隱私權政策</a> · <a href="https://gavin0099.github.io/english-vocab-trainer/support.html">使用支援</a></p><nav id="tools"')
+    return html.replace("<!-- page content -->", initial, 1)
+
+
+def render_worksheet(source, vendor, static=False):
+    html = source.decode("utf-8-sig")
+    html = "\n".join(line for line in html.splitlines() if not re.search(r"https://fonts\.(googleapis|gstatic)\.com", line))
+    for item in vendor:
+        html = html.replace(item["url"], "/vendor/" + item["file"])
+    html = html.replace("</head>", '<link rel="stylesheet" href="/worksheet-print.css">\n</head>', 1)
+    head = f'<meta name="robots" content="{ROBOTS_PRIVATE}">\n'
+    if static:
+        head += f'<meta http-equiv="Content-Security-Policy" content="{escape(CSP, quote=True)}">\n'
+        # Keep the original DOM IDs for the local worksheet, but omit navigation to private tools.
+        html = re.sub(r'(<a\b[^>]*?)href="(?:vocabulary|learning|backup|review|sync)\.html"([^>]*>)',
+                      r'\1style="display:none!important"\2', html)
+        html = re.sub(r'<div class="footer-action">.*?class="feedback-hint">.*?</div>\s*</div>', "", html, flags=re.S)
+    return html.replace("<head>", "<head>\n" + head, 1).encode("utf-8")

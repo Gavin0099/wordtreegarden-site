@@ -1,0 +1,100 @@
+/* R9 product surface. Print styles remain owned by each worksheet engine. */
+.r9-product {
+  --green: #39774d;
+  --serif: system-ui, "Microsoft JhengHei", sans-serif;
+  --paper: #f8fbf8;
+  background: #f8fbf8;
+  color: #253c30;
+}
+.r9-product .header { background: #fff; border-color: #e1ece2; }
+.r9-product .header-inner { height: 70px; }
+.r9-product .brandmark { color: #39774d; }
+.r9-product .header-cta { background: #39774d; border-radius: 12px; }
+.r9-product .r9-home { padding-top: 46px; }
+.r9-top { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 48px; align-items: center; }
+.r9-intro h1 { font-size: clamp(32px, 3.6vw, 49px); line-height: 1.25; margin: 14px 0; letter-spacing: -.035em; }
+.r9-intro > p { font-size: 17px; color: #617369; }
+.r9-label { font-size: 13px; font-weight: 800; color: #39774d; letter-spacing: .06em; }
+.r9-steps { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 15px; margin: 25px 0 0; font-weight: 700; font-size: 14px; }
+.r9-steps b { display: inline-grid; place-items: center; width: 27px; height: 27px; margin-right: 3px; border-radius: 50%; background: #e1f0e4; color: #39774d; }
+.r9-areas { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.r9-area { min-width: 0; border-radius: 20px; padding: 20px; min-height: 190px; }
+.r9-zh { background: #f5d49a; } .r9-en { background: #bfddf5; }
+.r9-read { background: #cfe5b9; } .r9-desk { background: #ddd1ef; }
+.r9-icon { display: grid; place-items: center; width: 39px; height: 39px; border-radius: 12px; background: #ffffffa8; color: #345e41; font-weight: 900; font-size: 20px; }
+.r9-area h2 { font-size: 20px; margin: 9px 0 0; }
+.r9-area p { margin: 1px 0 9px; color: #465f50; font-size: 13px; }
+.r9-area div { display: flex; flex-wrap: wrap; gap: 7px 16px; }
+.r9-area a { font-weight: 800; color: #204e32; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+.r9-examples { padding: 80px 0; }
+.r9-examples h2 { margin: 6px 0 22px; font-size: 28px; }
+.r9-examples-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.r9-examples-grid a { display: flex; flex-direction: column; gap: 5px; background: white; border: 1px solid #e2ebe2; border-radius: 18px; overflow: hidden; padding-bottom: 16px; }
+.r9-examples-grid img { width: 100%; aspect-ratio: 1.5; object-fit: cover; }
+.r9-examples-grid strong, .r9-examples-grid span { margin: 0 15px; }
+.r9-examples-grid span { font-size: 13px; color: #617369; }
+.r9-product .r9-intro .week-home { display: block; margin: 22px 0 0; padding: 13px 16px; border-radius: 14px; background: #edf5ee; }
+.r9-product .r9-intro .week-home[hidden] { display: none; }
+.r9-product .r9-intro .week-home h2 { font-size: 16px; margin: 0; }
+.r9-product .r9-intro .week-home p { font-size: 12px; }
+.r9-product .r9-intro .week-home .kicker { display: none; }
+.r9-product .r9-intro .week-return { margin: 5px 5px 0 0; padding: 7px 10px; font-size: 13px; }
+.r9-product .tool-content, .r9-product .r7-workbench .week-home { border-radius: 18px; }
+.r9-product .tool-heading h1, .r9-product .r7-workbench h1, .r9-product .r7-workbench h2 { font-family: var(--sans); }
+.r9-product .workspace, .r9-product .week-panel, .r9-product .dictation-editor, .r9-product .zh-editor { border-radius: 16px; }
+.r9-product .dictation-advanced { font-size: 14px; color: #53695b; }
+.r9-product .dictation-advanced summary { cursor: pointer; }
+.r9-product #dictation-generate, .r9-product #dictation-print, .r9-product #zh-generate, .r9-product #zh-print { background: #39774d; color: white; border-radius: 10px; }
+.r9-product footer { background: #e9f3ea; }
+@media (max-width: 700px) {
+  .r9-product .header-inner { height: 56px; }
+  .r9-product .r9-home { padding-top: 16px; }
+  .r9-top { display: block; }
+  .r9-intro h1 { font-size: 24px; line-height: 1.2; margin: 4px 0; }
+  .r9-intro h1 br { display: none; }
+  .r9-intro > p { font-size: 13px; margin: 4px 0; }
+  .r9-label { font-size: 11px; }
+  .r9-steps { margin: 8px 0 12px; gap: 10px; font-size: 12px; }
+  .r9-steps b { width: 21px; height: 21px; }
+  .r9-areas { gap: 8px; }
+  .r9-area { padding: 12px; border-radius: 14px; min-height: 151px; }
+  .r9-icon { width: 30px; height: 30px; font-size: 16px; border-radius: 9px; }
+  .r9-area h2 { font-size: 16px; margin: 4px 0 0; }
+  .r9-area p { font-size: 11px; margin: 0 0 5px; }
+  .r9-area div { gap: 3px; flex-direction: column; align-items: flex-start; }
+  .r9-area a { font-size: 12px; }
+  .r9-product .r9-intro .week-home { margin: 8px 0; padding: 8px; }
+  .r9-product .r9-intro .week-home p { display: none; }
+  .r9-product .r9-intro .week-home h2 { font-size: 13px; }
+  .r9-examples { padding: 36px 0; }
+  .r9-examples h2 { font-size: 22px; }
+  .r9-examples-grid { grid-template-columns: 1fr 1fr; gap: 9px; }
+}
+/* Keep supporting actions visibly secondary to preview and print. */
+.r9-product .dictation #dictation-shuffle,
+.r9-product .workspace-jump,
+.r9-product .week-panel button {
+  background: #eef5ef;
+  border: 1px solid #a7c4ae;
+  color: #326d45;
+  border-radius: 10px;
+}
+/* Primary category links are comfortable touch targets. */
+.r9-area div a:first-child {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  margin-left: -4px;
+  border-radius: 10px;
+  background: #ffffffa8;
+  text-decoration: none;
+  font-size: 14px;
+}
+@media (max-width: 700px) {
+  .r9-intro h1 { margin: 0 0 5px; }
+  .r9-steps { margin: 5px 0 10px; }
+  .r9-area { min-height: 0; }
+  .r9-area div a:first-child { min-height: 44px; font-size: 13px; padding: 0 9px; }
+  .r9-area p { line-height: 1.35; }
+}

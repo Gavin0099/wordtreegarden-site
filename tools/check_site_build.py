@@ -1,0 +1,39 @@
+"""Verify key public artifact boundaries after both site builds."""
+from pathlib import Path
+import re
+import sys
+import xml.etree.ElementTree as ET
+
+hub, legacy = map(Path, sys.argv[1:])
+assert (hub / 'index.html').is_file()
+assert (hub / 'workbench/index.html').read_text(encoding='utf-8').find('noindex') >= 0
+assert b'window.CURRICULUM_DATA = {};' in (hub / 'zh-worksheet/curriculum_data.js').read_bytes()
+assert not list(hub.rglob('*.mjs'))
+for name in ('cloudConfig', 'backupData', 'offlineFamilySync', 'indexedDbQueueStorage', 'offlineQueue'):
+    assert not list(hub.rglob(name + '.*'))
+for name in ('apple.svg', 'sprout.svg', 'tree.svg', 'favicon.png'):
+    assert (hub / 'assets' / name).read_bytes() == (legacy / 'assets' / name).read_bytes()
+app = (hub / 'app/index.html').read_text(encoding='utf-8')
+assert 'https://wordtreegarden.com/app/' in app
+assert 'https://apps.apple.com/tw/app/id6797821317' in app
+for name in ('privacy', 'support'):
+    link = f'https://gavin0099.github.io/english-vocab-trainer/{name}.html'
+    assert link in app and link in (hub / 'index.html').read_text(encoding='utf-8')
+assert (hub / 'assets/share.png').is_file()
+urls = [x.text for x in ET.parse(hub / 'sitemap.xml').getroot().iter('{http://www.sitemaps.org/schemas/sitemap/0.9}loc')]
+assert 'https://wordtreegarden.com/app/' in urls
+assert 'https://wordtreegarden.com/workbench/' not in urls
+assert len(urls) == len(set(urls))
+print('Artifact boundary checks passed')
+
+# Every relative or root-local JavaScript module import in the public tree resolves.
+for script in hub.rglob('*.js'):
+    if 'vendor' in script.parts:
+        continue
+    text = script.read_text(encoding='utf-8')
+    for ref in re.findall(r"(?:from\s*|import\s*\()\s*['\"]([^'\"]+)['\"]", text):
+        if not ref.startswith(('.', '/')):
+            continue
+        target = hub / ref.lstrip('/') if ref.startswith('/') else script.parent / ref
+        assert target.is_file(), (script, ref)
+print('JavaScript module references resolve')
