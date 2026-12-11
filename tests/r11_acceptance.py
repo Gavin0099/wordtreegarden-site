@@ -29,6 +29,25 @@ def pdf_check(data):
         assert p.cropbox == p.mediabox, 'PDF crop box differs from media box'
     return len(pdf.pages)
 
+def check_public_worksheet_fallback(browser, base):
+    with browser.new_context(locale='zh-TW', accept_downloads=True, viewport={'width':390,'height':844}) as ctx:
+        page = ctx.new_page()
+        for suffix in ('', '?local=1'):
+            page.goto(base + '/zh-worksheet/index.html' + suffix)
+            expect(page.get_by_role('heading', name='自訂國字練習紙')).to_be_visible()
+            expect(page.locator('#characters')).to_be_visible()
+            expect(page.locator('#onboardingModal')).to_be_hidden()
+            expect(page.locator('#smartCard')).to_be_hidden()
+            assert 'NaN' not in page.locator('body').inner_text()
+        page.locator('#characters').fill('天地草花風')
+        page.locator('#generateBtn').click()
+        expect(page.locator('#sheets-container .sheet-page')).to_have_count(1, timeout=16000)
+        with page.expect_download(timeout=40000) as output:
+            page.locator('#worksheetPdf').click()
+        assert pdf_check(output.value.path().read_bytes()) == 1
+        return True
+
+
 def check_stroke_catalog_retry(browser, base):
     starter = re.compile(r'/zh-worksheet/stroke-data/catalog-starter-[0-9a-f]+\.json$')
     with browser.new_context(locale='zh-TW') as ctx:
@@ -221,6 +240,7 @@ def run(base, channel):
         assert not errors and not outbound, (errors,outbound)
         ctx.close()
         result['stroke_catalog_missing_part_and_retry'] = check_stroke_catalog_retry(browser, base)
+        result['public_worksheet_fallback'] = check_public_worksheet_fallback(browser, base)
         browser.close()
     return result
 

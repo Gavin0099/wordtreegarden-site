@@ -28,6 +28,7 @@ LEGACY = {
     'assets/tree.svg': 'a55c83fa31aa3fcfa4fb7dbd1bc66a6f6d36f36f',
 }
 STUBS = {
+    "worksheetHome.js": b"// Public worksheets open in manual mode.\nexport function openWorksheetHome() { return true; }\n",
     'cloudStorage.js': b"// Local-only adapter.\nexport function openPageStorage() { return null; }\nexport function cloudPageUrl() { return '/tools/chinese-worksheet/'; }\n",
     'googleAuth.js': b"// No authentication.\nexport function syncPageUrl() { return '/tools/chinese-worksheet/'; }\n",
 }
@@ -152,10 +153,12 @@ def build_hub():
         files['zh-worksheet/' + name] = pack
     loader = (SITE / 'worksheet-catalog.js').read_bytes().replace(b'\r\n', b'\n')
     files['zh-worksheet/' + STROKE_LOADER] = loader
-    for name in sorted(pages.STATIC_CHINESE_FILES - {'cloudStorage.mjs', 'googleAuth.mjs', STROKE_SOURCE}):
+    for name in sorted(pages.STATIC_CHINESE_FILES - {'cloudStorage.mjs', 'googleAuth.mjs', 'worksheetHome.mjs', STROKE_SOURCE}):
         raw = checked(CHINESE / name, pins['chinese-runtime/' + name])
         if name == 'index.html':
             raw = use_stroke_packs(pages.render_worksheet(raw, vendor, static=True), index_file, starter_files)
+        if name == 'script.js':
+            raw = raw.replace(b'./worksheetHome.mjs', b'./worksheetHome.js?mode=public-manual', 1)
         if name.endswith(('.mjs', '.js', '.html')):
             raw = module_names(raw)
         dest = name[:-4] + '.js' if name.endswith('.mjs') else name
