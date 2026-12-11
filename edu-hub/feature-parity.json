@@ -199,11 +199,16 @@
       },
       "implemented": "present",
       "state": "blocked",
-      "hub": "none",
-      "routes": [],
+      "hub": "partial",
+      "routes": [
+        "/tools/chinese-curriculum/"
+      ],
       "device": "pending",
       "decision": "https://github.com/Gavin0099/chinese-writing-practice/blob/8cfa9aec450e2a9290386214dda2f406b792a052/work/tickets/d-05-curriculum-catalog.md",
-      "condition": "R11P-01A 以可用教材驗證選擇器、版本及空資料流程。"
+      "condition": "可由使用者匯入檔選擇教材版本及課次；各出版社 115 上正式資料維持原授權條件。",
+      "adapter": [
+        "edu-hub/site/curriculum.js"
+      ]
     },
     {
       "id": "ZH-008",
@@ -222,11 +227,16 @@
       },
       "implemented": "present",
       "state": "blocked",
-      "hub": "none",
-      "routes": [],
+      "hub": "partial",
+      "routes": [
+        "/tools/chinese-curriculum/"
+      ],
       "device": "pending",
       "decision": "https://github.com/Gavin0099/chinese-writing-practice/blob/8cfa9aec450e2a9290386214dda2f406b792a052/work/tickets/d-05-curriculum-catalog.md",
-      "condition": "R11P-01E 接入現有查詢核心，以合成教材驗證結果與來源。"
+      "condition": "已在內部候選重用查詢核心，授權、正式入口及真機驗收仍依 R11P-1。",
+      "adapter": [
+        "edu-hub/site/curriculum.js"
+      ]
     },
     {
       "id": "ZH-009",
@@ -290,11 +300,16 @@
       },
       "implemented": "present",
       "state": "blocked",
-      "hub": "none",
-      "routes": [],
+      "hub": "partial",
+      "routes": [
+        "/tools/chinese-curriculum/"
+      ],
       "device": "pending",
       "decision": "https://github.com/Gavin0099/chinese-writing-practice/blob/8cfa9aec450e2a9290386214dda2f406b792a052/work/tickets/d-05-curriculum-catalog.md",
-      "condition": "R11P-01G 核對原格式、拒絕錯誤輸入並驗證瀏覽器本機隔離。"
+      "condition": "已在內部候選用原本格式匯入合成教材，正式發布仍待各入口確認。",
+      "adapter": [
+        "edu-hub/site/curriculum.js"
+      ]
     },
     {
       "id": "ZH-012",

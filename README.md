@@ -37,6 +37,14 @@ PR 的 CI 檢查既有功能 ID、公開路徑及驗收項目是否仍保留。�
 python tools/check_feature_parity.py dist/hub artifacts/r11-chrome.json --base-ref origin/main --report artifacts/feature-parity.json
 ```
 
+## 本機國字課次查詢候選
+
+同次 hub 產物在 `/tools/chinese-curriculum/` 提供匯入與查詢。接受國字專案原有的 candidate 與 comparison JSON。教材資料留在目前瀏覽器。若瀏覽器欠缺防止分頁覆寫的 Web Locks，本次匯入僅供當次查詢。
+
+```sh
+python tests/r11p_curriculum.py --directory dist/hub --receipt artifacts/curriculum.json
+```
+
 ## 原官網基準
 
 字樹花園的獨立靜態介紹頁，建立於 2026-10-08。網站內容位於 `site/`，使用 GitHub Pages 發布。
