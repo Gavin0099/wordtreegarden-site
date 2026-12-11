@@ -62,6 +62,16 @@ jobs:
           path: |
             ${{ runner.temp }}/browser.json
             ${{ runner.temp }}/feature-parity.json
+      - name: Verify opt-in Google account preview
+        if: github.event_name == 'pull_request'
+        run: |
+          python tests/r11p_google.py --directory "$RUNNER_TEMP/hub" --channel chromium --receipt "$RUNNER_TEMP/chinese-account-preview.json"
+      - name: Preserve Google account preview receipt
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: chinese-account-preview
+          path: ${{ runner.temp }}/chinese-account-preview.json
       - name: Preserve the PR build for HTTPS preview checks
         if: github.event_name == 'pull_request'
         uses: actions/upload-pages-artifact@v4
