@@ -53,6 +53,17 @@ def check_stroke_catalog_retry(browser, base):
         expect(steps.locator('.stroke-step')).to_have_count(4)
         assert engine.locator("body").evaluate(
             "(body) => !Object.hasOwn(body.ownerDocument.defaultView.VERIFIED_TW_STROKES.characters, '鬱')")
+        supplement = []
+        shell.on('request', lambda request: supplement.append(urlsplit(request.url).path)
+                 if '/stroke-data/catalog-' in request.url else None)
+        words.fill('天、地、草、花、風')
+        generate.click()
+        expect(shell.locator('#zh-download')).to_be_enabled(timeout=18000)
+        all_steps = engine.locator('#sheets-container .sec-strokes').evaluate_all(
+            "(nodes) => nodes.slice(0,5).map(node => node.querySelectorAll('.stroke-step').length)")
+        assert all_steps == [4,6,10,8,9], all_steps
+        assert any('/catalog-common-' in name for name in supplement), supplement
+        assert not any('/catalog-reference-' in name for name in supplement), supplement
         words.fill('鬱')
         generate.click()
         expect(shell.locator('#zh-download')).to_be_enabled()

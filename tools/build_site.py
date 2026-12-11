@@ -101,29 +101,35 @@ def package_strokes(raw):
     frequency = Counter(char for lesson in pages.READING_LESSONS.values()
                         for passage in lesson['passages'] for char in passage if char in glyphs)
     starter = set('山水日月木林雨') | {char for char, _ in frequency.most_common(240)}
+    common = frequency.keys() - starter
     files = {}
     groups = {
         'starter': pack_group(((c, v) for c, v in glyphs.items() if c in starter), 'starter', files),
-        'remaining': pack_group(((c, v) for c, v in glyphs.items() if c not in starter), 'remaining', files),
+        'common': pack_group(((c, v) for c, v in glyphs.items() if c in common), 'common', files),
+        'reference': pack_group(((c, v) for c, v in glyphs.items() if c not in starter and c not in common), 'reference', files),
     }
     index = {
         'counts': {char: value['strokeCount'] for char, value in glyphs.items()},
         'starter': ''.join(char for char in glyphs if char in starter),
+        'common': ''.join(char for char in glyphs if char in common),
         'groups': groups,
     }
     metadata = (assignment + compact_json(catalog) + b';\n'
                 + b'window.WORKSHEET_STROKE_INDEX = ' + compact_json(index) + b';\n')
     index_file = 'stroke-data/catalog-index-' + hashlib.sha256(metadata).hexdigest()[:16] + '.js'
     files[index_file] = metadata
-    return index_file, files
+    return index_file, files, [name for name, _ in groups['starter']]
 
 
-def use_stroke_packs(html, index_file):
+def use_stroke_packs(html, index_file, starter_files):
     source = f'<script src="{STROKE_SOURCE}"></script>'.encode()
     if html.count(source) != 1:
         raise ValueError('Pinned worksheet no longer matches the stroke catalog loader')
     scripts = '\n        '.join(f'<script src="{name}"></script>' for name in (index_file, STROKE_LOADER))
     html = html.replace(source, scripts.encode(), 1)
+    preload = ''.join(f'<link rel="preload" as="fetch" crossorigin="anonymous" href="{name}">'
+                      for name in starter_files).encode()
+    html = html.replace(b'</head>', preload + b'</head>', 1)
     # Preserve execution order while allowing the browser to fetch dependencies together.
     return re.sub(rb'<script src="([^"]+)"></script>', rb'<script defer src="\1"></script>', html)
 
@@ -141,7 +147,7 @@ def build_hub():
             raw = module_names(raw.replace(b'\r\n', b'\n'))
         files[name] = raw
     stroke_source = checked(CHINESE / STROKE_SOURCE, pins['chinese-runtime/' + STROKE_SOURCE])
-    index_file, stroke_packs = package_strokes(stroke_source)
+    index_file, stroke_packs, starter_files = package_strokes(stroke_source)
     for name, pack in stroke_packs.items():
         files['zh-worksheet/' + name] = pack
     loader = (SITE / 'worksheet-catalog.js').read_bytes().replace(b'\r\n', b'\n')
@@ -149,7 +155,7 @@ def build_hub():
     for name in sorted(pages.STATIC_CHINESE_FILES - {'cloudStorage.mjs', 'googleAuth.mjs', STROKE_SOURCE}):
         raw = checked(CHINESE / name, pins['chinese-runtime/' + name])
         if name == 'index.html':
-            raw = use_stroke_packs(pages.render_worksheet(raw, vendor, static=True), index_file)
+            raw = use_stroke_packs(pages.render_worksheet(raw, vendor, static=True), index_file, starter_files)
         if name.endswith(('.mjs', '.js', '.html')):
             raw = module_names(raw)
         dest = name[:-4] + '.js' if name.endswith('.mjs') else name

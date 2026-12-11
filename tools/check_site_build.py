@@ -63,7 +63,9 @@ for group, paths in index['groups'].items():
         assert len(part) == count and not combined.keys() & part.keys(), name
         combined.update(part)
         group_chars.update(part)
-    if group == 'starter':
-        assert group_chars == set(index['starter']), 'Starter index differs from its assets'
+    if group in ('starter', 'common'):
+        assert group_chars == set(index[group]), (group, 'Index differs from its assets')
+for starter_asset, _ in index['groups']['starter']:
+    assert f'as="fetch" crossorigin="anonymous" href="{starter_asset}"' in html
 assert combined == original['characters'], 'Packaged shapes differ from the pinned source'
 print(f'Stroke transport and {len(combined)} verified glyph records match')

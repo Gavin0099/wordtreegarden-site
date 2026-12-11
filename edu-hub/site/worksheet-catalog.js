@@ -15,6 +15,7 @@
   }
 
   const starter = new Set(index.starter);
+  const common = new Set(index.common);
   const packRequests = new Map();
 
   function loadPack([path, count], timeout) {
@@ -51,14 +52,40 @@
     return Array.from(text).filter(char => worksheetStrokeCount(char) && !Object.prototype.hasOwnProperty.call(catalog, char));
   }
 
+  function loadNeededFromGroup(group, chars, timeout) {
+    // Traverse each fixed group in its public order. Stop scheduling once the selected material is covered.
+    const parts = index.groups[group];
+    let next = 0;
+    let active = 0;
+    return new Promise((resolve, reject) => {
+      function advance() {
+        if (!missingStrokes(chars).length) {
+          resolve();
+          return;
+        }
+        while (active < 4 && next < parts.length) {
+          active++;
+          loadPack(parts[next++], timeout).then(settled, settled);
+        }
+        if (!active) reject(new Error("筆順資料不完整"));
+      }
+
+      function settled() {
+        active--;
+        advance();
+      }
+
+      advance();
+    });
+  }
+
   async function prepareWorksheetStrokes(text) {
     const missing = missingStrokes(text);
-    const tasks = [];
-    if (missing.some(char => starter.has(char))) tasks.push(loadGroup("starter", 10000));
-    // Request a fixed inventory, independent of the individual characters in the material.
-    if (missing.some(char => !starter.has(char))) tasks.push(loadGroup("remaining", 35000));
-    await Promise.all(tasks);
-    if (missingStrokes(text).length) throw new Error("筆順資料不完整");
+    await Promise.all([
+      loadNeededFromGroup("starter", missing.filter(char => starter.has(char)), 10000),
+      loadNeededFromGroup("common", missing.filter(char => common.has(char)), 12000),
+      loadNeededFromGroup("reference", missing.filter(char => !starter.has(char) && !common.has(char)), 12000),
+    ]);
   }
 
   window.worksheetStrokeCatalogReady = () => true;
