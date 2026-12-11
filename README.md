@@ -25,6 +25,18 @@ python tests/r11_acceptance.py --directory dist/hub --channel chrome --receipt a
 python tests/r11_acceptance.py --directory dist/hub --channel msedge --receipt artifacts/r11-edge.json
 ```
 
+## R11P 功能對等
+
+[清單](edu-hub/feature-parity.json)固定盤點用的國字、英文及官網提交。每列包含原入口、實作與資料模型、官網入口、發布處置及可追溯的驗證。現行公開 R11 Beta 與候選的備用國字頁分開記錄。英文保留項目的驗收涵蓋官網對外連結，個別 App／Web 任務需在原系統確認。
+
+PR 的 CI 檢查既有功能 ID、公開路徑及驗收項目是否仍保留。公開版的 CI 會產出含瀏覽器及功能處置的驗證檔。此檢查涵蓋 GitHub Pages 的實際建置內容。iPad、實體黑白列印及帳號／家庭資料驗證各沿用對應驗收項目。
+
+以下指令可沿用同次建置與瀏覽器驗證檔。可另外以 `--source-checkout zh <國字專案位置>` 和 `--source-checkout en <英文專案位置>` 核對固定版原始檔。國字執行時沿用 R10 快照及 SHA-256，清單也記錄與本次盤點的國字 main 不同的檔案。
+
+```sh
+python tools/check_feature_parity.py dist/hub artifacts/r11-chrome.json --base-ref origin/main --report artifacts/feature-parity.json
+```
+
 ## 原官網基準
 
 字樹花園的獨立靜態介紹頁，建立於 2026-10-08。網站內容位於 `site/`，使用 GitHub Pages 發布。

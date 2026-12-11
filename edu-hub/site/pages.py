@@ -185,6 +185,9 @@ def render_worksheet(source, vendor, static=False):
                             "貼上要練習的國字，更新預覽後即可列印或存成 PDF。", 1)
         html = html.replace('id="legacyControls" class="container mt-4" style="display: none;"',
                             'id="legacyControls" class="container mt-4 show-controls"', 1)
+        # The legacy generate handler saves the selection whenever this ID exists.
+        # A manual worksheet must leave the existing course preference intact.
+        html = html.replace('id="lessonSelect" ', "", 1)
         html = html.replace('<script src="recommendationEngine.js"></script>', "", 1)
         html = html.replace('<script src="script.js"></script>',
                             '<script src="script.js?mode=public-manual"></script>', 1)

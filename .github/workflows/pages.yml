@@ -22,20 +22,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - name: Build both targets and check artifacts
-        run: |
-          python tools/build_site.py --out "$RUNNER_TEMP/hub" --mode hub
-          python tools/build_site.py --out "$RUNNER_TEMP/legacy" --mode legacy
-          python tools/check_site_build.py "$RUNNER_TEMP/hub" "$RUNNER_TEMP/legacy"
-      - name: Preserve the PR build for HTTPS preview checks
-        if: github.event_name == 'pull_request'
-        uses: actions/upload-pages-artifact@v4
-        with:
-          name: hub-pr-preview
-          path: ${{ runner.temp }}/hub
       - name: Validate dispatch approval
         if: github.event_name == 'workflow_dispatch'
         env:
@@ -45,6 +36,38 @@ jobs:
         run: |
           test "$REF_NAME" = refs/heads/main
           test "$EXPECTED_SHA" = "$ACTUAL_SHA"
+      - name: Build both targets and check artifacts
+        run: |
+          python tools/build_site.py --out "$RUNNER_TEMP/hub" --mode hub
+          python tools/build_site.py --out "$RUNNER_TEMP/legacy" --mode legacy
+          python tools/check_site_build.py "$RUNNER_TEMP/hub" "$RUNNER_TEMP/legacy"
+      - name: Install browser acceptance dependencies
+        if: github.event_name == 'pull_request' || inputs.target == 'hub'
+        run: |
+          python -m pip install -r requirements-test.txt
+          python -m playwright install --with-deps chromium
+      - name: Check public feature parity
+        if: github.event_name == 'pull_request' || inputs.target == 'hub'
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          python tests/r11_acceptance.py --directory "$RUNNER_TEMP/hub" --channel chromium --receipt "$RUNNER_TEMP/browser.json"
+          python tools/check_feature_parity.py "$RUNNER_TEMP/hub" "$RUNNER_TEMP/browser.json" \
+            --base-ref "${PR_BASE_SHA:-HEAD^1}" --report "$RUNNER_TEMP/feature-parity.json"
+      - name: Preserve feature and browser receipts
+        if: github.event_name == 'pull_request' || inputs.target == 'hub'
+        uses: actions/upload-artifact@v4
+        with:
+          name: feature-parity
+          path: |
+            ${{ runner.temp }}/browser.json
+            ${{ runner.temp }}/feature-parity.json
+      - name: Preserve the PR build for HTTPS preview checks
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          name: hub-pr-preview
+          path: ${{ runner.temp }}/hub
       - uses: actions/upload-pages-artifact@v4
         if: github.event_name == 'workflow_dispatch'
         with:

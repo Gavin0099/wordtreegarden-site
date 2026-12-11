@@ -17,6 +17,7 @@ from pypdf import PdfReader
 ROUTES = ['/', '/workbench/', '/tools/chinese-worksheet/', '/tools/english-dictation/',
           '/tools/english-spelling/', '/tools/chinese-exam/', '/tools/english-flashcards/',
           '/reading/', '/reading/library/']
+STARTER_ASSET = re.compile(r'/zh-worksheet/stroke-data/catalog-starter-[0-9a-f]+\.json$')
 BACKUP = {'format':'edu-week-backup','version':1,'subjects':{
     'zh':{'text':'山水日月','largeStrokes':False,'readings':[{'char':'山','zhuyin':'ㄕㄢ'}, {'char':'水','zhuyin':'ㄕㄨㄟˇ'}, {'char':'日','zhuyin':''}, {'char':'月','zhuyin':''}]},
     'en':{'version':1,'materials':[{'word':'cat','hint':'貓'}, {'word':'sun','hint':'太陽'}], 'order':[0,1], 'seed':42,'shuffled':False,'count':2}}}
@@ -31,17 +32,26 @@ def pdf_check(data):
 
 def check_public_worksheet_fallback(browser, base):
     with browser.new_context(locale='zh-TW', accept_downloads=True, viewport={'width':390,'height':844}) as ctx:
+        ctx.route(STARTER_ASSET, lambda route: route.abort())
         page = ctx.new_page()
         for suffix in ('', '?local=1'):
-            page.goto(base + '/zh-worksheet/index.html' + suffix)
+            assert page.goto(base + '/zh-worksheet/index.html' + suffix).status == 200
             expect(page.get_by_role('heading', name='自訂國字練習紙')).to_be_visible()
             expect(page.locator('#characters')).to_be_visible()
             expect(page.locator('#onboardingModal')).to_be_hidden()
             expect(page.locator('#smartCard')).to_be_hidden()
             assert 'NaN' not in page.locator('body').inner_text()
-        page.locator('#characters').fill('天地草花風')
+        page.evaluate("window.storageManager.updateSettings({ pinnedLesson: 4 })")
+        words = page.locator('#characters')
+        words.fill('天地草花風木')
+        page.locator('#generateBtn').click()
+        expect(page.get_by_role('alert').filter(has_text='筆順載入未完成')).to_be_visible(timeout=16000)
+        expect(words).to_have_value('天地草花風木')
+        expect(page.locator('#sheets-container .sheet-page')).to_have_count(0)
+        ctx.unroute(STARTER_ASSET)
         page.locator('#generateBtn').click()
         expect(page.locator('#sheets-container .sheet-page')).to_have_count(1, timeout=16000)
+        assert page.evaluate("window.storageManager.getSettings().pinnedLesson") == 4
         with page.expect_download(timeout=40000) as output:
             page.locator('#worksheetPdf').click()
         assert pdf_check(output.value.path().read_bytes()) == 1
@@ -49,9 +59,8 @@ def check_public_worksheet_fallback(browser, base):
 
 
 def check_stroke_catalog_retry(browser, base):
-    starter = re.compile(r'/zh-worksheet/stroke-data/catalog-starter-[0-9a-f]+\.json$')
     with browser.new_context(locale='zh-TW') as ctx:
-        ctx.route(starter, lambda route: route.abort())
+        ctx.route(STARTER_ASSET, lambda route: route.abort())
         shell = ctx.new_page()
         shell.goto(base + '/tools/chinese-worksheet/')
         generate = shell.locator('#zh-generate')
@@ -64,7 +73,7 @@ def check_stroke_catalog_retry(browser, base):
         expect(words).to_have_value('山、木、雨')
         expect(reading).to_have_value('ㄇㄨˋ')
         expect(shell.locator('#zh-download')).to_be_disabled()
-        ctx.unroute(starter)
+        ctx.unroute(STARTER_ASSET)
         generate.click()
         expect(shell.locator('#zh-download')).to_be_enabled()
         engine = shell.frame_locator('.zh-engine')
@@ -96,7 +105,7 @@ def check_stroke_catalog_retry(browser, base):
 def run(base, channel):
     errors, outbound, result = [], [], {'routes':[], 'pdf_pages':{}, 'reading':{}}
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(channel=channel)
+        browser = pw.chromium.launch(channel=None if channel == 'chromium' else channel)
         ctx = browser.new_context(accept_downloads=True, locale='zh-TW', viewport={'width':375,'height':812})
         def guard(route):
             if urlsplit(route.request.url).netloc != urlsplit(base).netloc:
@@ -147,10 +156,18 @@ def run(base, channel):
             'https://apps.apple.com/tw/app/id6797821317'}
         assert expected_hrefs <= app_hrefs
         result['preserved_app_hrefs']=sorted(expected_hrefs)
+        for route in ROUTES[1:-1]:
+            if route == '/tools/english-flashcards/':
+                continue  # Cards remain a secondary choice on the dictation page.
+            assert any(urlsplit(href).path == route for href in hrefs), f'Missing home entry: {route}'
+        page.goto(base+'/tools/english-dictation/')
+        assert page.locator('a[href^="/tools/english-flashcards/"]').count() >= 1
+        result['home_tool_links'] = True
         result['sitemap_entries']=len(locations)
         page.goto(base+'/tools/chinese-worksheet/')
         expect(page.locator('#zh-generate')).to_be_enabled(timeout=30000)
-        page.locator('#zh-input').fill('山、木、雨')
+        page.locator('#zh-input').fill('山、木、行')
+        page.locator('.zh-reading-list input').nth(2).fill('ㄏㄤˊ')
         page.locator('#zh-generate').click()
         try:
             expect(page.locator('#zh-download')).to_be_enabled(timeout=10000)
@@ -158,6 +175,9 @@ def run(base, channel):
             raise AssertionError(f'Chinese generation failed; errors={errors}; outbound={outbound}; body={page.locator("body").inner_text()[-1800:]}') from exc
         with page.expect_download(timeout=45000) as download: page.locator('#zh-download').click()
         result['pdf_pages']['chinese_download'] = pdf_check(Path(download.value.path()).read_bytes())
+        third = page.frame_locator('.zh-engine').locator('#sheets-container .zhuyin-box').nth(2)
+        assert re.sub(r'\s+', '', third.inner_text()) == 'ㄏㄤˊ'
+        result['worksheet_zhuyin'] = True
         for slug in ('dictation','spelling'):
             page.goto(base+'/tools/english-'+slug+'/')
             page.locator('#dictation-input').fill('cat | 貓\nsun | 太陽')
@@ -169,6 +189,25 @@ def run(base, channel):
             assert 'cat' in (pages[-1].extract_text() or '') and 'sun' in (pages[-1].extract_text() or '')
             if slug=='dictation': assert 'cat' not in (pages[0].extract_text() or '')
             result['pdf_pages'][slug]=pdf_check(data)
+        page.goto(base+'/tools/english-dictation/')
+        page.locator('#dictation-input').fill('vocabulary\nget ready for school\nschool bus\nsun')
+        page.locator('#dictation-question-count').fill('3')
+        page.locator('#dictation-random').check()
+        page.locator('#dictation-generate').click()
+        page.locator('[data-dictation-role="both"]').check()
+        answers = page.locator('.dictation-answer')
+        order = answers.all_text_contents()
+        assert len(order) == 3
+        assert page.locator('[data-sheet="child"] .dictation-number').all_text_contents() == (
+            page.locator('[data-sheet="parent"] .dictation-number').all_text_contents()
+        )
+        page.locator('[data-save]').click()
+        expect(page.locator('.week-status')).to_contain_text('已保留教材')
+        page.goto(base+'/tools/english-dictation/?resume=1')
+        page.locator('[data-dictation-role="both"]').check()
+        assert answers.all_text_contents() == order
+        assert page.locator('[data-sheet="child"] .dictation-line').count() == 3
+        result['dictation_replay'] = True
         page.goto(base+'/tools/chinese-exam/')
         page.locator('#words').fill('晴天 ㄑㄧㄥˊ ㄊㄧㄢ\n學校 ㄒㄩㄝˊ ㄒㄧㄠˋ')
         page.locator('#generate').click()
@@ -178,6 +217,12 @@ def run(base, channel):
             page.locator('#'+role).click()
             if role=='answers': assert '晴' in page.locator('#pages').inner_text()
             result['pdf_pages']['exam_'+role]=pdf_check(page.pdf(prefer_css_page_size=True,print_background=True))
+        for kind, targets in [('zhuyin', ['寫注音', '寫注音']), ('mixed', ['寫國字', '寫注音'])]:
+            page.locator('#type').select_option(kind)
+            page.locator('#generate').click()
+            page.locator('#child').click()
+            assert page.locator('.question-type').all_text_contents() == targets
+        result['exam_modes'] = True
         page.goto(base+'/tools/english-flashcards/')
         page.locator('#dictation-input').fill('school bus | 校車\nsun | 太陽')
         page.locator('#dictation-generate').click()
@@ -221,7 +266,8 @@ def run(base, channel):
         q.locator('[data-check]').click(); expect(q.locator('.feedback')).to_contain_text('找到了')
         result['reading']={'lesson_links':12,'filters':3,'print_pdfs':24,'sample_hint_and_correct':True}
         page.goto(base+'/workbench/')
-        page.evaluate("localStorage.setItem('r11-unrelated-synthetic','keep')")
+        page.evaluate("localStorage.clear(); localStorage.setItem('r11-unrelated-synthetic','keep')")
+        page.reload()
         details=page.locator('details').filter(has=page.locator('[data-import]'))
         if not details.evaluate('(el)=>el.open'): details.locator('summary').click()
         page.locator('[data-import]').set_input_files({'name':'synthetic.json','mimeType':'application/json','buffer':json.dumps(BACKUP,ensure_ascii=False).encode()})
@@ -233,6 +279,15 @@ def run(base, channel):
         assert {k:v['recipe'] for k,v in saved['subjects'].items()} == BACKUP['subjects']
         assert page.evaluate("localStorage.getItem('r11-unrelated-synthetic')")=='keep'
         result['synthetic_v1_migration']=True
+        with page.expect_download() as exported:
+            page.locator('[data-export]').click()
+        assert json.loads(exported.value.path().read_bytes()) == BACKUP
+        page.get_by_role('link', name=re.compile('接續國語')).click()
+        expect(page.locator('#zh-input')).to_have_value(BACKUP['subjects']['zh']['text'])
+        page.goto(base+'/workbench/')
+        page.get_by_role('link', name=re.compile('接續英文')).click()
+        expect(page.locator('#dictation-input')).to_have_value('cat | 貓\nsun | 太陽')
+        result['workbench_roundtrip'] = True
         assert page.evaluate('navigator.serviceWorker.getRegistrations().then(r=>r.length)')==0
         result['service_worker_registrations']=0
         result['browser']={'channel':channel,'version':browser.version,'viewport':'375x812 emulated, not hardware'}
@@ -249,7 +304,7 @@ def main():
     source=parser.add_mutually_exclusive_group(required=True)
     source.add_argument('--directory',type=Path); source.add_argument('--base')
     parser.add_argument('--receipt',type=Path,required=True)
-    parser.add_argument('--channel',choices=['chrome','msedge'],default='chrome')
+    parser.add_argument('--channel',choices=['chrome','msedge','chromium'],default='chrome')
     args=parser.parse_args(); server=None
     if args.directory:
         directory=args.directory.resolve(); receipt=args.receipt.resolve()

@@ -8,7 +8,7 @@ import xml.etree.ElementTree as ET
 hub, legacy = map(Path, sys.argv[1:])
 assert (hub / 'index.html').is_file()
 assert (hub / 'workbench/index.html').read_text(encoding='utf-8').find('noindex') >= 0
-assert b'window.CURRICULUM_DATA = {};' in (hub / 'zh-worksheet/curriculum_data.js').read_bytes()
+assert (hub / 'zh-worksheet/curriculum_data.js').read_bytes() == b'window.CURRICULUM_DATA = {};\n'
 assert not list(hub.rglob('*.mjs'))
 for name in ('cloudConfig', 'backupData', 'offlineFamilySync', 'indexedDbQueueStorage', 'offlineQueue'):
     assert not list(hub.rglob(name + '.*'))
