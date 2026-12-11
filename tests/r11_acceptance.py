@@ -1,6 +1,7 @@
 """Local-only R11 browser smoke. Requires playwright and pypdf; --receipt is outside the served tree."""
 import argparse
 import json
+import re
 import socket
 import subprocess
 import sys
@@ -28,6 +29,34 @@ def pdf_check(data):
         assert p.cropbox == p.mediabox, 'PDF crop box differs from media box'
     return len(pdf.pages)
 
+def check_stroke_catalog_retry(browser, base):
+    missing_part = re.compile(r'/zh-worksheet/stroke-data/catalog-[0-9a-f]+-01\.js$')
+    with browser.new_context(locale='zh-TW') as ctx:
+        ctx.route(missing_part, lambda route: route.abort())
+        shell = ctx.new_page()
+        shell.goto(base + '/tools/chinese-worksheet/')
+        expect(shell.locator('.zh-retry')).to_be_visible()
+        shell.locator('#zh-input').fill('山、木、雨')
+        expect(shell.locator('#zh-generate')).to_be_disabled()
+        expect(shell.locator('#zh-download')).to_be_disabled()
+
+        direct = ctx.new_page()
+        direct.goto(base + '/zh-worksheet/index.html?local=1')
+        expect(direct.get_by_text('國字筆順資料載入不完整，請重新載入這個工具。')).to_be_visible()
+        expect(direct.locator('#generateBtn')).to_be_disabled()
+        direct.close()
+
+        ctx.unroute(missing_part)
+        shell.locator('.zh-retry').click()
+        expect(shell.locator('#zh-generate')).to_be_enabled(timeout=30000)
+        expect(shell.locator('#zh-input')).to_have_value('山、木、雨')
+        shell.locator('#zh-generate').click()
+        expect(shell.locator('#zh-download')).to_be_enabled()
+        steps = shell.frame_locator('.zh-engine').locator('#sheets-container .sec-strokes').nth(1)
+        expect(steps.locator('.stroke-step')).to_have_count(4)
+        return True
+
+
 def run(base, channel):
     errors, outbound, result = [], [], {'routes':[], 'pdf_pages':{}, 'reading':{}}
     with sync_playwright() as pw:
@@ -36,6 +65,9 @@ def run(base, channel):
         def guard(route):
             if urlsplit(route.request.url).netloc != urlsplit(base).netloc:
                 outbound.append(route.request.url); route.abort()
+            elif urlsplit(route.request.url).path == '/zh-worksheet/stroke-data/verified-tw.js':
+                errors.append('Page requested the original blocking stroke catalog')
+                route.abort()
             else: route.continue_()
         ctx.route('**/*', guard)
         page = ctx.new_page()
@@ -170,7 +202,9 @@ def run(base, channel):
         result['browser']={'channel':channel,'version':browser.version,'viewport':'375x812 emulated, not hardware'}
         result['errors']=errors; result['external_requests']=outbound
         assert not errors and not outbound, (errors,outbound)
-        ctx.close(); browser.close()
+        ctx.close()
+        result['stroke_catalog_missing_part_and_retry'] = check_stroke_catalog_retry(browser, base)
+        browser.close()
     return result
 
 def main():

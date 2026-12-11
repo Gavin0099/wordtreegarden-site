@@ -14,6 +14,9 @@ sys.path.insert(0, str(SITE))
 import pages
 
 ORIGIN = 'https://wordtreegarden.com'
+STROKE_SOURCE = 'stroke-data/verified-tw.js'
+STROKE_GUARD = 'stroke-data/catalog-status.js'
+STROKE_PACK_BYTES = 640 * 1024
 LEGACY = {
     '.nojekyll': '8b137891791fe96927ad78e64b0aad7bded08bdc',
     'index.html': '48d4f77241fe29e09a862e5e462b0b20df0c1080',
@@ -51,6 +54,56 @@ def legacy_files():
 def module_names(data):
     return re.sub(rb'((?:[./]|[\w-])+?)\.mjs(?=[\'"?])', rb'\1.js', data)
 
+def compact_json(value):
+    return json.dumps(value, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
+
+
+def package_strokes(raw):
+    # The original remains available with its complete upstream notices and license.
+    assignment = b'window.VERIFIED_TW_STROKES = '
+    _, separator, payload = raw.partition(assignment)
+    if not separator or not payload.rstrip().endswith(b';'):
+        raise ValueError('Unexpected format for the pinned stroke catalog')
+    catalog = json.loads(payload.rstrip()[:-1])
+    glyphs = catalog['characters']
+    catalog['characters'] = {}
+    revision = hashlib.sha256(raw).hexdigest()[:12]
+    prefix = f'stroke-data/catalog-{revision}'
+    credit = (b'// AnimCJK and Make Me a Hanzi, Arphic Public License. Original outlines unchanged.\n'
+              b'// Source and full notices: verified-tw.js, README.md, ARPHICPL.txt.\n')
+    part_start = credit + b'Object.assign(window.VERIFIED_TW_STROKES?.characters ?? {},{'
+    part_end = b'});\n'
+    limit = STROKE_PACK_BYTES - len(part_start) - len(part_end)
+    index = (credit + assignment + compact_json(catalog) + b';\n'
+             + (f'window.worksheetStrokeCatalogReady = () => '
+                f'Object.keys(window.VERIFIED_TW_STROKES.characters).length === {len(glyphs)};\n').encode())
+    parts = {f'{prefix}-index.js': index}
+    batch = bytearray()
+    for char, glyph in glyphs.items():
+        record = compact_json({char: glyph})[1:-1]
+        if len(record) > limit:
+            raise ValueError(f'Stroke catalog entry exceeds the pack size: {char}')
+        if batch and len(batch) + 1 + len(record) > limit:
+            parts[f'{prefix}-{len(parts):02d}.js'] = part_start + batch + part_end
+            batch.clear()
+        if batch:
+            batch.extend(b',')
+        batch.extend(record)
+    if batch:
+        parts[f'{prefix}-{len(parts):02d}.js'] = part_start + batch + part_end
+    return parts
+
+
+def use_stroke_packs(html, packs):
+    source = f'<script src="{STROKE_SOURCE}"></script>'.encode()
+    renderer = b'<script src="script.js"></script>'
+    if html.count(source) != 1 or html.count(renderer) != 1:
+        raise ValueError('Pinned worksheet no longer matches the stroke catalog loader')
+    scripts = '\n        '.join(f'<script defer src="{part}"></script>' for part in packs).encode()
+    guard = f'<script defer src="{STROKE_GUARD}"></script>'.encode()
+    return html.replace(source, scripts).replace(renderer, b'<script defer src="script.js"></script>\n        ' + guard)
+
+
 def build_hub():
     pins = json.loads((ROOT / 'edu-hub/r10-source.json').read_text(encoding='utf-8'))['files']
     vendor = json.loads(checked(SITE / 'vendor/sources.json', pins['site/vendor/sources.json']))
@@ -63,14 +116,21 @@ def build_hub():
         if name.endswith(('.js', '.css')):
             raw = module_names(raw.replace(b'\r\n', b'\n'))
         files[name] = raw
-    for name in sorted(pages.STATIC_CHINESE_FILES - {'cloudStorage.mjs', 'googleAuth.mjs'}):
+    stroke_source = checked(CHINESE / STROKE_SOURCE, pins['chinese-runtime/' + STROKE_SOURCE])
+    stroke_packs = package_strokes(stroke_source)
+    for name, pack in stroke_packs.items():
+        files['zh-worksheet/' + name] = pack
+    guard = (SITE / 'worksheet-catalog-status.js').read_bytes().replace(b'\r\n', b'\n')
+    files['zh-worksheet/' + STROKE_GUARD] = guard
+    for name in sorted(pages.STATIC_CHINESE_FILES - {'cloudStorage.mjs', 'googleAuth.mjs', STROKE_SOURCE}):
         raw = checked(CHINESE / name, pins['chinese-runtime/' + name])
         if name == 'index.html':
-            raw = pages.render_worksheet(raw, vendor, static=True)
+            raw = use_stroke_packs(pages.render_worksheet(raw, vendor, static=True), stroke_packs)
         if name.endswith(('.mjs', '.js', '.html')):
             raw = module_names(raw)
         dest = name[:-4] + '.js' if name.endswith('.mjs') else name
         files['zh-worksheet/' + dest] = raw
+    files['zh-worksheet/' + STROKE_SOURCE] = stroke_source
     for name, raw in STUBS.items():
         files['zh-worksheet/' + name] = raw
     files['zh-worksheet/curriculum_data.js'] = b'window.CURRICULUM_DATA = {};\n'

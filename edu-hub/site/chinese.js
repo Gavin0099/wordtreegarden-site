@@ -170,6 +170,7 @@ window.EduChinese = {
         win = engine.contentWindow;
         if (
           typeof win.renderSheets !== "function" ||
+          !win.worksheetStrokeCatalogReady?.() ||
           !win.document.querySelector("#worksheetPdf")
         ) {
           throw new Error("工具初始化未完成");
