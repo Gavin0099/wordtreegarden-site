@@ -81,7 +81,8 @@ stroke-data/README.md stroke-data/ARPHICPL.txt stroke-notice.css stroke-notice.j
 """.split())
 # The static worksheet uses the original local code with a local-only storage adapter.
 STATIC_CHINESE_FILES = CHINESE_FILES - {
-    "cloudConfig.mjs", "backupData.mjs", "offlineFamilySync.mjs", "indexedDbQueueStorage.mjs", "offlineQueue.mjs"
+    "cloudConfig.mjs", "backupData.mjs", "offlineFamilySync.mjs", "indexedDbQueueStorage.mjs", "offlineQueue.mjs",
+    "recommendationEngine.js"
 }
 def route_url(route):
     return f"/{route}/" if route else "/"
@@ -169,6 +170,27 @@ def render_worksheet(source, vendor, static=False):
     head = f'<meta name="robots" content="{ROBOTS_PRIVATE}">\n'
     if static:
         head += f'<meta http-equiv="Content-Security-Policy" content="{escape(CSP, quote=True)}">\n'
+        # The public build has no course catalog. Go directly to the manual worksheet.
+        head += """<style>
+.home-task-grid, #smartCard, .secondary-actions, .task-nav-more,
+.legacy-course-field, #legacyWorksheetEdition, #resetAppBtn {
+    display: none !important;
+}
+</style>
+"""
+        html = html.replace('href="index.html" data-workspace-link aria-current="page">首頁',
+                            'href="/">回字樹學習園地', 1)
+        html = html.replace("今天想幫孩子練習什麼？", "自訂國字練習紙", 1)
+        html = html.replace("依照學校進度，練生字、出考卷、複習錯題。",
+                            "貼上要練習的國字，更新預覽後即可列印或存成 PDF。", 1)
+        html = html.replace('id="legacyControls" class="container mt-4" style="display: none;"',
+                            'id="legacyControls" class="container mt-4 show-controls"', 1)
+        # The legacy generate handler saves the selection whenever this ID exists.
+        # A manual worksheet must leave the existing course preference intact.
+        html = html.replace('id="lessonSelect" ', "", 1)
+        html = html.replace('<script src="recommendationEngine.js"></script>', "", 1)
+        html = html.replace('<script src="script.js"></script>',
+                            '<script src="script.js?mode=public-manual"></script>', 1)
         # Keep the original DOM IDs for the local worksheet, but omit navigation to private tools.
         html = re.sub(r'(<a\b[^>]*?)href="(?:vocabulary|learning|backup|review|sync)\.html"([^>]*>)',
                       r'\1style="display:none!important"\2', html)

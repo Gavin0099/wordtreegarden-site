@@ -1,0 +1,1661 @@
+{
+  "version": 1,
+  "sources": {
+    "zh": {
+      "repository": "Gavin0099/chinese-writing-practice",
+      "commit": "8cfa9aec450e2a9290386214dda2f406b792a052"
+    },
+    "en": {
+      "repository": "Gavin0099/english-vocab-trainer",
+      "commit": "f33e92e5b093db65f28e71561a53e7f738c7eabb"
+    },
+    "hub": {
+      "repository": "Gavin0099/wordtreegarden-site",
+      "commit": "f7955fd71bcd518f5b7cbc3394c18a3b419882fc"
+    }
+  },
+  "production": {
+    "site_commit": "f7955fd71bcd518f5b7cbc3394c18a3b419882fc",
+    "deployment": "https://github.com/Gavin0099/wordtreegarden-site/actions/runs/48798855132",
+    "known_gaps": [
+      "HUB-002"
+    ]
+  },
+  "chinese_runtime": {
+    "hashes": "edu-hub/r10-source.json",
+    "source": "zh",
+    "r10_product_commit": "609502ff5a3d665bbec73b61d7132e906c3dc42b",
+    "different_from_upstream": [
+      "script.js",
+      "stroke-data/README.md",
+      "stroke-data/verified-tw.js",
+      "styles.css"
+    ],
+    "license": "edu-hub/chinese-runtime/stroke-data/ARPHICPL.txt"
+  },
+  "features": [
+    {
+      "id": "ZH-001",
+      "title": "自訂國字練習紙、筆順、描紅與 A4 PDF",
+      "source": {
+        "repo": "zh",
+        "entry": "index.html",
+        "code": [
+          "script.js"
+        ],
+        "data": [
+          "db_core.js",
+          "stroke-data/verified-tw.js"
+        ]
+      },
+      "implemented": "present",
+      "state": "integrated",
+      "hub": "direct",
+      "routes": [
+        "/tools/chinese-worksheet/"
+      ],
+      "adapter": [
+        "edu-hub/site/chinese.js"
+      ],
+      "checks": [
+        "pdf_pages.chinese_download",
+        "stroke_catalog_missing_part_and_retry",
+        "worksheet_zhuyin"
+      ],
+      "device": "pending"
+    },
+    {
+      "id": "ZH-002",
+      "title": "多音字及逐字注音校正",
+      "source": {
+        "repo": "zh",
+        "entry": "index.html",
+        "code": [
+          "script.js"
+        ],
+        "data": [
+          "db_core.js"
+        ]
+      },
+      "implemented": "present",
+      "state": "integrated",
+      "hub": "direct",
+      "routes": [
+        "/tools/chinese-worksheet/"
+      ],
+      "adapter": [
+        "edu-hub/site/chinese.js"
+      ],
+      "checks": [
+        "worksheet_zhuyin"
+      ],
+      "device": "pending"
+    },
+    {
+      "id": "ZH-003",
+      "title": "田字格／米字格／方格完整切換",
+      "source": {
+        "repo": "zh",
+        "entry": "index.html",
+        "code": [
+          "script.js",
+          "styles.css"
+        ],
+        "data": [
+          "storageManager.js"
+        ]
+      },
+      "implemented": "partial",
+      "state": "blocked",
+      "hub": "partial",
+      "routes": [
+        "/tools/chinese-worksheet/",
+        "/zh-worksheet/index.html"
+      ],
+      "device": "pending",
+      "decision": "https://github.com/Gavin0099/english-vocab-trainer/issues/550",
+      "condition": "田字格已出卷。補齊其他格線從設定到實際紙本的證據。"
+    },
+    {
+      "id": "ZH-004",
+      "title": "康軒 115 上逐課生字及習寫／認讀分類",
+      "source": {
+        "repo": "zh",
+        "entry": "learning.html",
+        "code": [
+          "bookCurriculum.mjs",
+          "learning.mjs"
+        ],
+        "data": [
+          "supabase/migrations/20261112000000_curriculum_catalog.sql"
+        ]
+      },
+      "implemented": "partial",
+      "state": "blocked",
+      "hub": "none",
+      "routes": [],
+      "device": "pending",
+      "decision": "https://github.com/Gavin0099/chinese-writing-practice/blob/8cfa9aec450e2a9290386214dda2f406b792a052/work/tickets/d-04-curriculum-redistribution.md",
+      "condition": "先確認准用欄位及公開授權，維持七組差異與一組缺漏隔離。"
+    },
+    {
+      "id": "ZH-005",
+      "title": "南一 115 上逐課生字及習寫／認讀分類",
+      "source": {
+        "repo": "zh",
+        "entry": "learning.html",
+        "code": [
+          "bookCurriculum.mjs",
+          "learning.mjs"
+        ],
+        "data": [
+          "supabase/migrations/20261112000000_curriculum_catalog.sql"
+        ]
+      },
+      "implemented": "partial",
+      "state": "blocked",
+      "hub": "none",
+      "routes": [],
+      "device": "pending",
+      "decision": "https://github.com/Gavin0099/chinese-writing-practice/blob/8cfa9aec450e2a9290386214dda2f406b792a052/work/tickets/d-04-curriculum-redistribution.md",
+      "condition": "先確認准用欄位及公開授權，維持七組差異與一組缺漏隔離。"
+    },
+    {
+      "id": "ZH-006",
+      "title": "翰林 115 上逐課生字及習寫／認讀分類",
+      "source": {
+        "repo": "zh",
+        "entry": "learning.html",
+        "code": [
+          "bookCurriculum.mjs",
+          "learning.mjs"
+        ],
+        "data": [
+          "supabase/migrations/20261112000000_curriculum_catalog.sql"
+        ]
+      },
+      "implemented": "partial",
+      "state": "blocked",
+      "hub": "none",
+      "routes": [],
+      "device": "pending",
+      "decision": "https://github.com/Gavin0099/chinese-writing-practice/blob/8cfa9aec450e2a9290386214dda2f406b792a052/work/tickets/d-04-curriculum-redistribution.md",
+      "condition": "先確認准用欄位及公開授權，維持七組差異與一組缺漏隔離。"
+    },
+    {
+      "id": "ZH-007",
+      "title": "出版社、年級、學期、版本和課次選擇",
+      "source": {
+        "repo": "zh",
+        "entry": "learning.html",
+        "code": [
+          "learning.mjs",
+          "worksheetHome.mjs"
+        ],
+        "data": [
+          "learningData.mjs",
+          "bookCurriculum.mjs"
+        ]
+      },
+      "implemented": "present",
+      "state": "blocked",
+      "hub": "none",
+      "routes": [],
+      "device": "pending",
+      "decision": "https://github.com/Gavin0099/chinese-writing-practice/blob/8cfa9aec450e2a9290386214dda2f406b792a052/work/tickets/d-05-curriculum-catalog.md",
+      "condition": "R11P-01A 以可用教材驗證選擇器、版本及空資料流程。"
+    },
+    {
+      "id": "ZH-008",
+      "title": "國字查詢與收錄課次",
+      "source": {
+        "repo": "zh",
+        "entry": "learning.html",
+        "code": [
+          "learning.mjs",
+          "characterLookup.mjs"
+        ],
+        "data": [
+          "learningData.mjs",
+          "bookCurriculum.mjs"
+        ]
+      },
+      "implemented": "present",
+      "state": "blocked",
+      "hub": "none",
+      "routes": [],
+      "device": "pending",
+      "decision": "https://github.com/Gavin0099/chinese-writing-practice/blob/8cfa9aec450e2a9290386214dda2f406b792a052/work/tickets/d-05-curriculum-catalog.md",
+      "condition": "R11P-01E 接入現有查詢核心，以合成教材驗證結果與來源。"
+    },
+    {
+      "id": "ZH-009",
+      "title": "已教課次與教學進度",
+      "source": {
+        "repo": "zh",
+        "entry": "learning.html",
+        "code": [
+          "learning.mjs",
+          "worksheetHome.mjs"
+        ],
+        "data": [
+          "learningData.mjs",
+          "bookCurriculum.mjs"
+        ]
+      },
+      "implemented": "present",
+      "state": "blocked",
+      "hub": "none",
+      "routes": [],
+      "device": "pending",
+      "decision": "https://github.com/Gavin0099/english-vocab-trainer/issues/550",
+      "condition": "R11P-01F 驗證同一版本的教學狀態與課次對應。"
+    },
+    {
+      "id": "ZH-010",
+      "title": "孩子習寫狀態與記錄",
+      "source": {
+        "repo": "zh",
+        "entry": "learning.html",
+        "code": [
+          "learning.mjs"
+        ],
+        "data": [
+          "learningData.mjs",
+          "bookCurriculum.mjs"
+        ]
+      },
+      "implemented": "present",
+      "state": "blocked",
+      "hub": "none",
+      "routes": [],
+      "device": "pending",
+      "decision": "https://github.com/Gavin0099/english-vocab-trainer/issues/550",
+      "condition": "R11P-01F 用合成資料驗證狀態，家庭同步在 R11P-3 驗收。"
+    },
+    {
+      "id": "ZH-011",
+      "title": "本機課綱 JSON 匯入",
+      "source": {
+        "repo": "zh",
+        "entry": "learning.html",
+        "code": [
+          "learning.mjs",
+          "bookCurriculum.mjs"
+        ],
+        "data": [
+          "learningData.mjs",
+          "bookCurriculum.mjs"
+        ]
+      },
+      "implemented": "present",
+      "state": "blocked",
+      "hub": "none",
+      "routes": [],
+      "device": "pending",
+      "decision": "https://github.com/Gavin0099/chinese-writing-practice/blob/8cfa9aec450e2a9290386214dda2f406b792a052/work/tickets/d-05-curriculum-catalog.md",
+      "condition": "R11P-01G 核對原格式、拒絕錯誤輸入並驗證瀏覽器本機隔離。"
+    },
+    {
+      "id": "ZH-012",
+      "title": "學期版本與授權分開啟停",
+      "source": {
+        "repo": "zh",
+        "entry": "learning.html",
+        "code": [
+          "bookCurriculum.mjs",
+          "learning.mjs"
+        ],
+        "data": [
+          "supabase/migrations/20261112000000_curriculum_catalog.sql"
+        ]
+      },
+      "implemented": "present",
+      "state": "blocked",
+      "hub": "none",
+      "routes": [],
+      "device": "pending",
+      "decision": "https://github.com/Gavin0099/chinese-writing-practice/blob/8cfa9aec450e2a9290386214dda2f406b792a052/work/tickets/d-04-curriculum-redistribution.md",
+      "condition": "R11P-01H 核對逐版本准用與發布清單。"
+    },
+    {
+      "id": "ZH-013",
+      "title": "跨班級與課次的老師詞庫",
+      "source": {
+        "repo": "zh",
+        "entry": "vocabulary.html",
+        "code": [
+          "vocabulary.mjs",
+          "vocabularyData.mjs"
+        ],
+        "data": [
+          "vocabularyData.mjs"
+        ]
+      },
+      "implemented": "present",
+      "state": "blocked",
+      "hub": "none",
+      "routes": [],
+      "device": "pending",
+      "decision": "https://github.com/Gavin0099/english-vocab-trainer/issues/550",
+      "condition": "R11P-02A 驗證班級及教材版本的詞庫分隔。"
+    },
+    {
+      "id": "ZH-014",
+      "title": "詞語單筆輸入、批次貼上與校音後保存",
+      "source": {
+        "repo": "zh",
+        "entry": "vocabulary.html",
+        "code": [
+          "vocabulary.mjs",
+          "vocabularyData.mjs"
+        ],
+        "data": [
+          "vocabularyData.mjs"
+        ]
+      },
+      "implemented": "present",
+      "state": "blocked",
+      "hub": "partial",
+      "routes": [
+        "/tools/chinese-exam/"
+      ],
+      "adapter": [
+        "edu-hub/site/exam.js"
+      ],
+      "device": "pending",
+      "decision": "https://github.com/Gavin0099/english-vocab-trainer/issues/550",
+      "condition": "R11P-02B/C 接回保存與再編輯。官網考卷已可批次貼上。"
+    },
+    {
+      "id": "ZH-015",
+      "title": "國字、注音、混合考卷及 A4 孩子卷／答案",
+      "source": {
+        "repo": "zh",
+        "entry": "exam.html",
+        "code": [
+          "exam.mjs",
+          "examData.mjs"
+        ],
+        "data": [
+          "examData.mjs",
+          "vocabularyData.mjs"
+        ]
+      },
+      "implemented": "present",
+      "state": "integrated",
+      "hub": "direct",
+      "routes": [
+        "/tools/chinese-exam/"
+      ],
+      "adapter": [
+        "edu-hub/site/exam.js"
+      ],
+      "checks": [
+        "pdf_pages.exam_child",
+        "pdf_pages.exam_answers",
+        "exam_modes"
+      ],
+      "device": "pending"
+    },
+    {
+      "id": "ZH-016",
+      "title": "選課次範圍、混合來源與隨機抽題",
+      "source": {
+        "repo": "zh",
+        "entry": "vocabulary.html",
+        "code": [
+          "vocabulary.mjs",
+          "vocabularyData.mjs",
+          "examData.mjs"
+        ],
+        "data": [
+          "examData.mjs",
+          "vocabularyData.mjs"
+        ]
+      },
+      "implemented": "present",
+      "state": "blocked",
+      "hub": "none",
+      "routes": [],
+      "device": "pending",
+      "decision": "https://github.com/Gavin0099/english-vocab-trainer/issues/550",
+      "condition": "R11P-02E 以多課次班級詞庫驗證抽取、去重與固定種子。"
+    },
+    {
+      "id": "ZH-017",
+      "title": "個別挖空、題目校正與再出卷",
+      "source": {
+        "repo": "zh",
+        "entry": "exam.html",
+        "code": [
+          "exam.mjs",
+          "examData.mjs"
+        ],
+        "data": [
+          "examData.mjs",
+          "vocabularyData.mjs"
+        ]
+      },
+      "implemented": "present",
+      "state": "blocked",
+      "hub": "partial",
+      "routes": [
+        "/tools/chinese-exam/"
+      ],
+      "adapter": [
+        "edu-hub/site/exam.js"
+      ],
+      "device": "pending",
+      "decision": "https://github.com/Gavin0099/english-vocab-trainer/issues/550",
+      "condition": "R11P-02D/H 恢復個別挖空與校正，核對保存後重印。"
+    },
+    {
+      "id": "ZH-018",
+      "title": "考卷保存、歷史重印與可重現題序",
+      "source": {
+        "repo": "zh",
+        "entry": "vocabulary.html",
+        "code": [
+          "vocabulary.mjs",
+          "vocabularyData.mjs",
+          "examData.mjs"
+        ],
+        "data": [
+          "examData.mjs",
+          "vocabularyData.mjs"
+        ]
+      },
+      "implemented": "present",
+      "state": "blocked",
+      "hub": "none",
+      "routes": [],
+      "device": "pending",
+      "decision": "https://github.com/Gavin0099/chinese-writing-practice/blob/8cfa9aec450e2a9290386214dda2f406b792a052/work/tickets/ex-01-private-exam-save.md",
+      "condition": "R11P-02G 使用合成記錄驗證考卷持久化及跨頁還原。"
+    },
+    {
+      "id": "ZH-019",
+      "title": "班級詞庫分享、驗證及安全匯入",
+      "source": {
+        "repo": "zh",
+        "entry": "vocabulary.html",
+        "code": [
+          "vocabulary.mjs",
+          "vocabularyShare.mjs"
+        ],
+        "data": [
+          "vocabularyData.mjs"
+        ]
+      },
+      "implemented": "present",
+      "state": "blocked",
+      "hub": "none",
+      "routes": [],
+      "device": "pending",
+      "decision": "https://github.com/Gavin0099/english-vocab-trainer/issues/550",
+      "condition": "R11P-02I 驗證匯入前預覽、錯誤拒絕及跨裝置交換。"
+    },
+    {
+      "id": "ZH-020",
+      "title": "Google 登入與既有帳號身分連結",
+      "source": {
+        "repo": "zh",
+        "entry": "sync.html",
+        "code": [
+          "sync.mjs",
+          "googleAuth.mjs"
+        ],
+        "data": [
+          "cloudConfig.mjs"
+        ]
+      },
+      "implemented": "present",
+      "state": "blocked",
+      "hub": "none",
+      "routes": [],
+      "device": "pending",
+      "decision": "https://github.com/Gavin0099/chinese-writing-practice/blob/8cfa9aec450e2a9290386214dda2f406b792a052/work/tickets/google-auth.md",
+      "condition": "R11P-03A–C 先以核准測試環境驗證回呼、身份對應與既有帳號。"
+    },
+    {
+      "id": "ZH-021",
+      "title": "Supabase 家庭同步及跨裝置",
+      "source": {
+        "repo": "zh",
+        "entry": "sync.html",
+        "code": [
+          "sync.mjs",
+          "cloudStorage.mjs"
+        ],
+        "data": [
+          "supabase/migrations/20261111000000_family_sync.sql"
+        ]
+      },
+      "implemented": "present",
+      "state": "blocked",
+      "hub": "none",
+      "routes": [],
+      "device": "pending",
+      "decision": "https://github.com/Gavin0099/chinese-writing-practice/blob/8cfa9aec450e2a9290386214dda2f406b792a052/work/tickets/supabase-family-sync.md",
+      "condition": "R11P-03D/F 在核准的環境核對同帳號跨裝置及雙家庭隔離。"
+    },
+    {
+      "id": "ZH-022",
+      "title": "多孩子獨立學習狀態與切換",
+      "source": {
+        "repo": "zh",
+        "entry": "vocabulary.html",
+        "code": [
+          "vocabulary.mjs",
+          "learning.mjs",
+          "cloudStorage.mjs"
+        ],
+        "data": [
+          "learningData.mjs",
+          "supabase/migrations/20261111001000_family_children_and_import.sql"
+        ]
+      },
+      "implemented": "present",
+      "state": "blocked",
+      "hub": "none",
+      "routes": [],
+      "device": "pending",
+      "decision": "https://github.com/Gavin0099/chinese-writing-practice/blob/8cfa9aec450e2a9290386214dda2f406b792a052/work/tickets/release-stabilization.md",
+      "condition": "R11P-03E 驗證切換、不同孩子的記錄及真機同步。"
+    },
+    {
+      "id": "ZH-023",
+      "title": "國語原家庭資料備份、恢復與既有資料相容",
+      "source": {
+        "repo": "zh",
+        "entry": "backup.html",
+        "code": [
+          "backup.mjs",
+          "cloudStorage.mjs"
+        ],
+        "data": [
+          "backupData.mjs",
+          "vocabularyData.mjs"
+        ]
+      },
+      "implemented": "present",
+      "state": "blocked",
+      "hub": "partial",
+      "routes": [
+        "/workbench/"
+      ],
+      "adapter": [
+        "edu-hub/site/week.js"
+      ],
+      "device": "pending",
+      "decision": "https://github.com/Gavin0099/english-vocab-trainer/issues/550",
+      "condition": "R11P-03G/H 按原資料分類、版本與衝突驗證，官網教材備份屬另一格式。"
+    },
+    {
+      "id": "ZH-024",
+      "title": "版本衝突、多分頁寫入與離線佇列",
+      "source": {
+        "repo": "zh",
+        "entry": "sync.html",
+        "code": [
+          "sync.mjs",
+          "offlineFamilySync.mjs"
+        ],
+        "data": [
+          "offlineQueue.mjs",
+          "indexedDbQueueStorage.mjs",
+          "supabase/migrations/20261111002000_family_revision_http_conflict.sql"
+        ]
+      },
+      "implemented": "present",
+      "state": "blocked",
+      "hub": "none",
+      "routes": [],
+      "device": "pending",
+      "decision": "https://github.com/Gavin0099/english-vocab-trainer/issues/550",
+      "condition": "R11P-03I/J 驗證重連、重送及兩分頁，以合成家庭資料完成。"
+    },
+    {
+      "id": "ZH-025",
+      "title": "登出、帳號切換與資料隔離",
+      "source": {
+        "repo": "zh",
+        "entry": "sync.html",
+        "code": [
+          "sync.mjs",
+          "googleAuth.mjs",
+          "cloudStorage.mjs"
+        ],
+        "data": [
+          "supabase/migrations/20261111000000_family_sync.sql"
+        ]
+      },
+      "implemented": "present",
+      "state": "blocked",
+      "hub": "none",
+      "routes": [],
+      "device": "pending",
+      "decision": "https://github.com/Gavin0099/english-vocab-trainer/issues/550",
+      "condition": "R11P-03K 驗證隔離和返回訪客模式，並確認適用的正式設定。"
+    },
+    {
+      "id": "ZH-026",
+      "title": "批改、紙本錯詞與訂正結果保存",
+      "source": {
+        "repo": "zh",
+        "entry": "review.html",
+        "code": [
+          "review.mjs",
+          "reviewData.mjs",
+          "exam.mjs"
+        ],
+        "data": [
+          "reviewData.mjs",
+          "supabase/migrations/20261112010000_review_attempts.sql"
+        ]
+      },
+      "implemented": "present",
+      "state": "blocked",
+      "hub": "none",
+      "routes": [],
+      "device": "pending",
+      "decision": "https://github.com/Gavin0099/english-vocab-trainer/issues/550",
+      "condition": "R11P-04A/B/I 驗證從原試卷批改、保存到再次練習。"
+    },
+    {
+      "id": "ZH-027",
+      "title": "近期／歷史錯題及跨課混合優先出卷",
+      "source": {
+        "repo": "zh",
+        "entry": "review.html",
+        "code": [
+          "review.mjs",
+          "reviewData.mjs",
+          "vocabulary.mjs"
+        ],
+        "data": [
+          "reviewData.mjs",
+          "supabase/migrations/20261112010000_review_attempts.sql",
+          "examData.mjs"
+        ]
+      },
+      "implemented": "present",
+      "state": "blocked",
+      "hub": "none",
+      "routes": [],
+      "device": "pending",
+      "decision": "https://github.com/Gavin0099/english-vocab-trainer/issues/550",
+      "condition": "R11P-04C–F 核對跨課重題及錯題優先順序。"
+    },
+    {
+      "id": "ZH-028",
+      "title": "多孩子習寫與錯題關聯",
+      "source": {
+        "repo": "zh",
+        "entry": "review.html",
+        "code": [
+          "review.mjs",
+          "reviewData.mjs",
+          "learning.mjs"
+        ],
+        "data": [
+          "reviewData.mjs",
+          "learningData.mjs"
+        ]
+      },
+      "implemented": "partial",
+      "state": "blocked",
+      "hub": "none",
+      "routes": [],
+      "device": "pending",
+      "decision": "https://github.com/Gavin0099/english-vocab-trainer/issues/550",
+      "condition": "R11P-04G/H 核對同資料家庭內各孩子歷史與真機切換。"
+    },
+    {
+      "id": "ZH-029",
+      "title": "照片匯入、教師紅圈詞語與一般文字／手寫辨識",
+      "source": {
+        "repo": "zh",
+        "entry": "vocabulary.html",
+        "code": [
+          "vocabulary.mjs",
+          "photoImport.mjs",
+          "photoOcrWorker.mjs"
+        ],
+        "data": [
+          "photoOcrText.mjs"
+        ]
+      },
+      "implemented": "present",
+      "state": "blocked",
+      "hub": "none",
+      "routes": [],
+      "device": "pending",
+      "decision": "https://github.com/Gavin0099/chinese-writing-practice/blob/8cfa9aec450e2a9290386214dda2f406b792a052/work/tickets/data-backup-and-device-qa.md",
+      "condition": "R11P-05A–C/G 驗證 iPhone 真實圈詞、手寫辨識與處理時間。"
+    },
+    {
+      "id": "ZH-030",
+      "title": "裁切、題號排序、缺號與人工確認後存入詞庫",
+      "source": {
+        "repo": "zh",
+        "entry": "vocabulary.html",
+        "code": [
+          "vocabulary.mjs",
+          "photoImport.mjs"
+        ],
+        "data": [
+          "photoOcrGeometry.mjs",
+          "photoOcrNumbers.mjs",
+          "vocabularyData.mjs"
+        ]
+      },
+      "implemented": "present",
+      "state": "blocked",
+      "hub": "none",
+      "routes": [],
+      "device": "pending",
+      "decision": "https://github.com/Gavin0099/chinese-writing-practice/blob/8cfa9aec450e2a9290386214dda2f406b792a052/work/tickets/data-backup-and-device-qa.md",
+      "condition": "R11P-05D–G 驗證人工校正、缺號提示及詞庫接入。"
+    },
+    {
+      "id": "EN-001",
+      "title": "英文聽寫孩子卷與家長朗讀表",
+      "source": {
+        "repo": "hub",
+        "entry": "/tools/english-dictation/",
+        "code": [
+          "edu-hub/site/dictation.js"
+        ],
+        "data": [
+          "edu-hub/site/week.js"
+        ]
+      },
+      "implemented": "present",
+      "state": "integrated",
+      "hub": "direct",
+      "routes": [
+        "/tools/english-dictation/"
+      ],
+      "checks": [
+        "pdf_pages.dictation",
+        "dictation_replay"
+      ],
+      "device": "pending"
+    },
+    {
+      "id": "EN-002",
+      "title": "英文拼字練習 A4",
+      "source": {
+        "repo": "hub",
+        "entry": "/tools/english-spelling/",
+        "code": [
+          "edu-hub/site/dictation.js"
+        ],
+        "data": [
+          "edu-hub/site/week.js"
+        ]
+      },
+      "implemented": "present",
+      "state": "integrated",
+      "hub": "direct",
+      "routes": [
+        "/tools/english-spelling/"
+      ],
+      "checks": [
+        "pdf_pages.spelling"
+      ],
+      "device": "pending"
+    },
+    {
+      "id": "EN-003",
+      "title": "英文單字卡附加輸出",
+      "source": {
+        "repo": "hub",
+        "entry": "/tools/english-flashcards/",
+        "code": [
+          "edu-hub/site/dictation.js"
+        ],
+        "data": [
+          "edu-hub/site/week.js"
+        ]
+      },
+      "implemented": "present",
+      "state": "integrated",
+      "hub": "direct",
+      "routes": [
+        "/tools/english-flashcards/"
+      ],
+      "checks": [
+        "pdf_pages.cards"
+      ],
+      "device": "pending"
+    },
+    {
+      "id": "EN-004",
+      "title": "指定題數、順序、隨機重現及長片語",
+      "source": {
+        "repo": "hub",
+        "entry": "/tools/english-dictation/",
+        "code": [
+          "edu-hub/site/dictation.js"
+        ],
+        "data": [
+          "edu-hub/site/week.js"
+        ]
+      },
+      "implemented": "present",
+      "state": "integrated",
+      "hub": "direct",
+      "routes": [
+        "/tools/english-dictation/"
+      ],
+      "checks": [
+        "dictation_replay"
+      ],
+      "device": "pending"
+    },
+    {
+      "id": "EN-005",
+      "title": "英文 Web 與 iOS App 入口",
+      "source": {
+        "repo": "en",
+        "entry": "https://gavin0099.github.io/english-vocab-trainer/",
+        "code": [
+          "src/App.tsx",
+          "ios/App/App/AppBridgeViewController.swift"
+        ],
+        "data": [
+          "src/lib/learning.ts"
+        ]
+      },
+      "implemented": "present",
+      "state": "retained",
+      "hub": "external",
+      "routes": [
+        "/app/"
+      ],
+      "links": [
+        [
+          "/app/",
+          "https://gavin0099.github.io/english-vocab-trainer/"
+        ],
+        [
+          "/app/",
+          "https://apps.apple.com/tw/app/id6797821317"
+        ]
+      ],
+      "checks": [
+        "preserved_app_hrefs"
+      ],
+      "device": "pending"
+    },
+    {
+      "id": "EN-006",
+      "title": "訪客英文練習、單字全覽與聽音選字",
+      "source": {
+        "repo": "en",
+        "entry": "https://gavin0099.github.io/english-vocab-trainer/",
+        "code": [
+          "src/App.tsx"
+        ],
+        "data": [
+          "src/lib/learning.ts",
+          "src/lib/storage.ts"
+        ]
+      },
+      "implemented": "present",
+      "state": "retained",
+      "hub": "external",
+      "routes": [
+        "/app/"
+      ],
+      "links": [
+        [
+          "/app/",
+          "https://gavin0099.github.io/english-vocab-trainer/"
+        ],
+        [
+          "/app/",
+          "https://apps.apple.com/tw/app/id6797821317"
+        ]
+      ],
+      "checks": [
+        "preserved_app_hrefs"
+      ],
+      "device": "pending"
+    },
+    {
+      "id": "EN-007",
+      "title": "個人單字本與 App 原有匯入",
+      "source": {
+        "repo": "en",
+        "entry": "ios/App/App/GardenNative/ParentWordListEditorView.swift",
+        "code": [
+          "ios/App/App/Application/NativePersonalWordListController.swift"
+        ],
+        "data": [
+          "ios/App/App/Domain/PersonalWordListImport.swift"
+        ]
+      },
+      "implemented": "present",
+      "state": "retained",
+      "hub": "external",
+      "routes": [
+        "/app/"
+      ],
+      "links": [
+        [
+          "/app/",
+          "https://gavin0099.github.io/english-vocab-trainer/"
+        ],
+        [
+          "/app/",
+          "https://apps.apple.com/tw/app/id6797821317"
+        ]
+      ],
+      "checks": [
+        "preserved_app_hrefs"
+      ],
+      "device": "pending"
+    },
+    {
+      "id": "EN-008",
+      "title": "英文發音、口音與語速設定",
+      "source": {
+        "repo": "en",
+        "entry": "https://gavin0099.github.io/english-vocab-trainer/",
+        "code": [
+          "src/App.tsx",
+          "src/lib/speech.ts",
+          "ios/App/App/GardenNative/NativeSettingsView.swift"
+        ],
+        "data": [
+          "src/lib/storage.ts",
+          "ios/App/App/Application/NativeSettings.swift"
+        ]
+      },
+      "implemented": "present",
+      "state": "retained",
+      "hub": "external",
+      "routes": [
+        "/app/"
+      ],
+      "links": [
+        [
+          "/app/",
+          "https://gavin0099.github.io/english-vocab-trainer/"
+        ],
+        [
+          "/app/",
+          "https://apps.apple.com/tw/app/id6797821317"
+        ]
+      ],
+      "checks": [
+        "preserved_app_hrefs"
+      ],
+      "device": "pending"
+    },
+    {
+      "id": "EN-009",
+      "title": "自然拼讀 Phonics",
+      "source": {
+        "repo": "en",
+        "entry": "https://gavin0099.github.io/english-vocab-trainer/",
+        "code": [
+          "src/App.tsx",
+          "ios/App/App/GardenNative/PhonicsLessonView.swift"
+        ],
+        "data": [
+          "src/data/phonics.ts",
+          "ios/App/App/Domain/PhonicsProgression.swift"
+        ]
+      },
+      "implemented": "present",
+      "state": "retained",
+      "hub": "external",
+      "routes": [
+        "/app/"
+      ],
+      "links": [
+        [
+          "/app/",
+          "https://gavin0099.github.io/english-vocab-trainer/"
+        ],
+        [
+          "/app/",
+          "https://apps.apple.com/tw/app/id6797821317"
+        ]
+      ],
+      "checks": [
+        "preserved_app_hrefs"
+      ],
+      "device": "pending"
+    },
+    {
+      "id": "EN-010",
+      "title": "CEFR-J、GEPT、Cambridge 字庫及課程起點推薦",
+      "source": {
+        "repo": "en",
+        "entry": "https://gavin0099.github.io/english-vocab-trainer/",
+        "code": [
+          "src/App.tsx",
+          "src/lib/placementAssessment.ts"
+        ],
+        "data": [
+          "src/data/cambridgeA1.generated.ts",
+          "src/data/cambridgeFlyers.generated.ts",
+          "ios/App/App/Domain/NativeLearningContentIndex.generated.generalCefrA1.swift",
+          "ios/App/App/Domain/NativeLearningContentIndex.generated.geptElementary.swift"
+        ]
+      },
+      "implemented": "present",
+      "state": "retained",
+      "hub": "external",
+      "routes": [
+        "/app/"
+      ],
+      "links": [
+        [
+          "/app/",
+          "https://gavin0099.github.io/english-vocab-trainer/"
+        ],
+        [
+          "/app/",
+          "https://apps.apple.com/tw/app/id6797821317"
+        ]
+      ],
+      "checks": [
+        "preserved_app_hrefs"
+      ],
+      "device": "pending"
+    },
+    {
+      "id": "EN-011",
+      "title": "每日任務及 1／3／7／14／30 天間隔複習",
+      "source": {
+        "repo": "en",
+        "entry": "https://gavin0099.github.io/english-vocab-trainer/",
+        "code": [
+          "src/components/DailyLearningPanel.tsx"
+        ],
+        "data": [
+          "src/lib/dailyLearning.ts",
+          "ios/App/App/Domain/ReviewSchedulingPolicy.swift"
+        ]
+      },
+      "implemented": "present",
+      "state": "retained",
+      "hub": "external",
+      "routes": [
+        "/app/"
+      ],
+      "links": [
+        [
+          "/app/",
+          "https://gavin0099.github.io/english-vocab-trainer/"
+        ],
+        [
+          "/app/",
+          "https://apps.apple.com/tw/app/id6797821317"
+        ]
+      ],
+      "checks": [
+        "preserved_app_hrefs"
+      ],
+      "device": "pending"
+    },
+    {
+      "id": "EN-012",
+      "title": "家長學習報告、錯詞與學習進度",
+      "source": {
+        "repo": "en",
+        "entry": "https://gavin0099.github.io/english-vocab-trainer/",
+        "code": [
+          "src/components/ParentEvidencePanel.tsx",
+          "src/components/MistakeBookPanel.tsx"
+        ],
+        "data": [
+          "src/lib/dailyRecords.ts",
+          "src/lib/mistakes.ts"
+        ]
+      },
+      "implemented": "present",
+      "state": "retained",
+      "hub": "external",
+      "routes": [
+        "/app/"
+      ],
+      "links": [
+        [
+          "/app/",
+          "https://gavin0099.github.io/english-vocab-trainer/"
+        ],
+        [
+          "/app/",
+          "https://apps.apple.com/tw/app/id6797821317"
+        ]
+      ],
+      "checks": [
+        "preserved_app_hrefs"
+      ],
+      "device": "pending"
+    },
+    {
+      "id": "EN-013",
+      "title": "Google／Firebase 登入與原有多孩子進度",
+      "source": {
+        "repo": "en",
+        "entry": "https://gavin0099.github.io/english-vocab-trainer/",
+        "code": [
+          "src/App.tsx",
+          "src/hooks/useCloudProgress.ts"
+        ],
+        "data": [
+          "src/lib/childProfiles.ts",
+          "src/lib/firebase.ts",
+          "src/lib/progressSync.ts"
+        ]
+      },
+      "implemented": "present",
+      "state": "retained",
+      "hub": "external",
+      "routes": [
+        "/app/"
+      ],
+      "links": [
+        [
+          "/app/",
+          "https://gavin0099.github.io/english-vocab-trainer/"
+        ],
+        [
+          "/app/",
+          "https://apps.apple.com/tw/app/id6797821317"
+        ]
+      ],
+      "checks": [
+        "preserved_app_hrefs"
+      ],
+      "device": "pending"
+    },
+    {
+      "id": "EN-014",
+      "title": "PWA 離線快取與重新載入",
+      "source": {
+        "repo": "en",
+        "entry": "https://gavin0099.github.io/english-vocab-trainer/",
+        "code": [
+          "src/App.tsx"
+        ],
+        "data": [
+          "src/lib/storage.ts"
+        ]
+      },
+      "implemented": "present",
+      "state": "retained",
+      "hub": "external",
+      "routes": [
+        "/app/"
+      ],
+      "links": [
+        [
+          "/app/",
+          "https://gavin0099.github.io/english-vocab-trainer/"
+        ],
+        [
+          "/app/",
+          "https://apps.apple.com/tw/app/id6797821317"
+        ]
+      ],
+      "checks": [
+        "preserved_app_hrefs"
+      ],
+      "device": "pending"
+    },
+    {
+      "id": "EN-015",
+      "title": "官網教材、紙本錯詞轉入單字本，以及去重與容量",
+      "source": {
+        "repo": "en",
+        "entry": "ios/App/App/GardenNative/ParentWordListEditorView.swift",
+        "code": [
+          "ios/App/App/Application/NativePersonalWordListController.swift"
+        ],
+        "data": [
+          "ios/App/App/Domain/PersonalWordListImport.swift"
+        ]
+      },
+      "implemented": "partial",
+      "state": "blocked",
+      "hub": "external",
+      "routes": [
+        "/app/"
+      ],
+      "device": "pending",
+      "decision": "https://github.com/Gavin0099/english-vocab-trainer/issues/550",
+      "condition": "R11P-06B–D 驗證紙本到 App 完整工作流、去重及容量。"
+    },
+    {
+      "id": "EN-016",
+      "title": "紙本錯詞間隔複習結果回到下一次出卷",
+      "source": {
+        "repo": "en",
+        "entry": "https://gavin0099.github.io/english-vocab-trainer/",
+        "code": [
+          "src/components/MistakeBookPanel.tsx"
+        ],
+        "data": [
+          "src/lib/dailyLearning.ts"
+        ]
+      },
+      "implemented": "planned",
+      "state": "blocked",
+      "hub": "external",
+      "routes": [
+        "/app/"
+      ],
+      "device": "pending",
+      "decision": "https://github.com/Gavin0099/english-vocab-trainer/issues/550",
+      "condition": "R11P-06E/F 驗證回到下週工作台所需的最少資料。"
+    },
+    {
+      "id": "HUB-001",
+      "title": "首頁與五種工具導覽",
+      "source": {
+        "repo": "hub",
+        "entry": "/",
+        "code": [
+          "edu-hub/site/pages.py",
+          "edu-hub/site/site.js"
+        ],
+        "data": []
+      },
+      "implemented": "present",
+      "state": "integrated",
+      "hub": "direct",
+      "routes": [
+        "/",
+        "/tools/chinese-worksheet/",
+        "/tools/chinese-exam/",
+        "/tools/english-dictation/",
+        "/tools/english-spelling/",
+        "/tools/english-flashcards/"
+      ],
+      "checks": [
+        "routes",
+        "home_tool_links"
+      ],
+      "device": "pending"
+    },
+    {
+      "id": "HUB-002",
+      "title": "備用國字頁及既有直接連結",
+      "source": {
+        "repo": "hub",
+        "entry": "/zh-worksheet/index.html",
+        "code": [
+          "edu-hub/site/pages.py",
+          "tools/build_site.py"
+        ],
+        "data": [
+          "edu-hub/chinese-runtime/script.js"
+        ]
+      },
+      "implemented": "present",
+      "state": "integrated",
+      "hub": "direct",
+      "routes": [
+        "/zh-worksheet/index.html",
+        "/zh-worksheet/index.html?local=1"
+      ],
+      "checks": [
+        "public_worksheet_fallback"
+      ],
+      "device": "pending"
+    },
+    {
+      "id": "HUB-003",
+      "title": "國語與英文教材接續與新版備份匯入／匯出",
+      "source": {
+        "repo": "hub",
+        "entry": "/workbench/",
+        "code": [
+          "edu-hub/site/week.js"
+        ],
+        "data": [
+          "edu-hub/site/week.js"
+        ]
+      },
+      "implemented": "present",
+      "state": "integrated",
+      "hub": "direct",
+      "routes": [
+        "/workbench/"
+      ],
+      "checks": [
+        "synthetic_v1_migration",
+        "workbench_roundtrip"
+      ],
+      "device": "pending"
+    },
+    {
+      "id": "HUB-004",
+      "title": "保存多份教材及工作台跨科導覽",
+      "source": {
+        "repo": "hub",
+        "entry": "/workbench/",
+        "code": [
+          "edu-hub/site/week.js",
+          "edu-hub/site/site.js"
+        ],
+        "data": [
+          "edu-hub/site/week.js"
+        ]
+      },
+      "implemented": "partial",
+      "state": "blocked",
+      "hub": "partial",
+      "routes": [
+        "/workbench/"
+      ],
+      "device": "pending",
+      "decision": "https://github.com/Gavin0099/english-vocab-trainer/issues/550",
+      "condition": "現有每科一份。R11P-06F／R12 對齊多份教材與接續流程，並驗證向前相容。"
+    },
+    {
+      "id": "HUB-005",
+      "title": "閱讀圖書館、年段分類及 12 篇直接連結",
+      "source": {
+        "repo": "hub",
+        "entry": "/reading/library/",
+        "code": [
+          "edu-hub/site/reading-library.js",
+          "edu-hub/site/pages.py"
+        ],
+        "data": [
+          "edu-hub/site/reading-lessons.js"
+        ]
+      },
+      "implemented": "present",
+      "state": "integrated",
+      "hub": "direct",
+      "routes": [
+        "/reading/library/",
+        "/reading/",
+        "/reading/lost-glove/",
+        "/reading/seed-cup/",
+        "/reading/rainy-game/",
+        "/reading/shadow/",
+        "/reading/magnet/",
+        "/reading/water-drops/",
+        "/reading/seeds-travel/",
+        "/reading/library-sign/",
+        "/reading/rain-preparation/",
+        "/reading/plant-care/",
+        "/reading/crosswalk/"
+      ],
+      "links": [
+        [
+          "/reading/library/",
+          "/reading/"
+        ],
+        [
+          "/reading/library/",
+          "/reading/lost-glove/"
+        ],
+        [
+          "/reading/library/",
+          "/reading/seed-cup/"
+        ],
+        [
+          "/reading/library/",
+          "/reading/rainy-game/"
+        ],
+        [
+          "/reading/library/",
+          "/reading/shadow/"
+        ],
+        [
+          "/reading/library/",
+          "/reading/magnet/"
+        ],
+        [
+          "/reading/library/",
+          "/reading/water-drops/"
+        ],
+        [
+          "/reading/library/",
+          "/reading/seeds-travel/"
+        ],
+        [
+          "/reading/library/",
+          "/reading/library-sign/"
+        ],
+        [
+          "/reading/library/",
+          "/reading/rain-preparation/"
+        ],
+        [
+          "/reading/library/",
+          "/reading/plant-care/"
+        ],
+        [
+          "/reading/library/",
+          "/reading/crosswalk/"
+        ]
+      ],
+      "checks": [
+        "reading.lesson_links",
+        "reading.filters"
+      ],
+      "device": "pending"
+    },
+    {
+      "id": "HUB-006",
+      "title": "閱讀理解作答、提示、原文線索和訂正",
+      "source": {
+        "repo": "hub",
+        "entry": "/reading/",
+        "code": [
+          "edu-hub/site/reading.js"
+        ],
+        "data": [
+          "edu-hub/site/reading-lessons.js"
+        ]
+      },
+      "implemented": "present",
+      "state": "integrated",
+      "hub": "direct",
+      "routes": [
+        "/reading/"
+      ],
+      "checks": [
+        "reading.sample_hint_and_correct"
+      ],
+      "device": "pending"
+    },
+    {
+      "id": "HUB-007",
+      "title": "閱讀孩子卷與家長解答列印",
+      "source": {
+        "repo": "hub",
+        "entry": "/reading/",
+        "code": [
+          "edu-hub/site/reading.js",
+          "edu-hub/site/reading.css"
+        ],
+        "data": [
+          "edu-hub/site/reading-lessons.js"
+        ]
+      },
+      "implemented": "present",
+      "state": "integrated",
+      "hub": "direct",
+      "routes": [
+        "/reading/?print=student",
+        "/reading/?print=parent"
+      ],
+      "checks": [
+        "reading.print_pdfs"
+      ],
+      "device": "pending"
+    },
+    {
+      "id": "HUB-008",
+      "title": "閱讀理解長期記錄與弱項複習",
+      "source": {
+        "repo": "hub",
+        "entry": "/reading/",
+        "code": [
+          "edu-hub/site/reading.js"
+        ],
+        "data": [
+          "edu-hub/site/reading-lessons.js"
+        ]
+      },
+      "implemented": "planned",
+      "state": "blocked",
+      "hub": "partial",
+      "routes": [
+        "/reading/"
+      ],
+      "device": "pending",
+      "decision": "https://github.com/Gavin0099/english-vocab-trainer/issues/550",
+      "condition": "R12～R17 以合成任務驗證跨週流程及必要資料後才能評估。"
+    },
+    {
+      "id": "HUB-009",
+      "title": "官網 App 介紹、支援與隱私連結",
+      "source": {
+        "repo": "hub",
+        "entry": "/app/",
+        "code": [
+          "tools/build_site.py",
+          "site/index.html"
+        ],
+        "data": []
+      },
+      "implemented": "present",
+      "state": "integrated",
+      "hub": "direct",
+      "routes": [
+        "/app/"
+      ],
+      "links": [
+        [
+          "/",
+          "https://gavin0099.github.io/english-vocab-trainer/support.html"
+        ],
+        [
+          "/",
+          "https://gavin0099.github.io/english-vocab-trainer/privacy.html"
+        ],
+        [
+          "/app/",
+          "https://gavin0099.github.io/english-vocab-trainer/support.html"
+        ],
+        [
+          "/app/",
+          "https://gavin0099.github.io/english-vocab-trainer/privacy.html"
+        ]
+      ],
+      "checks": [
+        "preserved_app_hrefs"
+      ],
+      "device": "not_applicable"
+    },
+    {
+      "id": "HUB-010",
+      "title": "索引政策、工作台 noindex、sitemap 與 robots",
+      "source": {
+        "repo": "hub",
+        "entry": "/sitemap.xml",
+        "code": [
+          "tools/build_site.py",
+          "edu-hub/site/pages.py"
+        ],
+        "data": []
+      },
+      "implemented": "present",
+      "state": "integrated",
+      "hub": "direct",
+      "routes": [
+        "/sitemap.xml",
+        "/robots.txt"
+      ],
+      "checks": [
+        "sitemap_entries"
+      ],
+      "device": "not_applicable"
+    },
+    {
+      "id": "HUB-011",
+      "title": "正式索引與自然成長量測",
+      "source": {
+        "repo": "hub",
+        "entry": "/",
+        "code": [
+          "tools/build_site.py"
+        ],
+        "data": []
+      },
+      "implemented": "partial",
+      "state": "blocked",
+      "hub": "partial",
+      "routes": [
+        "/"
+      ],
+      "device": "not_applicable",
+      "decision": "https://github.com/Gavin0099/english-vocab-trainer/issues/550",
+      "condition": "取得 Search Console 真實索引及搜尋資料，依發布範圍評估。"
+    },
+    {
+      "id": "HUB-012",
+      "title": "iPad Safari 與實體黑白列印",
+      "source": {
+        "repo": "hub",
+        "entry": "/tools/chinese-worksheet/",
+        "code": [
+          "edu-hub/site/worksheet-print.css",
+          "edu-hub/site/print-system.css"
+        ],
+        "data": []
+      },
+      "implemented": "partial",
+      "state": "deferred",
+      "hub": "none",
+      "routes": [],
+      "device": "pending",
+      "decision": "https://github.com/Gavin0099/english-vocab-trainer/issues/550",
+      "condition": "依 R11 Beta Owner 核准延後。待 iPad Safari 真機及黑白實體列印。"
+    },
+    {
+      "id": "HUB-013",
+      "title": "國字五字冷預覽與失敗重試",
+      "source": {
+        "repo": "hub",
+        "entry": "/tools/chinese-worksheet/",
+        "code": [
+          "edu-hub/site/worksheet-catalog.js",
+          "edu-hub/site/chinese.js"
+        ],
+        "data": [
+          "edu-hub/chinese-runtime/stroke-data/verified-tw.js"
+        ]
+      },
+      "implemented": "partial",
+      "state": "blocked",
+      "hub": "partial",
+      "routes": [
+        "/tools/chinese-worksheet/"
+      ],
+      "checks": [
+        "stroke_catalog_missing_part_and_retry"
+      ],
+      "device": "pending",
+      "decision": "https://github.com/Gavin0099/english-vocab-trainer/issues/550",
+      "condition": "重試已做瀏覽器回歸。正式版留存五字冷預覽 9.31 秒，仍須在固定條件下達到 5 秒。"
+    }
+  ]
+}

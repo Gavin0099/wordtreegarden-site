@@ -8,7 +8,7 @@ import xml.etree.ElementTree as ET
 hub, legacy = map(Path, sys.argv[1:])
 assert (hub / 'index.html').is_file()
 assert (hub / 'workbench/index.html').read_text(encoding='utf-8').find('noindex') >= 0
-assert b'window.CURRICULUM_DATA = {};' in (hub / 'zh-worksheet/curriculum_data.js').read_bytes()
+assert (hub / 'zh-worksheet/curriculum_data.js').read_bytes() == b'window.CURRICULUM_DATA = {};\n'
 assert not list(hub.rglob('*.mjs'))
 for name in ('cloudConfig', 'backupData', 'offlineFamilySync', 'indexedDbQueueStorage', 'offlineQueue'):
     assert not list(hub.rglob(name + '.*'))
@@ -33,6 +33,7 @@ for script in hub.rglob('*.js'):
         continue
     text = script.read_text(encoding='utf-8')
     for ref in re.findall(r"(?:from\s*|import\s*\()\s*['\"]([^'\"]+)['\"]", text):
+        ref = ref.partition('?')[0]
         if not ref.startswith(('.', '/')):
             continue
         target = hub / ref.lstrip('/') if ref.startswith('/') else script.parent / ref
@@ -45,10 +46,12 @@ worksheet = hub / 'zh-worksheet'
 html = (worksheet / 'index.html').read_text(encoding='utf-8')
 scripts = re.findall(r'<script defer src="([^"]+)"></script>', html)
 for ref in scripts:
-    target = hub / ref.lstrip('/') if ref.startswith('/') else worksheet / ref
+    path = ref.partition('?')[0]
+    target = hub / path.lstrip('/') if path.startswith('/') else worksheet / path
     assert target.is_file(), ref
 assert 'stroke-data/verified-tw.js' not in scripts
-assert 'stroke-data/catalog-loader.js' in scripts and 'script.js' in scripts
+assert 'stroke-data/catalog-loader.js' in scripts and 'script.js?mode=public-manual' in scripts
+assert 'recommendationEngine.js' not in scripts
 index_script, = [ref for ref in scripts if ref.startswith('stroke-data/catalog-index-')]
 source = (worksheet / 'stroke-data/verified-tw.js').read_text(encoding='utf-8')
 original = json.loads(source.split('window.VERIFIED_TW_STROKES = ', 1)[1].strip()[:-1])
