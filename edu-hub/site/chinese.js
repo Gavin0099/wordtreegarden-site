@@ -48,13 +48,14 @@ window.EduChinese = {
       generatedText = null,
       generatedLargeStrokes = false,
       busy = false,
+      revision = 0,
       resizeObserver,
       entries = [];
 
     const charsOf = text => Array.from(text).filter(char => !/[\s、,，;；]/u.test(char));
     const validReading = value => !value || /^(?:˙[\u3105-\u312f\u31a0-\u31bf]{1,3}|[\u3105-\u312f\u31a0-\u31bf]{1,3}[ˊˇˋ˙]?)$/.test(value);
     function updateLargeOption() {
-      const eligible = win ? [...new Set(charsOf(input.value))].filter(char => (win.verifiedWorksheetStrokes(char)?.length || 0) >= 20) : [];
+      const eligible = win ? [...new Set(charsOf(input.value))].filter(char => win.worksheetStrokeCount(char) >= 20) : [];
       $(".zh-large-option-wrap").hidden = eligible.length === 0;
       $(".zh-large-option-text").textContent = `附上高筆畫筆順放大頁（${eligible.length} 個字，加 ${eligible.length} 頁）`;
     }
@@ -91,6 +92,7 @@ window.EduChinese = {
     }
 
     function invalidate() {
+      revision++;
       generatedText = null;
       download.disabled = true;
       if (pages.length) {
@@ -170,6 +172,7 @@ window.EduChinese = {
         win = engine.contentWindow;
         if (
           typeof win.renderSheets !== "function" ||
+          !win.worksheetStrokeCatalogReady?.() ||
           !win.document.querySelector("#worksheetPdf")
         ) {
           throw new Error("工具初始化未完成");
@@ -195,7 +198,8 @@ window.EduChinese = {
       invalidate();
       input.focus();
     });
-    generate.addEventListener("click", () => {
+    generate.addEventListener("click", async () => {
+      if (busy || !win) return;
       const characters = Array.from(input.value).filter(
         (char) => !/[\s、,，;；]/u.test(char),
       );
@@ -222,8 +226,20 @@ window.EduChinese = {
         $(".zh-reading-list").querySelectorAll("input")[invalid].focus();
         return;
       }
+      const pendingRevision = revision;
+      const renderer = win;
+      const readings = entries.map(entry => entry.zhuyin);
+      const includeLargeStrokes = largeStrokes.checked;
+      busy = true;
+      generate.disabled = true;
+      download.disabled = true;
+      status.textContent = "正在準備筆順資料…";
+      let failureNotice = "筆順資料載入未完成";
       try {
-        win.renderSheets(characters.join(""), null, entries.map(entry => entry.zhuyin), { largeStrokes: largeStrokes.checked });
+        await renderer.prepareWorksheetStrokes(characters);
+        if (pendingRevision !== revision || renderer !== win) return;
+        failureNotice = "無法產生練習紙";
+        renderer.renderSheets(characters.join(""), null, readings, { largeStrokes: includeLargeStrokes });
         pages = [
           ...win.document.querySelectorAll("#sheets-container .sheet-page"),
         ];
@@ -241,8 +257,16 @@ window.EduChinese = {
         download.disabled = false;
         status.textContent = `已產生 ${pages.length} 頁。請確認預覽內容。`;
       } catch (error) {
-        invalidate();
-        status.textContent = "產生失敗，請重試或開啟完整國字工具。";
+        if (pendingRevision === revision && renderer === win) {
+          invalidate();
+          status.textContent = failureNotice + "，已保留輸入與注音。請再按一次產生練習紙。";
+        }
+      } finally {
+        if (pendingRevision !== revision && status.textContent === "正在準備筆順資料…") {
+          status.textContent = "輸入已更新，請重新產生練習紙。";
+        }
+        busy = false;
+        generate.disabled = !win;
       }
     });
     $(".zh-prev").addEventListener("click", () => {

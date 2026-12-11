@@ -30,6 +30,12 @@ jobs:
           python tools/build_site.py --out "$RUNNER_TEMP/hub" --mode hub
           python tools/build_site.py --out "$RUNNER_TEMP/legacy" --mode legacy
           python tools/check_site_build.py "$RUNNER_TEMP/hub" "$RUNNER_TEMP/legacy"
+      - name: Preserve the PR build for HTTPS preview checks
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          name: hub-pr-preview
+          path: ${{ runner.temp }}/hub
       - name: Validate dispatch approval
         if: github.event_name == 'workflow_dispatch'
         env:

@@ -1,6 +1,7 @@
 """Local-only R11 browser smoke. Requires playwright and pypdf; --receipt is outside the served tree."""
 import argparse
 import json
+import re
 import socket
 import subprocess
 import sys
@@ -28,6 +29,51 @@ def pdf_check(data):
         assert p.cropbox == p.mediabox, 'PDF crop box differs from media box'
     return len(pdf.pages)
 
+def check_stroke_catalog_retry(browser, base):
+    starter = re.compile(r'/zh-worksheet/stroke-data/catalog-starter-[0-9a-f]+\.json$')
+    with browser.new_context(locale='zh-TW') as ctx:
+        ctx.route(starter, lambda route: route.abort())
+        shell = ctx.new_page()
+        shell.goto(base + '/tools/chinese-worksheet/')
+        generate = shell.locator('#zh-generate')
+        words = shell.locator('#zh-input')
+        words.fill('山、木、雨')
+        reading = shell.locator('.zh-reading-list input').nth(1)
+        reading.fill('ㄇㄨˋ')
+        generate.click()
+        expect(shell.locator('.zh-status')).to_contain_text('已保留輸入與注音')
+        expect(words).to_have_value('山、木、雨')
+        expect(reading).to_have_value('ㄇㄨˋ')
+        expect(shell.locator('#zh-download')).to_be_disabled()
+        ctx.unroute(starter)
+        generate.click()
+        expect(shell.locator('#zh-download')).to_be_enabled()
+        engine = shell.frame_locator('.zh-engine')
+        steps = engine.locator('#sheets-container .sec-strokes').nth(1)
+        expect(steps.locator('.stroke-step')).to_have_count(4)
+        assert engine.locator("body").evaluate(
+            "(body) => !Object.hasOwn(body.ownerDocument.defaultView.VERIFIED_TW_STROKES.characters, '鬱')")
+        supplement = []
+        shell.on('request', lambda request: supplement.append(urlsplit(request.url).path)
+                 if '/stroke-data/catalog-' in request.url else None)
+        words.fill('天、地、草、花、風')
+        generate.click()
+        expect(shell.locator('#zh-download')).to_be_enabled(timeout=18000)
+        all_steps = engine.locator('#sheets-container .sec-strokes').evaluate_all(
+            "(nodes) => nodes.slice(0,5).map(node => node.querySelectorAll('.stroke-step').length)")
+        assert all_steps == [4,6,10,8,9], all_steps
+        assert any('/catalog-common-' in name for name in supplement), supplement
+        assert not any('/catalog-reference-' in name for name in supplement), supplement
+        words.fill('鬱')
+        generate.click()
+        expect(shell.locator('#zh-download')).to_be_enabled()
+        count = engine.locator("body").evaluate(
+            "(body) => body.ownerDocument.defaultView.WORKSHEET_STROKE_INDEX.counts['鬱']")
+        assert count >= 20
+        expect(engine.locator('#sheets-container .sec-strokes').first.locator('.stroke-step')).to_have_count(count)
+        return True
+
+
 def run(base, channel):
     errors, outbound, result = [], [], {'routes':[], 'pdf_pages':{}, 'reading':{}}
     with sync_playwright() as pw:
@@ -36,6 +82,9 @@ def run(base, channel):
         def guard(route):
             if urlsplit(route.request.url).netloc != urlsplit(base).netloc:
                 outbound.append(route.request.url); route.abort()
+            elif urlsplit(route.request.url).path == '/zh-worksheet/stroke-data/verified-tw.js':
+                errors.append('Page requested the original blocking stroke catalog')
+                route.abort()
             else: route.continue_()
         ctx.route('**/*', guard)
         page = ctx.new_page()
@@ -170,7 +219,9 @@ def run(base, channel):
         result['browser']={'channel':channel,'version':browser.version,'viewport':'375x812 emulated, not hardware'}
         result['errors']=errors; result['external_requests']=outbound
         assert not errors and not outbound, (errors,outbound)
-        ctx.close(); browser.close()
+        ctx.close()
+        result['stroke_catalog_missing_part_and_retry'] = check_stroke_catalog_retry(browser, base)
+        browser.close()
     return result
 
 def main():
