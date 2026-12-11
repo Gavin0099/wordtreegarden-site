@@ -34,6 +34,12 @@
       <section class="result" aria-labelledby="lookup-title">
         <h2 id="lookup-title">查詢收錄課次</h2>
         <form id="curriculum-lookup">
+          <div class="curriculum-fields">
+            <div><label for="curriculum-publisher">出版社</label><select id="curriculum-publisher" disabled></select></div>
+            <div><label for="curriculum-year">學年度</label><select id="curriculum-year" disabled></select></div>
+            <div><label for="curriculum-grade">年級</label><select id="curriculum-grade" disabled></select></div>
+            <div><label for="curriculum-term">學期</label><select id="curriculum-term" disabled></select></div>
+          </div>
           <label for="curriculum-course">教材版本</label>
           <select id="curriculum-course" aria-describedby="coverage" disabled>
             <option value="">請先匯入教材</option>
@@ -43,6 +49,8 @@
           <select id="curriculum-lesson" disabled>
             <option value="">全部可查課次</option>
           </select>
+          <button id="practice-lesson" type="button" hidden>用本課習寫字做練習紙</button>
+          <p id="practice-status" role="status" hidden></p>
           <label for="curriculum-characters">想查的國字</label>
           <textarea id="curriculum-characters" rows="2" maxlength="80" placeholder="例如：木林森" required></textarea>
           <button class="primary-action" type="submit" disabled>查詢</button>

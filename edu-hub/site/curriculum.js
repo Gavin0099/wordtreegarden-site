@@ -11,6 +11,14 @@ const importStatus = document.getElementById("import-status");
 const lookupForm = document.getElementById("curriculum-lookup");
 const coursePicker = document.getElementById("curriculum-course");
 const lessonPicker = document.getElementById("curriculum-lesson");
+const practiceButton = document.getElementById("practice-lesson");
+const practiceStatus = document.getElementById("practice-status");
+const filters = [
+  { element: document.getElementById("curriculum-publisher"), key: "publisher", label: value => value },
+  { element: document.getElementById("curriculum-year"), key: "academicYear", label: value => `${value} 學年度` },
+  { element: document.getElementById("curriculum-grade"), key: "grade", label: value => `${value} 年級` },
+  { element: document.getElementById("curriculum-term"), key: "semester", label: value => value === 1 ? "上學期" : "下學期" },
+];
 const characters = document.getElementById("curriculum-characters");
 const coverage = document.getElementById("coverage");
 const lookupStatus = document.getElementById("lookup-status");
@@ -19,6 +27,16 @@ let courses = [];
 
 function selectedCourse() {
   return courses.find(course => courseKey(course) === coursePicker.value);
+}
+
+function selectedWriting() {
+  const lesson = selectedCourse()?.lessons.find(item => String(item.number) === lessonPicker.value);
+  return lesson?.characters.filter(item => item.kind === "writing").map(item => item.character).join("") ?? "";
+}
+
+function updatePractice() {
+  practiceButton.hidden = !selectedWriting();
+  practiceStatus.hidden = true;
 }
 
 function fillLessons() {
@@ -32,7 +50,8 @@ function fillLessons() {
     ? `${course.versionLabel}（${course.sourceVersion.slice(0, 8)}），匯入檔標示 ${course.lessons.length} / ${course.expectedLessons.length} 課比對一致。`
     : "";
   lessonPicker.disabled = !searchable;
-  lookupForm.querySelector("button").disabled = !searchable;
+  updatePractice();
+  lookupForm.querySelector('button[type="submit"]').disabled = !searchable;
   results.replaceChildren();
   lookupStatus.textContent = "匯入後即可查詢。";
   if (course) {
@@ -40,18 +59,25 @@ function fillLessons() {
   }
 }
 
-function fillCourses(preferred) {
-  coursePicker.replaceChildren();
-  for (const course of courses) {
-    const term = course.semester === 1 ? "上學期" : "下學期";
-    coursePicker.add(new Option(
-      `${course.publisher}・${course.academicYear} 學年度 ${course.grade} 年級${term}（${course.sourceVersion.slice(0, 8)}）`,
-      courseKey(course)
-    ));
+function fillCourses(preferredKey = coursePicker.value) {
+  const preferred = courses.find(course => courseKey(course) === preferredKey);
+  let available = courses;
+  for (const { element, key, label } of filters) {
+    const values = [...new Set(available.map(course => course[key]))];
+    const wanted = preferredKey && preferred ? String(preferred[key]) : element.value;
+    element.replaceChildren(...values.map(value => new Option(label(value), value)));
+    if (!values.length) element.add(new Option("請先匯入教材", ""));
+    if (values.some(value => String(value) === wanted)) element.value = wanted;
+    element.disabled = !values.length;
+    available = available.filter(course => String(course[key]) === element.value);
   }
-  if (!courses.length) coursePicker.add(new Option("請先匯入教材", ""));
-  coursePicker.disabled = !courses.length;
-  if (courses.some(course => courseKey(course) === preferred)) coursePicker.value = preferred;
+
+  coursePicker.replaceChildren(...available.map(course => new Option(
+    `${course.versionLabel}（${course.sourceVersion.slice(0, 8)}）`, courseKey(course)
+  )));
+  if (!available.length) coursePicker.add(new Option("請先匯入教材", ""));
+  coursePicker.disabled = !available.length;
+  if (available.some(course => courseKey(course) === preferredKey)) coursePicker.value = preferredKey;
   fillLessons();
 }
 
@@ -134,8 +160,21 @@ lookupForm.addEventListener("submit", event => {
   }
 });
 
+for (const { element } of filters) element.addEventListener("change", () => fillCourses(""));
 coursePicker.addEventListener("change", fillLessons);
+practiceButton.addEventListener("click", () => {
+  const text = selectedWriting();
+  if (!text) return;
+  try {
+    sessionStorage.setItem("edu-zh-curriculum-draft", text);
+    location.assign("/tools/chinese-worksheet/?new=1&from=curriculum");
+  } catch {
+    practiceStatus.textContent = "目前無法帶入生字，請在國字練習紙手動輸入本課的習寫字。";
+    practiceStatus.hidden = false;
+  }
+});
 lessonPicker.addEventListener("change", () => {
+  updatePractice();
   results.replaceChildren();
   lookupStatus.textContent = "請按查詢，更新所選課次的結果。";
 });

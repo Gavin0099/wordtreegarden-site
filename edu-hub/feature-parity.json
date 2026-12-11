@@ -205,7 +205,7 @@
       ],
       "device": "pending",
       "decision": "https://github.com/Gavin0099/chinese-writing-practice/blob/8cfa9aec450e2a9290386214dda2f406b792a052/work/tickets/d-05-curriculum-catalog.md",
-      "condition": "可由使用者匯入檔選擇教材版本及課次；各出版社 115 上正式資料維持原授權條件。",
+      "condition": "候選支援匯入檔的出版社、學年度、年級、學期、版本與課次。正式出版社字表需權利人同意及 D-03R 核對。",
       "adapter": [
         "edu-hub/site/curriculum.js"
       ]
@@ -233,7 +233,7 @@
       ],
       "device": "pending",
       "decision": "https://github.com/Gavin0099/chinese-writing-practice/blob/8cfa9aec450e2a9290386214dda2f406b792a052/work/tickets/d-05-curriculum-catalog.md",
-      "condition": "已在內部候選重用查詢核心，授權、正式入口及真機驗收仍依 R11P-1。",
+      "condition": "候選可查原有格式的習寫及認讀，並以本課習寫字開啟練習紙。正式上架依 #550；帳號進度另行驗收。",
       "adapter": [
         "edu-hub/site/curriculum.js"
       ]
@@ -306,7 +306,7 @@
       ],
       "device": "pending",
       "decision": "https://github.com/Gavin0099/chinese-writing-practice/blob/8cfa9aec450e2a9290386214dda2f406b792a052/work/tickets/d-05-curriculum-catalog.md",
-      "condition": "已在內部候選用原本格式匯入合成教材，正式發布仍待各入口確認。",
+      "condition": "候選支援原格式及本機隔離，待此版本正式發布。",
       "adapter": [
         "edu-hub/site/curriculum.js"
       ]

@@ -287,6 +287,10 @@ function workbench() {
 <b>國</b>
 <span>國字練習紙<small>寫字與注音</small>
 </span>↗</a>
+<a href="/tools/chinese-curriculum/">
+<b>課</b>
+<span>國字課次查詢<small>匯入手邊的教材</small>
+</span>↗</a>
 <a href="/tools/chinese-exam/">
 <b>詞</b>
 <span>國語考卷<small>詞語與注音</small>
@@ -407,6 +411,21 @@ async function mountTool() {
     window.EduWeek?.mount(weekPanel, tool === "zh" ? "zh" : "en", instance, host);
     setupPreviewZoom(host, tool === "zh");
     if (tool !== "cards") setupWorkspaceNavigation(host, tool === "zh");
+    if (tool === "zh" && params.get("from") === "curriculum") {
+      try {
+        const key = "edu-zh-curriculum-draft";
+        const text = sessionStorage.getItem(key);
+        if (text && /^\p{Script=Han}+$/u.test(text)) {
+          const input = host.querySelector("#zh-input");
+          input.value = text;
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+          sessionStorage.removeItem(key);
+          input.focus();
+        }
+      } catch {
+        // An unavailable browser store leaves the ordinary editor available.
+      }
+    }
     if (tool === "zh" && params.get("example") === "wood") {
       const input = host.querySelector("#zh-input");
       if (!input.value.trim()) {
