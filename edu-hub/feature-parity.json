@@ -512,11 +512,14 @@
       },
       "implemented": "present",
       "state": "blocked",
-      "hub": "none",
+      "hub": "partial",
       "routes": [],
       "device": "pending",
       "decision": "https://github.com/Gavin0099/chinese-writing-practice/blob/8cfa9aec450e2a9290386214dda2f406b792a052/work/tickets/google-auth.md",
-      "condition": "R11P-03A–C 先以核准測試環境驗證回呼、身份對應與既有帳號。"
+      "condition": "內部預覽已重用原 Google PKCE 和帳號連結。正式需確認既有國語 Supabase 專案、核准精確回呼、雙家庭隔離與真機相容。",
+      "adapter": [
+        "edu-hub/chinese-account/account.mjs"
+      ]
     },
     {
       "id": "ZH-021",

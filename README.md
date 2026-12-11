@@ -37,6 +37,22 @@ PR 的 CI 檢查既有功能 ID、公開路徑及驗收項目是否仍保留。�
 python tools/check_feature_parity.py dist/hub artifacts/r11-chrome.json --base-ref origin/main --report artifacts/feature-parity.json
 ```
 
+## 國語帳號內部預覽
+
+預覽沿用原國字專案的 Google PKCE、Supabase 瀏覽器設定和帳號連結流程。標準 hub 產物維持訪客模式。可在另建的本機產物加上預覽頁。未設定原國語 Supabase 專案時，預覽只顯示訪客入口。
+
+```sh
+python tools/build_site.py --out dist/account-preview --mode hub
+node tools/build_chinese_account_preview.mjs dist/account-preview
+python -m http.server 8886 --bind 127.0.0.1 --directory dist/account-preview
+```
+
+預覽入口為 `/account/sync.html`。受核准的整合測試可用原格式 `SUPABASE_URL` 與 `SUPABASE_PUBLISHABLE_KEY` 產生預覽副本。只有專案的 publishable key 會進入瀏覽器。正式回呼、雙帳號隔離和實機驗收沿用 #550。
+
+```sh
+python tests/r11p_google.py --directory dist/hub --receipt artifacts/chinese-account-preview.json
+```
+
 ## 原官網基準
 
 字樹花園的獨立靜態介紹頁，建立於 2026-10-08。網站內容位於 `site/`，使用 GitHub Pages 發布。
