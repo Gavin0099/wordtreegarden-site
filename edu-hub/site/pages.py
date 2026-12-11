@@ -39,6 +39,7 @@ PAGES = {
 SUBJECTS = {page.subject: route for route, page in PAGES.items() if page.subject != "exam"}
 PRIVATE_PAGES = {
     "workbench": Page("workbench", "我的練習桌", "接續這台裝置保留的教材，或管理國語與英文教材備份。"),
+    "tools/chinese-curriculum": Page("curriculum", "國字課次查詢", "使用這個瀏覽器匯入的教材查詢國字課次。"),
 }
 # reading-lessons.js is the source of truth for titles, descriptions and passages.
 def _reading_lessons():
@@ -67,7 +68,7 @@ PAGES.update({f"reading/{slug}": Page("reading", lesson["title"], lesson["intro"
 PUBLIC_ROUTES = tuple(PAGES)
 
 SITE_FILES = {"site.css", "site.js", "week.js", "chinese.js", "chinese.css", "dictation.js", "dictation.css",
-              "exam.css", "exam.js", "reading.css", "reading.js", "reading-library.js", "reading-lessons.js",
+              "exam.css", "exam.js", "curriculum.css", "curriculum.js", "reading.css", "reading.js", "reading-library.js", "reading-lessons.js",
               "print-system.css", "worksheet-print.css", "r9.css", "assets/study-desk.webp",
               "assets/story-bookshelf.png", "assets/share.png", "assets/r9-worksheet.webp", "assets/r9-dictation.webp",
               "assets/r9-exam.webp", "assets/r9-reading.webp"}
@@ -126,12 +127,15 @@ def render_page(site, route, origin=None, *, static=False):
     else:
         page = PAGES[route]
     template = site / {
+        "curriculum": "curriculum.html",
         "exam": "exam.html",
         "reading": "reading.html",
         "reading-library": "reading-library.html",
     }.get(page.subject, "index.html")
     html = template.read_text(encoding="utf-8")
     html = html.replace("<!-- page metadata -->", page_metadata(page, route, origin, static), 1)
+    if page.subject == "curriculum":
+        return html
     if page.subject == "reading":
         slug = route.removeprefix("reading/") if route.startswith("reading/") else None
         if slug in READING_LESSONS:

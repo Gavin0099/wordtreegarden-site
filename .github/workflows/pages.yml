@@ -52,6 +52,7 @@ jobs:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           python tests/r11_acceptance.py --directory "$RUNNER_TEMP/hub" --channel chromium --receipt "$RUNNER_TEMP/browser.json"
+          python tests/r11p_curriculum.py --directory "$RUNNER_TEMP/hub" --channel chromium --receipt "$RUNNER_TEMP/curriculum.json"
           python tools/check_feature_parity.py "$RUNNER_TEMP/hub" "$RUNNER_TEMP/browser.json" \
             --base-ref "${PR_BASE_SHA:-HEAD^1}" --report "$RUNNER_TEMP/feature-parity.json"
       - name: Preserve feature and browser receipts
@@ -61,6 +62,7 @@ jobs:
           name: feature-parity
           path: |
             ${{ runner.temp }}/browser.json
+            ${{ runner.temp }}/curriculum.json
             ${{ runner.temp }}/feature-parity.json
       - name: Preserve the PR build for HTTPS preview checks
         if: github.event_name == 'pull_request'
