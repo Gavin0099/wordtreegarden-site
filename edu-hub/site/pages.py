@@ -159,6 +159,8 @@ def render_page(site, route, origin=None, *, static=False):
         "reading-library": "reading-library.html",
     }.get(page.subject, "index.html")
     html = template.read_text(encoding="utf-8")
+    if page.subject in ("resources", "account", "curriculum", "exam"):
+        html = html.replace("<body>", '<body class="parent-surface">', 1)
     html = html.replace("<!-- page metadata -->", page_metadata(page, route, origin, static), 1)
     if page.subject in ("curriculum", "account", "resources"):
         html = html.replace("<main>", '<main id="main">', 1).replace('<main class="curriculum">', '<main id="main" class="curriculum">', 1)

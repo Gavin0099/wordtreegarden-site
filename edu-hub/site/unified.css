@@ -520,3 +520,88 @@ textarea:focus-visible {
     justify-content: center;
   }
 }
+/* Screen-only shared identity and parent controls; paper and child reading stay independent. */
+@media screen {
+  :root {
+    --wtg-brand-green: #60886a;
+    --wtg-subject-english: #507ca9;
+    --wtg-subject-reading: #c1a167;
+    --wtg-canvas: #f5f3ed;
+    --wtg-ink: #303c35;
+    --wtg-site-font: system-ui, -apple-system, "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  }
+  body {
+    margin: 0;
+  }
+  .unified-header,
+  .unified-footer {
+    font-family: var(--wtg-site-font);
+  }
+  .unified-header .unified-brand,
+  .unified-header a.unified-brand:first-child,
+  .unified-footer .unified-brand {
+    color: var(--wtg-ink);
+    font-family: var(--wtg-site-font);
+    font-size: 17px;
+    font-weight: 800;
+    text-decoration: none;
+  }
+  .unified-header nav a:link,
+  .unified-header nav a:visited,
+  .unified-footer nav a:link,
+  .unified-footer nav a:visited {
+    color: var(--wtg-ink);
+    font-family: var(--wtg-site-font);
+    text-decoration: none;
+  }
+  .unified-header nav a[aria-current="page"] {
+    color: var(--wtg-ink);
+    border-bottom-color: var(--wtg-brand-green);
+  }
+  .unified-header nav a:hover,
+  .unified-footer nav a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .unified-header a:focus-visible,
+  .unified-footer a:focus-visible {
+    outline: 3px solid #a66d20;
+    outline-offset: 3px;
+  }
+  body.parent-surface {
+    margin: 0;
+    background: var(--wtg-canvas);
+    color: var(--wtg-ink);
+    font-family: var(--wtg-site-font);
+  }
+  .parent-surface main {
+    max-width: 1120px;
+    margin-inline: auto;
+  }
+  .parent-surface main h1,
+  .parent-surface main h2,
+  .parent-surface main h3 {
+    font-family: var(--wtg-site-font);
+    color: var(--wtg-ink);
+    letter-spacing: normal;
+  }
+  .parent-surface main .editor,
+  .parent-surface main .result {
+    border: 1px solid #dce4d8;
+    border-radius: 16px;
+    background: #fffefa;
+    box-shadow: none;
+  }
+  .parent-surface main textarea,
+  .parent-surface main select,
+  .parent-surface main button {
+    border-radius: 9px;
+    font-family: var(--wtg-site-font);
+  }
+  .parent-surface .resource-tabs a:nth-child(2) {
+    border-bottom: 3px solid var(--wtg-subject-english);
+  }
+  .parent-surface .resource-tabs a:nth-child(3) {
+    border-bottom: 3px solid var(--wtg-subject-reading);
+  }
+}

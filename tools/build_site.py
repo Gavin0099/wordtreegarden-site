@@ -195,8 +195,16 @@ def build_hub():
     files['sitemap.xml'] = tostring(xml, encoding='utf-8', xml_declaration=True) + b'\n'
     files['robots.txt'] = f'User-agent: *\nDisallow:\nSitemap: {ORIGIN}/sitemap.xml\n'.encode()
     files['.nojekyll'] = old['.nojekyll']
-    files['404.html'] = ('<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="robots" content="noindex">'
-                         '<title>找不到頁面</title><h1>找不到頁面</h1><a href="/">回首頁</a></html>\n').encode('utf-8')
+    files['404.html'] = (
+        '<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">'
+        '<title>找不到頁面｜字樹學習園地</title><link rel="stylesheet" href="/unified.css"></head>'
+        '<body class="parent-surface">' + pages.shell_header('404') +
+        '<main class="resource-page" id="main"><h1>找不到這一頁</h1>'
+        '<p>可以從學習資源選一項練習，或回學習桌接續已保留的教材。</p>'
+        '<p><a href="/resources/">前往學習資源</a>　<a href="/">回首頁</a></p></main>' +
+        pages.SHELL_FOOTER + '</body></html>\n'
+    ).encode('utf-8')
     return files
 
 def build(target, mode):
