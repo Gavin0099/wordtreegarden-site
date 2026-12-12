@@ -1,12 +1,60 @@
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { buildCloudConfigSource } from "../edu-hub/chinese-account/vendor/build-pages-config.mjs";
 
 const source = fileURLToPath(new URL("../edu-hub/chinese-account/", import.meta.url));
+const originalProject = "https://ejsjuyrpoqybpombxwsx.supabase.co";
 
-export function buildPreview(hub, env) {
+function wireFamilyPreview(hub, target, read, project) {
+  const scopes = [
+    "index.html", "workbench/index.html", "account/index.html", "resources/index.html",
+    "tools/chinese-worksheet/index.html", "tools/chinese-exam/index.html", "tools/chinese-curriculum/index.html",
+    "tools/english-dictation/index.html", "tools/english-spelling/index.html",
+    "tools/english-flashcards/index.html",
+  ];
+  const reading = join(hub, "reading");
+  for (const route of ["index.html", ...readdirSync(reading, {withFileTypes:true})
+    .filter(entry => entry.isDirectory()).map(entry => entry.name + "/index.html")]) {
+    scopes.push("reading/" + route);
+  }
+  for (const name of scopes) {
+    const path = join(hub, name);
+    if (!existsSync(path)) continue;
+    let html = readFileSync(path, "utf8");
+    const helpers = html.includes('src="/reading-progress.js"') ? "" :
+      '<script defer src="/reading-lessons.js"></script><script defer src="/reading-progress.js"></script>';
+    const bootstrap = '<script src="/account/family-bootstrap.js"></script>';
+    const hashes = Array.from(html.matchAll(/<script(?: [^>]*)?>([\s\S]*?)<\/script>/gi))
+      .map(match => match[1]).filter(Boolean)
+      .map(script => "'sha256-" + createHash("sha256").update(script.replaceAll("\r\n","\n")).digest("base64") + "'");
+    const scriptPolicy = ["'self'", ...(project ? ["https://cdn.jsdelivr.net"] : []), ...hashes].join(" ");
+    const policy = `default-src 'self'; script-src ${scriptPolicy}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob:${project ? " " + project : ""}; frame-src 'self' blob:; object-src 'none'; form-action 'none'; base-uri 'none'`;
+    html = html.replace(/<meta name="robots"[^>]*>/ig, "")
+      .replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/ig, "")
+      .replace(/<head>/i, `<head><meta name="robots" content="noindex, nofollow, noarchive"><meta http-equiv="Content-Security-Policy" content="${policy}">` + bootstrap + helpers);
+    writeFileSync(path, html);
+    if (name === "account/index.html") {
+      writeFileSync(join(target, "sync.html"), html.replace(/<link rel="canonical"[^>]*>/ig, ""));
+    }
+  }
+  const fallback = join(hub, "zh-worksheet/index.html");
+  if (existsSync(fallback)) {
+    const html = readFileSync(fallback, "utf8");
+    writeFileSync(fallback, html.replace("</body>",
+      '<p class="unified-footer" id="hub-account-return"><a href="/account/" target="_top">字樹學習園地帳號</a></p>\n</body>'));
+  }
+  writeFileSync(join(target, "family-bootstrap.js"), read("family-bootstrap.js"));
+  writeFileSync(join(target, "family-sync.js"), read("family-sync.mjs"));
+  writeFileSync(join(target, "indexedDbQueueStorage.js"), read("vendor/indexedDbQueueStorage.mjs"));
+  const backupFormat = read("vendor/backupData.mjs").toString("utf8")
+    .replace(/from '\.\/([a-zA-Z]+)\.mjs'/g, "from '/zh-worksheet/$1.js'");
+  writeFileSync(join(target, "legacy-backup-format.js"), backupFormat);
+  writeFileSync(join(hub, "robots.txt"), "User-agent: *\nDisallow: /\n");
+}
+
+export function buildPreview(hub, env, {familySync = false} = {}) {
   const read = name => readFileSync(join(source, name));
   const manifest = JSON.parse(read("sources.json"));
   for (const [name, file] of Object.entries(manifest.files)) {
@@ -20,6 +68,9 @@ export function buildPreview(hub, env) {
   // Only the upstream publishable-key configuration is accepted in browser builds.
   const config = buildCloudConfigSource(env);
   const project = config ? new URL(env.SUPABASE_URL.trim()).origin : "";
+  if (familySync && project && project !== originalProject) {
+    throw new Error("The family sync preview only accepts the existing Chinese learning project.");
+  }
   const script = project ? " https://cdn.jsdelivr.net" : "";
   const connect = project ? " " + project : "";
   const policy = `default-src 'self'; script-src 'self'${script}; connect-src 'self'${connect}; style-src 'self'; object-src 'none'; form-action 'none'; base-uri 'none'`;
@@ -37,18 +88,19 @@ export function buildPreview(hub, env) {
     writeFileSync(landing, guest.replace(/(?:<p><a href="\/account\/sync\.html">開啟私人帳號預覽<\/a><\/p>)?<!-- restricted-sync -->/, '<p><a href="/account/sync.html">開啟私人帳號預覽</a></p><!-- restricted-sync -->'));
   }
   writeFileSync(join(target, "sync.html"), html);
-  writeFileSync(join(target, "account.js"), read("account.mjs"));
+  if (!familySync) writeFileSync(join(target, "account.js"), read("account.mjs"));
   writeFileSync(join(target, "googleAuth.js"), read("vendor/googleAuth.mjs"));
   writeFileSync(join(target, "cloudConfig.js"), config ?? read("vendor/cloudConfig.mjs"));
+  if (familySync) wireFamilyPreview(hub, target, read, project);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  if (process.argv.length !== 3) {
-    console.error("Usage: node tools/build_chinese_account_preview.mjs <local hub build>");
+  if (process.argv.length !== 3 && !(process.argv.length === 4 && process.argv[3] === "--family-sync")) {
+    console.error("Usage: node tools/build_chinese_account_preview.mjs <local hub build> [--family-sync]");
     process.exitCode = 2;
   } else {
     try {
-      buildPreview(resolve(process.argv[2]), process.env);
+      buildPreview(resolve(process.argv[2]), process.env, {familySync:process.argv[3] === "--family-sync"});
     } catch (error) {
       console.error(error.message);
       process.exitCode = 1;

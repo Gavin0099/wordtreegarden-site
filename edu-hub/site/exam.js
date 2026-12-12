@@ -32,7 +32,7 @@ function render() {
   const perPage = 8;
   for (let offset = 0; offset < exam.questions.length; offset += perPage) {
     const page = el('article', 'sheet');
-    page.append(el('div', 'print-brand', '字樹學習園地'));
+    page.append(el('div', 'print-brand', '字樹花園 · 字樹學習園地 · wordtreegarden.com'));
     page.append(el('h2', '', part === 'child' ? '國語詞語測驗' : '國語詞語測驗・答案'));
     page.append(el('p', 'sheet-meta', part === 'child' ? '姓名＿＿＿＿＿＿＿＿　日期＿＿＿＿＿＿＿＿' : '家長答案　請與孩子考卷分開列印'));
     const list = el('ol', 'questions'); list.start = offset + 1;

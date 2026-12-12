@@ -6,7 +6,7 @@ body .sheet-page {
 }
 
 body .sheet-page::before {
-  content: "字樹學習園地 · 國字練習簿";
+  content: "字樹花園 · 字樹學習園地 · wordtreegarden.com · 國字練習簿";
   position: absolute;
   top: 3mm;
   left: 10mm;
@@ -15,5 +15,5 @@ body .sheet-page::before {
 }
 
 body .large-stroke-page::before {
-  content: "字樹學習園地 · 筆順放大圖";
+  content: "字樹花園 · 字樹學習園地 · wordtreegarden.com · 筆順放大圖";
 }

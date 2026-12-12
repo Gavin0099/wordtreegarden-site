@@ -129,7 +129,7 @@
     }
     function cardPage(slice, pageIndex, totalPages) {
       return `<div class="dictation-page-frame"><article class="dictation-page cards-page" data-sheet="cards" aria-label="單字卡 第 ${pageIndex+1} 頁">
-      <header class="cards-head">英文單字卡 <span>沿線剪下 · ${pageIndex+1} / ${totalPages}</span></header>
+      <header class="cards-head">英文單字卡 · 字樹花園 · 字樹學習園地 · wordtreegarden.com <span>沿線剪下 · ${pageIndex+1} / ${totalPages}</span></header>
       <div class="cards-grid">${slice.map(item => `<div class="word-card"><strong>${escape(item.word)}</strong><span>${item.hint ? escape(item.hint) : '未提供中文提示'}</span></div>`).join('')}</div>
       </article></div>`;
     }
@@ -138,7 +138,7 @@
       const pageSize = spelling ? SPELLING_PAGE_SIZE : PAGE_SIZE;
       return `<div class="dictation-page-frame">
       <article class="dictation-page ${!spelling && columns ? 'dictation-two-column' : ''} ${!spelling && !child ? 'dictation-parent' : ''} ${!spelling && !child && slice.some(item => item.word.length > 25 || item.hint.length > 30) ? 'dictation-parent-long' : ''}" data-sheet="${role}" aria-label="${child?'孩子卷':'家長朗讀表'} 第 ${pageIndex+1} 頁">
-      ${spelling ? '' : '<div class="print-brand">字樹學習園地</div>'}
+      <div class="print-brand">字樹花園 · 字樹學習園地 · wordtreegarden.com</div>
       <header class="dictation-page-head">
       <div>
       <small>${spelling?'ENGLISH SPELLING':'ENGLISH DICTATION'}</small>

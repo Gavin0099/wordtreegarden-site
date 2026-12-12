@@ -111,6 +111,7 @@ importForm.addEventListener("submit", async event => {
       importStatus.textContent = "這個瀏覽器僅支援本次查詢，重新開頁後需再次匯入。";
     }
     fillCourses(courseKey(imported.find(course => course.lessons.length)));
+    showFamilyPreference(true);
     importForm.reset();
     importOptions.open = false;
     coursePicker.focus();
@@ -190,3 +191,78 @@ try {
 }
 fillCourses();
 importOptions.open = courses.length === 0;
+
+const publishers = new Map([["kang-xuan","康軒"],["nan-yi","南一"],["han-lin","翰林"]]);
+const familyActions = document.createElement("div");
+const savePreference = document.createElement("button");
+savePreference.type = "button";
+savePreference.textContent = "保留課次偏好";
+const preferenceStatus = document.createElement("p");
+preferenceStatus.setAttribute("role", "status");
+familyActions.hidden = true;
+familyActions.append(savePreference, preferenceStatus);
+lookupForm.after(familyActions);
+let lastPreference;
+
+function showFamilyPreference(force = false) {
+  const scope = window.EduFamilyLearning;
+  if (!scope?.active()) {
+    familyActions.hidden = true;
+    lastPreference = undefined;
+    return;
+  }
+  familyActions.hidden = false;
+  savePreference.disabled = ![...publishers.values()].includes(selectedCourse()?.publisher);
+  let preference;
+  try {
+    preference = scope.store.curriculumPreference();
+  } catch {
+    preferenceStatus.textContent = "正在確認所選孩子的課次偏好。";
+    return;
+  }
+  const key = preference && JSON.stringify([preference.publisher, preference.year, preference.grade, preference.semester, preference.lesson]);
+  if (!force && key === lastPreference) return;
+  lastPreference = key;
+  const candidate = preference && courses.find(course =>
+    course.publisher === publishers.get(preference.publisher) && course.academicYear === preference.year &&
+    course.grade === preference.grade && course.semester === preference.semester);
+  if (candidate) {
+    fillCourses(courseKey(candidate));
+    if (preference.lesson !== null && candidate.lessons.some(lesson => lesson.number === preference.lesson)) {
+      lessonPicker.value = preference.lesson;
+      updatePractice();
+    }
+  }
+  savePreference.disabled = ![...publishers.values()].includes(selectedCourse()?.publisher);
+  if (!preference) {
+    preferenceStatus.textContent = "可保留目前選擇，方便在另一部裝置使用。";
+    return;
+  }
+  const edition = `${publishers.get(preference.publisher)} ${preference.year} 學年度 ${preference.grade} 年級 ${preference.semester === 1 ? "上學期" : "下學期"}`;
+  const lesson = preference.lesson === null ? "" : ` 第 ${preference.lesson} 課`;
+  const unavailable = !candidate || (preference.lesson !== null && !candidate.lessons.some(item => item.number === preference.lesson));
+  preferenceStatus.textContent = `已保留偏好 ${edition}${lesson}。${unavailable ? "這台裝置尚缺對應教材，請自行匯入。" : ""}`;
+}
+
+savePreference.addEventListener("click", async () => {
+  const course = selectedCourse();
+  const publisher = [...publishers].find(([,title]) => title === course?.publisher)?.[0];
+  const scope = window.EduFamilyLearning;
+  if (!scope?.active() || !publisher) return;
+  try {
+    await scope.store.saveCurriculumPreference({
+      publisher, year:course.academicYear, grade:course.grade, semester:course.semester,
+      lesson:lessonPicker.value ? Number(lessonPicker.value) : null,
+    });
+    showFamilyPreference(true);
+  } catch {
+    preferenceStatus.textContent = "無法保留課次偏好，請確認所選孩子及網路狀態。";
+  }
+});
+for (const select of [...filters.map(({element}) => element),coursePicker]) {
+  select.addEventListener("change", () => {
+    savePreference.disabled = ![...publishers.values()].includes(selectedCourse()?.publisher);
+  });
+}
+window.addEventListener("edu-family-sync-changed", () => showFamilyPreference());
+showFamilyPreference();

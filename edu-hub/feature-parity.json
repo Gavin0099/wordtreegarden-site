@@ -1290,6 +1290,90 @@
       "condition": "R11P-06E/F 驗證回到下週工作台所需的最少資料。"
     },
     {
+      "id": "EN-017",
+      "title": "主題果園選擇與練習入口",
+      "source": {
+        "repo": "en",
+        "entry": "src/App.tsx",
+        "code": [
+          "src/components/GardenExplorer.tsx"
+        ],
+        "data": []
+      },
+      "implemented": "present",
+      "state": "blocked",
+      "hub": "external",
+      "routes": [
+        "/app/"
+      ],
+      "device": "pending",
+      "decision": "https://github.com/Gavin0099/english-vocab-trainer/issues/550",
+      "condition": "固定原始碼顯示此 Web 介面；官網保留外站入口，但未驗實際連動及原 Web 此功能。不可推論 iOS 支援或將外連視為功能驗收。"
+    },
+    {
+      "id": "EN-018",
+      "title": "孩子星星、勳章與已掌握單字圖鑑",
+      "source": {
+        "repo": "en",
+        "entry": "src/App.tsx",
+        "code": [
+          "src/components/ChildCollectionHub.tsx"
+        ],
+        "data": []
+      },
+      "implemented": "present",
+      "state": "blocked",
+      "hub": "external",
+      "routes": [
+        "/app/"
+      ],
+      "device": "pending",
+      "decision": "https://github.com/Gavin0099/english-vocab-trainer/issues/550",
+      "condition": "固定原始碼顯示此 Web 介面；官網保留外站入口，但未驗實際連動及原 Web 此功能。不可推論 iOS 支援或將外連視為功能驗收。"
+    },
+    {
+      "id": "EN-019",
+      "title": "Pro 規劃與價格預覽（尚未開放購買）",
+      "source": {
+        "repo": "en",
+        "entry": "src/App.tsx",
+        "code": [
+          "src/components/ParentProUpgradeModal.tsx"
+        ],
+        "data": []
+      },
+      "implemented": "present",
+      "state": "blocked",
+      "hub": "external",
+      "routes": [
+        "/app/"
+      ],
+      "device": "pending",
+      "decision": "https://github.com/Gavin0099/english-vocab-trainer/issues/550",
+      "condition": "固定原始碼顯示此 Web 介面；官網保留外站入口，但未驗實際連動及原 Web 此功能。不可推論 iOS 支援或將外連視為功能驗收。"
+    },
+    {
+      "id": "EN-020",
+      "title": "單字發音錄音與回放",
+      "source": {
+        "repo": "en",
+        "entry": "src/App.tsx",
+        "code": [
+          "src/components/AudioVoiceRecorder.tsx"
+        ],
+        "data": []
+      },
+      "implemented": "present",
+      "state": "blocked",
+      "hub": "external",
+      "routes": [
+        "/app/"
+      ],
+      "device": "pending",
+      "decision": "https://github.com/Gavin0099/english-vocab-trainer/issues/550",
+      "condition": "固定原始碼顯示此 Web 介面；官網保留外站入口，但未驗實際連動及原 Web 此功能。不可推論 iOS 支援或將外連視為功能驗收。"
+    },
+    {
       "id": "HUB-001",
       "title": "首頁與五種工具導覽",
       "source": {

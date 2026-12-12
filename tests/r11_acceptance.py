@@ -269,6 +269,7 @@ def run(base, channel):
         page.goto(base+'/workbench/')
         page.evaluate("localStorage.clear(); localStorage.setItem('r11-unrelated-synthetic','keep')")
         page.reload()
+        page.locator('.unified-header a[href="/account/"]').click()
         details=page.locator('details').filter(has=page.locator('[data-import]'))
         if not details.evaluate('(el)=>el.open'): details.locator('summary').click()
         page.locator('[data-import]').set_input_files({'name':'synthetic.json','mimeType':'application/json','buffer':json.dumps(BACKUP,ensure_ascii=False).encode()})
@@ -283,6 +284,7 @@ def run(base, channel):
         with page.expect_download() as exported:
             page.locator('[data-export]').click()
         assert json.loads(exported.value.path().read_bytes()) == BACKUP
+        page.locator('.unified-header a[href="/workbench/"]').click()
         page.get_by_role('link', name=re.compile('接續國語')).click()
         expect(page.locator('#zh-input')).to_have_value(BACKUP['subjects']['zh']['text'])
         page.goto(base+'/workbench/')

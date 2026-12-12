@@ -79,6 +79,11 @@ jobs:
         run: |
           python tests/r11ux_navigation.py --directory "$RUNNER_TEMP/hub" --channel chromium --receipt "$RUNNER_TEMP/unified-navigation.json"
           python tests/r11ux_learning.py --directory "$RUNNER_TEMP/hub" --channel chromium --receipt "$RUNNER_TEMP/unified-learning.json"
+          python tests/r11ux_brand.py --directory "$RUNNER_TEMP/hub" --channel chromium --evidence "$RUNNER_TEMP/brand"
+          python tests/r11ux_dashboard.py --directory "$RUNNER_TEMP/hub" --channel chromium --evidence "$RUNNER_TEMP/dashboard"
+          python tests/r11ux_recovery.py --directory "$RUNNER_TEMP/hub" --channel chromium --evidence "$RUNNER_TEMP/recovery"
+          python tests/r11ux_family_browser.py --directory "$RUNNER_TEMP/hub" --channel chromium --receipt "$RUNNER_TEMP/family-browser.json"
+          python tests/r11ux_family_legacy.py --directory "$RUNNER_TEMP/hub" --channel chromium --receipt "$RUNNER_TEMP/family-legacy.json"
       - name: Preserve unified learning receipts
         if: github.event_name == 'pull_request'
         uses: actions/upload-artifact@v4
@@ -87,6 +92,10 @@ jobs:
           path: |
             ${{ runner.temp }}/unified-navigation.json
             ${{ runner.temp }}/unified-learning.json
+            ${{ runner.temp }}/dashboard/receipt.json
+            ${{ runner.temp }}/recovery/receipt.json
+            ${{ runner.temp }}/family-browser.json
+            ${{ runner.temp }}/family-legacy.json
       - name: Preserve the PR build for HTTPS preview checks
         if: github.event_name == 'pull_request'
         uses: actions/upload-pages-artifact@v4

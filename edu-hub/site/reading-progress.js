@@ -126,5 +126,39 @@ const ReadingProgress = (() => {
       throw Error("invalid progress");
     return { lesson, value };
   }
-  return { prefix, lessonFor, identity, parse };
+  function exportValue(slug, raw) {
+    const {lesson, value} = parse(slug, raw);
+    return {version:1, contentId:identity(lesson), stage:value.stage, page:value.page,
+      active:value.active, answers:[...value.answers], completed:[...value.completed]};
+  }
+  const familyStore = () => {
+    const access = window.EduFamilyLearning;
+    if (!access?.active()) return null;
+    if (!access.store) throw Error("family storage unavailable");
+    return access.store;
+  };
+  function savedEntries() {
+    const scoped = familyStore();
+    if (scoped) return Object.fromEntries(Object.entries(scoped.readings()).map(([slug, value]) => [slug, JSON.stringify(value)]));
+    const reading = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key?.startsWith(prefix)) reading[key.slice(prefix.length)] = localStorage.getItem(key);
+    }
+    return reading;
+  }
+  function readSaved(slug) {
+    const scoped = familyStore();
+    if (!scoped) return localStorage.getItem(prefix + slug);
+    const saved = scoped.readings()[slug];
+    return saved ? JSON.stringify(saved) : null;
+  }
+  async function saveStored(slug, value, prior) {
+    const scoped = familyStore();
+    if (scoped) await scoped.saveReading(slug, value, prior);
+    else if (value === null) localStorage.removeItem(prefix + slug);
+    else localStorage.setItem(prefix + slug, value);
+    window.dispatchEvent(new Event("edu-reading-changed"));
+  }
+  return { prefix, lessonFor, identity, parse, exportValue, savedEntries, readSaved, saveStored };
 })();

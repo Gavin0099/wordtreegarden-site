@@ -170,11 +170,11 @@ if (!params.has('print') && (!slug || lesson)) {
   const controls = document.createElement('section');
   controls.className = 'reading-local-progress';
   controls.id = 'reading-progress-controls';
-  controls.innerHTML = `<button type="button" data-resume hidden>接續已保留進度</button><details><summary>家長：保留或清除閱讀進度</summary><p>可選擇保留在這個瀏覽器，讓下次接續；共用瀏覽器的人也可能看到。清除瀏覽器資料可能移除進度。</p><div><button type="button" data-save>保留目前進度</button> <button type="button" data-clear>清除已保留進度</button></div></details><p role="status" aria-live="polite"></p>`;
+  controls.innerHTML = `<button type="button" data-resume hidden>接續已保留進度</button><details><summary>家長：保留或清除閱讀進度</summary><p>${window.EduFamilyLearning?.active() ? "保留後會同步到選定孩子，可在其他裝置接續。" : "可選擇保留在這個瀏覽器，讓下次接續；共用瀏覽器的人也可能看到。清除瀏覽器資料可能移除進度。"}</p><div><button type="button" data-save>保留目前進度</button> <button type="button" data-clear>清除已保留進度</button></div></details><p role="status" aria-live="polite"></p>`;
   app.querySelector(".privacy").before(controls);
   const status = controls.querySelector('[role=status]');
   const read = () => {
-    const raw = localStorage.getItem(progressKey);
+    const raw = ReadingProgress.readSaved(progressLesson.slug);
     if (raw === null) return null;
     return ReadingProgress.parse(progressLesson.slug, raw).value;
   };
@@ -193,12 +193,12 @@ if (!params.has('print') && (!slug || lesson)) {
       status.textContent = '無法讀取已保留的進度；仍可繼續閱讀，或清除這篇的資料。';
     }
   };
-  controls.querySelector('[data-save]').onclick = () => {
+  controls.querySelector('[data-save]').onclick = async () => {
     try {
-      if (localStorage.getItem(progressKey) !== null && !confirm('要以目前進度取代這篇已保留的進度嗎？')) return;
+      const prior = ReadingProgress.readSaved(progressLesson.slug);
+      if (prior !== null && !confirm('要以目前進度取代這篇已保留的進度嗎？')) return;
       const answers = questions.map((_, i) => selectedAnswers.has(i) ? selectedAnswers.get(i) : null);
-      localStorage.setItem(progressKey, JSON.stringify({version:1, contentId:ReadingProgress.identity(progressLesson), stage:app.dataset.stage === 'reading' ? 'reading' : 'questions', page:pageIndex, active, answers, completed:[...completed]}));
-      window.dispatchEvent(new Event('edu-reading-changed'));
+      await ReadingProgress.saveStored(progressLesson.slug, JSON.stringify({version:1, contentId:ReadingProgress.identity(progressLesson), stage:app.dataset.stage === 'reading' ? 'reading' : 'questions', page:pageIndex, active, answers, completed:[...completed]}), prior);
       refresh(); status.textContent = '已保留這篇的進度。';
     } catch (_) { status.textContent = '無法保留進度；仍可繼續閱讀，請檢查瀏覽器儲存設定。'; }
   };
@@ -214,19 +214,22 @@ if (!params.has('print') && (!slug || lesson)) {
       status.textContent = '已接續保留的進度。';
     } catch (_) { status.textContent = '無法接續進度；目前的閱讀內容未變更。'; }
   };
-  controls.querySelector('[data-clear]').onclick = () => {
-    if (!confirm('確定清除這篇已保留的進度？目前頁面的作答仍在。')) return;
-    try { localStorage.removeItem(progressKey); window.dispatchEvent(new Event('edu-reading-changed')); refresh(); status.textContent = '已清除保留的進度。'; }
-    catch (_) { status.textContent = '無法清除進度，請檢查瀏覽器儲存設定。'; }
+  controls.querySelector('[data-clear]').onclick = async () => {
+    try {
+      const prior = ReadingProgress.readSaved(progressLesson.slug);
+      if (!confirm('確定清除這篇已保留的進度？目前頁面的作答仍在。')) return;
+      await ReadingProgress.saveStored(progressLesson.slug, null, prior);
+      refresh(); status.textContent = '已清除保留的進度。';
+    } catch (_) { status.textContent = '無法清除進度，資料可能已變更，請重新確認。'; }
   };
   refresh();
   window.addEventListener('storage', event => { if (event.key === progressKey || event.key === null) refresh(); });
   window.addEventListener('edu-reading-changed', refresh);
 }
-const student=`<article class="sheet student-sheet"><div class="print-brand">字樹學習園地</div><h1>${title}</h1><p class="sheet-meta">閱讀練習單　　姓名：____________　　日期：____________</p><div class="sheet-story">${passages.map(p=>`<p>${p}</p>`).join('')}</div><h2>讀一讀，圈出一個答案</h2>${questions.map((q,i)=>`<div class="sheet-question"><strong>${i+1}．${q.q}</strong><div class="sheet-options">${q.options.map((o,j)=>`<div class="sheet-option"><span class="option-mark">（${labels[j]}）</span><span>${o}</span></div>`).join('')}</div></div>`).join('')}<p class="provenance">字樹學習園地 · 原創文章與題目</p></article>`;
+const student=`<article class="sheet student-sheet"><div class="print-brand">字樹花園 · 字樹學習園地 · wordtreegarden.com</div><h1>${title}</h1><p class="sheet-meta">閱讀練習單　　姓名：____________　　日期：____________</p><div class="sheet-story">${passages.map(p=>`<p>${p}</p>`).join('')}</div><h2>讀一讀，圈出一個答案</h2>${questions.map((q,i)=>`<div class="sheet-question"><strong>${i+1}．${q.q}</strong><div class="sheet-options">${q.options.map((o,j)=>`<div class="sheet-option"><span class="option-mark">（${labels[j]}）</span><span>${o}</span></div>`).join('')}</div></div>`).join('')}<p class="provenance">原創文章與題目</p></article>`;
 const parent = `
   <article class="sheet parent-sheet">
-    <div class="print-brand">字樹學習園地</div>
+    <div class="print-brand">字樹花園 · 字樹學習園地 · wordtreegarden.com</div>
     <h1>家長解答與線索</h1>
     <p class="sheet-meta">${title}</p>
     ${questions.map((q, i) => `
@@ -236,6 +239,6 @@ const parent = `
         <p>回看第 ${q.passages.join('、')} 段：「${q.evidence}」</p>
         <p>${q.why[q.correct]}</p>
       </section>`).join('')}
-    <p class="provenance">閱讀理解 · 家長用　｜　字樹學習園地原創教材</p>
+    <p class="provenance">閱讀理解 · 家長用　｜　原創教材</p>
   </article>`;
 const mode=new URLSearchParams(location.search).get('print');document.querySelector('#print-content').innerHTML=mode==='parent'?parent:student;if(mode==='student'||mode==='parent'){document.querySelector('#reading-app').hidden=true;document.querySelector('#print-view').hidden=false}document.querySelector('#print-button').addEventListener('click',()=>window.print());

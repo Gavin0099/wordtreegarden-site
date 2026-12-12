@@ -10,6 +10,7 @@ import subprocess
 from urllib.parse import unquote, urljoin, urlsplit
 
 from build_site import CHINESE, ORIGIN, ROOT, checked
+from audit_feature_inventory import audit as audit_source_inventory
 
 MANIFEST = Path("edu-hub/feature-parity.json")
 AVAILABLE = {"integrated", "retained"}
@@ -193,6 +194,9 @@ def main():
     checkouts = {key: Path(path) for key, path in args.source_checkout}
     assert checkouts.keys() <= manifest["sources"].keys(), "Unknown source checkout key"
     check_source_paths(manifest, checkouts)
+    source_inventory = None
+    if {'zh', 'en'} <= checkouts.keys():
+        source_inventory = audit_source_inventory(checkouts['zh'], checkouts['en'])['coverage']
     pins = check_runtime(manifest, checkouts.get(manifest["chinese_runtime"]["source"]))
     smoke = read_json(args.browser_receipt)
     assert smoke.get("status") == "passed", "The public browser smoke did not pass"
@@ -206,6 +210,7 @@ def main():
         "pinned_chinese_files": pins,
         "html_pages": pages,
         "counts": dict(counts),
+        "independent_source_sample": source_inventory or "NOT_EVALUATED: provide both source checkouts",
         "features": [{
             "id": feature_id,
             "disposition": feature["state"],
@@ -213,6 +218,8 @@ def main():
             "hub": feature["hub"],
             "checked_routes": feature["routes"],
             "browser_checks": feature.get("checks", []),
+            "evidence_scope": ("external link only; feature availability UNKNOWN"
+                               if feature["hub"] == "external" else "see browser checks and device verification"),
             "device_verification": feature["device"],
             **({"condition": feature["condition"], "decision": feature["decision"]} if feature["state"] in WAITING else {}),
         } for feature_id, feature in features.items()],

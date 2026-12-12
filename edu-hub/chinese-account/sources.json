@@ -2,6 +2,14 @@
   "repo": "Gavin0099/chinese-writing-practice",
   "commit": "8cfa9aec450e2a9290386214dda2f406b792a052",
   "files": {
+    "backupData.mjs": {
+      "path": "backupData.mjs",
+      "sha256": "0833d75422136f40a60ef9fb01917b628604a31d3add90325e9c5e55b59860ca"
+    },
+    "indexedDbQueueStorage.mjs": {
+      "path": "indexedDbQueueStorage.mjs",
+      "sha256": "f09bbb3b396acd47dfb6f46683cce65de85e223483dbbad4abad02ea81ca6515"
+    },
     "googleAuth.mjs": {
       "path": "googleAuth.mjs",
       "sha256": "2f1e266c7cd04bd51a2b99951d45a5d268f7b0b4e12d168f88244710752ab951"
