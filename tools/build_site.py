@@ -149,7 +149,8 @@ def use_stroke_packs(html, index_file, starter_files):
     return re.sub(rb'<script src="([^"]+)"></script>', rb'<script defer src="\1"></script>', html)
 
 
-def build_hub(photo_assets=None, english_trial_dir=None, english_app_url=None):
+def build_hub(photo_assets=None, english_trial_dir=None, english_app_url=None,
+              english_trial_presentation='linked'):
     pins = json.loads((ROOT / 'edu-hub/r10-source.json').read_text(encoding='utf-8'))['files']
     vendor = json.loads(checked(SITE / 'vendor/sources.json', pins['site/vendor/sources.json']))
     files = {}
@@ -201,7 +202,7 @@ def build_hub(photo_assets=None, english_trial_dir=None, english_app_url=None):
     brochure = brochure.replace('href="assets/', 'href="/assets/').replace('src="assets/', 'src="/assets/')
     brochure = brochure.replace('href="styles.css"', 'href="/styles.css"')
     brochure = brochure.replace('class="brand" href="#"', 'class="brand" href="/"')
-    if english_trial_dir is not None:
+    if english_trial_dir is not None and english_trial_presentation == 'linked':
         brochure = brochure.replace('<div class="hero-actions">', '<div class="hero-actions"><!-- english-trial-app -->', 1)
     brochure = brochure.replace('開啟網頁練習 <span aria-hidden="true">↗</span></a>', '開啟網頁練習 <span aria-hidden="true">↗</span></a>\n            <a class="button" href="https://apps.apple.com/tw/app/id6797821317">下載 iOS App</a>', 1)
     brochure = brochure.replace('</head>', '<link rel="stylesheet" href="/unified.css">\n</head>', 1)
@@ -233,12 +234,15 @@ def build_hub(photo_assets=None, english_trial_dir=None, english_app_url=None):
         files['teacher/' + output] = module_names(raw)
     add_photo(files, photo_assets)
     if english_trial_dir is not None:
-        add_english_trial(files, english_trial_dir, english_app_url)
+        add_english_trial(files, english_trial_dir, english_app_url,
+                          link_from_site=english_trial_presentation == 'linked')
+    elif english_trial_presentation == 'paused':
+        files[verify_english_trial.TRIAL_PATH] = verify_english_trial.PAUSED_PAGE.read_bytes()
     return files
 
 
-def add_english_trial(files, directory, app_url):
-    """Package the independently built trial with the pages that link to it."""
+def add_english_trial(files, directory, app_url, *, link_from_site=True):
+    """Package the independently built trial and optionally link from the site."""
     url = urlsplit(app_url)
     if (url.scheme != 'https' or not url.hostname or url.username or url.password
             or url.query or url.fragment
@@ -294,42 +298,43 @@ def add_english_trial(files, directory, app_url):
     if not any(name.endswith('.m4a') for name in trial_files):
         raise ValueError('English trial output is missing its audio')
 
-    trial_href = '/english-trial/try-one.html'
-    app_href = escape(app_url, quote=True)
-    replacements = {
-        'site.js': ('<!-- english-trial-home -->',
-                    f'<a class="garden-secondary" href="{trial_href}">英文免登入試一題 <span aria-hidden="true">→</span></a>'
-                    f'<a class="garden-secondary" href="{app_href}">繼續英文學習 <span aria-hidden="true">→</span></a>'),
-        'resources/index.html': ('<!-- english-trial-resources -->',
-                    f'<a href="{trial_href}"><strong>英文線上試一題</strong><small>免登入，聽一聽再作答</small></a>'
-                    f'<a href="{app_href}"><strong>繼續英文學習</strong><small>回到這個瀏覽器的學習進度</small></a>'),
-        'app/index.html': ('<!-- english-trial-app -->',
-                    f'<a class="button" href="{trial_href}">免登入試一題 <span aria-hidden="true">→</span></a>'),
-    }
-    for name, (marker, markup) in replacements.items():
-        page = files[name].decode('utf-8')
-        if page.count(marker) != 1:
-            raise ValueError(f'English trial entry point changed: {name}')
-        files[name] = page.replace(marker, markup, 1).encode('utf-8')
-    script = files['site.js'].decode('utf-8')
-    marker = '<!-- english-trial-tool -->'
-    if script.count(marker) != 1:
-        raise ValueError('English trial tool entry changed')
-    script = script.replace(marker, f'<p><a href="{trial_href}">英文免登入試一題 →</a></p>', 1)
-    files['site.js'] = script.encode('utf-8')
-    brochure = files['app/index.html'].decode('utf-8')
-    if brochure.count('href="https://gavin0099.github.io/english-vocab-trainer/"') != 1:
-        raise ValueError('English learning return entry changed')
-    brochure = brochure.replace('href="https://gavin0099.github.io/english-vocab-trainer/"',
-                                f'href="{app_href}"', 1)
-    files['app/index.html'] = brochure.encode('utf-8')
-    homepage = files['index.html'].decode('utf-8')
-    marker = '<nav id="tools"'
-    if homepage.count(marker) != 1:
-        raise ValueError('English trial homepage fallback changed')
-    homepage = homepage.replace(marker, f'<p><a href="{trial_href}">免登入試一題</a> · '
-                                       f'<a href="{app_href}">繼續英文學習</a></p>' + marker, 1)
-    files['index.html'] = homepage.encode('utf-8')
+    if link_from_site:
+        trial_href = '/' + verify_english_trial.TRIAL_PATH
+        app_href = escape(app_url, quote=True)
+        replacements = {
+            'site.js': ('<!-- english-trial-home -->',
+                        f'<a class="garden-secondary" href="{trial_href}">英文免登入試一題 <span aria-hidden="true">→</span></a>'
+                        f'<a class="garden-secondary" href="{app_href}">繼續英文學習 <span aria-hidden="true">→</span></a>'),
+            'resources/index.html': ('<!-- english-trial-resources -->',
+                        f'<a href="{trial_href}"><strong>英文線上試一題</strong><small>免登入，聽一聽再作答</small></a>'
+                        f'<a href="{app_href}"><strong>繼續英文學習</strong><small>回到這個瀏覽器的學習進度</small></a>'),
+            'app/index.html': ('<!-- english-trial-app -->',
+                        f'<a class="button" href="{trial_href}">免登入試一題 <span aria-hidden="true">→</span></a>'),
+        }
+        for name, (marker, markup) in replacements.items():
+            page = files[name].decode('utf-8')
+            if page.count(marker) != 1:
+                raise ValueError(f'English trial entry point changed: {name}')
+            files[name] = page.replace(marker, markup, 1).encode('utf-8')
+        script = files['site.js'].decode('utf-8')
+        marker = '<!-- english-trial-tool -->'
+        if script.count(marker) != 1:
+            raise ValueError('English trial tool entry changed')
+        script = script.replace(marker, f'<p><a href="{trial_href}">英文免登入試一題 →</a></p>', 1)
+        files['site.js'] = script.encode('utf-8')
+        brochure = files['app/index.html'].decode('utf-8')
+        if brochure.count('href="https://gavin0099.github.io/english-vocab-trainer/"') != 1:
+            raise ValueError('English learning return entry changed')
+        brochure = brochure.replace('href="https://gavin0099.github.io/english-vocab-trainer/"',
+                                    f'href="{app_href}"', 1)
+        files['app/index.html'] = brochure.encode('utf-8')
+        homepage = files['index.html'].decode('utf-8')
+        marker = '<nav id="tools"'
+        if homepage.count(marker) != 1:
+            raise ValueError('English trial homepage fallback changed')
+        homepage = homepage.replace(marker, f'<p><a href="{trial_href}">免登入試一題</a> · '
+                                           f'<a href="{app_href}">繼續英文學習</a></p>' + marker, 1)
+        files['index.html'] = homepage.encode('utf-8')
     for name, raw in trial_files.items():
         files['english-trial/' + name] = raw
 
@@ -361,10 +366,18 @@ def add_photo(files, assets):
     files['photo/index.html'] = ('<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive"><meta http-equiv="Content-Security-Policy" content="' + csp + '"><link rel="stylesheet" href="/photo/learning.css"><link rel="stylesheet" href="/photo/vocabulary.css"></head><body>' + panel + '<script type="module" src="/photo/frame.js"></script></body></html>').encode('utf-8')
 
 def build(target, mode, photo_assets=None, english_trial_dir=None,
-          english_app_url='https://gavin0099.github.io/english-vocab-trainer/'):
-    if mode == 'legacy' and (photo_assets is not None or english_trial_dir is not None):
+          english_app_url='https://gavin0099.github.io/english-vocab-trainer/',
+          english_trial_presentation='linked'):
+    if mode == 'legacy' and (photo_assets is not None or english_trial_dir is not None
+                             or english_trial_presentation != 'linked'):
         raise ValueError('Photo assets and English trial require hub mode')
-    files = legacy_files() if mode == 'legacy' else build_hub(photo_assets, english_trial_dir, english_app_url)
+    if english_trial_presentation == 'direct' and english_trial_dir is None:
+        raise ValueError('Direct English trial requires its build directory')
+    if english_trial_presentation == 'paused' and english_trial_dir is not None:
+        raise ValueError('Paused English trial cannot include active trial files')
+    files = legacy_files() if mode == 'legacy' else build_hub(
+        photo_assets, english_trial_dir, english_app_url, english_trial_presentation
+    )
     target.mkdir(parents=True, exist_ok=False)
     for name, data in sorted(files.items()):
         path = target / name
@@ -378,6 +391,8 @@ if __name__ == '__main__':
     parser.add_argument('--mode', choices=('hub', 'legacy'), default='hub')
     parser.add_argument('--photo-assets', type=Path, help='Explicitly enable local candidate OCR assets')
     parser.add_argument('--english-trial-dir', type=Path, help='Include the portable English trial build')
+    parser.add_argument('--english-trial-presentation', choices=('linked', 'direct', 'paused'),
+                        default='linked', help='Publish site links, direct trial, or a paused notice')
     parser.add_argument('--english-trial-pin', action='store_true', help='Require the reviewed English trial output and destination')
     parser.add_argument('--english-app-url', default='https://gavin0099.github.io/english-vocab-trainer/',
                         help='HTTPS English learning URL for returning visitors')
@@ -388,7 +403,8 @@ if __name__ == '__main__':
             if args.english_trial_dir is None or args.english_app_url != pin['app_url']:
                 raise ValueError('Pinned English trial directory and matching app URL are required')
             verify_english_trial.verify_output(args.english_trial_dir, pin)
-        files = build(args.out.resolve(), args.mode, args.photo_assets, args.english_trial_dir, args.english_app_url)
+        files = build(args.out.resolve(), args.mode, args.photo_assets, args.english_trial_dir,
+                      args.english_app_url, args.english_trial_presentation)
     except (OSError, ValueError) as error:
         parser.error(str(error))
     print(f'{args.mode}: {len(files)} files written to {args.out}')

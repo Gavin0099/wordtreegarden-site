@@ -5,7 +5,10 @@ import json
 from pathlib import Path
 import subprocess
 
-PIN = Path(__file__).resolve().parents[1] / 'edu-hub/english-trial-pin.json'
+ROOT = Path(__file__).resolve().parents[1]
+PIN = ROOT / 'edu-hub/english-trial-pin.json'
+TRIAL_PATH = 'english-trial/try-one.html'
+PAUSED_PAGE = ROOT / 'edu-hub/site/english-trial-paused.html'
 
 def load_pin():
     return json.loads(PIN.read_text(encoding='utf-8'))
@@ -21,6 +24,21 @@ def verify_output(directory, pin):
     if actual != pin['files']:
         raise ValueError('English trial output paths or SHA-256 differ from pin')
 
+def verify_beta_site(directory, *, paused):
+    trial_path = TRIAL_PATH.encode('ascii')
+    for name in ('index.html', 'site.js', 'resources/index.html', 'app/index.html', 'sitemap.xml'):
+        if trial_path in (directory / name).read_bytes():
+            raise ValueError(f'Beta trial must not be discoverable from {name}')
+    trial = directory / 'english-trial'
+    if paused:
+        if set(trial.iterdir()) != {directory / TRIAL_PATH}:
+            raise ValueError('Paused trial must contain only the notice')
+        if (directory / TRIAL_PATH).read_bytes() != PAUSED_PAGE.read_bytes():
+            raise ValueError('Paused trial notice differs from the approved page')
+    else:
+        verify_output(trial, load_pin())
+
+
 def verify_source(directory, pin):
     def git(*args):
         return subprocess.check_output(['git', '-C', str(directory), *args], text=True).strip()
@@ -35,12 +53,15 @@ def verify_source(directory, pin):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('kind', choices=('source', 'output'))
+    parser.add_argument('kind', choices=('source', 'output', 'beta-site', 'paused-site'))
     parser.add_argument('directory', type=Path)
     args = parser.parse_args()
     try:
-        pin = load_pin()
-        (verify_source if args.kind == 'source' else verify_output)(args.directory, pin)
+        if args.kind in ('beta-site', 'paused-site'):
+            verify_beta_site(args.directory, paused=args.kind == 'paused-site')
+        else:
+            verifier = verify_source if args.kind == 'source' else verify_output
+            verifier(args.directory, load_pin())
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         parser.error(str(error))
     print(f'English trial {args.kind} matches pin')

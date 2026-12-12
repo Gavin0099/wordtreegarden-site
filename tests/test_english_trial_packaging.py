@@ -48,6 +48,44 @@ class EnglishTrialPackagingTests(unittest.TestCase):
             self.assertIn(b'https://localhost:43132/english-vocab-trainer/', files['app/index.html'])
             self.assertEqual(files['english-trial/assets/cat.m4a'], b'audio')
 
+    def test_direct_trial_preserves_public_pages_and_pinned_assets(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            self.trial(directory)
+            public_pages = self.files()
+            files = public_pages.copy()
+            build_site.add_english_trial(
+                files, directory, 'https://localhost:43132/english-vocab-trainer/',
+                link_from_site=False,
+            )
+            for name, content in public_pages.items():
+                self.assertEqual(files[name], content)
+            for path in directory.rglob('*'):
+                if path.is_file():
+                    self.assertEqual(files['english-trial/' + path.relative_to(directory).as_posix()],
+                                     path.read_bytes())
+
+    def test_pause_build_keeps_trial_url_without_source_or_active_assets(self):
+        import verify_english_trial
+
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp) / 'site'
+            build_site.build(directory, 'hub', english_trial_presentation='paused')
+            verify_english_trial.verify_beta_site(directory, paused=True)
+            trial = directory / verify_english_trial.TRIAL_PATH
+            self.assertIn('英文試題暫停開放', trial.read_text(encoding='utf-8'))
+
+            script = directory / 'site.js'
+            original = script.read_bytes()
+            script.write_bytes(original + b'<a href="/english-trial/try-one.html">Trial</a>')
+            with self.assertRaisesRegex(ValueError, 'discoverable from site.js'):
+                verify_english_trial.verify_beta_site(directory, paused=True)
+
+            script.write_bytes(original)
+            (trial.parent / 'unexpected.js').touch()
+            with self.assertRaisesRegex(ValueError, 'only the notice'):
+                verify_english_trial.verify_beta_site(directory, paused=True)
+
     def test_rejects_missing_assets_and_unrelated_files(self):
         with tempfile.TemporaryDirectory() as tmp:
             directory = Path(tmp)
