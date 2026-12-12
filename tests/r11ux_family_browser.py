@@ -328,6 +328,42 @@ def exercise(browser, base, evidence):
         assert first.locator("#curriculum-lesson").is_disabled()
         assert first.evaluate("localStorage.getItem('edu-r11p-curricula-v1')") is None
 
+        # Exercise the new worksheet picker, not only the standalone lookup.
+        second.goto(base + worksheet + "?new=1&source=textbook")
+        wait(second, "s.phase === 'ready' && s.activeChild === " + json.dumps(CHILD_A))
+        picker = second.locator('.zh-picker')
+        expect(picker.locator('[data-field="publisher"]')).to_have_value('康軒')
+        expect(picker.locator('[data-field="grade"]')).to_have_value('2')
+        lesson = picker.locator('[data-list] input[value="1"]')
+        expect(lesson).to_be_checked()
+        lesson.uncheck()
+        expect(picker.locator('[data-preference]')).to_be_disabled()
+        lesson.check()
+        picker.locator('[data-preference]').click()
+        expect(picker.locator('[data-result]')).to_contain_text('已保留')
+        wait(second, "s.phase === 'ready' && s.revision === 8")
+        expect(lesson).to_be_checked()
+        second.evaluate("window.dispatchEvent(new Event('edu-family-sync-changed'))")
+        expect(lesson).to_be_checked()
+        picker.locator('[data-apply]').click()
+        expect(second.locator('#zh-input')).to_have_value('木')
+        second.locator('#zh-input').fill('木林')
+        second.locator('#zh-generate').click()
+        expect(second.locator('#zh-download')).to_be_enabled(timeout=30000)
+        before = json.dumps(payload[CHILD_A], sort_keys=True, ensure_ascii=False)
+        second.locator('#week-panel [data-save]').click()
+        expect(second.locator('.week-status')).to_contain_text('這份教材來源限於訪客本機')
+        assert json.dumps(payload[CHILD_A], sort_keys=True, ensure_ascii=False) == before
+        assert payload[CHILD_A]['snapshot']['curriculumPreference']['lesson'] == 1
+
+        first.goto(base + worksheet + "?new=1&source=textbook")
+        wait(first, "s.phase === 'ready' && s.activeChild === " + json.dumps(CHILD_A))
+        other_picker = first.locator('.zh-picker')
+        expect(other_picker.locator('[data-status]')).to_contain_text('已保留 康軒 115 學年度 2 年級上學期第 1 課，此裝置尚無對應教材')
+        expect(other_picker.locator('[data-list] input')).to_have_count(0)
+        expect(first.locator('#zh-input')).to_have_value('')
+        assert first.evaluate("localStorage.getItem('edu-r11p-curricula-v1')") is None
+
         second.goto(base + desk)
         wait(second, "s.phase === 'ready'")
         second.locator("#family-status .family-settings summary").click()
@@ -534,7 +570,7 @@ def main():
                   "both conflict resolution choices","idempotent lost ACK retry",
                   "child-scoped backup, missing-only restore preserving current and previous, foreign child rejected",
                   "anonymous child creation and existing selection preserved","cross-child/cross-owner isolation",
-                  "curriculum preference metadata and unavailable local materials message","restricted curriculum block",
+                  "curriculum preference metadata and unavailable local materials message","new worksheet picker preference and restricted curriculum block",
                   "resource signed-in label and legacy fallback account link",
                   "UI first-time opt-in creates primary child; child selection and addition, backup download and missing-only restore",
                   "UI cancel then explicitly discard unsynced data and logout; IndexedDB cleanup including removed child", "same-browser cross-tab logout"]
