@@ -147,7 +147,8 @@ def run(base, channel):
         hrefs=set(page.locator('a[href]').evaluate_all('(es)=>es.map(e=>e.getAttribute("href"))'))
         result['external_hrefs']=sorted(h for h in hrefs if h.startswith(('http:','https:','mailto:')))
         assert {'https://gavin0099.github.io/english-vocab-trainer/support.html',
-                'https://gavin0099.github.io/english-vocab-trainer/privacy.html'} <= hrefs, 'Home must link directly to the original support and privacy pages'
+                'https://gavin0099.github.io/english-vocab-trainer/privacy.html',
+                'https://apps.apple.com/tw/app/id6797821317'} <= hrefs, 'Home must keep its support, privacy and App Store links'
         page.goto(base+'/app/')
         app_hrefs=set(page.locator('a[href]').evaluate_all('(es)=>es.map(e=>e.getAttribute("href"))'))
         expected_hrefs={'https://gavin0099.github.io/english-vocab-trainer/',

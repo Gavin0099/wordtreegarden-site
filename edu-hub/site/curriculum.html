@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- page metadata -->
+  <link rel="stylesheet" href="/exam.css">
+  <link rel="stylesheet" href="/curriculum.css">
+  <script type="module" src="/curriculum.js"></script>
+</head>
+<body>
+  <!-- shared header -->
+  <main class="curriculum">
+    <section class="intro">
+      <h1>國字課次查詢</h1>
+      <p>匯入家長自備的課次教材，查國字在哪一課、分為習寫或認讀。匯入後才會顯示課次；資料儲存在這個瀏覽器。</p>
+    </section>
+    <div class="layout">
+      <section class="editor" aria-label="匯入教材">
+        <details id="import-options" open>
+          <summary>匯入教材</summary>
+          <form id="curriculum-import">
+            <label for="curriculum-files">課次資料 JSON</label>
+            <input id="curriculum-files" type="file" accept=".json,application/json" multiple required aria-describedby="import-help">
+            <p id="import-help" class="hint">選擇家長自備的課次資料 JSON；可同時選擇同批比對資料。匯入後才會顯示課次。</p>
+            <button class="primary-action" type="submit">匯入到此裝置</button>
+          </form>
+        </details>
+        <p id="import-status" role="status"></p>
+      </section>
+      <section class="result" aria-labelledby="lookup-title">
+        <h2 id="lookup-title">查詢收錄課次</h2>
+        <form id="curriculum-lookup">
+          <div class="curriculum-fields">
+            <div><label for="curriculum-publisher">出版社</label><select id="curriculum-publisher" disabled></select></div>
+            <div><label for="curriculum-year">學年度</label><select id="curriculum-year" disabled></select></div>
+            <div><label for="curriculum-grade">年級</label><select id="curriculum-grade" disabled></select></div>
+            <div><label for="curriculum-term">學期</label><select id="curriculum-term" disabled></select></div>
+          </div>
+          <label for="curriculum-course">教材版本</label>
+          <select id="curriculum-course" aria-describedby="coverage" disabled>
+            <option value="">請先匯入教材</option>
+          </select>
+          <p id="coverage" class="hint"></p>
+          <label for="curriculum-lesson">查詢範圍</label>
+          <select id="curriculum-lesson" disabled>
+            <option value="">全部可查課次</option>
+          </select>
+          <button id="practice-lesson" type="button" hidden>用本課習寫字做練習紙</button>
+          <p id="practice-status" role="status" hidden></p>
+          <label for="curriculum-characters">想查的國字</label>
+          <textarea id="curriculum-characters" rows="2" maxlength="80" placeholder="例如：木林森" required></textarea>
+          <button class="primary-action" type="submit" disabled>查詢</button>
+        </form>
+        <p id="lookup-status" role="status">匯入後即可查詢。</p>
+        <ul id="lookup-results" aria-label="國字查詢結果"></ul>
+      </section>
+    </div>
+  </main>
+  <!-- shared footer -->
+</body>
+</html>

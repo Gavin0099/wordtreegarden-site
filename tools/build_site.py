@@ -182,6 +182,11 @@ def build_hub():
     brochure = brochure.replace('href="styles.css"', 'href="/styles.css"')
     brochure = brochure.replace('class="brand" href="#"', 'class="brand" href="/"')
     brochure = brochure.replace('開啟網頁練習 <span aria-hidden="true">↗</span></a>', '開啟網頁練習 <span aria-hidden="true">↗</span></a>\n            <a class="button" href="https://apps.apple.com/tw/app/id6797821317">下載 iOS App</a>', 1)
+    brochure = brochure.replace('</head>', '<link rel="stylesheet" href="/unified.css">\n</head>', 1)
+    brochure = brochure.replace('<a class="skip-link" href="#main">跳到主要內容</a>', '', 1)
+    brochure = brochure.replace('<header class="header wrap">', '<div class="header wrap">', 1).replace('</header>', '</div>', 1)
+    brochure = brochure.replace('<body>', '<body>' + pages.shell_header('app'), 1)
+    brochure = brochure.replace('</body>', pages.SHELL_FOOTER.replace(' id="contact"', '', 1) + '</body>', 1)
     files['app/index.html'] = brochure.encode('utf-8')
     xml = Element('urlset', xmlns='http://www.sitemaps.org/schemas/sitemap/0.9')
     for route in (*public, 'app'):

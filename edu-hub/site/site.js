@@ -34,31 +34,6 @@ const cards = `<a class="toolcard zh" href="${link(design, "zh")}&new=1">
 <span class="card-icon">Ab</span><span><small>英文・自主練習</small><strong>英文拼字練習單</strong><span>用同一份單字，準備拼字練習。</span></span><b aria-hidden="true">↗</b></a>
 <a class="toolcard en" href="${link(design, "cards")}&new=1"><span class="card-icon">Aa</span><span><small>英文・剪下複習</small><strong>英文單字卡</strong><span>把單字和提示印成可剪下的卡片。</span></span><b aria-hidden="true">↗</b></a>`;
 const examCard = `<a class="toolcard zh" href="/tools/chinese-exam/"><span class="card-icon">試</span><span><small>國語・詞語測驗</small><strong>國語考卷</strong><span>輸入詞語和注音，產生考卷與答案。</span></span><b aria-hidden="true">↗</b></a>`;
-const brand = `<a class="brand" href="${link()}">
-<span class="brandmark" aria-hidden="true">✳</span>
-<span>字樹學習園地<small>WORDS GROW HERE</small>
-</span>
-</a>`;
-const header = `<header class="header">
-<div class="header-inner">
-${brand}<nav aria-label="主要導覽">
-<a href="${link()}#tools">學習工具</a>
-<a href="/reading/">孩子讀故事</a>
-<a href="/app/">英文單字 App</a>
-${design === "desk" ? "" : `<a href="${link()}#how">如何使用</a>`}
-</nav>
-<a class="header-cta" href="/workbench/">我的練習桌 <span>↗</span>
-</a>
-</div>
-</header>`;
-const footer = `<footer>
-<div id="contact">
-${brand}<p>陪孩子練習，也留一點餘裕給大人。</p><p><a href="mailto:hello@wordtreegarden.com">聯絡我們</a> · <a href="https://gavin0099.github.io/english-vocab-trainer/privacy.html">隱私權政策</a> · <a href="https://gavin0099.github.io/english-vocab-trainer/support.html">使用支援</a></p>
-</div>
-<p>為每個家的學習日常，留一張紙的空間。<br>
-<small>${design === "desk" ? "依自己的教材準備練習" : "本機設計原型・名稱與內容尚待確認"}</small>
-</p>
-</footer>`;
 const switcher = `<details class="review-bar" aria-label="設計比較">
 <summary>設計比較</summary>
 <div class="review-options">
@@ -73,27 +48,21 @@ const intro = `<div class="eyebrow">
 <span>
 </span> 給家長與老師的學習工具</div>`;
 function r9Home() {
-  return `<main id="main" class="r9-home wrap">
-    <div class="r9-top" id="learning">
-      <section class="r9-intro">
-        <h1>國小學習單與<br>閱讀練習</h1>
-        <ol class="r9-steps"><li><b>1</b> 選練習</li><li><b>2</b> 輸入內容</li><li><b>3</b> 預覽列印</li></ol>
-        <section class="week-home" id="week-home"></section>
-      </section>
-      <section class="r9-areas" id="tools" aria-label="學習工具分類">
-        <article class="r9-area r9-zh"><span class="r9-icon">字</span><h2>國語練習</h2><p>練字與詞語測驗</p><div><a href="${link(design, 'zh')}&new=1">國字練習紙 →</a><a href="/tools/chinese-exam/">國語考卷 →</a></div></article>
-        <article class="r9-area r9-en"><span class="r9-icon">Aa</span><h2>英文練習</h2><p>聽寫與拼字練習</p><div><a href="${link(design, 'en')}&new=1">英文聽寫卷 →</a><a href="${link(design, 'spelling')}&new=1">英文拼字練習 →</a></div></article>
-        <article class="r9-area r9-read"><span class="r9-icon">讀</span><h2>閱讀理解</h2><p>故事、科普、生活資訊</p><div><a href="/reading/">開始閱讀 →</a><a href="/reading/library/">選一篇文章 →</a></div></article>
-        <article class="r9-area r9-desk"><span class="r9-icon">▦</span><h2>我的練習桌</h2><p>接續保留的教材</p><div><a href="/workbench/">開啟我的練習桌 →</a></div></article>
-      </section>
-    </div>
-    <section class="r9-examples"><div><h2>學習單樣張</h2></div><div class="r9-examples-grid">
-      <a href="${link(design, 'zh')}&new=1"><img src="/assets/r9-worksheet.webp" alt="國字練習紙，含範字和練習格"><strong>國字練習紙</strong><span>輸入國字，練寫與注音 →</span></a>
-      <a href="${link(design, 'en')}&new=1"><img src="/assets/r9-dictation.webp" alt="英文聽寫孩子卷，附題號與作答線"><strong>英文聽寫卷</strong><span>同時準備孩子卷與朗讀表 →</span></a>
-      <a href="/tools/chinese-exam/"><img src="/assets/r9-exam.webp" alt="國語詞語考卷，含注音與填答空格"><strong>國語考卷</strong><span>輸入詞語，準備測驗 →</span></a>
-      <a href="/reading/"><img src="/assets/r9-reading.webp" alt="小書架，站起來了的孩子練習單"><strong>閱讀理解</strong><span>讀故事，練習找線索 →</span></a>
-    </div></section>
-    <section class="r9-examples" id="parents"><h2>隨時練英文單字</h2><p>用 App 複習單字與拼字。</p><p><a href="/app/">認識英文單字 App →</a> · <a href="https://apps.apple.com/tw/app/id6797821317">在 App Store 下載</a></p></section>
+  return `<main id="main" class="ux-home wrap">
+  <section class="ux-intro" id="learning"><div><h1>今天想練習什麼？</h1><p>選擇科目，找到適合今天的練習。</p></div></section>
+  <section id="tools" aria-label="選擇科目"><div class="home-subjects">
+    <a class="home-subject home-zh" href="/resources/#chinese"><span aria-hidden="true">字</span><strong>國語</strong><small>寫字・詞語</small></a>
+    <a class="home-subject home-en" href="/resources/#english"><span aria-hidden="true">Aa</span><strong>英文</strong><small>聽寫・拼字</small></a>
+    <a class="home-subject home-read" href="/resources/#reading"><span aria-hidden="true">讀</span><strong>閱讀</strong><small>故事・理解</small></a>
+  </div></section>
+  <section class="home-tasks"><h2>常用練習</h2><div class="home-task-links"><a href="/tools/chinese-worksheet/?new=1">寫國字 <span>國字練習紙 →</span></a><a href="/tools/english-dictation/?new=1">練英文 <span>英文聽寫卷 →</span></a><a href="/tools/english-spelling/?new=1">英文拼字 <span>拼字練習單 →</span></a><a href="/tools/chinese-exam/">複習詞語 <span>國語考卷 →</span></a><a href="/reading/">讀一篇故事 <span>開始閱讀 →</span></a><a href="/reading/library/">挑選文章 <span>閱讀圖書館 →</span></a></div></section>
+  <section class="ux-desk" id="parents"><div><h2>我的學習桌</h2><p>接續這個瀏覽器的教材，或管理備份。</p></div><a href="/workbench/">開啟學習桌 →</a></section>
+  <section class="week-home" id="week-home"></section>
+  <section class="home-examples"><h2>看看練習樣張</h2><div class="home-example-grid"><a href="/tools/chinese-worksheet/?new=1"><img src="/assets/r9-worksheet.webp" alt="國字練習紙樣張"><strong>國字練習紙</strong></a><a href="/tools/english-dictation/?new=1"><img src="/assets/r9-dictation.webp" alt="英文聽寫卷樣張"><strong>英文聽寫卷</strong></a><a href="/tools/chinese-exam/"><img src="/assets/r9-exam.webp" alt="國語考卷樣張"><strong>國語考卷</strong></a><a href="/reading/library/"><img src="/assets/r9-reading.webp" alt="閱讀練習樣張"><strong>閱讀練習</strong></a></div></section>
+  <section class="home-app"><h2>英文單字 App</h2><p>在 App 裡複習英文單字與拼字。</p>
+    <a href="/app/">認識英文單字 App →</a> ·
+    <a href="https://apps.apple.com/tw/app/id6797821317">在 App Store 下載</a>
+  </section>
   </main>`;
 }
 function home() {
@@ -272,7 +241,7 @@ function workbench() {
   return `<main id="main" class="wrap r7-workbench">
 <div class="r7-workbench-intro">
 <span class="kicker">本週準備</span>
-<h1>我的練習桌</h1>
+<h1>我的學習桌</h1>
 <p>接續這個瀏覽器保留的教材，或選擇一份新的練習。</p>
 </div>
 <section class="week-home" id="week-home">
@@ -287,6 +256,7 @@ function workbench() {
 <b>國</b>
 <span>國字練習紙<small>寫字與注音</small>
 </span>↗</a>
+<a href="/tools/chinese-curriculum/"><b>課</b><span>國字課次查詢<small>匯入手邊的教材</small></span>↗</a>
 <a href="/tools/chinese-exam/">
 <b>詞</b>
 <span>國語考卷<small>詞語與注音</small>
@@ -299,7 +269,8 @@ function workbench() {
 <b>Ab</b>
 <span>英文拼字練習單<small>抄寫與默寫</small>
 </span>↗</a>
-<a href="/reading/">
+<a href="/tools/english-flashcards/?new=1"><b>Aa</b><span>英文單字卡<small>剪下複習</small></span>↗</a>
+<a href="/reading/library/">
 <b>讀</b>
 <span>閱讀練習<small>閱讀與理解</small>
 </span>↗</a>
@@ -336,6 +307,7 @@ ${title}
 <a class="${tool === "en" ? "selected" : ""}" href="${link(design, "en")}">英文聽寫卷</a>
 <a class="${tool === "spelling" ? "selected" : ""}" href="${link(design, "spelling")}">英文拼字練習單</a>
 <a href="/tools/chinese-exam/">國語考卷</a>
+<a href="/tools/english-flashcards/">英文單字卡</a>
 <p>用自己的內容，準備適合今天的練習。</p>
 </aside>
 <div class="tool-content">
@@ -355,6 +327,7 @@ ${!zh ? `<details class="other-formats" ${tool === "cards" ? "open" : ""}>
 <summary>其他輸出格式</summary>
 <a class="${tool === "cards" ? "selected" : ""}" href="${link(design, "cards")}&resume=1">英文單字卡（使用已保留教材） ↗</a>
 </details>` : ""}
+<ol class="tool-steps" aria-label="製作流程"><li>1 教材</li><li>2 設定</li><li>3 預覽</li><li>4 列印 / PDF</li></ol>
 <div class="workspace">
 <div id="${tool}-tool">
 </div>
@@ -372,11 +345,15 @@ ${toolNames[nextTool]} ↗</a>
 document.title = tool
   ? toolNames[tool] + "｜字樹學習園地"
   : isWorkbench
-    ? "我的練習桌｜字樹學習園地"
-    : "字樹學習園地｜國語與英文練習工具";
+    ? "我的學習桌｜字樹學習園地"
+    : "字樹學習園地｜國語、英文與閱讀練習";
 document.body.className = `theme-${design}${design === "desk" ? " r9-product" : ""}${wire ? " wireframe" : ""}`;
 document.getElementById("app").innerHTML =
-  header + (tool ? toolPage() : isWorkbench ? workbench() : home()) + footer + (params.get("review") === "1" ? switcher : "");
+  (tool ? toolPage() : isWorkbench ? workbench() : home()) + (params.get("review") === "1" ? switcher : "");
+if (tool && !document.querySelector('.unified-header [aria-current="page"][href="/resources/"]')) {
+  document.querySelector('.unified-header [aria-current="page"]')?.removeAttribute("aria-current");
+  document.querySelector('.unified-header a[href="/resources/"]')?.setAttribute("aria-current", "page");
+}
 document.querySelector(".tool-sidebar .selected")?.setAttribute("aria-current", "page");
 async function getAdapter(isChinese) {
   const name = isChinese ? "EduChinese" : "EduDictation";
@@ -405,8 +382,22 @@ async function mountTool() {
     const weekPanel = document.getElementById("week-panel");
     host.querySelector(tool === "zh" ? ".zh-editor" : ".dictation-editor").appendChild(weekPanel);
     window.EduWeek?.mount(weekPanel, tool === "zh" ? "zh" : "en", instance, host);
+    labelWorkspaceSections(host, tool === "zh");
     setupPreviewZoom(host, tool === "zh");
     if (tool !== "cards") setupWorkspaceNavigation(host, tool === "zh");
+    if (tool === "zh" && params.get("from") === "curriculum") {
+      try {
+        const key = "edu-zh-curriculum-draft";
+        const text = sessionStorage.getItem(key);
+        if (text && /^\p{Script=Han}+$/u.test(text)) {
+          const input = host.querySelector("#zh-input");
+          input.value = text;
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+          sessionStorage.removeItem(key);
+          input.focus();
+        }
+      } catch { /* The ordinary editor remains available. */ }
+    }
     if (tool === "zh" && params.get("example") === "wood") {
       const input = host.querySelector("#zh-input");
       if (!input.value.trim()) {
@@ -423,6 +414,19 @@ async function mountTool() {
 
 if (tool) mountTool();
 else window.EduWeek?.home(document.getElementById("week-home"), {workbench: isWorkbench});
+
+function labelWorkspaceSections(host, isChinese) {
+  const add = (target, text) => {
+    if (!target) return;
+    const heading = document.createElement("h2");
+    heading.className = "workspace-section-label";
+    heading.textContent = text;
+    target.before(heading);
+  };
+  add(host.querySelector(isChinese ? 'label[for="zh-input"]' : 'label[for="dictation-input"]'), "1 教材");
+  add(host.querySelector(isChinese ? ".zh-readings" : ".dictation-actions"), "2 設定");
+  add(host.querySelector(isChinese ? ".zh-preview-head" : ".dictation-toolbar"), "3 預覽與列印");
+}
 
 function setupPreviewZoom(host, isChinese) {
   const preview = host.querySelector(isChinese ? '[data-zh-preview]' : '[data-dictation-preview]');

@@ -25,6 +25,21 @@ python tests/r11_acceptance.py --directory dist/hub --channel chrome --receipt a
 python tests/r11_acceptance.py --directory dist/hub --channel msedge --receipt artifacts/r11-edge.json
 ```
 
+## R11UX 共同候選
+
+首頁從國語、英文、閱讀三個任務進入。完整工具列在 `/resources/`。家長可在 `/workbench/` 接續已保存的教材、勾選紙本上需要重練的項目，或回到上次選擇保留的閱讀進度。訪客資料屬於這個瀏覽器，共用裝置的使用者也能看見。
+
+一般建置提供 `/account/` 的訪客說明，以及 `/tools/chinese-curriculum/` 的自備教材匯入。課次銜接沿用 PR #4 的 `f5da2e0`；公開建置內的出版社字表為空。Google 測試沿用 PR #5 的 `9e9a034` 與合成供應商，登入元件只在測試的獨立目錄建置。本機標記重練與上一份教材沿用 R12 的 `3128a83`。正式站版本及待決事項見 [#550](https://github.com/Gavin0099/english-vocab-trainer/issues/550)。
+
+使用上方的 hub 建置即可驗收。收據存到網站目錄之外。
+
+```sh
+python tests/r11ux_navigation.py --directory dist/hub --channel chrome --receipt artifacts/r11ux-navigation.json
+python tests/r11ux_learning.py --directory dist/hub --channel chrome --receipt artifacts/r11ux-learning.json
+python tests/r11p_curriculum.py --directory dist/hub --channel chrome --receipt artifacts/r11ux-curriculum.json
+python tests/r11p_google.py --directory dist/hub --channel chrome --receipt artifacts/r11ux-google-synthetic.json
+```
+
 ## R11P 功能對等
 
 [清單](edu-hub/feature-parity.json)固定盤點用的國字、英文及官網提交。每列包含原入口、實作與資料模型、官網入口、發布處置及可追溯的驗證。現行公開 R11 Beta 與候選的備用國字頁分開記錄。英文保留項目的驗收涵蓋官網對外連結，個別 App／Web 任務需在原系統確認。

@@ -90,7 +90,14 @@
         const entry = data.subjects[f];
         if (entry === null) result[f] = null;
         else if (!entry || typeof entry.auto !== "boolean") throw Error("教材資料損壞");
-        else result[f] = { recipe: validate(f, entry.recipe), auto: entry.auto };
+        else {
+          const recipe = validate(f, entry.recipe);
+          const length = f === "zh" ? recipe.readings.length : recipe.materials.length;
+          if (entry.review !== undefined && (!Array.isArray(entry.review) || new Set(entry.review).size !== entry.review.length || entry.review.some(i => !Number.isInteger(i) || i < 0 || i >= length))) throw Error("練習標記損壞");
+          result[f] = { recipe, auto: entry.auto };
+          if (entry.review?.length) result[f].review = [...entry.review];
+          if (entry.previous !== undefined) result[f].previous = validate(f, entry.previous);
+        }
       }
       return result;
     }
@@ -113,6 +120,32 @@
   const description = (f, entry) => f === "zh"
     ? `${Array.from(entry.recipe.text).filter(c => !/[\s、,，;；]/u.test(c)).length} 個字`
     : `${entry.recipe.materials.length} 個單字・出題 ${entry.recipe.count} 題`;
+  function replacement(family, old, recipe, auto) {
+    const entry = {recipe, auto};
+    if (old) {
+      const previous = JSON.stringify(old.recipe) !== JSON.stringify(recipe) ? old.recipe : old.previous;
+      if (previous) entry.previous = previous;
+      const oldItems = family === "zh" ? old.recipe.readings : old.recipe.materials;
+      const items = family === "zh" ? recipe.readings : recipe.materials;
+      // Appending items or editing print settings preserves the marked positions.
+      if (old.review?.length && oldItems.every((item, i) => JSON.stringify(item) === JSON.stringify(items[i]))) {
+        entry.review = old.review;
+      }
+    }
+    return entry;
+  }
+  function reviewRecipe(family, entry) {
+    const selected = new Set(entry.review || []), r = entry.recipe;
+    if (family === "zh") {
+      const readings = r.readings.filter((_, i) => selected.has(i));
+      if (!readings.length) return null;
+      return validate(family, {text: readings.map(x => x.char).join(""), readings, largeStrokes: r.largeStrokes});
+    }
+    const indexes = r.order.filter(i => selected.has(i));
+    if (!indexes.length) return null;
+    const materials = indexes.map(i => r.materials[i]);
+    return validate(family, {version:1, materials, order:materials.map((_, i) => i), seed:r.seed, shuffled:false, count:materials.length});
+  }
   function mount(panel, family, adapter, host) {
     panel.className = "week-panel";
     panel.innerHTML = `<div><strong>本週教材</strong><p>只保留教材和設定於這個瀏覽器，不會自動保存編輯中的內容。</p></div><label><input type="checkbox" data-auto> 保留並於下次開啟時接續</label><div class="week-actions"><button type="button" data-save>保留本週教材</button><button type="button" data-load>使用已保留的教材</button><button type="button" data-forget>清除已保留的教材</button></div><p class="week-status" role="status" aria-live="polite"></p>`;
@@ -141,8 +174,8 @@
       try {
         const recipe = validate(family, adapter.getRecipe()), chosen = auto.checked;
         const prior = JSON.stringify(state()[family]);
-        if (prior !== "null" && !confirm("要以目前教材取代已保留的本週教材嗎？")) return;
-        await mutate(s => { if (JSON.stringify(s[family]) !== prior) throw Error("教材已在其他分頁變更，請重新確認後再保留。"); s[family] = {recipe, auto: chosen}; });
+        if (prior !== "null" && !confirm("要保留目前內容嗎？教材有變更時，原本的教材會移到上一份。")) return;
+        await mutate(s => { if (JSON.stringify(s[family]) !== prior) throw Error("教材已在其他分頁變更，請重新確認後再保留。"); s[family] = replacement(family, s[family], recipe, chosen); });
         refresh(chosen ? "已保留；下次開啟時會接續。" : "已保留教材，選擇使用才會載入。");
       } catch (e) { status.textContent = e.message?.includes("教材") || e.message?.includes("預覽") || e.message?.includes("瀏覽器") ? e.message : "無法保留教材，請檢查瀏覽器儲存空間或設定；仍可繼續製作。"; }
     };
@@ -158,7 +191,7 @@
       try {
         const prior = JSON.stringify(state()[family]);
         if (prior === "null") return refresh();
-        if (!confirm("確定清除這個瀏覽器保留的本週教材？目前編輯內容不會清除。")) return;
+        if (!confirm("確定清除此科保留的教材、上一份及複習標記？目前編輯內容仍可使用。")) return;
         await mutate(s => { if (JSON.stringify(s[family]) !== prior) throw Error("教材已在其他分頁變更"); s[family] = null; });
         refresh("已清除保留的教材，目前輸入仍在。");
       } catch (_) { status.textContent = "無法清除教材，請檢查瀏覽器儲存設定。"; }
@@ -167,14 +200,21 @@
     try {
       const saved = state()[family];
       const params = new URLSearchParams(location.search);
-      if (saved && params.get("new") !== "1" && (saved.auto || params.get("resume") === "1") && !input.value.trim()) apply(saved.recipe, true);
+      if (saved && params.get("practice") === "review") {
+        const recipe = reviewRecipe(family, saved);
+        if (recipe) { apply(recipe, true); status.textContent = "已載入勾選項目供重練；原教材未變更。"; }
+        else status.textContent = "沒有可重練的勾選項目，請回學習桌確認。";
+      } else if (saved && params.get("practice") === "previous") {
+        if (saved.previous) { apply(saved.previous, true); status.textContent = "已載入上一份教材；原教材未變更。"; }
+        else status.textContent = "找不到上一份教材，請回學習桌確認。";
+      } else if (saved && params.get("new") !== "1" && (saved.auto || params.get("resume") === "1") && !input.value.trim()) apply(saved.recipe, true);
     } catch (_) { /* Keep ordinary editing available. */ }
   }
   function home(el, options = {}) {
     if (!el) return;
     const backup = options.workbench ? `<details class="week-backup">
       <summary>教材備份與還原</summary>
-      <p>下載備份或從檔案還原到這個瀏覽器。</p>
+      <p>下載或還原本週教材內容；複習標記、上一份教材與閱讀進度不包含在備份中。</p>
       <div class="week-actions">
         <button type="button" data-export>下載教材備份</button>
         <label class="week-file">匯入教材備份
@@ -188,7 +228,7 @@
         </div>
       </div>
     </details>` : "";
-    el.innerHTML = `<div><span class="kicker">本週準備</span><h2>接續手邊的練習</h2><p>選擇已保留在這個瀏覽器的教材，繼續製作。</p><div data-cards></div>${backup}<p role="status" aria-live="polite" data-status></p></div>`;
+    el.innerHTML = `<div><span class="kicker">本週準備</span><h2>接續手邊的練習</h2><p>選擇已保留在這個瀏覽器的教材，繼續製作。</p><div data-cards></div><div data-reading></div>${backup}<p role="status" aria-live="polite" data-status></p></div>`;
     const cards = el.querySelector("[data-cards]");
     const status = el.querySelector("[data-status]");
     const preview = el.querySelector("[data-preview]");
@@ -203,13 +243,121 @@
           a.href = (f === "zh" ? "/tools/chinese-worksheet/" : "/tools/english-dictation/") + "?resume=1";
           a.textContent = `接續${f === "zh" ? "國語" : "英文"}・${description(f, s[f])} ↗`;
           cards.append(a);
-
+          if (options.workbench) {
+            const entry = s[f], recipe = entry.recipe;
+            const panel = document.createElement("section");
+            panel.dataset.practice = f;
+            const title = document.createElement("h3"); title.id = `practice-heading-${f}`; title.textContent = `${f === "zh" ? "國語" : "英文"}需要再練習的項目`;
+            panel.setAttribute("aria-labelledby", title.id);
+            const help = document.createElement("p"); help.textContent = "勾選需要再練習的項目，練習後可清除標記。";
+            const list = document.createElement("div");
+            const selected = new Set(entry.review || []);
+            const order = f === "zh" ? recipe.readings.map((_, i) => i) : recipe.order;
+            const indices = f === "zh" ? order : order.filter((i, position) => position < recipe.count || selected.has(i));
+            const recipeBaseline = JSON.stringify(recipe);
+            for (const [position, index] of indices.entries()) {
+              const label = document.createElement("label"); label.className = "practice-item";
+              const box = document.createElement("input"); box.type = "checkbox"; box.dataset.practiceItem = ""; box.value = String(index); box.checked = selected.has(index);
+              const item = f === "zh" ? recipe.readings[index] : recipe.materials[index];
+              const text = document.createElement("span"); text.textContent = f === "zh" ? `${position + 1}. ${item.char}${item.zhuyin ? `（${item.zhuyin}）` : ""}` : `${position + 1}. ${item.word}${item.hint ? `（${item.hint}）` : ""}${position >= recipe.count ? "・前次標記" : ""}`;
+              box.onchange = async () => {
+                try {
+                  await mutate(current => {
+                    if (!current[f] || JSON.stringify(current[f].recipe) !== recipeBaseline) throw Error("教材已變更");
+                    const marks = new Set(current[f].review || []);
+                    if (box.checked) marks.add(index); else marks.delete(index);
+                    if (marks.size) current[f].review = order.filter(i => marks.has(i)); else delete current[f].review;
+                  });
+                  status.textContent = "已更新練習標記。";
+                  const listAt = `[data-practice="${f}"]`;
+                  (cards.querySelector(`${listAt} [data-practice-item][value="${index}"]`)
+                    || cards.querySelector(`${listAt} [data-practice-item]`))?.focus({preventScroll:true});
+                } catch (_) { status.textContent = "無法更新標記；教材可能已變更或瀏覽器儲存受限，請重新確認。"; refresh(); }
+              };
+              label.append(box, text); list.append(label);
+            }
+            const actions = document.createElement("div"); actions.className = "week-actions";
+            const print = document.createElement("a"); print.dataset.practicePrint = ""; print.href = (f === "zh" ? "/tools/chinese-worksheet/" : "/tools/english-dictation/") + "?practice=review"; print.textContent = `重練勾選項目（${selected.size}）`;
+            if (!selected.size) { print.setAttribute("aria-disabled", "true"); print.removeAttribute("href"); }
+            const complete = document.createElement("button"); complete.type = "button"; complete.dataset.practiceComplete = ""; complete.textContent = "練習完成，清除標記"; complete.disabled = !selected.size;
+            complete.onclick = async () => {
+              try {
+                await mutate(current => {
+                  if (!current[f] || JSON.stringify(current[f].recipe) !== recipeBaseline || JSON.stringify(current[f].review || []) !== JSON.stringify(entry.review || [])) throw Error("標記已變更");
+                  delete current[f].review;
+                });
+                status.textContent = "已清除練習標記。";
+                cards.querySelector(`[data-practice="${f}"] [data-practice-item]`)?.focus({preventScroll:true});
+              } catch (_) { status.textContent = "無法清除標記；教材或標記可能已變更，請重新確認。"; refresh(); }
+            };
+            actions.append(print, complete);
+            if (entry.previous) {
+              const previous = document.createElement("a"); previous.dataset.practicePrevious = ""; previous.href = (f === "zh" ? "/tools/chinese-worksheet/" : "/tools/english-dictation/") + "?practice=previous"; previous.textContent = "重印上一份教材"; actions.append(previous);
+            }
+            panel.append(title, help, list, actions);
+            if (f === "zh") {
+              const exam = document.createElement("a");
+              exam.href = "/tools/chinese-exam/";
+              exam.textContent = "用本週國字準備詞語測驗";
+              panel.append(exam);
+            }
+            cards.append(panel);
+          }
         }
         if (!cards.children.length) cards.textContent = "尚未保留教材。製作練習時可選擇保留，下次再回來接續。";
         if (!options.workbench) el.hidden = !cards.querySelector("a");
       } catch (_) { el.hidden = false; status.textContent = "無法讀取保留教材；仍可建立新練習。"; }
     }
     refresh();
+    if (options.workbench) {
+      const reading = el.querySelector("[data-reading]");
+      const refreshReading = () => {
+        reading.replaceChildren();
+        const heading = document.createElement("h3"); heading.textContent = "已保留的閱讀進度";
+        reading.append(heading);
+        try {
+          let count = 0;
+          for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            if (!key?.startsWith(ReadingProgress.prefix)) continue;
+            const slug = key.slice(ReadingProgress.prefix.length), raw = localStorage.getItem(key);
+            count++;
+            try {
+              const {lesson, value} = ReadingProgress.parse(slug, raw);
+              const link = document.createElement("a"); link.className = "week-return";
+              link.href = (slug === "bookshelf" ? "/reading/" : `/reading/${encodeURIComponent(slug)}/`) + "#reading-progress-controls";
+              link.textContent = `已保留：${lesson.title}・${value.stage === "reading" ? "讀文章" : "作答"}（開啟後可選擇接續）`;
+              reading.append(link);
+            } catch (_) {
+              const row = document.createElement("p");
+              row.append(document.createTextNode("有一筆過期或無法讀取的閱讀進度。 "));
+              const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "清除這筆進度";
+              remove.onclick = () => {
+                if (!confirm("確定清除這筆無法接續的閱讀進度？")) return;
+                try {
+                  if (localStorage.getItem(key) !== raw) throw Error("changed");
+                  localStorage.removeItem(key); refreshReading();
+                  status.textContent = "已清除這筆閱讀進度。";
+                } catch (_) { status.textContent = "無法清除，資料可能已在其他分頁變更或儲存受限。"; refreshReading(); }
+              };
+              row.append(remove); reading.append(row);
+            }
+          }
+          if (!count) reading.append(document.createTextNode("尚未保留閱讀進度。閱讀時可自行選擇保留在此瀏覽器。"));
+        } catch (_) { reading.append(document.createTextNode("無法讀取本機閱讀進度；仍可開啟文章。")); }
+      };
+      const catalog = document.createElement("script"); catalog.src = "/reading-lessons.js";
+      catalog.onload = () => {
+        const helper = document.createElement("script"); helper.src = "/reading-progress.js";
+        helper.onload = refreshReading;
+        helper.onerror = () => { reading.textContent = "無法載入閱讀進度，請重新整理後再試。"; };
+        document.head.append(helper);
+      };
+      catalog.onerror = () => { reading.textContent = "無法載入閱讀目錄，請重新整理後再試。"; };
+      document.head.append(catalog);
+      window.addEventListener("storage", event => { if (event.key === null || event.key?.startsWith("edu-reading-progress-v1-")) refreshReading(); });
+      window.addEventListener("edu-reading-changed", refreshReading);
+    }
     window.addEventListener("storage", event => {
       if (event.key === bundleKey || event.key === null ||
           families.some(f => event.key === key(f))) refresh();
@@ -250,7 +398,7 @@
       if (!pending) return;
       const incoming = pending;
       try {
-        await mutate(s => { for (const f of Object.keys(incoming)) if (JSON.stringify(s[f]) !== baseline[f]) throw Error("教材已變更"); for (const f of Object.keys(incoming)) s[f] = {recipe:incoming[f], auto:false}; });
+        await mutate(s => { for (const f of Object.keys(incoming)) if (JSON.stringify(s[f]) !== baseline[f]) throw Error("教材已變更"); for (const f of Object.keys(incoming)) s[f] = replacement(f, s[f], incoming[f], false); });
         pending = null; preview.hidden = true; status.textContent = "已匯入教材。"; refresh();
       } catch (_) { status.textContent = "匯入失敗，原有教材未變更。教材可能已在其他分頁變更，或瀏覽器儲存受限；請重新選檔後重試。"; }
     };
