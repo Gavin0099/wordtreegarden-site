@@ -416,7 +416,10 @@
           if (!count) reading.append(document.createTextNode("尚未保留閱讀進度。閱讀時可自行選擇保留在此瀏覽器。"));
         } catch (_) { reading.append(document.createTextNode("無法讀取本機閱讀進度；仍可開啟文章。")); }
       };
-      loadReadingHelpers().then(refreshReading, () => {
+      loadReadingHelpers().then(() => {
+        refreshReading();
+        window.dispatchEvent(new Event("edu-reading-changed"));
+      }, () => {
         reading.textContent = "無法載入閱讀進度，請重新整理後再試。";
       });
       window.addEventListener("storage", event => { if (event.key === null || event.key?.startsWith("edu-reading-progress-v1-")) refreshReading(); });

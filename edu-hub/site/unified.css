@@ -631,3 +631,10 @@ textarea:focus-visible {
  .family-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }.family-actions label { display:block; }.family-review .family-pending { display:flex; justify-content:space-between; align-items:center; gap:8px; }.family-issue { padding:10px; border-left:4px solid #b67834; background:#fff7e8; }.family-issue strong { display:block; }.family-restore { margin-top:12px; }.family-status select,.family-restore select { min-height:44px; max-width:100%; }
  @media(max-width:700px) { .dashboard-tasks { grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; }.dashboard-tasks a { padding:12px 8px; font-size:13px; }.dashboard-tasks strong { font-size:17px; }.dashboard .family-status:not(:empty) { padding:12px; }.family-pending { flex-wrap:wrap; } }
 }
+@media screen {
+ .dashboard-tasks .dashboard-chinese { border-radius:14px; background:#e3ece1; min-width:0; }
+ .dashboard-tasks .dashboard-chinese > a { background:transparent; }
+ .dashboard-tasks .dashboard-chinese > .dashboard-curriculum { display:block; margin:0 12px 12px; padding:8px 0 0; border:0; border-top:1px solid #c4d4c3; border-radius:0; color:#294c35; font-size:12px; text-decoration:underline; }
+ .dashboard-curriculum span { display:block; }
+ @media (max-width:700px) { .dashboard-tasks .dashboard-chinese > .dashboard-curriculum { margin:0 8px 8px; } }
+}

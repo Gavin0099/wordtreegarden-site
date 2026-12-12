@@ -60,7 +60,8 @@ def check(base, channel):
         expect(frame.locator('.unified-header')).to_be_hidden()
         checks.append('standalone header visible, embedded and print headers hidden')
         page.goto(base + '/account/')
-        expect(page.get_by_text('訪客使用', exact=True)).to_be_visible()
+        expect(page.locator('#account-status')).to_contain_text('目前以訪客身分使用')
+        expect(page.locator('#account-intro')).to_contain_text('訪客可直接練習')
         assert page.locator('a[href*="accounts.google.com"], a[href*="/auth/"]').count() == 0
         assert page.get_by_role('link',name=re.compile(r'登入|登錄|sign\s*in|log\s*in',re.I)).count() == 0
         assert page.get_by_role('button',name=re.compile(r'登入|登錄|sign\s*in|log\s*in',re.I)).count() == 0

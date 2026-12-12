@@ -249,7 +249,7 @@ function workbench() {
   <div class="r7-workbench-intro"><h1>我的練習桌</h1><p id="dashboard-intro">訪客資料保留在這個瀏覽器。</p></div>
   <section class="family-status" id="family-status" aria-live="polite"></section>
   <section class="dashboard-tasks" aria-label="選擇練習科目">
-    <a href="/tools/chinese-worksheet/?resume=1"><strong>國語</strong><span data-subject="chinese">查看保留教材</span><small>繼續練字 →</small></a>
+    <div class="dashboard-chinese"><a href="/tools/chinese-worksheet/?resume=1"><strong>國語</strong><span data-subject="chinese">查看保留教材</span><small>繼續練字 →</small></a><a class="dashboard-curriculum" href="/tools/chinese-curriculum/"><span>國字課次查詢</span> <span>匯入手邊的教材</span></a></div>
     <a href="/tools/english-dictation/?resume=1"><strong>英文</strong><span data-subject="english">查看保留教材</span><small>繼續聽寫 →</small></a>
     <a href="/reading/library/"><strong>閱讀</strong><span data-subject="reading">查看保留進度</span><small>選擇文章 →</small></a>
   </section>
@@ -490,7 +490,41 @@ function setupWorkspaceNavigation(host, isChinese) {
   sync();
 }
 
-if (isWorkbench) window.mountFamilyControls(document.getElementById("family-status"), {dashboard:true});
+if (isWorkbench) {
+  window.mountFamilyControls(document.getElementById("family-status"), {dashboard:true});
+  const details = document.querySelector(".dashboard-details");
+  let currentScope;
+  let userAdjusted = false;
+  details.querySelector("summary").addEventListener("click", () => { userAdjusted = true; });
+  const updateContinuation = () => {
+    const family = window.EduFamilySync?.getState();
+    if (family?.configured && family.phase === "loading") return;
+    const scope = family?.authenticated
+      ? (family.enabled ? `child:${family.activeChild}` : "account-local")
+      : "guest";
+    if (scope !== currentScope) {
+      currentScope = scope;
+      userAdjusted = false;
+      details.open = false;
+    }
+    if (userAdjusted) return;
+    try {
+      const saved = family?.authenticated && family.enabled
+        ? family.counts
+        : window.EduWeek?.dashboardSummary();
+      if (!saved) return;
+      details.open = [saved.chinese, saved.english, saved.reading, saved.review]
+        .some(value => Number.isInteger(value) && value > 0);
+    } catch (_) {
+      // Leave the current state intact if the selected store cannot be read.
+    }
+  };
+  new MutationObserver(updateContinuation).observe(document.getElementById("week-home"), {childList:true, subtree:true});
+  for (const name of ["edu-family-sync-changed", "edu-week-changed", "edu-reading-changed"]) {
+    window.addEventListener(name, updateContinuation);
+  }
+  updateContinuation();
+}
 }
 function mountFamilyControls(host, options = {}) {
   if (!host) return;

@@ -12,7 +12,8 @@ class Quiet(SimpleHTTPRequestHandler):
 
 def check_materials(page, base, zh, en):
     page.goto(base + '/workbench/')
-    expect(page.locator('[data-reading]')).to_contain_text('尚未保留')
+    for subject in ('chinese', 'english', 'reading'):
+        expect(page.locator(f'[data-subject="{subject}"]')).to_contain_text('尚未保留')
     page.evaluate('(v) => {localStorage.setItem("edu-week-v1-zh",JSON.stringify(v.zh));localStorage.setItem("edu-week-v1-en",JSON.stringify(v.en));}', {'zh': zh, 'en': en})
     page.reload()
     page.locator('[data-practice="zh"] [data-practice-item]').first.check()

@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import re
 import threading
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -123,6 +124,59 @@ def main():
             guest.screenshot(
                 path=str(args.evidence / "guest-desktop.png"), full_page=True
             )
+            guest.set_viewport_size({"width": 375, "height": 667})
+            assert not guest.locator(".dashboard-details").evaluate("el => el.open")
+            guest.locator('.unified-header a[href="/account/"]').click()
+            guest.locator(".week-backup summary").click()
+            bundle = {
+                "format": "edu-week-backup",
+                "version": 1,
+                "subjects": {
+                    "zh": {
+                        "text": "山水",
+                        "largeStrokes": False,
+                        "readings": [
+                            {"char": "山", "zhuyin": "ㄕㄢ"},
+                            {"char": "水", "zhuyin": "ㄕㄨㄟˇ"},
+                        ],
+                    },
+                    "en": {
+                        "version": 1,
+                        "materials": [{"word": "cat", "hint": "貓"}],
+                        "order": [0],
+                        "seed": 42,
+                        "shuffled": False,
+                        "count": 1,
+                    },
+                },
+            }
+            guest.locator("[data-import]").set_input_files(
+                {
+                    "name": "synthetic.json",
+                    "mimeType": "application/json",
+                    "buffer": json.dumps(bundle, ensure_ascii=False).encode(),
+                }
+            )
+            expect(guest.locator("[data-preview]")).to_be_visible()
+            guest.locator("[data-confirm]").click()
+            guest.wait_for_function("() => !!localStorage.getItem('edu-week-v2')")
+            guest.locator('.unified-header a[href="/workbench/"]').click()
+            expect(
+                guest.get_by_role("link", name=re.compile("接續國語"))
+            ).to_be_visible()
+            expect(
+                guest.get_by_role("link", name=re.compile("接續英文"))
+            ).to_be_visible()
+            guest.get_by_role("link", name=re.compile("接續國語")).click()
+            expect(guest.locator("#zh-input")).to_have_value("山水")
+            guest.locator('.unified-header a[href="/workbench/"]').click()
+            guest.get_by_role("link", name=re.compile("接續英文")).click()
+            expect(guest.locator("#dictation-input")).to_have_value(re.compile("cat"))
+            guest.locator('.unified-header a[href="/workbench/"]').click()
+            panel = guest.locator(".dashboard-details")
+            panel.locator("summary").click()
+            guest.evaluate("window.dispatchEvent(new Event('edu-week-changed'))")
+            assert not panel.evaluate("el => el.open")
             guest.close()
             ctx = browser.new_context(
                 viewport={"width": 375, "height": 667}, accept_downloads=True
@@ -141,6 +195,21 @@ def main():
             )
             page.get_by_role("button", name="新增孩子").click()
             expect(page.locator("#family-status select option")).to_have_count(3)
+            continuation = page.locator(".dashboard-details")
+            assert continuation.evaluate("el => el.open")
+            continuation.locator("summary").click()
+            page.evaluate("window.dispatchEvent(new Event('edu-family-sync-changed'))")
+            assert not continuation.evaluate("el => el.open")
+            page.evaluate(
+                "synthetic.state.counts = {chinese:0, english:0, reading:0, review:0}"
+            )
+            page.locator("#family-status select").select_option("two")
+            assert not continuation.evaluate("el => el.open")
+            page.evaluate(
+                "synthetic.state.counts = {chinese:2, english:1, reading:1, review:1}"
+            )
+            page.locator("#family-status select").select_option("one")
+            assert continuation.evaluate("el => el.open")
             page.locator("#family-status select").select_option("two")
             page.locator(".family-settings summary").click()
             with page.expect_download() as down:
@@ -246,6 +315,7 @@ def main():
             "mode": "synthetic UI only",
             "checks": [
                 "guest desktop and mobile",
+                "settings import, two subject resume, manual collapse and child scope changes",
                 "first-time enable and required existing-child selection",
                 "conflict controls",
                 "child add/select",
