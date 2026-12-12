@@ -74,6 +74,7 @@ export function createClient(url, key, {auth:{storageKey,flowType,detectSessionI
 def exercise(browser, base, evidence):
     families = {OWNER_A: (FAMILY_A, [CHILD_A]), OWNER_B: (FAMILY_B, [CHILD_B]), OWNER_C: (None, [])}
     payload, seen_errors, unexpected = {}, [], []
+    sent_snapshots, findings = [], {}
     calls = []
     result = {"next_owner": OWNER_A, "lost_ack": False, "block_sdk":False, "sdk_count":0}
     auth_login = base + "/account/sync.html"
@@ -106,7 +107,7 @@ def exercise(browser, base, evidence):
             name = url.rsplit("/", 1)[1]
             calls.append((owner,name))
             status, reply = 200, {}
-            data = request.post_data_json
+            data = request.post_data_json or {}
             family, options = families.get(owner, (None,[]))
             child = data.get("p_child_id")
             if name == "hub_family_children_v1" and owner in families:
@@ -114,6 +115,9 @@ def exercise(browser, base, evidence):
                     family, options = FAMILY_C, [CHILD_C]
                     families[owner] = (family, options)
                 reply = {"familyId": family, "children":[{"id": value,"primary": value == options[0]} for value in options]}
+            elif name == "read_family_backup":
+                # This fixture verifies existing cross-subject behavior when the original teacher RPC is unavailable.
+                status, reply = 503, {"code":"PGRST202"}
             elif family is None:
                 status, reply = 403, {"code":"42501"}
             elif name == "hub_add_child_v1" and owner == OWNER_A and data["p_family_id"] == family:
@@ -127,6 +131,7 @@ def exercise(browser, base, evidence):
                 if name == "hub_read_child_v1":
                     reply = {"familyId":family,"childId":child,"revision":record["revision"],"snapshot":record["snapshot"]}
                 elif name == "hub_save_child_v1":
+                    sent_snapshots.append(data['p_snapshot'])
                     if record.get("mutation") == data["p_mutation_id"] and record["snapshot"] == data["p_snapshot"]:
                         reply = record["revision"]
                     elif data["p_expected_revision"] != record["revision"]:
@@ -151,7 +156,7 @@ def exercise(browser, base, evidence):
         page = context.new_page()
         page.set_default_timeout(12000)
         page.on("dialog", lambda modal: modal.accept())
-        page.on("pageerror", lambda error: seen_errors.append(str(error)))
+        page.on("pageerror", lambda error: seen_errors.append(str(error)) if '訪客詞庫已鎖定' not in str(error) else None)
         return context, page
 
     query = "window.EduFamilySync?.getState()"
@@ -195,10 +200,49 @@ def exercise(browser, base, evidence):
     def save_reading(page):
         page.locator("#reading-progress-controls summary").click()
         page.get_by_role("button", name="保留目前進度").click()
+    def teacher_keys(page):
+        return page.evaluate("""() => Object.fromEntries(Object.keys(localStorage)
+          .filter(k => k.startsWith('wordtree.teacher.guest.v1:') || k.startsWith('write_practice_vocabulary_'))
+          .sort().map(k => [k, localStorage.getItem(k)]))""")
+    def locked_teacher_pages(page, exam_id):
+        for suffix in ('vocabulary.html', 'exam.html?id=' + exam_id, 'review.html?exam=' + exam_id):
+            page.goto(base + '/teacher/' + suffix)
+            expect(page.locator('#guestGuard')).to_be_visible()
+            assert page.locator('html').get_attribute('data-guest-locked') == 'true'
+            visible = page.locator('body').inner_text()
+            assert all(marker not in visible for marker in ('合成隔離班', '合成孩子', '學校')), (suffix, visible)
 
     ctx1, first = make_profile()
     ctx2, second = make_profile()
     try:
+        # Create genuine guest records through the UI before authentication.
+        first.goto(base + '/teacher/vocabulary.html')
+        first.locator('[name="name"]').first.fill('合成隔離班')
+        first.locator('[name="publisher"]').first.fill('合成出版社')
+        first.locator('#bookForm button[type=submit]').click()
+        expect(first.locator('#bookNotice')).to_contain_text('已建立')
+        first.locator('#goToBatch').click()
+        first.locator('#batchForm textarea[name="words"]').fill('學校\tㄒㄩㄝˊ ㄒㄧㄠˋ\t2')
+        first.locator('#batchForm button[type=submit]').click()
+        first.locator('#batchConfirm').check()
+        first.locator('#commitBatch').click()
+        expect(first.locator('#batchNotice')).to_contain_text('已儲存 1 個詞語')
+        first.locator('#goToExam').click()
+        first.locator('#examForm [name="count"]').fill('1')
+        first.locator('#examForm button[type="submit"]').click()
+        expect(first.locator('#examNotice')).to_contain_text('已儲存 1 題')
+        first.locator('#examHistory a').first.click()
+        first.locator('#recordReview').click()
+        first.locator('#childDetails').evaluate('(el) => el.open = true')
+        first.locator('#childForm [name=name]').fill('合成孩子')
+        first.locator('#childForm button[type=submit]').click()
+        first.locator('#reviewQuestions input').first.check()
+        first.locator('#saveReviewGrade').click()
+        expect(first.locator('#reviewNotice')).to_contain_text('已將這次紀錄')
+        guest_teacher = teacher_keys(first)
+        vocab = json.loads(guest_teacher['wordtree.teacher.guest.v1:write_practice_vocabulary_v2'])
+        exam_id = vocab['exams'][0]['id']
+        assert vocab['books'] and vocab['words'] and vocab['exams'] and '合成孩子' in json.dumps(guest_teacher, ensure_ascii=False)
         first.goto(base + reading)
         save_reading(first)
         expect(first.get_by_role("button", name="接續已保留進度")).to_be_visible()
@@ -212,6 +256,11 @@ def exercise(browser, base, evidence):
         expect(first.locator(".week-status")).to_contain_text("已保留")
         login(first, OWNER_A)
         enable(first, CHILD_A)
+        locked_teacher_pages(first, exam_id)
+        assert teacher_keys(first) == guest_teacher
+        first.goto(base + desk)
+        wait(first, "s.phase === 'ready' && s.enabled")
+        assert '合成隔離班' not in json.dumps(payload, ensure_ascii=False)
         assert state(first)["counts"] == {"chinese":0,"english":0,"reading":0,"review":0}
         preview = api(first, "previewGuestCopy()")
         assert preview == {"chinese":0,"english":1,"reading":1,"review":0,"skipped":1}
@@ -235,6 +284,7 @@ def exercise(browser, base, evidence):
         second.locator("#zh-generate").click()
         second.get_by_role("button", name="保留本週教材").click()
         expect(second.locator(".week-status")).to_contain_text("已保留")
+        second.evaluate('(entries) => Object.entries(entries).forEach(([key,value]) => localStorage.setItem(key,value))', guest_teacher)
         login(second, OWNER_A)
         enable(second, CHILD_A)
         assert state(second)["revision"] == 3 and state(second)["counts"]["chinese"] == 2
@@ -268,6 +318,10 @@ def exercise(browser, base, evidence):
         prior_sdk_count = result["sdk_count"]
         first.reload()
         wait(first, "s.phase === 'offline' && s.queued && s.counts.english === 1")
+        locked_teacher_pages(first, exam_id)
+        assert teacher_keys(first) == guest_teacher
+        first.goto(base + english)
+        wait(first, "s.phase === 'offline' && s.queued")
         assert result["sdk_count"] == prior_sdk_count, "Offline reload attempted the SDK"
         assert state(first)["activeChild"] == CHILD_A
         first.evaluate("sessionStorage.removeItem('fixture-network-off')")
@@ -373,6 +427,7 @@ def exercise(browser, base, evidence):
             content_type='text/javascript', body='export async function readLessonWorkbook() { return ' +
             json.dumps(fixture, ensure_ascii=False) + '; }'))
         before_workbook = json.dumps(payload[CHILD_A], sort_keys=True, ensure_ascii=False)
+        other_picker.locator('.lp-advanced > summary').click()
         other_picker.locator('[data-workbook-consent]').check()
         other_picker.locator('[data-workbook-file]').set_input_files(
             {"name":"synthetic.xlsx", "mimeType":"application/octet-stream", "buffer":b"fixture"})
@@ -413,6 +468,10 @@ def exercise(browser, base, evidence):
         second_child = next(child["handle"] for child in state(second)["children"] if child["handle"] != CHILD_A)
         second.locator("#family-status select").select_option(second_child)
         wait(second, "s.activeChild !== " + json.dumps(CHILD_A) + " && s.phase === 'ready'")
+        locked_teacher_pages(second, exam_id)
+        assert teacher_keys(second) == guest_teacher
+        second.goto(base + desk)
+        wait(second, "s.phase === 'ready' && s.activeChild === " + json.dumps(second_child))
         assert state(second)["counts"] == {"chinese":0,"english":0,"reading":0,"review":0}
         denied = second.evaluate("""
           async (archive) => {
@@ -536,12 +595,31 @@ def exercise(browser, base, evidence):
             wait(third, "s.enabled && s.phase === 'ready'")
             assert state(third)["activeChild"] == CHILD_C
             assert families[OWNER_C] == (FAMILY_C, [CHILD_C])
+            third.goto(base + english)
+            wait(third, "s.phase === 'ready'")
+            save_english(third, 'fixture')
+            wait(third, "s.phase === 'ready' && s.revision === 1")
+            snapshot = payload[CHILD_C]['snapshot']
+            findings['snapshot_fields'] = sorted(snapshot.keys())
+            findings['subject_fields'] = sorted(snapshot['subjects'].keys())
+            # The controlled RPC fixture cannot establish server policy.
+            snapshot['syntheticProbe'] = {'sample':True}
+            third.goto(base + desk)
+            wait(third, "s.phase === 'ready' && s.revision === 1")
+            probe = third.evaluate("async () => JSON.parse(await (await window.EduFamilySync.exportChildBackup()).text())")
+            findings['unknown_field_preserved_on_fixture_read'] = probe['confirmed']['snapshot'].get('syntheticProbe') == {'sample':True}
+            assert findings['unknown_field_preserved_on_fixture_read']
         finally:
             ctx3.close()
+        assert all('合成隔離班' not in json.dumps(item, ensure_ascii=False) and '合成孩子' not in json.dumps(item, ensure_ascii=False)
+                   and '學校' not in json.dumps(item, ensure_ascii=False)
+                   and 'write_practice_vocabulary' not in json.dumps(item, ensure_ascii=False) for item in sent_snapshots)
+        findings['teacher_snapshot_saves_checked'] = len(sent_snapshots)
         assert not unexpected and not seen_errors, (unexpected, seen_errors)
     finally:
         ctx1.close()
         ctx2.close()
+    return findings
 
 
 def main():
@@ -575,14 +653,14 @@ def main():
                 with sync_playwright() as playwright:
                     browser = playwright.chromium.launch(channel=None if args.channel == "chromium" else args.channel)
                     args.receipt.parent.mkdir(parents=True, exist_ok=True)
-                    exercise(browser, f"http://127.0.0.1:{server.server_port}", args.receipt.parent)
+                    findings = exercise(browser, f"http://127.0.0.1:{server.server_port}", args.receipt.parent)
                     browser.close()
             finally:
                 server.shutdown()
                 thread.join()
     args.receipt.parent.mkdir(parents=True, exist_ok=True)
     args.receipt.write_text(json.dumps({
-        "status":"passed","browser":args.channel,"profiles":3,"provider":"controlled OAuth and RPC fixture",
+        "status":"passed","browser":args.channel,"profiles":3,"provider":"controlled OAuth and RPC fixture","snapshot_probe":findings,
         "checks":["public isolation and wrong project rejection","original OAuth callback route",
                   "guest provenance, manual Chinese and English and reading consent, restricted Chinese skipped, no automatic transfer","English and Chinese classroom saves",
                   "preferences and saved reading reopen in another Chrome profile","review marker sync",
@@ -593,7 +671,8 @@ def main():
                   "curriculum preference metadata and unavailable local materials message","new worksheet picker preference and restricted curriculum block",
                   "resource signed-in label and legacy fallback account link",
                   "UI first-time opt-in creates primary child; child selection and addition, backup download and missing-only restore",
-                  "UI cancel then explicitly discard unsynced data and logout; IndexedDB cleanup including removed child", "same-browser cross-tab logout"]
+                  "UI cancel then explicitly discard unsynced data and logout; IndexedDB cleanup including removed child", "same-browser cross-tab logout",
+                  "teacher guest books, words, exams and child hidden on signed-in routes, offline and child switch; no teacher data in fixture snapshot saves"]
     },indent=2) + "\n",encoding="utf-8")
     print("PASS isolated family preview in three Chrome profiles")
 

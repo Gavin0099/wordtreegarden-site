@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+    <style>html[data-guest-locked] body > :not(#guestGuard) { display: none !important } html:not([data-guest-locked]) #guestGuard { display: none }</style>
+    <script src="guestGuard.js"></script>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#FAF8F4">
+    <title>老師詞庫與出卷｜生字練習簿</title>
+    <link rel="stylesheet" href="learning.css">
+    <link rel="stylesheet" href="vocabulary.css">
+    <script type="module" src="vocabulary.mjs"></script>
+    <link rel="stylesheet" href="task-layout.css" media="screen">
+    <link rel="stylesheet" href="tokens.css" media="screen">
+</head>
+<body><div id="guestGuard" role="alert" style="padding:2rem">此頁是訪客本機詞庫。目前偵測到登入狀態或無法確認身分，已鎖定資料。請先離開登入家庭，再重新開啟。 <a href="/workbench/">回練習桌</a></div><p style="padding: .7rem; background: #fff4d7">訪客詞庫與考試紀錄只保存在此瀏覽器，與登入家庭資料分開，不會自動匯入或同步。 <a href="/tools/chinese-exam/">回國語考卷</a> · <a href="/workbench/">回練習桌</a></p>
+    <a class="skip-link" href="#main">跳到詞庫</a>
+    <header class="page-header">
+        <nav class="task-nav" aria-label="學習工具">
+            <a href="vocabulary.html" data-workspace-link aria-current="page">老師詞庫</a>
+            <a href="/tools/chinese-worksheet/" data-workspace-link>國字查詢</a>
+            <a href="/workbench/" data-workspace-link>首頁</a>
+            <details class="task-nav-more">
+                <summary>資料與設定</summary>
+                <div class="task-nav-menu">
+
+
+                </div>
+            </details>
+        </nav>
+    </header>
+    <main id="main">
+        <h1>老師詞庫與出卷</h1>
+        <p class="intro">按班級和課次儲存老師指定的詞語，確認注音後就能抽題。</p>
+        <p class="notice vocabulary-mode" id="vocabularyMode" role="status"></p>
+
+        <section class="panel book-bar" aria-labelledby="bookHeading">
+            <h2 id="bookHeading">班級詞庫</h2>
+            <label for="bookSelect">目前班級</label>
+            <select id="bookSelect" name="book" aria-describedby="bookSelectionDetails" disabled></select>
+            <p class="notice" id="bookSelectionDetails"></p>
+            <details id="bookDetails" class="subpanel">
+                <summary>新增班級詞庫</summary>
+                <form id="bookForm" class="entry-form" autocomplete="off">
+                    <label class="wide">班級名稱<input name="name" required maxlength="40" placeholder="例如 二年三班…"></label>
+                    <label>出版社<input name="publisher" list="publishers" maxlength="24" required placeholder="例如 康軒…"></label>
+                    <datalist id="publishers"><option value="康軒"></option><option value="翰林"></option><option value="南一"></option></datalist>
+                    <label>學年度<input name="year" type="number" min="1" max="999" required></label>
+                    <div><label for="bookGrade">年級</label><select id="bookGrade" name="grade" required><option value="1">一年級</option><option value="2">二年級</option><option value="3">三年級</option><option value="4">四年級</option><option value="5">五年級</option><option value="6">六年級</option></select></div>
+                    <div><label for="bookSemester">學期</label><select id="bookSemester" name="semester" required><option value="1">上學期</option><option value="2">下學期</option></select></div>
+                    <label class="wide">教材版次（選填）<input name="edition" maxlength="40" placeholder="例如 修訂版…"></label>
+                    <div class="wide"><button type="submit" class="primary">建立詞庫</button></div>
+                </form>
+            </details>
+            <p class="notice" id="bookNotice" role="status"></p>
+        </section>
+
+        <details class="panel vocabulary-disclosure" id="shareDetails">
+            <summary>分享與匯入詞庫</summary>
+            <section id="shareExport" hidden>
+                <h3>匯出目前班級的詞語</h3>
+                <form id="shareExportForm">
+                    <p class="hint">勾選要分享的詞語。檔案會附上班級名稱和教材版次。</p>
+                    <button id="shareToggleAll" type="button">全選</button>
+                    <div class="share-entries" id="shareExportWords" role="group" aria-label="選擇要匯出的詞語"></div>
+                    <button type="submit" id="shareDownload" disabled>下載分享檔</button>
+                    <p class="notice" id="shareExportNotice" role="status"></p>
+                </form>
+            </section>
+            <form id="shareImportForm">
+                <h3>匯入分享檔</h3>
+                <label for="shareFile">選擇詞庫 JSON 檔案</label>
+                <input type="file" id="shareFile" accept=".json,application/json">
+                <div id="sharePreview" hidden>
+                    <p class="hint" id="shareSource"></p>
+                    <label for="shareTarget">匯入到哪個班級</label>
+                    <select id="shareTarget"></select>
+                    <label id="shareNameLabel">新班級名稱<input id="shareName" maxlength="40"></label>
+                    <ul id="sharePreviewRows" class="share-entries"></ul>
+                    <label class="check"><input id="shareConfirmReadings" type="checkbox">我已核對新詞語的注音</label>
+                    <button type="submit" class="primary" id="shareApply" disabled>確認匯入新詞語</button>
+                </div>
+                <p class="notice" id="shareImportNotice" role="status"></p>
+            </form>
+        </details>
+
+        <div id="bookWorkspace" hidden>
+            <div class="actions vocabulary-actions" aria-label="詞庫操作">
+                <button type="button" id="goToExam" class="primary" aria-controls="examPanel">使用此詞庫出卷</button>
+                <button type="button" id="goToWord" aria-controls="wordPanel">新增詞語</button>
+                <button type="button" id="goToBatch" aria-controls="wordPanel">批次貼上</button>
+                <button type="button" id="goToPhoto" aria-controls="photoPanel" aria-expanded="false" hidden>拍照匯入詞語</button>
+            </div>
+            <section class="panel" id="photoPanel" aria-labelledby="photoHeading" hidden>
+                <h2 id="photoHeading" tabindex="-1">拍照匯入詞語</h2>
+                <p class="hint">照片留在這台裝置。辨識工具首次使用需要下載。</p>
+                <label class="photo-mode">辨識模式
+                    <select id="photoMode">
+                        <option value="circles">老師圈選詞語</option>
+                        <option value="text">一般文字／手寫辨識</option>
+                    </select>
+                </label>
+                <div class="actions photo-file-actions">
+                    <label for="photoCamera" id="photoCameraLabel">拍照</label>
+                    <input id="photoCamera" class="visually-hidden" type="file" accept="image/*" capture="environment">
+                    <label for="photoFile">選擇照片</label>
+                    <input id="photoFile" class="visually-hidden" type="file" accept="image/*" multiple>
+                    <button type="button" id="clearPhotos" hidden>清除這批照片</button>
+                </div>
+                <p id="photoLoadNotice" class="notice" role="status"></p>
+                <p id="photoNotice" class="notice" role="status"></p>
+                <div id="photoCrop" hidden>
+                    <label id="photoPreviewPicker" hidden>裁切預覽
+                        <select id="photoPreview"></select>
+                    </label>
+                    <div class="actions" id="photoTextOptions" hidden>
+                        <label>文字方向
+                            <select id="photoTextDirection">
+                                <option value="auto">自動</option>
+                                <option value="horizontal">橫排</option>
+                                <option value="vertical">直排</option>
+                            </select>
+                        </label>
+                        <button type="button" id="drawPhotoTextBox" aria-pressed="false">框選文字</button>
+                    </div>
+                    <p id="photoTextHelp" class="hint" hidden>可直接辨識照片。若國字旁有注音，請框住國字。</p>
+                    <div class="photo-crop-frame" id="photoCropFrame">
+                        <canvas id="photoCanvas" role="img" aria-label="照片裁切預覽"></canvas>
+                        <div id="photoCropOutline" aria-hidden="true"></div>
+                    </div>
+                    <fieldset id="photoEdges" class="course-fields">
+                        <legend id="photoCropLegend">調整裁切範圍，保留紅圈和旁邊的編號</legend>
+                        <label>左緣 <input type="range" name="left" min="0" max="100" value="0"></label>
+                        <label>右緣 <input type="range" name="right" min="0" max="100" value="100"></label>
+                        <label>上緣 <input type="range" name="top" min="0" max="100" value="0"></label>
+                        <label>下緣 <input type="range" name="bottom" min="0" max="100" value="100"></label>
+                    </fieldset>
+                    <fieldset class="photo-number-range" id="photoNumberRange" aria-describedby="photoRangeHelp photoRangeError">
+                        <legend>老師的編號範圍（選填）</legend>
+                        <div>
+                            <label>起始編號 <input id="photoFirstNumber" type="text" maxlength="2" inputmode="numeric" placeholder="1"></label>
+                            <label>最後編號 <input id="photoLastNumber" type="text" maxlength="2" inputmode="numeric" placeholder="18"></label>
+                        </div>
+                        <p class="hint" id="photoRangeHelp">先填起訖編號，辨識後就能檢查開頭、中間和結尾有沒有缺號。</p>
+                        <p class="notice" id="photoRangeError" role="status" hidden></p>
+                    </fieldset>
+                    <div id="photoHandwritingOptions" hidden>
+                        <p class="hint" id="photoHandwritingTarget"></p>
+                        <label>加入位置
+                            <select id="photoHandwritingPosition">
+                                <option value="after">接在詞語後面</option>
+                                <option value="before">接在詞語前面</option>
+                            </select>
+                        </label>
+                    </div>
+                    <div class="actions">
+                        <button type="button" id="resetPhotoCrop">重設裁切</button>
+                        <button type="button" id="scanPhoto" class="primary">辨識圈選詞語</button>
+                        <button type="button" id="scanPhotoHandwriting" class="primary" hidden>辨識紅字並補進詞語</button>
+                        <button type="button" id="cancelPhotoHandwriting" hidden>取消補紅字</button>
+                    </div>
+                </div>
+                <form id="photoReview" class="photo-review" hidden>
+                    <h3>核對詞語</h3>
+                    <p class="hint">請核對辨識詞語和字典注音，再勾選要匯入的詞。每字一組注音，以空格分隔。</p>
+                    <label>課次 <input type="number" name="lesson" min="1" max="60" value="1" required></label>
+                    <div class="actions">
+                        <button type="button" id="sortPhotoWords" disabled>依編號排序</button>
+                        <label class="check"><input type="checkbox" id="selectAllPhotoWords" disabled>全選詞語</label>
+                        <button type="button" id="clearPhotoResults" hidden>清除結果</button>
+                    </div>
+                    <p class="notice" id="photoOrderNotice" role="status"></p>
+                    <section id="photoMissingSection" aria-labelledby="photoMissingHeading">
+                        <h4 id="photoMissingHeading">檢查缺號</h4>
+                        <p class="notice" id="photoMissingNotice" role="status"></p>
+                    </section>
+                    <details id="photoDiagnostics" hidden>
+                        <summary>辨識詳情</summary>
+                        <ul></ul>
+                    </details>
+                    <ol id="photoCandidates"></ol>
+                    <div class="actions">
+                        <button type="button" id="addPhotoWord">手動加一筆</button>
+                        <button type="submit" id="savePhotoWords" class="primary" disabled>確認加入老師詞庫</button>
+                    </div>
+                    <p id="photoSaveNotice" class="notice" role="status"></p>
+                </form>
+            </section>
+            <section class="panel exam-panel" id="examPanel" aria-labelledby="examHeading">
+                <h2 id="examHeading" tabindex="-1">製作考卷</h2>
+                <p class="hint">產生考卷時會自動私人保存，可從下方「私人考卷」重開或刪除。</p>
+                <form id="examForm" class="exam-form" autocomplete="off">
+                    <label>起始課次<input name="from" type="number" min="1" max="60" value="1" required></label>
+                    <label>結束課次<input name="to" type="number" min="1" max="60" value="8" required></label>
+                    <label>抽題數<input name="count" type="number" min="1" max="60" value="15" required></label>
+                    <label class="exam-type">測驗類型
+                        <select name="examType">
+                            <option value="character">看注音寫國字</option>
+                            <option value="zhuyin">看國字寫注音</option>
+                            <option value="mixed">國字與注音混合</option>
+                        </select>
+                    </label>
+                    <label class="exam-blank-mode">挖空方式
+                        <select name="blankMode">
+                            <option value="vocabulary">沿用詞庫設定</option>
+                            <option value="single">每題挖一格（國字或注音）</option>
+                            <option value="lesson">每題挖一個本課生字</option>
+                            <option value="lesson-preferred">優先挖本課生字</option>
+                            <option value="all">整詞挖空</option>
+                        </select>
+                    </label>
+                    <div class="exam-curriculum" id="examCurriculum" hidden>
+                        <label for="examCurriculumVersion">班級教材版次</label>
+                        <select id="examCurriculumVersion" aria-describedby="examCurriculumNotice" disabled>
+                            <option value="">選擇已核對的教材版次</option>
+                        </select>
+                        <button type="button" id="applyExamCurriculum" disabled>套用到此班級</button>
+                        <p class="hint" id="examCurriculumNotice" role="status"></p>
+                    </div>
+                    <div><label class="check"><input name="prioritize" type="checkbox">優先抽最近答錯的詞語</label></div>
+                    <div id="examChildRow" hidden>
+                        <label for="examChild">錯詞參考孩子</label>
+                        <select id="examChild" name="childId"></select>
+                    </div>
+                    <p class="hint" id="examPool" role="status"></p>
+                    <details class="subpanel exam-advanced">
+                        <summary>進階：固定抽題設定</summary>
+                        <label class="seed-field">固定種子（選填）<input name="seed" maxlength="48" spellcheck="false" aria-describedby="seedHelp"></label>
+                        <p class="hint" id="seedHelp">留空會重新抽題。重印請直接開啟已儲存的考卷。</p>
+                        <button type="button" id="newExamSeed">重新產生另一份考卷</button>
+                    </details>
+                    <div class="actions"><button type="submit" class="primary">產生考卷與解答</button></div>
+                    <p class="notice" id="examNotice" role="status"></p>
+                </form>
+            </section>
+            <section class="panel" id="wordPanel" aria-labelledby="wordHeading" hidden>
+                <h2 id="wordHeading">新增詞語</h2>
+                <h2 id="batchHeading" hidden>批次貼上詞語</h2>
+                <form id="wordForm" class="entry-form" autocomplete="off">
+                    <label class="wide">課次<input name="lesson" type="number" min="1" max="60" value="1" required></label>
+                    <label class="wide">詞語<input name="word" required maxlength="20" placeholder="例如 放晴…" spellcheck="false"></label>
+                    <label class="wide">逐字注音<input name="pronunciation" maxlength="90" placeholder="ㄈㄤˋ ㄑㄧㄥˊ…" aria-describedby="readingHelp" spellcheck="false"></label>
+                    <p class="hint wide" id="readingHelp">每字一組，以空格分隔。可先儲存，確認讀音後再出題。</p>
+                    <fieldset class="wide"><legend>挖空字</legend><div id="blankChoices" class="blank-choices">輸入詞語後選擇。</div></fieldset>
+                    <label class="wide check"><input name="confirmed" type="checkbox">我已核對這個詞語的注音</label>
+                    <div class="actions wide">
+                        <button type="submit" class="primary" id="saveWord">儲存詞語</button>
+                        <button type="button" id="cancelEdit" hidden>取消編輯</button>
+                    </div>
+                    <p class="notice wide" id="wordNotice" role="status"></p>
+                </form>
+                <div id="batchDetails" hidden>
+                    <form id="batchForm" class="entry-form" autocomplete="off">
+                        <label class="wide">批次匯入課次<input name="lesson" type="number" min="1" max="60" value="1" required></label>
+                        <label class="wide">每行一個詞語<textarea name="words" rows="4" maxlength="16000" required aria-describedby="batchHelp" placeholder="晴天&#10;放晴…"></textarea></label>
+                        <p class="hint wide" id="batchHelp">可只貼詞語，或從試算表貼上三欄：詞語、逐字注音、挖空位置（從 1 起算）。省略位置時預選第一字。</p>
+                        <div class="wide"><button type="submit">預覽匯入</button></div>
+                        <p class="notice wide" id="batchNotice" role="status"></p>
+                        <ol id="batchRows" class="batch-rows wide"></ol>
+                        <label id="batchConfirmLabel" class="wide check" hidden><input id="batchConfirm" name="confirmed" type="checkbox">我已核對清單中有填寫注音的詞語</label>
+                        <div class="wide" id="batchCommitAction" hidden><button type="button" id="commitBatch" class="primary">儲存可匯入的詞語</button></div>
+                    </form>
+                </div>
+            </section>
+
+            <details id="examHistory" class="panel vocabulary-disclosure">
+                <summary>私人考卷 · 開啟與管理</summary>
+                <p id="examPrivacy" class="hint"></p>
+                <p id="examHistoryNotice" class="notice" role="status"></p>
+                <ul id="examList" class="word-list"></ul>
+            </details>
+            <details id="wordListDetails" class="panel vocabulary-disclosure">
+                <summary>管理班級詞語</summary>
+                <div class="list-controls">
+                    <div><label for="lessonFilter">篩選課次</label><select id="lessonFilter" name="lesson-filter"></select></div>
+                    <p class="notice" id="listCount" role="status"></p>
+                </div>
+                <ul id="wordList" class="word-list"></ul>
+            </details>
+
+        </div>
+    </main>
+</body>
+</html>

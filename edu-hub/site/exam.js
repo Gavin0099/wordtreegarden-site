@@ -2,7 +2,7 @@ import { makeExam } from '/zh-worksheet/examData.mjs';
 import { makeWord } from '/zh-worksheet/vocabularyData.mjs';
 
 const $ = id => document.getElementById(id);
-let exam = null, part = 'child', editRevision = 0, sourceRevision = 0;
+let exam = null, part = 'child', editRevision = 0, sourceRevision = 0, photoControl = null, photoEntries = null, photoScope = null;
 const getScope = () => window.EduWeek?.readScope() ?? {ok:false, value:null};
 const sameScope = (a, b) => a.ok && b.ok && a.value === b.value;
 const el = (tag, cls, value) => { const n = document.createElement(tag); if (cls) n.className = cls; if (value !== undefined) n.textContent = value; return n; };
@@ -12,7 +12,40 @@ function invalidate() {
   $('pages').replaceChildren(el('div', 'empty', '內容已修改，請重新產生考卷。'));
   $('status').textContent = '';
 }
-for (const id of ['words', 'type']) $(id).addEventListener('input', () => { editRevision++; invalidate(); });
+for (const id of ['words', 'type']) $(id).addEventListener('input', () => { if (id === 'words') { photoEntries = null; $('photo-to-worksheet').hidden = true; } editRevision++; invalidate(); });
+const photoToWorksheet = el('button', '', '用這批詞語製作生字練習紙');
+photoToWorksheet.id = 'photo-to-worksheet'; photoToWorksheet.type = 'button'; photoToWorksheet.hidden = true;
+$('words').after(photoToWorksheet);
+photoToWorksheet.addEventListener('click', () => {
+  const scope = getScope();
+  if (!scope.ok || !photoEntries?.length) return;
+  try {
+    sessionStorage.setItem('edu-zh-worksheet-photo-transfer', JSON.stringify({photoEntries, scope:scope.value, createdAt:Date.now()}));
+    location.href = '/tools/chinese-worksheet/';
+  } catch (_) { $('status').textContent = '無法帶入練習紙，請檢查瀏覽器儲存設定。'; }
+});
+const photoToClass = el('button', '', '存到班級詞庫');
+photoToClass.id = 'photo-to-class'; photoToClass.type = 'button'; photoToClass.hidden = true;
+photoToWorksheet.after(photoToClass);
+function classTransferAvailable() {
+  try {
+    const scope = getScope();
+    if (!scope.ok || scope.value !== photoScope || !photoEntries?.length) return false;
+    if (scope.value !== null) return window.EduFamilyLearning?.teacherScope?.() === scope.value;
+    for (let i = 0; i < localStorage.length; i++) { const key = localStorage.key(i); if (key === 'write_practice_key' || key?.startsWith('write-practice-auth:')) return false; }
+    const prefix = 'wordtree.teacher.guest.v1:write_practice_vocabulary_';
+    const raw = localStorage.getItem(prefix + 'v2') ?? localStorage.getItem(prefix + 'v1');
+    return Array.isArray(JSON.parse(raw)?.books) && JSON.parse(raw).books.length > 0;
+  } catch (_) { return false; }
+}
+photoToClass.addEventListener('click', () => {
+  if (!classTransferAvailable()) { $('status').textContent = '目前家庭或班級無法確認，請重新操作。'; return; }
+  try {
+    const entries = photoEntries.map(({word, pronunciation, blanks}) => ({word, pronunciation, blanks}));
+    sessionStorage.setItem('edu-teacher-photo-transfer', JSON.stringify({entries, scope:getScope().value, createdAt: Date.now()}));
+    location.href = '/teacher/vocabulary.html?photo=1';
+  } catch (_) { $('status').textContent = '無法帶入詞庫，請檢查瀏覽器儲存設定。'; }
+});
 const importButton = el('button', 'import-week', '帶入本週國字（每字一題）');
 importButton.type = 'button';
 $('words').before(importButton);
@@ -21,6 +54,7 @@ importButton.addEventListener('click', () => {
   try {
     const recipe = window.EduWeek.readChineseForExam();
     if (!recipe) { $('status').textContent = '目前沒有已保留的國語教材，請自行輸入詞語。'; return; }
+    photoEntries = null; photoToWorksheet.hidden = true; if (typeof photoToClass !== 'undefined') photoToClass.hidden = true;
     $('words').value = recipe.readings.map(item => `${item.char}${item.zhuyin ? ' ' + item.zhuyin : ''}`).join('\n');
     invalidate();
     const missing = recipe.readings.filter(item => !item.zhuyin).length;
@@ -54,21 +88,37 @@ async function applyReadings(readings, label, expectedScope = getScope(), expect
     const candidates = Array.isArray(data) ? data : [data];
     return {char:item.char, zhuyin:item.zhuyin || candidates.find(value => typeof value === 'string' && validReading(value)) || ''};
   });
+  photoEntries = null; photoToWorksheet.hidden = true; if (typeof photoToClass !== 'undefined') photoToClass.hidden = true;
   $('words').value = resolved.map(item => `${item.char}${item.zhuyin ? ' ' + item.zhuyin : ''}`).join('\n');
   editRevision++; invalidate();
   const missing = resolved.filter(item => !item.zhuyin).length;
   $('status').textContent = `已帶入${label}，每字一題。${failed ? '注音資料載入失敗；' : ''}${missing ? `有 ${missing} 字需補注音；` : ''}請核對內容與注音後產生。${resolved.length > 60 ? '一次最多 60 題，請刪減。' : ''}`;
-  $('words').focus({preventScroll:true}); $('words').scrollIntoView({block:'nearest'});
   return true;
 }
 const picker = $('exam-picker');
 let pickerMounted = false;
 const sourceButtons = [...document.querySelectorAll('.exam-sources [data-source]')];
 function markSource(source) { sourceButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.source === source))); }
-markSource('custom');
-sourceButtons.forEach(button => button.addEventListener('click', async () => {
+
+async function selectSource(button) {
   const source = button.dataset.source, request = ++sourceRevision, scope = getScope(), before = editRevision;
+  photoControl?.destroy(); photoControl = null; $('exam-photo').hidden = source !== 'photo';
   markSource(source); picker.hidden = source !== 'textbook';
+  if (source === 'photo') {
+    try {
+      const {mountPhotoSource} = await import('/photo-source.js');
+      const control = await mountPhotoSource($('exam-photo'), {onApply(items) {
+        if (request !== sourceRevision || !sameScope(scope, getScope())) return false;
+        if ($('words').value.trim() && !confirm('帶入照片內容會取代目前輸入，確定繼續嗎？')) return false;
+        if (request !== sourceRevision || !sameScope(scope, getScope())) return false;
+        photoEntries = items.map(item => ({...item, blanks: [...item.blanks]})); photoScope = scope.value; photoToWorksheet.hidden = false; photoToClass.hidden = !classTransferAvailable();
+        $('words').value = items.map(item => `${item.word} ${item.pronunciation.join(' ')}`).join('\n');
+        editRevision++; invalidate(); $('status').textContent = '已帶入確認的詞語、注音與挖空；僅限本機使用。'; return true;
+      }});
+      if (request !== sourceRevision) control.destroy(); else photoControl = control;
+    } catch (_) { $('status').textContent = '照片來源無法載入。'; }
+    return;
+  }
   if (source === 'custom') { $('words').focus(); return; }
   if (source === 'review') {
     try {
@@ -85,21 +135,40 @@ sourceButtons.forEach(button => button.addEventListener('click', async () => {
     const {mountLessonPicker} = await import('/lesson-picker.js');
     mountLessonPicker(picker, {onApply(text) { return applyReadings(Array.from(text).map(char => ({char, zhuyin:''})), '課本生字'); }});
     pickerMounted = true;
-    if (!picker.hidden && matchMedia('(max-width: 700px)').matches) picker.scrollIntoView({block:'start', behavior:'smooth'});
+
   } catch (_) { $('status').textContent = '教材選擇器無法載入，仍可直接輸入詞語。'; }
-}));
+}
+sourceButtons.forEach(button => button.addEventListener('click', () => selectSource(button)));
+import('/photo-source.js').then(({photoAvailable}) => {
+  if (!photoAvailable) return;
+  const button = el('button', '', '拍照辨識'); button.type = 'button'; button.dataset.source = 'photo';
+  document.querySelector('.exam-sources [data-source=textbook]').after(button); sourceButtons.push(button);
+  button.addEventListener('click', () => selectSource(button));
+}).catch(() => {});
+const initialSource = new URLSearchParams(location.search).get('source') || 'textbook';
+if (initialSource === 'textbook' || initialSource === 'review') void selectSource(sourceButtons.find(button => button.dataset.source === initialSource));
+else markSource('custom');
 try {
   const raw = sessionStorage.getItem('edu-zh-exam-transfer');
   sessionStorage.removeItem('edu-zh-exam-transfer');
   if (raw) {
     const transfer = JSON.parse(raw), scope = getScope();
-    if (scope.ok && transfer.scope === scope.value && Number.isFinite(transfer.createdAt) && transfer.createdAt <= Date.now() && Date.now() - transfer.createdAt <= 600000 && Array.isArray(transfer.readings) && transfer.readings.every(x => x && /^\p{Script=Han}$/u.test(x.char) && typeof x.zhuyin === 'string')) void applyReadings(transfer.readings, '練習紙', scope);
+    if (scope.ok && transfer.scope === scope.value && Number.isFinite(transfer.createdAt) && transfer.createdAt <= Date.now() && Date.now() - transfer.createdAt <= 600000 && Array.isArray(transfer.readings) && transfer.readings.every(x => x && /^\p{Script=Han}$/u.test(x.char) && typeof x.zhuyin === 'string')) {
+      if (Array.isArray(transfer.photoEntries) && transfer.photoEntries.length && transfer.photoEntries.length <= 60) {
+        const checked = transfer.photoEntries.map((item, i) => makeWord({id:String(i), bookId:'custom', lesson:1, word:item.word, pronunciation:item.pronunciation.join(' '), blanks:item.blanks, confirmed:true}));
+        const flat = checked.flatMap(item => [...item.word].map((char, i) => ({char, zhuyin:item.pronunciation[i]})));
+        if (JSON.stringify(flat) !== JSON.stringify(transfer.readings)) throw Error('照片內容不相符');
+        photoEntries = checked; photoToWorksheet.hidden = false; photoToClass.hidden = !classTransferAvailable();
+        $('words').value = checked.map(item => `${item.word} ${item.pronunciation.join(' ')}`).join('\n');
+        editRevision++; invalidate(); $('status').textContent = '已帶入確認的詞語、注音與挖空；僅限本機使用。';
+      } else void applyReadings(transfer.readings, '練習紙', scope);
+    }
   }
 } catch (_) { $('status').textContent = '無法帶入練習紙，請自行輸入。'; }
 let sourceScope = getScope();
 window.addEventListener('edu-family-sync-changed', () => {
   const current = getScope();
-  if ((current.ok && sourceScope.ok && current.value !== sourceScope.value) || current.ok !== sourceScope.ok) { sourceScope = current; sourceRevision++; editRevision++; $('words').value = ''; invalidate(); $('status').textContent = '孩子已切換，請重新選擇教材。'; }
+  if ((current.ok && sourceScope.ok && current.value !== sourceScope.value) || current.ok !== sourceScope.ok) { photoControl?.destroy(); photoControl = null; $('exam-photo').hidden = true; photoEntries = null; photoToWorksheet.hidden = true; if (typeof photoToClass !== 'undefined') photoToClass.hidden = true; sourceScope = current; sourceRevision++; editRevision++; $('words').value = ''; invalidate(); $('status').textContent = '孩子已切換，請重新選擇教材。'; }
 });
 function render() {
   $('child').setAttribute('aria-pressed', String(part === 'child'));
@@ -177,7 +246,7 @@ $('generate').addEventListener('click', () => {
     if (!lines.length || lines.length > 60) throw new Error('請輸入 1 至 60 個詞語。');
     const words = lines.map(({text, line}, i) => {
       const [word, ...reading] = text.split(/\s+/u);
-      try { return {...makeWord({ id: String(i), bookId: 'custom', lesson: 1, word, pronunciation: reading.join(' '), blanks: Array.from(word, (_, j) => j + 1), confirmed: true }), line}; }
+      try { return {...makeWord({ id: String(i), bookId: 'custom', lesson: 1, word, pronunciation: reading.join(' '), blanks: photoEntries?.[i]?.word === word && photoEntries[i].pronunciation.join(' ') === reading.join(' ') ? photoEntries[i].blanks : Array.from(word, (_, j) => j + 1), confirmed: true }), line}; }
       catch (error) { throw new Error(`第 ${line} 行：${error.message}`); }
     });
     const seen = new Set();
@@ -185,6 +254,7 @@ $('generate').addEventListener('click', () => {
     const type = $('type').value, targets = assignTargets(unique, type);
     const questions = unique.map((word, i) => {
       const item = makeExam({ id: 'custom', createdAt: '', book: { id: 'custom' }, words: [word], from: 1, to: 1, count: 1, seed: 'family-exam-v1', blankMode: 'all' }).questions[0];
+      if (photoEntries) item.blanks = word.blanks;
       if (type === 'mixed') item.target = targets[i] === 0 ? 'character' : 'zhuyin';
       return item;
     });

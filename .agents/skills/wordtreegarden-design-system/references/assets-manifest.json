@@ -1,0 +1,34 @@
+{
+  "brand": "字樹花園",
+  "version": "2026-12-12",
+  "origin": "OpenAI Codex imagegen built-in. Original generated illustrations for this website. No homework, user photos or external source artwork.",
+  "artDirection": "Warm layered cut paper with dry gouache grain. Use garden-hero as fixed style reference for expansions.",
+  "assets": [
+    {
+      "path": "edu-hub/site/assets/garden-hero.webp",
+      "source": "built-in generation",
+      "reference": null,
+      "sha256": "549867129b2afe2ed967d9a5f060576c2b4843e24152cbbfa59c39423f0599a1",
+      "bytes": 61612,
+      "width": 1056,
+      "height": 792,
+      "alt": "",
+      "role": "Decorative homepage hero; story and function remain in HTML copy.",
+      "crop": "Keep full book, children and plant in view; avoid aggressive mobile crop.",
+      "prompt": "Use case: illustration-story. Original homepage hero illustration and visual style anchor for the Taiwanese family learning platform 字樹花園. Landscape 4:3 composition; the illustration occupies a full image panel of a refined product homepage. A large gently open cream notebook has become a miniature learning garden: the fold is a winding garden path with a stone crossing, a cluster of rounded evergreen shrubs and one small terracotta orange tree. Two small primary-school-aged Taiwanese children explore quietly, one seated with a book, the other kneeling looking at a new leaf. A few deliberate everyday learning details, a pencil and a few stacked books, belong to the landscape. Keep the subjects and the open book safely within the inner 78% of frame, with broad quiet edges and calm negative space in upper part. The art should feel like modern Taiwanese/Japanese editorial book illustration pitched to an adult parent, layered cut-paper shapes and delicate dry gouache texture, minimally drawn faces, lightly irregular edges, no thick outlines, flat 3/4 perspective, soft afternoon light from upper left. Palette, warm ivory #f8f3e7 background all the way to edges, deep evergreen #173c34 leaves, muted sage #77906b, burnt persimmon #b9432b sparingly, warm marigold #dfab5b. Strong scale contrast, large forms, elegant, inviting and commercially polished. Keep background open; plant silhouettes clean and visible at mobile card scale. No text, no characters resembling letters, no brand mark, no white frame, no watermark, no UI, no gradient, no 3D, no sticker or stock-icon aesthetic. Fully opaque."
+    },
+    {
+      "path": "edu-hub/site/assets/garden-reading.webp",
+      "source": "built-in reference generation",
+      "reference": "garden-hero.webp",
+      "sha256": "e50dcda75348322699f54535ffe43d60ea4be1b69c3101495eda042b38b57ac5",
+      "bytes": 50688,
+      "width": 960,
+      "height": 640,
+      "alt": "",
+      "role": "Decorative reading-library art, children with a book.",
+      "crop": "Keep the open book and both faces in frame.",
+      "prompt": "Use the attached original Wordtree Garden illustration as the fixed art direction and character reference. Create a new, landscape 3:2 companion illustration for the Taiwanese children's reading library. Set the same two young students with matching hair shapes, outfit colors and proportions at a low wooden story shelf, arranging two blank-spined books and opening an illustrated book together. A simple potted orange tree, a muted moss cushion, and a gentle sweep of afternoon sunlight connect it to their learning garden. Preserve precise visual family from the reference: layered cut-paper silhouettes, delicate dry gouache grain, simplified rounded features, soft light from upper left, muted deep evergreen #173c34, sage #77906b, warm marigold #dfab5b, small touches of muted terracotta, warm pale cream all the way to the edges. Concentrate the readable scene in the central 76% horizontally and vertically so the image works as a crop at narrow card size. Few strong shapes; calm, warm, curious. No words, letters, UI, logos, watermark, pseudo-typography, hard outlines, animation cell style or gradients. Fully opaque."
+    }
+  ]
+}

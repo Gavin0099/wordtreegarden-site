@@ -9,7 +9,10 @@ hub, legacy = map(Path, sys.argv[1:])
 assert (hub / 'index.html').is_file()
 assert (hub / 'workbench/index.html').read_text(encoding='utf-8').find('noindex') >= 0
 assert (hub / 'zh-worksheet/curriculum_data.js').read_bytes() == b'window.CURRICULUM_DATA = {};\n'
-assert not list(hub.rglob('*.mjs'))
+# The local OCR runtime is the only intentionally packaged ES-module binary runtime.
+allowed_mjs = {hub / 'photo/photo-ocr-assets/ort.wasm.min.mjs',
+               hub / 'photo/photo-ocr-assets/ort-wasm-simd-threaded.mjs'}
+assert set(hub.rglob('*.mjs')) <= allowed_mjs
 for name in ('cloudConfig', 'backupData', 'offlineFamilySync', 'indexedDbQueueStorage', 'offlineQueue'):
     assert not list(hub.rglob(name + '.*'))
 for name in ('apple.svg', 'sprout.svg', 'tree.svg', 'favicon.png'):

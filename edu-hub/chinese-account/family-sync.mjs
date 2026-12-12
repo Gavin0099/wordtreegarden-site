@@ -233,7 +233,7 @@ export async function initialize(bridge) {
       const result = await rpc("read_family_backup");
       check();
       if (!result || !isRevision(result.revision) || !Object.hasOwn(result, "backup") ||
-          ((result.revision === 0) !== (result.backup === null))) {
+          (result.backup === null && result.revision !== 0)) {
         throw Error("原國語備份格式無法確認。");
       }
       let backup = null;
@@ -675,6 +675,163 @@ export async function initialize(bridge) {
       });
     },
   };
+  // The teacher pages use the original family backup, whose vocabulary is
+  // shared by the family. Every handle is bound to the selected child and
+  // session; switching either invalidates it immediately.
+  bridge.teacherScope = () => {
+    try {
+      const scope = usable();
+      if (!record || !providerVerified) return null;
+      return JSON.stringify([scope.owner,scope.session,scope.family,scope.child]);
+    } catch { return null; }
+  };
+  bridge.openTeacher = async () => {
+    const scope = usable(), before = generation;
+    const check = () => confirmScope(scope, before);
+    if (!client || !providerVerified || !navigator.onLine || !record) throw storeError();
+    const adapter = await import('./legacy-backup-format.js');
+    check();
+    const ownership = await rpc('hub_family_children_v1', {p_provision:false});
+    check();
+    if (ownership?.familyId !== scope.family || !ownership.children?.some(child => child.id === scope.child)) throw storeError();
+    const initial = await rpc('read_family_backup');
+    check();
+    if (!initial || !isRevision(initial.revision) || !Object.hasOwn(initial,'backup') ||
+        (initial.backup === null && initial.revision !== 0)) throw storeError();
+    let revision = initial.revision;
+    let backup = initial.backup === null ? {
+      format:'chinese-writing-practice-backup', version:1, exportedAt:new Date().toISOString(),
+      vocabulary:{books:[],words:[],exams:[]}, teachingProgress:{activeKey:null,records:[]}, writingRecords:{},
+    } : structuredClone(initial.backup);
+    adapter.validateBackup(backup);
+    let saving = false;
+    let pending = await withRecord(async state => structuredClone(state.teacherDraft ?? null));
+    check();
+    if (pending && (pending.session !== scope.session || !uuid.test(pending.id) || !isRevision(pending.base))) throw storeError();
+    if (pending) adapter.validateBackup({...backup, vocabulary:pending.vocabulary});
+    let invalid = Boolean(pending);
+    const canonical = value => Array.isArray(value) ? value.map(canonical) :
+      value && typeof value === 'object' ? Object.fromEntries(Object.keys(value).sort().map(key => [key,canonical(value[key])])) : value;
+    const sameValue = (a,b) => JSON.stringify(canonical(a)) === JSON.stringify(canonical(b));
+    async function removePending(id) {
+      await withRecord(async (state, _, persist) => {
+        if (state.teacherDraft?.id !== id || state.teacherDraft?.session !== scope.session) throw storeError();
+        const next = {...state}; delete next.teacherDraft;
+        await persist(next);
+      });
+      check();
+      pending = null;
+    }
+    return {
+      ownerId:scope.owner, sessionId:scope.session, familyId:scope.family, childId:scope.child,
+      scopeKey:JSON.stringify([scope.owner,scope.session,scope.family,scope.child]),
+      get hasPending() { check(); return Boolean(pending); },
+      pendingVocabulary() { check(); return pending ? structuredClone(pending.vocabulary) : null; },
+      assert:check,
+      getItem(key) {
+        check();
+        const section = Object.entries(adapter.backupSections).find(([, value]) => value === key)?.[0];
+        return section ? JSON.stringify(backup[section]) : null;
+      },
+      async setItem(key, value) {
+        check();
+        if (key !== adapter.backupSections.vocabulary || saving || invalid) throw storeError();
+        saving = true;
+        try {
+          const validated = adapter.validateBackup({...backup, exportedAt:new Date().toISOString(), vocabulary:JSON.parse(value)});
+          // The family backup contains primary-child sections. The teacher
+          // changes only vocabulary; preserve those server values byte-for-byte
+          // at the JSON value level, including fields unknown to this client.
+          const next = {...backup, exportedAt:validated.exportedAt, vocabulary:validated.vocabulary};
+          check();
+          const draft = {id:crypto.randomUUID(),session:scope.session,base:revision,vocabulary:validated.vocabulary};
+          await withRecord(async (state, _, persist) => {
+            if (state.teacherDraft) throw storeError();
+            await persist({...state, teacherDraft:draft});
+          });
+          check();
+          pending = draft;
+          invalid = true;
+          const saved = await rpc('save_family_backup', {p_expected_revision:revision,p_backup:next});
+          check();
+          if (saved !== revision + 1) throw storeError();
+          revision = saved;
+          backup = next;
+          await removePending(draft.id);
+          invalid = false;
+          return {status:'synced'};
+        } catch (error) {
+          // Never retry a whole-family overwrite after a conflict or an
+          // ambiguous response. Require a fresh read and user reconciliation.
+          if (error.conflict || error.retry) {
+            invalid = true;
+            throw Error('儲存未確認或家庭資料已有變更。請保留修改，重新開啟後核對。');
+          }
+          throw error;
+        } finally { saving = false; }
+      },
+      async verifyLastSave() {
+        check();
+        if (!pending || saving) throw storeError();
+        const result = await rpc('read_family_backup');
+        check();
+        if (!result || !isRevision(result.revision) || !Object.hasOwn(result,'backup')) throw storeError();
+        if (result.revision === pending.base) return 'not-confirmed';
+        if (result.revision === pending.base + 1 && result.backup &&
+            sameValue(result.backup.vocabulary,pending.vocabulary)) {
+          await removePending(pending.id);
+          // Keep the handle closed to further writes until the page reloads its UI.
+          return 'confirmed';
+        }
+        return 'conflict';
+      },
+      async retryLastSave() {
+        check();
+        if (!pending || saving || !navigator.onLine || !providerVerified) throw storeError();
+        saving = true;
+        try {
+          const result = await rpc('read_family_backup');
+          check();
+          if (!result || result.revision !== pending.base || (result.backup === null && result.revision !== 0)) throw Error('家庭資料版本已變更，請先核對。');
+          const latest = result.backup ?? backup;
+          adapter.validateBackup(latest);
+          const checked = adapter.validateBackup({...latest,exportedAt:new Date().toISOString(),vocabulary:pending.vocabulary});
+          const next = {...latest,exportedAt:checked.exportedAt,vocabulary:checked.vocabulary};
+          await withRecord(async state => { if (state.teacherDraft?.id !== pending.id) throw storeError(); });
+          check();
+          const saved = await rpc('save_family_backup',{p_expected_revision:pending.base,p_backup:next});
+          check();
+          if (saved !== pending.base + 1) throw storeError();
+          await removePending(pending.id);
+          return 'synced';
+        } finally { saving = false; }
+      },
+      async readReviewAttempts() {
+        check();
+        const results = [];
+        let after;
+        for (;;) {
+          let query = client.from('review_attempts').select('attempt_id,attempt')
+            .eq('owner_id',scope.owner).eq('attempt->>childId',scope.child).order('attempt_id').limit(100);
+          if (after !== undefined) query = query.gt('attempt_id',after);
+          const {data,error} = await query;
+          check();
+          if (error || !Array.isArray(data)) throw storeError();
+          results.push(...data.map(row => row.attempt).filter(item => item?.childId === scope.child));
+          if (data.length < 100) return results;
+          after = data.at(-1).attempt_id;
+        }
+      },
+      async appendReviewAttempts(attempts) {
+        check();
+        if (!Array.isArray(attempts) || attempts.some(item => item.childId !== scope.child)) throw storeError();
+        const count = await rpc('append_review_attempts',{p_attempts:attempts});
+        check();
+        if (count !== attempts.length) throw storeError();
+      },
+      async readCurriculumCatalog() { check(); return {}; },
+    };
+  };
   const accountGoogle = async (link = false) => {
     if (!navigator.onLine) throw connectionError();
     if (!client) await connect();
@@ -691,18 +848,31 @@ export async function initialize(bridge) {
     const entries = await Promise.all(keys.map(key => queue.getItem(key)));
     return keys.map((key, i) => ({key, child:key.split("/").at(-1), record:entries[i]}));
   }
+  function teacherCache(context) {
+    const prefix = `wordtree.teacher.private.v1:${context.owner}:${context.session}:`;
+    const keys = Array.from({length:localStorage.length}, (_, i) => localStorage.key(i))
+      .filter(key => key?.startsWith(prefix)).sort();
+    const pending = keys.filter(key => key.slice(prefix.length).includes(':__pending_review__:'));
+    return {keys, pending, prefix};
+  }
   async function previewSignOut() {
     const context = localIdentity(true);
     if (!context || !queue) return {pending:[]};
     return navigator.locks.request(ownerLock(context), async () => {
       const entries = await cachedAccount(context);
-      const pending = entries.filter(item => item.record?.draft || item.record?.conflict);
-      signOutReview = {session:context.session, pending:pending.map(item => [item.key, item.record?.draft?.id,
-        item.record?.conflict?.revision])};
-      return {pending:pending.map(({child}) => ({
+      const pending = entries.filter(item => item.record?.draft || item.record?.conflict || item.record?.teacherDraft);
+      const teacher = teacherCache(context);
+      signOutReview = {session:context.session, pending:[...pending.map(item => [item.key, item.record?.draft?.id,
+        item.record?.conflict?.revision,item.record?.teacherDraft?.id]), ...teacher.pending.map(key => ['teacher-review',key])]};
+      const ordinary = pending.filter(item => item.record?.draft || item.record?.conflict).map(({child}) => ({
         handle:child, canSelect:children.some(option => option.id === child),
         label:children.find(option => option.id === child)?.primary ? "主要孩子" : "孩子 " + child.slice(-6).toUpperCase(),
-      }))};
+      }));
+      const teacherChildren = [...new Set(teacher.pending.map(key => key.slice(teacher.prefix.length).split(':')[1]))];
+      const drafts = pending.filter(item => item.record?.teacherDraft).map(({child}) => ({handle:child,
+        canSelect:children.some(option => option.id === child), teacher:true, label:'詞庫待同步（請先回老師詞庫核對）'}));
+      return {pending:[...ordinary,...drafts,...teacherChildren.map(child => ({handle:child,teacher:true,
+        canSelect:children.some(option => option.id === child), label:'批改紀錄（請先回批改頁同步）'}))]};
     });
   }
   async function signOut({discardPending = false} = {}) {
@@ -711,8 +881,10 @@ export async function initialize(bridge) {
     const finish = async () => {
       if (!sameAuth(context, localIdentity(true))) return;
       const entries = await cachedAccount(context);
-      const pending = entries.filter(item => item.record?.draft || item.record?.conflict)
-        .map(item => [item.key,item.record?.draft?.id,item.record?.conflict?.revision]);
+      const teacher = teacherCache(context);
+      const pending = [...entries.filter(item => item.record?.draft || item.record?.conflict || item.record?.teacherDraft)
+        .map(item => [item.key,item.record?.draft?.id,item.record?.conflict?.revision,item.record?.teacherDraft?.id]),
+        ...teacher.pending.map(key => ['teacher-review',key])];
       if (pending.length && (!discardPending || signOutReview?.session !== context.session ||
           JSON.stringify(signOutReview.pending) !== JSON.stringify(pending))) {
         throw Error("有尚未同步的孩子資料。請先同步或下載各孩子的備份，再確認捨棄並登出。");
@@ -730,6 +902,7 @@ export async function initialize(bridge) {
       // removed from the cloud list. Other tabs cannot enqueue after revocation.
       try {
         await eraseKeys(entries.map(({key}) => key));
+        for (const key of teacher.keys) localStorage.removeItem(key);
       } catch {
         if (localStorage.getItem(revokingKey) === context.session) localStorage.removeItem(revokingKey);
         forcedSignout = null;
@@ -775,7 +948,10 @@ export async function initialize(bridge) {
       const old = verified;
       if (queue && localStorage.getItem(revokingKey) !== old.session) {
         void navigator.locks.request(ownerLock(old), async () => {
-          await eraseKeys((await cachedAccount(old)).map(({key}) => key));
+          // An unexpected account change is not consent to discard a teacher
+          // draft. Keep that scoped record inaccessible to the new identity.
+          const entries = await cachedAccount(old);
+          await eraseKeys(entries.filter(item => !item.record?.teacherDraft).map(({key}) => key));
         }).catch(() => {});
       }
       providerVerified = false;

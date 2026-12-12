@@ -607,3 +607,30 @@ footer {
 }
 .parent-sheet .answer h2, .parent-sheet .answer strong { font-size: 12pt; }
 .parent-sheet .answer p { margin: 1.1mm 0; }
+
+/* Reading keeps a playful surface while sharing the garden palette. */
+@media screen {
+  :root { --ink:var(--wtg-brand-deep, #173c34); --green:var(--wtg-brand-green, #245348); --cream:var(--wtg-canvas, #f7f4eb); --paper:var(--wtg-surface, #fffdf8); --orange:var(--wtg-focus, #b9432b); --line:var(--wtg-line, #d9dfd1); }
+  .hero { background:#e4eddd; }
+  .primary, .question button, .feedback button, .library-filters button[aria-pressed="true"] { background:var(--wtg-brand-green, #245348); border-color:var(--wtg-brand-green, #245348); color:#fff; }
+  .lesson-cover, .library-empty { background:#e7efdf; color:var(--wtg-brand-deep, #173c34); }
+  .choice:has(input:checked) { border-color:#607f4d; background:#e7efdf; }
+  button:focus-visible,a:focus-visible,input:focus-visible { outline-color:var(--wtg-focus, #b9432b); }
+}
+@media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
+
+@media screen { .library-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; } .library-heading img { width:120px; height:72px; object-fit:cover; border-radius:12px; } }
+@media screen and (max-width:560px) { .library-heading img { width:76px; height:52px; } }
+
+@media screen { .library-kicker { color:var(--wtg-brand-green,var(--wtg-brand-green, #245348)); font-weight:700; margin:0 0 .25rem; } .library-heading p { margin:.35rem 0; } .library-heading a { color:var(--wtg-brand-green,var(--wtg-brand-green, #245348)); font-weight:700; } .library-heading h1 { line-height:1.2; } }
+
+@media screen and (max-width:560px) {
+  .library { padding:24px 16px; }
+  .library-heading img { width:64px; height:48px; flex:none; }
+  .library-heading h1 { font-size:1.65rem; }
+  .library-heading p { font-size:.9rem; line-height:1.4; }
+  .library-filters { margin:12px 0; gap:6px; }
+  .library-filters[aria-label="選擇年級"] { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .library-filters[aria-label="選擇年級"][hidden] { display:none; }
+  .library-filters button { padding:7px; font-size:.82rem; line-height:1.3; }
+}

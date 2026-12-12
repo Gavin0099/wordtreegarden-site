@@ -55,21 +55,39 @@ const intro = `<div class="eyebrow">
 <span>
 </span> 給家長與老師的學習工具</div>`;
 function r9Home() {
-  return `<main id="main" class="ux-home wrap">
-  <section class="ux-intro" id="learning"><div><h1>今天想練習什麼？</h1><p>選擇科目，找到適合今天的練習。</p></div></section>
-  <section id="tools" aria-label="選擇科目"><div class="home-subjects">
-    <a class="home-subject home-zh" href="/resources/#chinese"><span aria-hidden="true">字</span><strong>國語</strong><small>寫字・詞語</small></a>
-    <a class="home-subject home-en" href="/resources/#english"><span aria-hidden="true">Aa</span><strong>英文</strong><small>聽寫・拼字</small></a>
-    <a class="home-subject home-read" href="/resources/#reading"><span aria-hidden="true">讀</span><strong>閱讀</strong><small>故事・理解</small></a>
-  </div></section>
-  <section class="home-tasks"><h2>常用練習</h2><div class="home-task-links"><a href="/tools/chinese-worksheet/?new=1">寫國字 <span>國字練習紙 →</span></a><a href="/tools/english-dictation/?new=1">練英文 <span>英文聽寫卷 →</span></a><a href="/tools/english-spelling/?new=1">英文拼字 <span>拼字練習單 →</span></a><a href="/tools/chinese-exam/">複習詞語 <span>國語考卷 →</span></a><a href="/reading/">讀一篇故事 <span>開始閱讀 →</span></a><a href="/reading/library/">挑選文章 <span>閱讀圖書館 →</span></a></div></section>
-  <section class="ux-desk" id="parents"><div><h2>我的練習桌</h2><p>接續這個瀏覽器的教材，或管理備份。</p></div><a href="/workbench/">開啟練習桌 →</a></section>
-  <section class="week-home" id="week-home"></section>
-  <section class="home-examples"><h2>看看練習樣張</h2><div class="home-example-grid"><a href="/tools/chinese-worksheet/?new=1"><img src="/assets/r9-worksheet.webp" alt="國字練習紙樣張"><strong>國字練習紙</strong></a><a href="/tools/english-dictation/?new=1"><img src="/assets/r9-dictation.webp" alt="英文聽寫卷樣張"><strong>英文聽寫卷</strong></a><a href="/tools/chinese-exam/"><img src="/assets/r9-exam.webp" alt="國語考卷樣張"><strong>國語考卷</strong></a><a href="/reading/library/"><img src="/assets/r9-reading.webp" alt="閱讀練習樣張"><strong>閱讀練習</strong></a></div></section>
-  <section class="home-app"><h2>字樹花園</h2><p>讓孩子隨時複習英文單字與拼字。</p>
-    <a href="/app/">認識字樹花園 →</a> ·
-    <a href="https://apps.apple.com/tw/app/id6797821317">在 App Store 下載</a>
+  return `<main id="main" class="garden-home wrap">
+  <section class="garden-welcome" id="learning" aria-labelledby="home-title">
+    <div class="garden-welcome-copy"><h1 id="home-title">用手邊的詞語出卷，<br>陪孩子讀故事。</h1>
+      <p>使用課本或自備詞語製作練習；支援照片辨識的環境也可拍照匯入，確認後出卷。</p>
+      <div class="garden-actions"><a class="garden-primary" href="/tools/chinese-exam/">製作國語考卷 <span aria-hidden="true">→</span></a><a class="garden-secondary" href="/reading/library/">孩子讀故事 <span aria-hidden="true">→</span></a></div>
+    </div>
+    <div class="garden-illustration">
+      <img src="/assets/garden-hero.webp" width="1056" height="792" alt="" fetchpriority="high" decoding="async">
+    </div>
   </section>
+  <section class="garden-paths" id="parents" aria-labelledby="paths-title">
+    <div class="garden-section-heading"><div><h2 id="paths-title">今天，從哪裡開始？</h2></div></div>
+    <div class="garden-path-grid">
+      <a class="garden-path garden-parent" href="/workbench/"><span class="garden-path-number">給家長</span><strong>我的練習桌</strong><small>準備教材、接續進度與管理備份。</small><span class="garden-path-link">開啟練習桌 →</span></a>
+      <a class="garden-path garden-child" href="/reading/library/"><span class="garden-path-number">給孩子</span><strong>一起讀故事</strong><small>選一篇喜歡的故事，邊讀邊找線索。</small><span class="garden-path-link">前往閱讀圖書館 →</span></a>
+      <a class="garden-path garden-resources" href="/resources/"><span class="garden-path-number">學習資源</span><strong>準備練習紙</strong><small>國語、英文與閱讀，選擇今天的練習。</small><span class="garden-path-link">探索學習資源 →</span></a>
+    </div>
+  </section>
+  <section class="garden-subjects" id="tools" aria-labelledby="subject-title"><h2 id="subject-title">選擇學習科目</h2><div class="home-subjects"><a class="home-subject home-zh" href="/resources/#chinese"><span aria-hidden="true">字</span><strong>國語</strong><small>寫字・詞語</small></a><a class="home-subject home-en" href="/resources/#english"><span aria-hidden="true">Aa</span><strong>英文</strong><small>聽寫・拼字</small></a><a class="home-subject home-read" href="/resources/#reading"><span aria-hidden="true">讀</span><strong>閱讀</strong><small>故事・理解</small></a></div></section>
+  <section class="garden-quick" aria-labelledby="quick-title"><div class="garden-section-heading"><div><h2 id="quick-title">常用練習</h2></div><a href="/resources/">查看所有學習資源 →</a></div>
+    <div class="home-task-links"><a href="/tools/chinese-worksheet/?new=1">寫國字 <span>國字練習紙 →</span></a><a href="/tools/english-dictation/?new=1">練英文 <span>英文聽寫卷 →</span></a><a href="/tools/english-spelling/?new=1">英文拼字 <span>拼字練習單 →</span></a><a href="/tools/chinese-exam/">拍照匯入詞語 <span>國語考卷（支援環境提供辨識） →</span></a><a href="/teacher/vocabulary.html">詞庫與錯題 <span>班級詞庫 →</span></a><a href="/tools/english-flashcards/?new=1">英文單字卡 <span>製作單字卡 →</span></a></div>
+  </section>
+  <section class="week-home" id="week-home"></section>
+  <section class="home-examples" aria-labelledby="home-samples-title">
+    <h2 id="home-samples-title">看看練習樣張</h2>
+    <div class="home-example-grid">
+      <a href="/tools/chinese-worksheet/?new=1"><img src="/assets/r9-worksheet.webp" alt=""><strong>國字練習紙</strong></a>
+      <a href="/tools/english-dictation/?new=1"><img src="/assets/r9-dictation.webp" alt=""><strong>英文聽寫卷</strong></a>
+      <a href="/tools/chinese-exam/"><img src="/assets/r9-exam.webp" alt=""><strong>國語考卷</strong></a>
+      <a href="/reading/"><img src="/assets/r9-reading.webp" alt=""><strong>閱讀練習範例</strong></a>
+    </div>
+  </section>
+  <section class="home-app"><h2>字樹花園</h2><p>讓孩子隨時複習英文單字與拼字。</p><a href="/app/">認識字樹花園 →</a> · <a href="https://apps.apple.com/tw/app/id6797821317">在 App Store 下載</a></section>
   </main>`;
 }
 function home() {
@@ -246,15 +264,21 @@ function how() {
 }
 function workbench() {
   return `<main id="main" class="wrap r7-workbench dashboard">
-  <div class="r7-workbench-intro"><h1>我的練習桌</h1><p id="dashboard-intro">訪客資料保留在這個瀏覽器。</p></div>
+  <header class="r7-workbench-intro dashboard-head">
+    <div><h1>我的練習桌</h1><p id="dashboard-intro">訪客資料保留在這個瀏覽器。</p></div>
+    <a class="dashboard-start" href="/teacher/vocabulary.html">班級詞庫與歷史考卷 <span aria-hidden="true">→</span></a>
+  </header>
   <section class="family-status" id="family-status" aria-live="polite"></section>
-  <section class="dashboard-tasks" aria-label="選擇練習科目">
-    <div class="dashboard-chinese"><a href="/tools/chinese-worksheet/?resume=1"><strong>國語</strong><span data-subject="chinese">查看保留教材</span><small>繼續練字 →</small></a><a class="dashboard-curriculum" href="/tools/chinese-curriculum/"><span>國字課次查詢</span> <span>匯入手邊的教材</span></a></div>
-    <a href="/tools/english-dictation/?resume=1"><strong>英文</strong><span data-subject="english">查看保留教材</span><small>繼續聽寫 →</small></a>
-    <a href="/reading/library/"><strong>閱讀</strong><span data-subject="reading">查看保留進度</span><small>選擇文章 →</small></a>
+  <section aria-labelledby="dashboard-continue">
+    <h2 id="dashboard-continue">接著練習</h2>
+    <div class="dashboard-tasks">
+      <div class="dashboard-chinese"><a href="/tools/chinese-worksheet/?resume=1"><strong>國語</strong><span data-subject="chinese">查看保留教材</span><small>繼續練字 →</small></a><a class="dashboard-curriculum" href="/tools/chinese-curriculum/">國字課次查詢 <small>匯入手邊的教材</small></a></div>
+      <a href="/tools/english-dictation/?resume=1"><strong>英文</strong><span data-subject="english">查看保留教材</span><small>繼續聽寫 →</small></a>
+      <a href="/reading/library/"><strong>閱讀</strong><span data-subject="reading">查看保留進度</span><small>選擇文章 →</small></a>
+    </div>
   </section>
   <details class="dashboard-details"><summary>已保留教材與待重練項目</summary><section class="week-home" id="week-home"></section></details>
-  <p><a href="/resources/">瀏覽所有學習資源 →</a></p>
+  <nav class="dashboard-resources" aria-label="準備其他練習"><a href="/tools/chinese-exam/">製作國語考卷 →</a><a href="/resources/">瀏覽所有學習資源 →</a></nav>
   </main>`;
 }
 function toolPage() {
@@ -322,10 +346,10 @@ ${toolNames[nextTool]} ↗</a>
 </main>`;
 }
 document.title = tool
-  ? toolNames[tool] + "｜字樹學習園地・字樹花園"
+  ? toolNames[tool] + "｜字樹花園"
   : isWorkbench
-    ? "我的練習桌｜字樹學習園地・字樹花園"
-    : "字樹花園｜字樹學習園地・國語、英文與閱讀練習";
+    ? "我的練習桌｜字樹花園"
+    : "字樹花園｜國語、英文與閱讀練習";
 document.body.className = `theme-${design}${design === "desk" ? " r9-product" : ""}${wire ? " wireframe" : ""}`;
 document.getElementById("app").innerHTML =
   (tool ? toolPage() : isWorkbench ? workbench() : home()) + (params.get("review") === "1" ? switcher : "");
@@ -590,12 +614,16 @@ function mountFamilyControls(host, options = {}) {
       node("h3", "登出前確認"),
       node(
         "p",
-        "以下孩子有尚未同步或衝突的資料。可逐一下載備份、取消登出，或明確捨棄後登出。",
+        "以下資料尚未同步。練習桌資料可逐一下載備份。老師詞庫與批改資料請回對應頁面核對或同步。",
       ),
     );
     for (const child of result.pending) {
       const row = node("div", "", "family-pending");
       row.append(node("span", child.label));
+      if (child.teacher) {
+        review.append(row);
+        continue;
+      }
       row.append(
         action(
           "下載此孩子備份",

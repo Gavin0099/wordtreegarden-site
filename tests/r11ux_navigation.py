@@ -41,7 +41,7 @@ def check(base, channel):
         page.goto(base + '/tools/chinese-worksheet/?new=1')
         expect(page.locator('.week-status')).to_contain_text('尚未保留')
         page.locator('#zh-input').fill('山水日月')
-        page.locator('[data-save]').click()
+        page.get_by_role('button', name='保留本週教材', exact=True).click()
         expect(page.locator('.week-status')).to_contain_text('已保留')
         page.reload()
         expect(page.locator('.week-status')).to_contain_text('已保留')

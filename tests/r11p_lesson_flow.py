@@ -20,7 +20,70 @@ from r11p_curriculum import QuietHandler, import_files, materials
 def choose(picker, publisher, grade="2"):
     for field, value in (("publisher", publisher), ("year", "115"), ("grade", grade), ("semester", "1")):
         picker.locator(f'[data-field="{field}"]').select_option(value)
-    picker.locator('[data-field="edition"]').select_option(index=1)
+    if picker.locator('[data-field="edition"]').is_visible():
+        picker.locator('[data-field="edition"]').select_option(index=1)
+
+
+def empty_first_screen(browser, base):
+    with browser.new_context(viewport={"width": 375, "height": 667}, locale="zh-TW") as context:
+        page = context.new_page()
+        for route, selector in (("/tools/chinese-worksheet/", ".zh-picker"), ("/tools/chinese-exam/", "#exam-picker")):
+            page.goto(base + route)
+            picker = page.locator(selector)
+            expect(picker.locator('[data-field="publisher"]')).to_be_visible()
+            assert page.evaluate("scrollY === 0 && document.activeElement === document.body && document.documentElement.scrollWidth <= innerWidth")
+            for name in ("publisher", "year", "grade", "semester"):
+                field = picker.locator(f'[data-field="{name}"]')
+                box = field.bounding_box()
+                assert box['y'] + box['height'] <= 667, (route, name, box)
+            publisher = picker.locator('[data-field="publisher"]')
+            assert publisher.locator('option').all_text_contents()[1:] == ['康軒', '南一', '翰林']
+            publisher.focus()
+            page.keyboard.press('Tab')
+            assert picker.locator('[data-field="year"]').evaluate('el => document.activeElement === el')
+            for name, value in (("publisher", "康軒"), ("year", "115"), ("grade", "2"), ("semester", "1")):
+                picker.locator(f'[data-field="{name}"]').select_option(value)
+            expect(picker.locator('[data-list] input')).to_have_count(0)
+            expect(picker.locator('[data-status]')).to_contain_text('尚無')
+            assert not picker.locator('.lp-advanced').evaluate('el => el.open')
+
+
+def photo_transfer(browser, base):
+    with browser.new_context(locale="zh-TW") as context:
+        page = context.new_page()
+        page.goto(base + '/tools/chinese-exam/')
+        seed = """(age) => sessionStorage.setItem('edu-zh-worksheet-photo-transfer', JSON.stringify({photoEntries:[{word:'學校',pronunciation:['ㄒㄩㄝˊ','ㄒㄧㄠˋ'],blanks:[2]}],scope:EduWeek.readScope().value,createdAt:Date.now()-age}))"""
+        page.evaluate(seed, 600001)
+        page.goto(base + '/tools/chinese-worksheet/')
+        expect(page.locator('#zh-input')).to_have_value('')
+        assert page.evaluate("sessionStorage.getItem('edu-zh-worksheet-photo-transfer')") is None
+        page.goto(base + '/tools/chinese-exam/')
+        page.evaluate(seed, 0)
+        page.evaluate("() => { const x = JSON.parse(sessionStorage.getItem('edu-zh-worksheet-photo-transfer')); x.scope = 'different-child'; sessionStorage.setItem('edu-zh-worksheet-photo-transfer', JSON.stringify(x)); }")
+        page.goto(base + '/tools/chinese-worksheet/')
+        expect(page.locator('#zh-input')).to_have_value('')
+        assert page.evaluate("sessionStorage.getItem('edu-zh-worksheet-photo-transfer')") is None
+        page.goto(base + '/tools/chinese-exam/')
+        page.evaluate(seed, 0)
+        page.goto(base + '/tools/chinese-worksheet/')
+        expect(page.locator('#zh-input')).to_have_value('學校')
+        expect(page.get_by_label('第 2 字 校 的注音')).to_have_value('ㄒㄧㄠˋ')
+        expect(page.locator('.zh-source-status')).to_contain_text('僅限本機')
+        expect(page.locator('#zh-generate')).to_be_enabled(timeout=20000)
+        page.locator('#zh-generate').click()
+        expect(page.locator('#zh-download')).to_be_enabled(timeout=30000)
+        page.locator('.zh-to-exam').click()
+        expect(page.locator('#words')).to_have_value('學校 ㄒㄩㄝˊ ㄒㄧㄠˋ')
+        expect(page.locator('#photo-to-worksheet')).to_be_visible()
+        page.locator('#generate').click()
+        expect(page.locator('#pages .character').nth(0)).to_have_text('學')
+        expect(page.locator('#pages .character').nth(1)).not_to_have_text('校')
+        page.locator('#photo-to-worksheet').click()
+        expect(page.locator('#zh-input')).to_have_value('學校')
+        page.get_by_label('第 2 字 校 的注音').fill('ㄒㄧㄠˋ')
+        page.locator('.zh-to-exam').click()
+        expect(page.locator('#words')).to_have_value('學 ㄒㄩㄝˊ\n校 ㄒㄧㄠˋ')
+        expect(page.locator('#photo-to-worksheet')).to_be_hidden()
 
 
 def run(browser, base):
@@ -109,8 +172,8 @@ def run(browser, base):
         expect(page.locator('#zh-input')).to_be_visible()
         page.locator('[data-source="textbook"]').click()
         picker = page.locator('.zh-picker')
-        if not picker.locator('details').evaluate('el => el.open'):
-            picker.locator('summary').click()
+        picker.locator('.lp-advanced > summary').click()
+        picker.locator('[data-manual] > summary').click()
         picker.locator('[data-own="year"]').fill('115')
         picker.locator('[data-own="lesson"]').fill('1')
         picker.locator('[data-own="writing"]').fill('山山水')
@@ -143,6 +206,7 @@ def workbook_flow(browser, base):
         page = context.new_page()
         page.goto(base + '/tools/chinese-worksheet/?source=textbook')
         picker = page.locator('.zh-picker')
+        picker.locator('.lp-advanced > summary').click()
         picker.locator('[data-workbook-consent]').check()
         picker.locator('[data-workbook-file]').set_input_files({"name": "bad.xlsx", "mimeType": "application/octet-stream", "buffer": b"bad"})
         expect(picker.locator('[data-workbook-status]')).to_contain_text('無法核對')
@@ -166,6 +230,7 @@ def workbook_flow(browser, base):
         older.goto(base + '/tools/chinese-worksheet/?source=textbook')
         expect(older.locator('.zh-picker [data-list] input')).to_have_count(1)
         page.once('dialog', lambda dialog: dialog.accept())
+        picker.locator('.lp-advanced > summary').click()
         picker.locator('[data-workbook-remove]').click()
         expect(picker.locator('[data-workbook-status]')).to_contain_text('已移除')
         expect(older.locator('.zh-picker [data-list] input')).to_have_count(0)
@@ -274,6 +339,8 @@ def main():
                 browser = playwright.chromium.launch(channel=None if args.channel == 'chromium' else args.channel)
                 try:
                     base = f'http://127.0.0.1:{server.server_port}'
+                    empty_first_screen(browser, base)
+                    photo_transfer(browser, base)
                     run(browser, base)
                     workbook_flow(browser, base)
                     real_parser_flow(browser, base, args.directory)

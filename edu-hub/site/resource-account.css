@@ -1,0 +1,16 @@
+/* Page-specific screen hierarchy; account mount points remain unchanged. */
+@media screen {
+  .resource-intro { max-width: 48rem; padding: 0 0 1rem; }
+  .resource-intro h1 { margin: .25rem 0 .45rem; }
+  .resource-intro > a { display: inline-block; margin-top: .35rem; font-weight: 700; color: var(--wtg-brand-green, #245348); }
+  .resource-tabs { margin-top: 1rem; }
+  .resource-links a { border-radius: var(--wtg-radius, 14px); }
+  .resource-links a:focus-visible, .resource-intro a:focus-visible { outline: 3px solid var(--wtg-focus, #b9432b); outline-offset: 3px; }
+  .account-page { max-width: 1050px; }
+  .account-page .intro { margin-bottom: 1.4rem; }
+  .account-section { margin-bottom: var(--wtg-gap, 1rem); background: var(--wtg-surface, #fffdf8); border-color: var(--wtg-line, #d9dfd1); border-radius: var(--wtg-radius, 14px); }
+  .account-section h2 { color: var(--wtg-brand-deep, #173c34); }
+  .account-section h3 { margin-top: 1.6rem; }
+  .account-section a { color: var(--wtg-brand-green, #245348); text-decoration: underline; text-underline-offset: .18em; }
+}
+@media screen and (max-width: 600px) { .resource-intro { padding-bottom: .5rem; } .account-page .intro { margin-bottom: 1rem; } }
