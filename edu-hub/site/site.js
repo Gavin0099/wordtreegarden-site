@@ -272,7 +272,7 @@ function workbench() {
   <section aria-labelledby="dashboard-continue">
     <h2 id="dashboard-continue">接著練習</h2>
     <div class="dashboard-tasks">
-      <div class="dashboard-chinese"><a href="/tools/chinese-worksheet/?resume=1"><strong>國語</strong><span data-subject="chinese">查看保留教材</span><small>繼續練字 →</small></a><a class="dashboard-curriculum" href="/tools/chinese-curriculum/">國字課次查詢</a></div>
+      <div class="dashboard-chinese"><a href="/tools/chinese-worksheet/?resume=1"><strong>國語</strong><span data-subject="chinese">查看保留教材</span><small>繼續練字 →</small></a><a class="dashboard-curriculum" href="/tools/chinese-curriculum/">國字課次查詢 <small>匯入手邊的教材</small></a></div>
       <a href="/tools/english-dictation/?resume=1"><strong>英文</strong><span data-subject="english">查看保留教材</span><small>繼續聽寫 →</small></a>
       <a href="/reading/library/"><strong>閱讀</strong><span data-subject="reading">查看保留進度</span><small>選擇文章 →</small></a>
     </div>
