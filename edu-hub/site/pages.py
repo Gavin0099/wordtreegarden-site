@@ -69,7 +69,7 @@ PAGES.update({f"reading/{slug}": Page("reading", lesson["title"], lesson["intro"
               for slug, lesson in READING_LESSONS.items()})
 PUBLIC_ROUTES = tuple(PAGES)
 
-SITE_FILES = {"lesson-catalog.js", "lesson-workbook.js", "lesson-picker.css", "lesson-picker.js", "curriculum.css", "curriculum.js", "unified.css", "site.css", "site.js", "week.js", "chinese.js", "chinese.css", "dictation.js", "dictation.css", "resource-account.css",
+SITE_FILES = {"lesson-import.js", "lesson-transfer.js", "lesson-catalog.js", "lesson-workbook.js", "lesson-picker.css", "lesson-picker.js", "curriculum.css", "curriculum.js", "unified.css", "site.css", "site.js", "week.js", "chinese.js", "chinese.css", "dictation.js", "dictation.css", "resource-account.css",
               "exam.css", "exam.js", "reading.css", "reading.js", "reading-library.js", "reading-lessons.js", "reading-progress.js",
               "print-system.css", "worksheet-print.css", "r9.css", "assets/brand-mark.svg", "assets/brand-180.png", "assets/brand-192.png", "assets/brand-512.png", "assets/brand-share.png", "assets/brand.webmanifest", "assets/study-desk.webp",
               "assets/garden-hero.webp", "assets/garden-reading.webp", "assets/story-bookshelf.png", "assets/share.png", "assets/app-share.png", "assets/r9-worksheet.webp", "assets/r9-dictation.webp",
@@ -206,6 +206,7 @@ def render_page(site, route, origin=None, *, static=False):
                f'<p>{escape(page.description)}</p><p>{escape(directions)}</p>'
                f'<nav id="tools" aria-label="學習工具"><ul>{tool_links(route)}</ul></nav></main>')
     if route == "workbench":
+        html = html.replace("</head>", '<link rel="stylesheet" href="/lesson-picker.css">\n</head>', 1)
         initial = initial.replace('</main>', '<p><a href="/teacher/vocabulary.html">班級詞庫、歷史考卷與錯題複習 →</a></p></main>')
     if not route:
         initial = initial.replace('<nav id="tools"', '<p id="learning">選擇國語、英文或閱讀練習。</p><p id="parents">家長與老師可依自己的教材準備練習。</p><section class="home-app"><h2>字樹花園</h2><p>讓孩子隨時複習英文單字與拼字。</p><a href="/app/">認識字樹花園 →</a> · <a href="https://apps.apple.com/tw/app/id6797821317">在 App Store 下載</a></section><p><a href="mailto:hello@wordtreegarden.com">聯絡我們</a> · <a href="https://gavin0099.github.io/english-vocab-trainer/privacy.html">隱私權政策</a> · <a href="https://gavin0099.github.io/english-vocab-trainer/support.html">使用支援</a></p><nav id="tools"')

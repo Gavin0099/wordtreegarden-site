@@ -36,3 +36,5 @@
   .lesson-picker select { padding: .4rem; min-height: 40px; }
   .lesson-picker .lp-actions:empty { display: none; }
 }
+
+.lesson-picker [data-empty-actions] a { display:inline-block; white-space:nowrap; }

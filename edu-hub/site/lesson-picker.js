@@ -1,4 +1,5 @@
 import { courseKey, isVerifiedLesson } from '/zh-worksheet/characterLookup.js';
+import { mergeCourses } from '/zh-worksheet/learningData.js';
 
 const KEY = 'edu-r11p-curricula-v1';
 const OWN = 'edu-r11p-parent-lessons-v1';
@@ -39,14 +40,14 @@ function readOwnLessons() {
   return value;
 }
 
-export function mountLessonPicker(container, { onApply }) {
+export function mountLessonPicker(container, { onApply, management = false }) {
   container.innerHTML = `<section class="lesson-picker" aria-label="依課本選課">
     <h3>依課本選課</h3><p>選擇教材和課次，查看習寫字與認讀字，再帶入練習。</p>
     <div class="lp-filters" data-filters><label>出版社<select data-field="publisher"></select></label><label>學年度<select data-field="year"></select></label><label>年級<select data-field="grade"></select></label><label>學期<select data-field="semester"></select></label><label class="lp-edition">教材版本<select data-field="edition"></select></label></div>
-    <p data-catalog-status role="status">正在讀取此瀏覽器的教材…</p><button type="button" data-catalog-retry hidden>重試讀取教材</button><p data-status role="status"></p><fieldset data-lessons><legend>選擇一課或多課</legend><div data-list></div></fieldset>
+    <div data-empty-actions hidden><p>目前沒有可使用的課本課次。公開課本字表尚未取得可散布授權，請自行提供有權使用的教材。</p><button type="button" data-empty-photo>拍照辨識</button> <button type="button" data-empty-custom>自訂生字</button> <a href="/workbench/#curriculum-management">前往教材管理</a></div><p data-catalog-status role="status">正在讀取此瀏覽器的教材…</p><button type="button" data-catalog-retry hidden>重試讀取教材</button><p data-status role="status"></p><fieldset data-lessons><legend>選擇一課或多課</legend><div data-list></div></fieldset>
     <div class="lp-preview"><p><strong>習寫字</strong><span data-writing>尚未選課</span></p><p><strong>認讀字</strong><span data-recognition>尚未選課</span></p></div>
     <label data-kind-label>帶入內容<select data-kind><option value="writing">習寫字</option><option value="recognition">認讀字</option><option value="both">習寫字和認讀字</option></select></label>
-    <div class="lp-actions"><button type="button" data-apply>帶入所選生字</button><button type="button" data-preference hidden>保留孩子的單課偏好</button><button type="button" data-delete hidden>刪除選取的自備課次</button></div><p data-result role="status"></p>
+    <div class="lp-actions"><label data-target-label hidden>使用在哪裡<select data-target><option value="worksheet">國字練習紙</option><option value="exam">國語考卷</option></select></label><button type="button" data-apply>帶入所選生字</button><button type="button" data-preference hidden>保留孩子的單課偏好</button><button type="button" data-delete hidden>刪除選取的自備課次</button></div><p data-result role="status"></p>
     <details class="lp-advanced"><summary>進階教材管理</summary><div class="lp-workbook"><p><strong>使用自己取得的中研院 115 上 Excel（2026-07-23）</strong></p>
     <p><a href="https://ball.ling.sinica.edu.tw/brain/edu/radical.html" target="_blank" rel="noreferrer noopener">中研院原始下載頁（另開新頁）</a></p>
     <p>請確認有權使用此檔案。字表只保留在這個瀏覽器，這個瀏覽器的所有帳號與孩子都可使用；不會自動上傳或放入網址。</p>
@@ -56,12 +57,19 @@ export function mountLessonPicker(container, { onApply }) {
     <details data-manual><summary>沒有教材？自行輸入課本生字</summary><p>由家長自行提供，請確認有權使用。這不是官方提供或核對的教材。</p>
     <div class="lp-filters"><label>出版社<select data-own="publisher"><option>康軒</option><option>南一</option><option>翰林</option></select></label><label>學年度<input data-own="year" type="number" min="1" max="999" value="115" placeholder="例如 115"></label><label>年級<select data-own="grade">${[1,2,3,4,5,6].map(n => `<option value="${n}">${n} 年級</option>`).join('')}</select></label><label>學期<select data-own="semester"><option value="1">上學期</option><option value="2">下學期</option></select></label><label>課次<input data-own="lesson" type="number" min="1" max="99" placeholder="例如 1"></label></div>
     <label>習寫字<textarea data-own="writing" rows="2" placeholder="貼上或輸入國字"></textarea></label><label>認讀字<textarea data-own="recognition" rows="2" placeholder="貼上或輸入國字"></textarea></label>
-    <button type="button" data-save>儲存這一課</button><p data-own-status role="status">訪客自備字表只保存在這個瀏覽器。選擇孩子時，自備字表只保留在這一頁，離開或切換孩子即清除，不會跨裝置；只有單課偏好可以同步。</p></details><p><a href="/tools/chinese-curriculum/">匯入 JSON 教材</a></p></details></section>`;
-  const q = selector => container.querySelector(selector);
+    <button type="button" data-save>儲存這一課</button><p data-own-status role="status">訪客自備字表只保存在這個瀏覽器。選擇孩子時，自備字表只保留在這一頁，離開或切換孩子即清除，不會跨裝置；只有單課偏好可以同步。</p></details><details data-json><summary>匯入課次 JSON</summary><p>選擇家長自備且有權使用的 candidate JSON，可一併選擇同批 comparison JSON。資料保留在此瀏覽器。</p><label>課次資料 JSON<input type="file" accept=".json,application/json" multiple data-json-files></label><button type="button" data-json-import>匯入到此裝置</button><p data-json-status role="status"></p><p><a href="/tools/chinese-curriculum/">國字課次查詢</a></p></details></details></section>`;
+  const detached = document.createDocumentFragment();
+  const q = selector => container.querySelector(selector) || detached.querySelector(selector);
+  if (management) {
+    q('[data-target-label]').hidden = false;
+    q('[data-apply]').textContent = '使用所選生字開啟工具';
+    q('.lp-advanced').open = true;
+    q('[data-empty-actions]').remove();
+  }
   const fields = Object.fromEntries(['publisher','year','grade','semester','edition'].map(k => [k,q(`[data-field="${k}"]`)]));
   const own = k => q(`[data-own="${k}"]`).value;
   const status = q('[data-status]'), result = q('[data-result]');
-  let selected = new Set(), courses = [], parent = [], scopeToken = 0;
+  let selected = new Set(), courses = [], parent = [], scopeToken = 0, transientJson = [];
   function currentScopeIdentity() {
     try {
       const scope = JSON.parse(sessionStorage.getItem('edu-family-scope-v1'));
@@ -72,8 +80,11 @@ export function mountLessonPicker(container, { onApply }) {
   }
   let scopeIdentity = currentScopeIdentity();
   let preferenceLoaded = false;
-  const active = () => Boolean(window.EduFamilyLearning?.active());
-  let catalogReader = null, catalogAttempt = 0;
+  const active = () => {
+    try { return Boolean(window.EduFamilyLearning?.active()) || sessionStorage.getItem('edu-family-scope-v1') !== null; }
+    catch { return true; }
+  };
+  let catalogReader = null, catalogAttempt = 0, catalogState = 'loading';
   async function loadCatalog() {
     q('[data-catalog-status]').textContent = '正在讀取此瀏覽器的教材…';
     q('[data-catalog-retry]').hidden = true;
@@ -84,6 +95,8 @@ export function mountLessonPicker(container, { onApply }) {
       preferenceLoaded = false;
       applyPreference();
     } catch {
+      catalogState = 'error';
+      renderLessons();
       q('[data-catalog-status]').textContent = '教材讀取工具無法載入，請重試；已保留的資料不會變更。';
       q('[data-catalog-retry]').hidden = false;
     }
@@ -91,10 +104,11 @@ export function mountLessonPicker(container, { onApply }) {
   q('[data-catalog-retry]').addEventListener('click', () => { catalogAttempt++; loadCatalog(); });
   function load() {
     const catalog = catalogReader ? catalogReader(localStorage) : {courses: [], status: 'loading'};
-    courses = catalog.courses;
+    catalogState = catalog.status;
+    courses = mergeCourses(catalog.courses, transientJson);
     q('[data-catalog-status]').textContent = catalog.status === 'error' ?
       '部分教材無法讀取；可使用仍可讀取的課次。原有資料未變更，請重試或前往教材管理。' :
-      catalog.status === 'empty' ? '目前沒有可用的已匯入課本教材；請確認取得和使用權限後自行提供。' :
+      catalog.status === 'empty' ? (management ? '目前沒有可用的已匯入課本教材；請確認取得和使用權限後自行提供。' : '') :
       catalog.status === 'loading' ? '正在讀取此瀏覽器的教材…' : '';
     q('[data-catalog-retry]').hidden = catalog.status !== 'error';
     let error = '';
@@ -196,15 +210,19 @@ export function mountLessonPicker(container, { onApply }) {
       label.append(box, document.createTextNode(`第 ${lesson.number} 課${lesson.title ? '・' + lesson.title : ''}`));
       list.append(label);
     }
-    if (!sources().length) status.textContent = '這個裝置尚無課本字表，可在進階教材管理自行提供。';
-    else if (!chosen) status.textContent = available.length ? '請選擇教材版本。' : '目前選擇尚無可用教材，請在進階教材管理匯入或自行提供。';
+    if (!sources().length && catalogState === 'loading') status.textContent = '正在讀取教材。';
+    else if (!sources().length && catalogState === 'error') status.textContent = '教材讀取未完成，請重試。';
+    else if (!sources().length) status.textContent = management ? '這個裝置尚無課本字表。' : '';
+    else if (!chosen) status.textContent = available.length ? '請選擇教材版本。' : '目前選擇尚無可用教材。';
     else if (!lessons.length) status.textContent = '這個版本沒有可用課次，請確認資料。';
     else status.textContent = chosen.safe ? '僅顯示匯入資料中比對一致的課次。' :
       '家長自行提供的內容，未經官方核對。';
     const hasSources = sources().length > 0;
-    q('[data-filters]').hidden = false;
+    q('[data-filters]').hidden = !management && !hasSources;
     q('.lp-edition').hidden = available.length <= 1;
     q('[data-lessons]').hidden = !lessons.length;
+    const emptyActions = q('[data-empty-actions]');
+    if (emptyActions) emptyActions.hidden = Boolean(lessons.length) || catalogState === 'loading';
     q('[data-preference]').hidden = !active();
 
     preview();
@@ -256,6 +274,7 @@ export function mountLessonPicker(container, { onApply }) {
       const ok = await onApply(text, {
         publisher: chosen.publisher, grade: chosen.grade, year: chosen.academicYear,
         semester: chosen.semester, lessons: lessons.map(lesson => String(lesson.number)), kind,
+        target: q('[data-target]').value,
       });
       if (token === scopeToken) result.textContent = ok ? '已帶入所選生字。' : '無法帶入，請再試一次。';
     } catch {
@@ -263,6 +282,21 @@ export function mountLessonPicker(container, { onApply }) {
     } finally {
       if (token === scopeToken) q('[data-apply]').disabled = false;
     }
+  });
+  q('[data-json-import]').addEventListener('click', async () => {
+    const file = q('[data-json-files]'), button = q('[data-json-import]'), token = scopeToken, identity = currentScopeIdentity();
+    file.disabled = button.disabled = true;
+    try {
+      const {importLessonJson} = await import('/lesson-import.js');
+      const imported = await importLessonJson(Array.from(file.files), transientJson, () => token === scopeToken && identity === currentScopeIdentity());
+      if (token !== scopeToken) return;
+      transientJson = imported.persistent ? [] : imported.courses;
+      load(); preferenceLoaded = false; applyPreference();
+      q('[data-json-status]').textContent = imported.persistent ? `已匯入 ${imported.imported.length} 個教材版本。` : '這個瀏覽器僅支援本頁查詢，離開後需再次匯入。';
+      file.value = '';
+    } catch (error) {
+      if (token === scopeToken) q('[data-json-status]').textContent = error instanceof SyntaxError ? '無法讀取 JSON。請重新選擇教材檔案。' : error instanceof DOMException ? '無法儲存教材。請檢查瀏覽器的儲存空間與設定。' : error.message;
+    } finally { file.disabled = button.disabled = false; }
   });
   q('[data-workbook-consent]').addEventListener('change', event => {
     q('[data-workbook-file]').disabled = !event.target.checked;
@@ -459,7 +493,7 @@ export function mountLessonPicker(container, { onApply }) {
         semester: preference.semester, lesson: preference.lesson ?? '',
       })) q(`[data-own="${key}"]`).value = String(value ?? '');
       status.textContent = matches.length ? '偏好有多個教材版本，請自行確認版本。' :
-        `已保留 ${publisher} ${preference.year} 學年度 ${preference.grade} 年級${preference.semester === 1 ? '上' : '下'}學期${preference.lesson ? `第 ${preference.lesson} 課` : ''}，此裝置尚無對應教材。可在下方自行提供生字。`;
+        `已保留 ${publisher} ${preference.year} 學年度 ${preference.grade} 年級${preference.semester === 1 ? '上' : '下'}學期${preference.lesson ? `第 ${preference.lesson} 課` : ''}，此裝置尚無對應教材。可前往教材管理自行提供生字。`;
 
     } catch {
       // The family store may still be loading; retry on its next notification.
@@ -484,6 +518,7 @@ export function mountLessonPicker(container, { onApply }) {
       q('[data-workbook-status]').textContent = '';
       q('[data-own-status]').textContent = '';
       parent = [];
+      transientJson = [];
       load();
     }
     q('[data-preference]').hidden = !active();
@@ -497,6 +532,14 @@ export function mountLessonPicker(container, { onApply }) {
       applyPreference();
     }
   });
+  if (!management) {
+    detached.append(q('.lp-advanced'), q('[data-delete]'));
+    q('[data-empty-photo]').addEventListener('click', () => document.querySelector('[data-source="photo"]')?.click());
+    q('[data-empty-custom]').addEventListener('click', () => document.querySelector('[data-source="custom"]')?.click());
+    if (!document.querySelector('[data-source="photo"]')) q('[data-empty-photo]').hidden = true;
+    // Photo availability is resolved asynchronously on the parent page.
+    window.addEventListener('edu-photo-source-ready', () => { q('[data-empty-photo]').hidden = false; });
+  }
   load();
   loadCatalog();
 }
