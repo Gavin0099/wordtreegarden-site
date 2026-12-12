@@ -245,7 +245,8 @@ def exercise(browser, base, evidence):
         expect(second.get_by_role("button", name="接續已保留進度")).to_be_visible()
         second.goto(base + desk)
         wait(second, "s.phase === 'ready'")
-        second.locator(".dashboard-details summary").click()
+        expect(second.locator(".dashboard-details")).to_have_attribute("open", "")
+        expect(second.locator('[data-practice="en"] [data-practice-item]').first).to_be_visible()
         second.locator('[data-practice="en"] [data-practice-item]').first.check()
         wait(second, "s.phase === 'ready' && s.revision === 4")
         assert payload[CHILD_A]["snapshot"]["subjects"]["en"]["review"] == [0]
@@ -399,7 +400,7 @@ def exercise(browser, base, evidence):
         wait(second, "s.phase === 'ready' && s.revision === 4")
         entry = payload[second_child]["snapshot"]["subjects"]["zh"]
         assert entry["recipe"]["text"] == "米" and entry["previous"]["text"] == "禾"
-        second.locator(".dashboard-details summary").click()
+        expect(second.locator(".dashboard-details")).to_have_attribute("open", "")
         expect(second.get_by_role("link", name="重印上一份教材")).to_be_visible()
         # Open another tab with the same selected work and prove sign-out clears it.
         sibling = ctx2.new_page()
