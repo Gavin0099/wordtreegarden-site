@@ -61,14 +61,16 @@ assert index['counts'] == {char: glyph['strokeCount'] for char, glyph in origina
 combined = {}
 for group, paths in index['groups'].items():
     group_chars = set()
-    for name, count in paths:
+    for part_number, (name, count) in enumerate(paths):
         part = json.loads((worksheet / name).read_bytes())['characters']
         assert len(part) == count and not combined.keys() & part.keys(), name
+        assert all(index['locations'].get(char) == [group, part_number] for char in part), name
         combined.update(part)
         group_chars.update(part)
     if group in ('starter', 'common'):
         assert group_chars == set(index[group]), (group, 'Index differs from its assets')
 for starter_asset, _ in index['groups']['starter']:
     assert f'as="fetch" crossorigin="anonymous" href="{starter_asset}"' in html
+assert set(index['locations']) == set(combined)
 assert combined == original['characters'], 'Packaged shapes differ from the pinned source'
 print(f'Stroke transport and {len(combined)} verified glyph records match')

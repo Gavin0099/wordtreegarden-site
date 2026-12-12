@@ -102,6 +102,82 @@ def check_stroke_catalog_retry(browser, base):
         return True
 
 
+def check_indexed_stroke_packs(browser, base):
+    with browser.new_context(locale='zh-TW') as ctx:
+        page = ctx.new_page()
+        requests = []
+        page.on('request', lambda request: requests.append(request.url)
+                if '/stroke-data/catalog-' in request.url and request.url.endswith('.json') else None)
+        page.goto(base + '/zh-worksheet/index.html')
+        page.wait_for_function('window.prepareWorksheetStrokes && window.WORKSHEET_STROKE_INDEX.locations')
+        page.evaluate("window.prepareWorksheetStrokes('山木水')")
+        requests.clear()
+        expected = page.evaluate("""() => {
+          const i = window.WORKSHEET_STROKE_INDEX;
+          return [...new Set(Array.from('山木土水火').filter(c => !Object.hasOwn(window.VERIFIED_TW_STROKES.characters, c))
+            .map(c => { const [g, n] = i.locations[c]; return new URL(i.groups[g][n][0], location.href).href; }))];
+        }""")
+        assert expected, 'Five-character example must exercise supplemental packs'
+        failed_url = expected[-1]
+        ctx.route(failed_url, lambda route: route.abort())
+        outcome = page.evaluate("""async () => {
+          const calls = await Promise.allSettled([window.prepareWorksheetStrokes('山木土水火'),
+                                                   window.prepareWorksheetStrokes('山木土水火')]);
+          return calls.map(x => x.status);
+        }""")
+        assert outcome == ['rejected', 'rejected'], outcome
+        assert sorted(requests) == sorted(expected), (requests, expected)
+        assert all(not urlsplit(url).query for url in requests)
+        ctx.unroute(failed_url)
+        requests.clear()
+        page.evaluate("window.prepareWorksheetStrokes('山木土水火')")
+        assert requests == [failed_url], requests
+        requests.clear()
+        page.evaluate("window.prepareWorksheetStrokes('山木土水火')")
+        assert not requests, requests
+        assert page.evaluate("Array.from('山木土水火').every(c => Object.hasOwn(window.VERIFIED_TW_STROKES.characters, c))")
+        return True
+
+
+def check_stroke_pack_order_and_limit(browser, base):
+    with browser.new_context(locale='zh-TW') as ctx:
+        page = ctx.new_page()
+        page.goto(base + '/zh-worksheet/index.html')
+        page.wait_for_function('window.prepareWorksheetStrokes && window.WORKSHEET_STROKE_INDEX.locations')
+        result = page.evaluate("""async () => {
+          const i = window.WORKSHEET_STROKE_INDEX;
+          await window.prepareWorksheetStrokes(i.starter);
+          const chosen = new Map();
+          for (const [char, [group, part]] of Object.entries(i.locations)) {
+            if (group === 'reference' && part < 8 && !chosen.has(part)) chosen.set(part, char);
+          }
+          const numbers = [...chosen.keys()].sort((a, b) => a - b);
+          const forward = numbers.map(n => chosen.get(n)).join('');
+          const reverse = [...forward].reverse().join('');
+          const expected = numbers.map(n => new URL(i.groups.reference[n][0], location.href).href);
+          const original = window.fetch;
+          const started = [];
+          let active = 0, maximum = 0;
+          window.fetch = async (...args) => {
+            started.push(new URL(args[0], location.href).href);
+            maximum = Math.max(maximum, ++active);
+            try {
+              await new Promise(resolve => setTimeout(resolve, 50));
+              return await original(...args);
+            } finally { active--; }
+          };
+          try {
+            await Promise.all([window.prepareWorksheetStrokes(reverse + forward),
+                               window.prepareWorksheetStrokes(forward)]);
+          } finally { window.fetch = original; }
+          return {expected, started, maximum};
+        }""")
+        assert len(result['expected']) == 8, result
+        assert result['started'] == result['expected'], result
+        assert result['maximum'] == 4, result
+        return True
+
+
 def run(base, channel):
     errors, outbound, result = [], [], {'routes':[], 'pdf_pages':{}, 'reading':{}}
     with sync_playwright() as pw:
@@ -298,6 +374,8 @@ def run(base, channel):
         assert not errors and not outbound, (errors,outbound)
         ctx.close()
         result['stroke_catalog_missing_part_and_retry'] = check_stroke_catalog_retry(browser, base)
+        result['stroke_catalog_indexed_packs'] = check_indexed_stroke_packs(browser, base)
+        result['stroke_catalog_pack_order_and_limit'] = check_stroke_pack_order_and_limit(browser, base)
         result['public_worksheet_fallback'] = check_public_worksheet_fallback(browser, base)
         browser.close()
     return result

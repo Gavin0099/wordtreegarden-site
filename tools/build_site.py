@@ -60,11 +60,12 @@ def compact_json(value):
     return json.dumps(value, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
 
 
-def pack_group(glyphs, group, files):
+def pack_group(glyphs, group, files, locations):
     header = b'{"license":"Arphic Public License","source":"verified-tw.js","characters":{'
     limit = STROKE_PACK_BYTES - len(header) - 2
     output = []
     batch = []
+    batch_chars = []
     length = 0
 
     def flush():
@@ -72,7 +73,9 @@ def pack_group(glyphs, group, files):
         name = 'stroke-data/catalog-' + group + '-' + hashlib.sha256(raw).hexdigest()[:16] + '.json'
         files[name] = raw
         output.append([name, len(batch)])
+        locations.update({char: [group, len(output) - 1] for char in batch_chars})
         batch.clear()
+        batch_chars.clear()
 
     for char, glyph in glyphs:
         entry = compact_json({char: glyph})[1:-1]
@@ -83,6 +86,7 @@ def pack_group(glyphs, group, files):
             length = 0
         length += len(entry) + bool(batch)
         batch.append(entry)
+        batch_chars.append(char)
     if batch:
         flush()
     return output
@@ -104,16 +108,18 @@ def package_strokes(raw):
     starter = set('山水日月木林雨') | {char for char, _ in frequency.most_common(240)}
     common = frequency.keys() - starter
     files = {}
+    locations = {}
     groups = {
-        'starter': pack_group(((c, v) for c, v in glyphs.items() if c in starter), 'starter', files),
-        'common': pack_group(((c, v) for c, v in glyphs.items() if c in common), 'common', files),
-        'reference': pack_group(((c, v) for c, v in glyphs.items() if c not in starter and c not in common), 'reference', files),
+        'starter': pack_group(((c, v) for c, v in glyphs.items() if c in starter), 'starter', files, locations),
+        'common': pack_group(((c, v) for c, v in glyphs.items() if c in common), 'common', files, locations),
+        'reference': pack_group(((c, v) for c, v in glyphs.items() if c not in starter and c not in common), 'reference', files, locations),
     }
     index = {
         'counts': {char: value['strokeCount'] for char, value in glyphs.items()},
         'starter': ''.join(char for char in glyphs if char in starter),
         'common': ''.join(char for char in glyphs if char in common),
         'groups': groups,
+        'locations': locations,
     }
     metadata = (assignment + compact_json(catalog) + b';\n'
                 + b'window.WORKSHEET_STROKE_INDEX = ' + compact_json(index) + b';\n')

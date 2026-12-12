@@ -3,6 +3,7 @@ import argparse
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+import re
 from io import BytesIO
 
 from pypdf import PdfReader
@@ -122,6 +123,52 @@ def run(browser, base):
         assert not blocked and not errors, (blocked, errors)
 
 
+def workbook_flow(browser, base):
+    # Stub only the parser: no private workbook or source characters enter the test.
+    course = {"publisher": "康軒", "academicYear": 115, "grade": 2, "semester": 1,
+              "sourceVersion": "f" * 64, "versionLabel": "synthetic.xlsx",
+              "expectedLessons": [1], "lessons": [{"number": 1, "title": "合成課次",
+              "status": "verified", "source": "https://example.invalid/synthetic",
+              "characters": [{"character": "木", "kind": "writing"}]}]}
+    with browser.new_context(locale="zh-TW") as context:
+        def stub(route):
+            route.fulfill(content_type="text/javascript", body=(
+                "export async function readLessonWorkbook(file) { "
+                "if (file.name === 'bad.xlsx') throw new Error('bad'); "
+                "return " + json.dumps([course], ensure_ascii=False) + "; }"))
+        context.route("**/lesson-workbook.js", stub)
+        page = context.new_page()
+        page.goto(base + '/tools/chinese-worksheet/?source=textbook')
+        picker = page.locator('.zh-picker')
+        picker.locator('[data-workbook-consent]').check()
+        picker.locator('[data-workbook-file]').set_input_files({"name": "bad.xlsx", "mimeType": "application/octet-stream", "buffer": b"bad"})
+        expect(picker.locator('[data-workbook-status]')).to_contain_text('無法核對')
+        assert page.evaluate("localStorage.getItem('edu-r11p-workbook-1151-v1')") is None
+        picker.locator('[data-workbook-file]').set_input_files({"name": "fixture.xlsx", "mimeType": "application/octet-stream", "buffer": b"fixture"})
+        expect(picker.locator('[data-workbook-status]')).to_contain_text('已核對')
+        expect(picker.locator('[data-list] input')).to_have_count(1)
+        picker.locator('[data-list] input').check()
+        picker.locator('[data-apply]').click()
+        expect(page.locator('#zh-input')).to_have_value('木')
+        page.reload()
+        expect(picker.locator('[data-list] input')).to_have_count(1)
+        page.goto(base + '/tools/chinese-exam/')
+        page.locator('[data-source="textbook"]').click()
+        picker = page.locator('#exam-picker')
+        expect(picker.locator('[data-list] input')).to_have_count(1)
+        picker.locator('[data-list] input').check()
+        picker.locator('[data-apply]').click()
+        expect(page.locator('#words')).to_have_value(re.compile('木'))
+        older = context.new_page()
+        older.goto(base + '/tools/chinese-worksheet/?source=textbook')
+        expect(older.locator('.zh-picker [data-list] input')).to_have_count(1)
+        page.once('dialog', lambda dialog: dialog.accept())
+        picker.locator('[data-workbook-remove]').click()
+        expect(picker.locator('[data-workbook-status]')).to_contain_text('已移除')
+        expect(older.locator('.zh-picker [data-list] input')).to_have_count(0)
+        assert page.evaluate("localStorage.getItem('edu-r11p-workbook-1151-v1')") is None
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--directory', type=Path, required=True)
@@ -135,7 +182,9 @@ def main():
             with sync_playwright() as playwright:
                 browser = playwright.chromium.launch(channel=None if args.channel == 'chromium' else args.channel)
                 try:
-                    run(browser, f'http://127.0.0.1:{server.server_port}')
+                    base = f'http://127.0.0.1:{server.server_port}'
+                    run(browser, base)
+                    workbook_flow(browser, base)
                 finally:
                     browser.close()
         finally:
