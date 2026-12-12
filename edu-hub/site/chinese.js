@@ -325,7 +325,14 @@ window.EduChinese = {
       }
       const pendingRevision = revision;
       const renderer = win;
-      const readings = entries.map(entry => entry.zhuyin);
+      const readings = entries.map(entry => {
+        if (entry.zhuyin) return entry.zhuyin;
+        const raw = renderer.MOE_DATA?.[entry.char]?.zhuyin;
+        const candidates = Array.isArray(raw) ? raw : [raw];
+        return candidates.filter(value => typeof value === "string")
+          .map(value => value.split("<br>")[0].trim().replace(/ˉ$/u, ""))
+          .find(value => value && validReading(value)) || "";
+      });
       const includeLargeStrokes = largeStrokes.checked;
       busy = true;
       generate.disabled = true;

@@ -6,7 +6,18 @@ let exam = null, part = 'child', editRevision = 0, sourceRevision = 0, photoCont
 const getScope = () => window.EduWeek?.readScope() ?? {ok:false, value:null};
 const sameScope = (a, b) => a.ok && b.ok && a.value === b.value;
 const el = (tag, cls, value) => { const n = document.createElement(tag); if (cls) n.className = cls; if (value !== undefined) n.textContent = value; return n; };
+const tryMixed = el('button', '', '改用混合題型出卷');
+tryMixed.type = 'button';
+tryMixed.hidden = true;
+$('status').after(tryMixed);
+tryMixed.addEventListener('click', () => {
+  $('type').value = 'mixed';
+  $('type').dispatchEvent(new Event('input', {bubbles:true}));
+  $('generate').click();
+  $('generate').focus();
+});
 function invalidate() {
+  tryMixed.hidden = true;
   exam = null;
   for (const id of ['child', 'answers', 'print']) $(id).disabled = true;
   $('pages').replaceChildren(el('div', 'empty', '內容已修改，請重新產生考卷。'));
@@ -86,7 +97,10 @@ async function applyReadings(readings, label, expectedScope = getScope(), expect
   const resolved = readings.map(item => {
     const data = db?.[item.char]?.zhuyin;
     const candidates = Array.isArray(data) ? data : [data];
-    return {char:item.char, zhuyin:item.zhuyin || candidates.find(value => typeof value === 'string' && validReading(value)) || ''};
+    // Keep the Taiwan reading before the alternate-region note, as in photoOcrText.
+    const primary = candidates.filter(value => typeof value === 'string')
+      .map(value => value.split('<br>')[0].trim().replace(/ˉ$/u, '')).find(validReading);
+    return {char:item.char, zhuyin:item.zhuyin || primary || ''};
   });
   photoEntries = null; photoToWorksheet.hidden = true; if (typeof photoToClass !== 'undefined') photoToClass.hidden = true;
   $('words').value = resolved.map(item => `${item.char}${item.zhuyin ? ' ' + item.zhuyin : ''}`).join('\n');
@@ -215,7 +229,10 @@ function assignTargets(entries, type) {
   if (type !== 'mixed') {
     const target = type === 'character' ? 0 : 1;
     const bad = conflicts.filter(c => c[2] === target);
-    if (bad.length) throw new Error(message(bad));
+    if (bad.length) {
+      tryMixed.hidden = false;
+      throw new Error(message(bad));
+    }
     return entries.map(() => target);
   }
   // Each conflict forbids assigning the same target to both entries (2-SAT).

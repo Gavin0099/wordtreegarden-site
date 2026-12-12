@@ -521,6 +521,67 @@ def real_parser_flow(browser, base, directory):
         }""", list(damaged))
 
 
+def quick_start_flow(browser, base, directory):
+    fixture = synthetic_workbook()
+    script = (directory / "lesson-workbook.js").read_text(encoding="utf-8")
+    digest = hashlib.sha256(fixture).hexdigest()
+    script = re.sub(r"const HASH = '[0-9a-f]{64}';", f"const HASH = '{digest}';", script, count=1)
+    with browser.new_context(viewport={"width":375, "height":667}) as context:
+        external = []
+        def internal_only(route):
+            if route.request.url.startswith(base + "/"):
+                route.continue_()
+            else:
+                external.append(route.request.url)
+                route.abort()
+        context.route("**/*", internal_only)
+        context.route("**/lesson-workbook.js", lambda r: r.fulfill(content_type="text/javascript", body=script))
+        page = context.new_page()
+        page.goto(base + "/tools/chinese-exam/")
+        picker = page.locator("#exam-picker")
+        guide = picker.locator("[data-quick-start]")
+        expect(guide.locator("summary")).to_be_in_viewport()
+        guide.locator("summary").click()
+        expect(guide.locator("[data-source-download]")).to_have_attribute(
+            "href", re.compile(r"^https://ball\.ling\.sinica\.edu\.tw/brain/download/radical/[^/]+20260723\.xlsx$"))
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        file = guide.locator("[data-workbook-file]")
+        expect(file).to_be_disabled()
+        guide.locator("[data-workbook-consent]").check()
+        def select_file(data):
+            file.set_input_files({"name":"test.xlsx","mimeType":"application/octet-stream","buffer":data})
+        select_file(b"wrong version")
+        expect(guide.locator("[data-workbook-status]")).to_contain_text("檔案無法核對")
+        assert page.evaluate("localStorage.getItem('edu-r11p-workbook-1151-v1')") is None
+        select_file(fixture)
+        expect(guide).to_be_hidden()
+        expect(picker.locator("[data-empty-actions]")).to_be_hidden()
+        expect(picker.locator("[data-status]")).to_contain_text("請選擇出版社")
+        for publisher in ("康軒", "翰林", "南一"):
+            choose(picker, publisher)
+            expect(picker.locator('[data-list] input[value="6"]')).to_be_visible()
+        picker.locator('[data-list] input[value="6"]').check()
+        page.evaluate("window.MOE_DATA = {木:{zhuyin:['ㄇㄨˋ<br>陸⃝ㄇㄨˊ']}}")
+        picker.locator("[data-apply]").click()
+        expect(page.locator("#words")).to_have_value("木 ㄇㄨˋ")
+        page.locator("#words").fill("木 ㄇㄨˋ\n目 ㄇㄨˋ")
+        page.locator("#generate").click()
+        expect(page.locator("#child")).to_be_disabled()
+        page.get_by_role("button",name="改用混合題型出卷").click()
+        expect(page.locator("#type")).to_have_value("mixed")
+        expect(page.locator("#child")).to_be_enabled()
+        page.goto(base + "/tools/chinese-worksheet/")
+        picker = page.locator(".zh-picker")
+        expect(picker.locator("[data-filters]")).to_be_visible()
+        expect(picker.locator("[data-quick-start]")).to_be_hidden()
+        choose(picker,"翰林")
+        expect(picker.locator('[data-list] input[value="2"]')).to_have_count(0)
+        picker.locator('[data-list] input[value="6"]').check()
+        picker.locator("[data-apply]").click()
+        expect(page.locator("#zh-input")).to_have_value("木")
+        assert not external
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--directory', type=Path, required=True)
@@ -545,13 +606,14 @@ def main():
                     single_picker_mount(browser, base)
                     repeated_fresh_entry(browser, base)
                     real_parser_flow(browser, base, args.directory)
+                    quick_start_flow(browser, base, args.directory)
                 finally:
                     browser.close()
         finally:
             server.shutdown()
             thread.join()
     args.receipt.parent.mkdir(parents=True, exist_ok=True)
-    args.receipt.write_text(json.dumps({'status':'passed', 'fixture':'synthetic', 'channel':args.channel, 'checks':['legacy and home entry', 'imported verified lessons', 'multiple selections', 'PDF', 'replacement cancellation and invalidation', 'exam handoff', 'parent entry', 'phone viewport', 'outbound requests blocked', 'real parser synthetic workbook and hash rejection', 'manager JSON and corrupt preservation', 'child scoped one-time transfer and rejection', 'catalog and own-data read errors with retry', 'single mount during concurrent source selection', 'eight fresh entries per Chinese tool']}, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    args.receipt.write_text(json.dumps({'status':'passed', 'fixture':'synthetic', 'channel':args.channel, 'checks':['legacy and home entry', 'imported verified lessons', 'multiple selections', 'PDF', 'replacement cancellation and invalidation', 'exam handoff', 'parent entry', 'phone viewport', 'outbound requests blocked', 'real parser synthetic workbook and hash rejection','direct textbook setup and same-device reuse','alternate readings and homophone recovery', 'manager JSON and corrupt preservation', 'child scoped one-time transfer and rejection', 'catalog and own-data read errors with retry', 'single mount during concurrent source selection', 'eight fresh entries per Chinese tool']}, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print('Lesson flow passed.')
 
 
