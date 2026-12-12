@@ -663,8 +663,9 @@ function mountFamilyControls(host, options = {}) {
         (state.authenticated ? "已登入。" : "訪客模式，可選擇登入。"),
     );
     msg.dataset.familyMessage = "";
-    host.append(msg);
+    if (!status) host.append(msg);
     if (!state.authenticated) {
+      host.append(node("p", "登入後選擇孩子並確認啟用同步，才會讀取該孩子的雲端資料；所選孩子保留的自編教材與閱讀進度會同步到雲端。訪客資料不會自動帶入，課次來源不匯入。"));
       host.append(
         action("使用 Google 帳號登入", () => api.signIn(), state.pending),
       );
@@ -751,7 +752,8 @@ function mountFamilyControls(host, options = {}) {
       controls.append(
         action("連結 Google 帳號", () => api.linkGoogle(), state.pending),
       );
-    if (state.canEnable && !state.enabled)
+    if (state.canEnable && !state.enabled) {
+      controls.append(node("p", "選擇孩子並確認啟用後，會讀取該孩子的雲端資料；所選孩子保留的自編教材與閱讀進度會同步到雲端。訪客資料不會自動帶入，課次來源不匯入。"));
       controls.append(
         action(
           "啟用同步",
@@ -769,6 +771,7 @@ function mountFamilyControls(host, options = {}) {
             (Boolean(state.children?.length) && !state.activeChild),
         ),
       );
+    }
     if (state.canCopyGuest)
       controls.append(
         action(

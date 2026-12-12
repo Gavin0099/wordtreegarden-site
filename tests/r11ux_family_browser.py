@@ -493,10 +493,12 @@ def main():
     parser.add_argument("--directory", required=True, type=Path)
     parser.add_argument("--receipt", required=True, type=Path)
     parser.add_argument("--channel", default="chrome")
+    parser.add_argument("--built-family", action="store_true")
     args = parser.parse_args()
     assert ROOT not in args.receipt.resolve().parents
-    for name in ["family-bootstrap.js","family-sync.js","sync.html","cloudConfig.js"]:
-        assert not (args.directory / "account" / name).exists(), "Public build contains family preview"
+    if not args.built_family:
+        for name in ["family-bootstrap.js","family-sync.js","sync.html","cloudConfig.js"]:
+            assert not (args.directory / "account" / name).exists(), "Public build contains family preview"
     with tempfile.TemporaryDirectory(prefix="edu-family-preview-") as temp:
         root = Path(temp) / "hub"
         shutil.copytree(args.directory, root)
@@ -506,7 +508,8 @@ def main():
         wrong = subprocess.run(command, cwd=ROOT, env={**configured,"SUPABASE_URL":"https://wrong.supabase.co"},
                                capture_output=True, text=True)
         assert wrong.returncode
-        subprocess.run(command,cwd=ROOT,env=configured,check=True)
+        if not args.built_family:
+            subprocess.run(command,cwd=ROOT,env=configured,check=True)
         assert (root / "account/sync.html").exists()
         handler = partial(QuietHandler,directory=root)
         with ThreadingHTTPServer(("127.0.0.1",0),handler) as server:

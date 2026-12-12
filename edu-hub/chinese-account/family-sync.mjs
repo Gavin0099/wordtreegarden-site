@@ -142,6 +142,8 @@ export async function initialize(bridge) {
     emit();
   };
   const enabled = () => Boolean(selected());
+  // An absent session is different from an expired session, which may refresh.
+  const freshGuest = () => !client && !callback && !enabled() && localStorage.getItem(storageKey) === null;
   const picked = () => selected()?.child ?? preferred;
   const usable = () => {
     const scope = selected();
@@ -810,6 +812,7 @@ export async function initialize(bridge) {
   window.addEventListener("online", () => {
     if (!started) return;
     if (enabled()) void sync();
+    else if (freshGuest()) report("guest");
     else void connect().catch(() => report("unavailable", "目前無法確認登入狀態，請稍後再試。"));
   });
   bus?.addEventListener("message", ({data}) => {
@@ -931,6 +934,7 @@ export async function initialize(bridge) {
     if (!(await reopenCachedWork())) report(enabled() ? "unavailable" : "guest", "目前離線；可繼續使用練習工具。");
     return;
   }
+  if (freshGuest()) { report("guest"); return; }
   try {
     await connect();
     if (enabled() && providerVerified) await sync();

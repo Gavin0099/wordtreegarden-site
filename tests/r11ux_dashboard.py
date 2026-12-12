@@ -127,6 +127,9 @@ def main():
             guest.set_viewport_size({"width": 375, "height": 667})
             assert not guest.locator(".dashboard-details").evaluate("el => el.open")
             guest.locator('.unified-header a[href="/account/"]').click()
+            expect(guest.locator("#account-status")).to_have_text(
+                "目前以訪客身分使用。Google 帳號功能在此版本尚未開放。"
+            )
             guest.locator(".week-backup summary").click()
             bundle = {
                 "format": "edu-week-backup",
@@ -262,6 +265,8 @@ def main():
                 c.add_init_script(stub)
                 q = c.new_page()
                 q.goto(base + route)
+                if route == "/account/":
+                    expect(q.get_by_text("已登入。", exact=True)).to_have_count(1)
                 q.locator(".family-settings summary").click()
                 q.get_by_role("button", name="登出", exact=True).click()
                 expect(q.get_by_text("以下孩子有尚未同步", exact=False)).to_be_visible()
@@ -269,6 +274,9 @@ def main():
                 q.evaluate("synthetic.pending=false")
                 q.get_by_role("button", name="登出", exact=True).click()
                 assert "signout:false" in q.evaluate("synthetic.calls")
+                if route == "/account/":
+                    expect(q.get_by_text("訪客資料不會自動帶入，課次來源不匯入。", exact=False)).to_be_visible()
+                    expect(q.get_by_text("目前以訪客身分使用；可選擇登入。", exact=True)).to_have_count(1)
                 q.get_by_role("button", name="使用 Google 帳號登入").click()
                 assert "login" in q.evaluate("synthetic.calls")
                 c.close()
@@ -295,6 +303,7 @@ def main():
             select_first.goto(base + "/workbench/")
             select_first.locator(".family-settings summary").click()
             expect(select_first.get_by_role("button", name="啟用同步")).to_be_disabled()
+            expect(select_first.get_by_text("訪客資料不會自動帶入，課次來源不匯入。", exact=False)).to_be_visible()
             existing.close()
             conflict = browser.new_context(viewport={"width": 375, "height": 667})
             conflict.add_init_script(stub)

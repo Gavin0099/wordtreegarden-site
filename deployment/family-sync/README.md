@@ -20,7 +20,13 @@
 - 可匯出所選孩子的已確認、未送出與衝突雲端版本。匯出檔案未加密，需由家長保管。家庭匯出涵蓋學習園地的國語與英文練習教材、重練、閱讀及課次偏好。舊國語詞庫、個人詞庫管理、原英文 App、其他孩子或登入資料在各自服務維護。從檔案還原時先確認同一孩子與選定檔案版本，再預覽能補的資料及現有資料重複數。確認後只補空缺，現有資料保留，並經同一個離線佇列與版本核對。帳號刪除走原服務受理入口。
 - 原國語帳號經線上確認後，可在家庭設定選擇原主要孩子，按「查看原國語教材」讀取班級詞庫、詞、考卷、教學進度及習寫紀錄的筆數，並下載原格式備份。這項操作沿用舊系統的唯讀備份 RPC。教材停留在目前分頁記憶體，切換孩子、帳號或登出即清除，下載需由家長主動操作。
 
-## 待核准的正式環境增量
+## 正式站 Beta 建置與回退
+
+GitHub Actions repository variable `SUPABASE_PUBLISHABLE_KEY` 設為原國語專案的瀏覽器公開金鑰，正式建置固定使用 `https://ejsjuyrpoqybpombxwsx.supabase.co`。執行 Pages workflow 時選 `target=family`，`expected_sha` 填核准發布的 main 完整 commit SHA；未設定或格式錯誤會使建置失敗。PR 使用合成公開設定測試，沒有發布權限。family 產物保留公開頁的搜尋索引、canonical、sitemap 和 robots；帳號及練習桌為 noindex。以同一個 workflow 選 `target=hub` 並指定目前 main 的完整 SHA，可立即回退至訪客版；也可依既有核准程序重新發布原 main `182c033` 的產物。回退網站不會撤銷資料庫變更。
+
+本機正式產物以訪客版複本執行 `node tools/build_chinese_account_preview.mjs <複本目錄> --family-production`，並提供上述 URL 與公開金鑰。`python tests/r11ux_family_production.py <訪客版目錄> <正式產物目錄>` 檢查公開 metadata 與 CSP；`python tests/r11ux_family_browser.py --directory <正式產物目錄> --built-family --receipt <外部收據.json>` 對實際產物進行受控供應商測試，並不證明真實 Google 或資料庫服務驗收。
+
+## 正式環境增量
 
 正式服務需先由擁有者核對原專案狀態、既有 identities、舊 SQL schema 版本、回呼 allowlist 及備份。另取得明確的 migration 核准才可套用 `20261212000000_hub_learning_v1.sql`。使用附加資料表及既有的家庭和孩子主鍵，且舊國語的備份版本、字詞庫、考卷、作答記錄與原 RPC 維持原契約。已存在的原家庭不會複製或更換 ID。家長第一次啟用時可依既有表建立尚無的原家庭或第一個孩子。試用需另以可撤回的測試帳號跨實體裝置核對登入、資料復原與隔離。此候選未執行正式資料庫、託管或帳號操作。
 
