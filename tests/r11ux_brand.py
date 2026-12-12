@@ -54,7 +54,7 @@ def check_site(page, base, evidence):
     assert '字樹花園' in page.locator('meta[name="description"]').get_attribute('content')
     page.goto(base + '/app/')
     assert 'app-share.png' in page.locator('meta[property="og:image"]').get_attribute('content')
-    expect(page.locator('#faq')).to_contain_text('本站帳號不會同步 App 進度')
+    expect(page.locator('#faq')).to_contain_text('App 進度請回 App 查看')
     expect(page.locator('.footer')).to_contain_text('Word Tree Garden')
 
 

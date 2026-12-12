@@ -192,7 +192,7 @@ def build_hub(photo_assets=None):
     brochure = old['index.html'].decode('utf-8')
     brochure = brochure.replace('https://wordtreegarden.com/"', 'https://wordtreegarden.com/app/"')
     brochure = brochure.replace('每天一小步，讓英文慢慢長大。">', '字樹花園 App｜每天一小步，讓英文慢慢長大。">', 1)
-    brochure = brochure.replace('iOS App 的測試與使用資訊，請透過下方聯絡方式詢問。', '字樹花園 App 提供英文單字與拼字練習；字樹學習園地提供國語、英文與閱讀學習單。兩者資料分開，本站帳號不會同步 App 進度。')
+    brochure = brochure.replace('iOS App 的測試與使用資訊，請透過下方聯絡方式詢問。', '字樹花園 App 提供英文單字與拼字練習。網站提供國語、英文與閱讀學習單。App 進度請回 App 查看。')
     brochure = brochure.replace('    <link rel="icon"', f'    <meta property="og:image" content="{ORIGIN}/assets/app-share.png">\n    <link rel="icon"', 1)
     brochure = brochure.replace('href="assets/', 'href="/assets/').replace('src="assets/', 'src="/assets/')
     brochure = brochure.replace('href="styles.css"', 'href="/styles.css"')
@@ -214,7 +214,7 @@ def build_hub(photo_assets=None):
     files['404.html'] = (
         '<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">'
-        '<title>找不到頁面｜字樹學習園地</title><link rel="stylesheet" href="/unified.css"></head>'
+        '<title>找不到頁面｜字樹花園</title><link rel="stylesheet" href="/unified.css"></head>'
         '<body class="parent-surface">' + pages.shell_header('404') +
         '<main class="resource-page" id="main"><h1>找不到這一頁</h1>'
         '<p>可以從學習資源選一項練習，或回練習桌接續已保留的教材。</p>'

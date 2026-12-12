@@ -39,9 +39,15 @@ jobs:
           test "$EXPECTED_SHA" = "$ACTUAL_SHA"
           case "$TARGET" in hub|family|legacy) ;; *) exit 1 ;; esac
       - name: Build both targets and check artifacts
+        env:
+          TARGET: ${{ inputs.target }}
         run: |
-          python tools/fetch_photo_assets.py "$RUNNER_TEMP/photo-assets"
-          python tools/build_site.py --out "$RUNNER_TEMP/hub" --mode hub --photo-assets "$RUNNER_TEMP/photo-assets"
+          photo_args=()
+          if [ "$TARGET" != legacy ]; then
+            python tools/fetch_photo_assets.py "$RUNNER_TEMP/photo-assets"
+            photo_args=(--photo-assets "$RUNNER_TEMP/photo-assets")
+          fi
+          python tools/build_site.py --out "$RUNNER_TEMP/hub" --mode hub "${photo_args[@]}"
           python tools/build_site.py --out "$RUNNER_TEMP/legacy" --mode legacy
           python tools/check_site_build.py "$RUNNER_TEMP/hub" "$RUNNER_TEMP/legacy"
       - name: Build family production artifact

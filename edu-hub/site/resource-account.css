@@ -1,7 +1,6 @@
 /* Page-specific screen hierarchy; account mount points remain unchanged. */
 @media screen {
   .resource-intro { max-width: 48rem; padding: 0 0 1rem; }
-  .resource-kicker { color: var(--wtg-brand-green, #245348); font-size: .8rem; font-weight: 700; letter-spacing: .08em; }
   .resource-intro h1 { margin: .25rem 0 .45rem; }
   .resource-intro > a { display: inline-block; margin-top: .35rem; font-weight: 700; color: var(--wtg-brand-green, #245348); }
   .resource-tabs { margin-top: 1rem; }
