@@ -38,16 +38,56 @@ jobs:
           test "$REF_NAME" = refs/heads/main
           test "$EXPECTED_SHA" = "$ACTUAL_SHA"
           case "$TARGET" in hub|family|legacy) ;; *) exit 1 ;; esac
-      - name: Build both targets and check artifacts
+      # The fixed English commit must be published before this can succeed.
+      # Legacy dispatch remains independent of the English source and npm.
+      - uses: actions/setup-node@v6
+        if: github.event_name == 'pull_request' || inputs.target != 'legacy'
+        with:
+          node-version: '24.13.0'
+      - name: Require English repository read credential
+        if: github.event_name == 'pull_request' || inputs.target != 'legacy'
         env:
-          TARGET: ${{ inputs.target }}
+          ENGLISH_REPO_READ_TOKEN: ${{ secrets.ENGLISH_REPO_READ_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+          HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+          REPOSITORY: ${{ github.repository }}
         run: |
-          photo_args=()
-          if [ "$TARGET" != legacy ]; then
-            python tools/fetch_photo_assets.py "$RUNNER_TEMP/photo-assets"
-            photo_args=(--photo-assets "$RUNNER_TEMP/photo-assets")
-          fi
-          python tools/build_site.py --out "$RUNNER_TEMP/hub" --mode hub "${photo_args[@]}"
+          test "$EVENT_NAME" != pull_request || test "$HEAD_REPOSITORY" = "$REPOSITORY"
+          test -n "$ENGLISH_REPO_READ_TOKEN"
+      - name: Checkout pinned English source
+        if: github.event_name == 'pull_request' || inputs.target != 'legacy'
+        uses: actions/checkout@v6
+        with:
+          repository: Gavin0099/english-vocab-trainer
+          ref: e20a3280b48439ac861e013cb7c1749d3ecdecc8
+          token: ${{ secrets.ENGLISH_REPO_READ_TOKEN }}
+          path: english-source
+          persist-credentials: false
+      - name: Build pinned English trial
+        if: github.event_name == 'pull_request' || inputs.target != 'legacy'
+        run: |
+          PIN=edu-hub/english-trial-pin.json
+          APP_URL=$(python -c "import json; print(json.load(open('$PIN'))['app_url'])")
+          test "$(node --version)" = "v$(python -c "import json; print(json.load(open('$PIN'))['node'])")"
+          test "$(npm --version)" = "$(python -c "import json; print(json.load(open('$PIN'))['npm'])")"
+          python tools/verify_english_trial.py source "$GITHUB_WORKSPACE/english-source"
+          cd "$GITHUB_WORKSPACE/english-source"
+          npm ci
+          TRIAL_APP_HREF="$APP_URL" npx --no-install vite build --mode portable-trial --outDir "$RUNNER_TEMP/english-trial"
+          cd "$GITHUB_WORKSPACE"
+          python tools/verify_english_trial.py output "$RUNNER_TEMP/english-trial"
+      - name: Build pinned hub and check artifacts
+        if: github.event_name == 'pull_request' || inputs.target != 'legacy'
+        run: |
+          python tools/fetch_photo_assets.py "$RUNNER_TEMP/photo-assets"
+          python tools/build_site.py --out "$RUNNER_TEMP/hub" --mode hub --photo-assets "$RUNNER_TEMP/photo-assets" --english-trial-dir "$RUNNER_TEMP/english-trial" --english-trial-pin
+          python tools/build_site.py --out "$RUNNER_TEMP/legacy" --mode legacy
+          python tools/check_site_build.py "$RUNNER_TEMP/hub" "$RUNNER_TEMP/legacy"
+          python tools/verify_english_trial.py output "$RUNNER_TEMP/hub/english-trial"
+      - name: Build and compare independent legacy rollback artifact
+        if: github.event_name == 'workflow_dispatch' && inputs.target == 'legacy'
+        run: |
+          python tools/build_site.py --out "$RUNNER_TEMP/hub" --mode hub
           python tools/build_site.py --out "$RUNNER_TEMP/legacy" --mode legacy
           python tools/check_site_build.py "$RUNNER_TEMP/hub" "$RUNNER_TEMP/legacy"
       - name: Build family production artifact
@@ -58,6 +98,7 @@ jobs:
         run: |
           cp -a "$RUNNER_TEMP/hub" "$RUNNER_TEMP/family"
           node tools/build_chinese_account_preview.mjs "$RUNNER_TEMP/family" --family-production
+          python tools/verify_english_trial.py output "$RUNNER_TEMP/family/english-trial"
       - name: Check family artifact metadata and CSP
         if: github.event_name == 'pull_request' || inputs.target == 'family'
         run: python tests/r11ux_family_production.py "$RUNNER_TEMP/hub" "$RUNNER_TEMP/family"

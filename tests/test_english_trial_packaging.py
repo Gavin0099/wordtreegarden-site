@@ -87,5 +87,33 @@ class EnglishTrialPackagingTests(unittest.TestCase):
                     build_site.add_english_trial(self.files(), directory, url)
 
 
+class PinnedOutputTests(unittest.TestCase):
+    def test_exact_paths_and_bytes_required(self):
+        import hashlib
+        import verify_english_trial
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            file = directory / 'try-one.html'
+            file.write_bytes(b'reviewed')
+            pin = {'files': {'try-one.html': hashlib.sha256(b'reviewed').hexdigest()}}
+            verify_english_trial.verify_output(directory, pin)
+            file.write_bytes(b'modified')
+            with self.assertRaisesRegex(ValueError, 'paths or SHA-256'):
+                verify_english_trial.verify_output(directory, pin)
+            file.unlink()
+            with self.assertRaisesRegex(ValueError, 'paths or SHA-256'):
+                verify_english_trial.verify_output(directory, pin)
+            file.write_bytes(b'reviewed')
+            (directory / 'extra').write_bytes(b'extra')
+            with self.assertRaisesRegex(ValueError, 'paths or SHA-256'):
+                verify_english_trial.verify_output(directory, pin)
+
+    def test_missing_directory_rejected(self):
+        import verify_english_trial
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaisesRegex(ValueError, 'missing or symlinked'):
+                verify_english_trial.verify_output(Path(tmp) / 'missing', {'files': {}})
+
+
 if __name__ == '__main__':
     unittest.main()
