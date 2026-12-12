@@ -1,22 +1,69 @@
 """Synthetic guest vocabulary workflow; pass the output directory of build_site.py."""
-import argparse, functools, http.server, threading, io
+import argparse, functools, http.server, threading, io, re
 from pypdf import PdfReader
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
+class LocalFiles(http.server.SimpleHTTPRequestHandler):
+    extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, '.mjs': 'text/javascript', '.wasm': 'application/wasm'}
+    def log_message(self, *args): pass
+
 parser = argparse.ArgumentParser()
 parser.add_argument("site", type=Path)
 parser.add_argument("--screenshots", type=Path)
+parser.add_argument("--channel", default="chrome")
 args = parser.parse_args()
-server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(args.site)))
+server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(LocalFiles, directory=str(args.site)))
 threading.Thread(target=server.serve_forever, daemon=True).start()
 base = f"http://127.0.0.1:{server.server_port}"
 with sync_playwright() as p:
-    browser = p.chromium.launch(channel="chrome")
-    context = browser.new_context()
+    browser = p.chromium.launch(channel=None if args.channel == "chromium" else args.channel)
+    context = browser.new_context(service_workers="block")
+    outbound = []
+    def block_outbound(route):
+        outbound.append(route.request.url)
+        route.abort()
+    context.route(re.compile(r"^https?://(?!127\.0\.0\.1:" + str(server.server_port) + r"/)"), block_outbound)
     page = context.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(base + '/teacher/vocabulary.html')
+    page.locator('[name="name"]').first.fill('測試班')
+    page.locator('[name="publisher"]').first.fill('測試出版社')
+    page.locator('#bookForm button[type=submit]').click()
+    expect(page.locator('#bookNotice')).to_contain_text('已建立')
+    page.goto(base + '/tools/chinese-exam/')
+    page.locator('button[data-source=photo]').click()
+    frame = page.frame_locator('iframe[title="照片匯入詞語"]')
+    expect(frame.locator('#photoInitStatus')).to_have_text('照片辨識已準備好。')
+    frame.locator('#photoFile').set_input_files(Path(__file__).parent / 'fixtures/r11p-synthetic-circles.png')
+    frame.locator('#photoFirstNumber').fill('1')
+    frame.locator('#photoLastNumber').fill('3')
+    frame.locator('#scanPhoto').click()
+    expect(frame.locator('#photoReview')).to_be_visible(timeout=55000)
+    expect(frame.locator('#scanPhoto')).to_be_enabled(timeout=75000)
+    candidates = frame.locator('#photoCandidates .photo-candidate:not(.photo-candidate-gap)')
+    expect(candidates).to_have_count(2)
+    expect(candidates.first.locator('input[aria-label$=" 詞語"]')).to_have_value('森林', timeout=75000)
+    assert candidates.nth(1).locator('input[aria-label$=" 詞語"]').input_value() == '花朵'
+    for choice in frame.locator('#photoCandidates input[aria-label^="勾選"]').all():
+        if choice.is_checked(): choice.uncheck()
+    candidates.first.locator('input[aria-label$=" 逐字注音"]').fill('ㄙㄣ ㄌㄧㄣˊ')
+    candidates.first.locator('input[aria-label^="勾選"]').check()
+    blanks = candidates.first.locator('[aria-label$=" 挖空字"] input[type=checkbox]')
+    blanks.nth(0).uncheck()
+    blanks.nth(1).check()
+    frame.locator('#savePhotoWords').click()
+    expect(page.locator('#photo-to-class')).to_be_visible()
+    page.locator('#photo-to-class').click()
+    expect(page.get_by_role('button', name='帶入批次預覽')).to_be_visible()
+    page.get_by_role('button', name='帶入批次預覽').click()
+    expect(page.locator('#batchForm textarea')).to_have_value('森林\tㄙㄣ ㄌㄧㄣˊ\t2')
+    page.locator('#batchForm [name="lesson"]').fill('1')
+    page.locator('#batchForm button[type="submit"]').click()
+    page.locator('#batchConfirm').check()
+    page.locator('#commitBatch').click()
+    expect(page.locator('#batchNotice')).to_contain_text('已儲存 1 個詞語')
     page.goto(base + '/tools/chinese-exam/')
     page.locator('#words').fill('學校 ㄒㄩㄝˊ ㄒㄧㄠˋ\n晴天 ㄑㄧㄥˊ ㄊㄧㄢ')
     page.locator('#generate').click()
@@ -27,16 +74,11 @@ with sync_playwright() as p:
         assert len(pdf.pages) == 1
         assert abs(float(pdf.pages[0].mediabox.width) - 595.28) < 3
     page.goto(base + "/teacher/vocabulary.html")
-    expect(page.locator("#bookForm")).to_be_visible()
-    page.locator('[name="name"]').first.fill("測試班")
-    page.locator('[name="publisher"]').first.fill("測試出版社")
-    page.locator("#bookForm button[type=submit]").click()
-    expect(page.locator("#bookNotice")).to_contain_text("已建立")
     if args.screenshots:
         args.screenshots.mkdir(parents=True, exist_ok=True)
         page.screenshot(path=str(args.screenshots / 'teacher-class.png'), full_page=True)
     page.locator("#goToBatch").click()
-    for lesson, word in [('1', '學校\tㄒㄩㄝˊ ㄒㄧㄠˋ\t2'), ('2', '晴天\tㄑㄧㄥˊ ㄊㄧㄢ\t1')]:
+    for lesson, word in [('2', '晴天\tㄑㄧㄥˊ ㄊㄧㄢ\t1')]:
         page.locator('#batchForm [name="lesson"]').fill(lesson)
         page.locator('#batchForm textarea[name="words"]').fill(word)
         page.locator('#batchForm button[type="submit"]').click()
@@ -68,7 +110,7 @@ with sync_playwright() as p:
     get_exams = lambda: page.evaluate("JSON.parse(localStorage.getItem('wordtree.teacher.guest.v1:write_practice_vocabulary_v2')).exams")
     first = get_exams()[-1]
     assert {source['lesson'] for q in first['questions'] for source in q['sources']} == {1, 2}
-    assert {q['word'] for q in first['questions']} == {'學校', '晴天'}
+    assert {q['word'] for q in first['questions']} == {'森林', '晴天'}
     page.locator('#examForm button[type="submit"]').click()
     expect(page.locator('#examHistoryNotice')).to_contain_text('已保存 2 份')
     second = get_exams()[-1]
@@ -115,8 +157,11 @@ with sync_playwright() as p:
     assert page.evaluate("sessionStorage.getItem('edu-teacher-photo-transfer')") is None
     assert not errors, errors
     page.evaluate("localStorage.setItem('write-practice-auth:test', 'marker')")
+    for route in ('vocabulary.html', 'exam.html', 'review.html'):
+        page.goto(base + '/teacher/' + route)
+        expect(page.locator('#guestGuard')).to_be_visible()
+        assert page.locator('html').get_attribute('data-guest-locked') == 'true'
     page.goto(base + '/teacher/vocabulary.html')
-    expect(page.locator('#guestGuard')).to_be_visible()
     expect(page.locator('#bookWorkspace')).to_be_hidden()
     page.evaluate("localStorage.removeItem('write-practice-auth:test')")
     page.reload()
@@ -130,6 +175,7 @@ with sync_playwright() as p:
     page.evaluate("sessionStorage.setItem('edu-family-scope-v1', 'bad')")
     page.reload()
     expect(page.locator('#guestGuard')).to_be_visible()
+    assert not outbound, outbound
     browser.close()
 server.shutdown()
 print("teacher guest batch workflow passed")

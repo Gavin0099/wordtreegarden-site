@@ -31,6 +31,19 @@ def page(path):
 hub, family = map(Path, sys.argv[1:])
 teacher_routes = ('teacher/vocabulary.html', 'teacher/exam.html', 'teacher/review.html')
 private_routes = ('account/index.html', 'workbench/index.html', *teacher_routes)
+# Published family scripts must remain byte-for-byte the production 0e37eac client.
+for rel, digest in {
+    'account/family-sync.js': '5a0a2a486956c9e470a559290ebef789198e3116a9a75d695543ef713b2c1a42',
+    'account/family-bootstrap.js': 'a318a827111931a418aef3c13d07d4aa1a2f5dac1a81a8faec0742b269b16eef',
+    'account/legacy-backup-format.js': '76469866e2f61957e5e9ff77cfab44f1d613b3b6a3557ddda8b3b5f798e3339e',
+    'account/indexedDbQueueStorage.js': 'f09bbb3b396acd47dfb6f46683cce65de85e223483dbbad4abad02ea81ca6515',
+    'account/googleAuth.js': '2f1e266c7cd04bd51a2b99951d45a5d268f7b0b4e12d168f88244710752ab951',
+}.items():
+    assert hashlib.sha256((family / rel).read_bytes()).hexdigest() == digest, rel
+for rel in teacher_routes:
+    html = (family / rel).read_text(encoding='utf8')
+    assert '/account/family-bootstrap.js' not in html, rel
+    assert 'guestGuard.js' in html, rel
 config = (family / 'account/cloudConfig.js').read_text(encoding='utf8')
 assert re.search(r'url: "https://ejsjuyrpoqybpombxwsx\.supabase\.co"', config), 'wrong project configuration'
 assert re.search(r'key: "sb_publishable_[A-Za-z0-9._-]+"', config), 'invalid publishable configuration'
@@ -55,4 +68,4 @@ for file in family.rglob('*.html'):
 for rel in (*private_routes, 'account/sync.html'):
     assert any('noindex' in value for value in page(family / rel).robots), rel
 assert not page(family / 'account/sync.html').canonical
-print('PASS family production metadata and inline CSP')
+print('PASS production client bytes, isolated teacher routes, metadata and inline CSP')

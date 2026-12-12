@@ -10,7 +10,7 @@ R11 的主網域為 `https://wordtreegarden.com/`。產品從 EDU-HUB R10 `60950
 
 送審時附上確切候選提交、CI、乾淨建置、Chrome／Edge、iPhone Safari、iPad Safari、黑白實體列印、可公開內容／署名與回退證據。由 Owner 核准主站切換。CI 建置與實測結果可先消除可重現的錯誤。
 
-DESIGN-300X 承接已使用的家庭帳號。整站切換採經核准的 `family` 產物，核對原家庭登入、教材及錯題可接續。PR 以合成服務驗證完整 OCR 及家庭流程。模型、字典及 WASM 須符合 [OCR 資產清單](../edu-hub/ocr-resources/README.md)，個人照片留在裝置。
+DESIGN-300X 承接已使用的家庭帳號。整站切換採經核准的 `family` 產物，核對原家庭登入、教材及錯題可接續。此候選 `family` 建置保留 `0e37eac6fd8b9c902763f4c0bdc0dd82e5eec41d` 的正式家庭 client；教師頁僅供訪客本機使用並對登入狀態鎖定，新版教師家庭同步不在此發布。CI 以合成資料驗證實際 family 建置的舊家庭 client、照片 OCR 與訪客教師流程；真實帳號與跨裝置驗收仍是獨立發布關卡。模型、字典及 WASM 須符合 [OCR 資產清單](../edu-hub/ocr-resources/README.md)，個人照片留在裝置。
 
 近期正式回退內容以家庭版 `0e37eac6fd8b9c902763f4c0bdc0dd82e5eec41d` 為基準。若新版發生重大回歸，使用經核准的還原提交把家庭版內容帶回 `main`，以實際還原 SHA 手動執行 `family`。部署後重驗原有家庭登入和相同合成出卷範例。 [正式家庭版部署](https://github.com/Gavin0099/wordtreegarden-site/actions/runs/48944809423)
 
