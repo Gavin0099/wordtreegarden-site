@@ -3,10 +3,12 @@ window.EduChinese = {
     host.innerHTML = `
       <div class="zh-work">
         <div class="zh-editor">
+          <div class="zh-sources" aria-label="選擇教材來源"><button type="button" data-source="textbook">課本教材</button><button type="button" data-source="custom">自訂生字</button><button type="button" data-source="review">錯題複習</button></div>
+          <div class="zh-picker" hidden></div><p class="zh-source-status" role="status"></p>
           <label for="zh-input">輸入這次要練習的國字</label>
           <p>可以直接貼上文字，空白會自動略過。</p>
           <textarea id="zh-input" rows="5" placeholder="例如：山水日月木林雨"></textarea>
-          <button type="button" class="zh-sample">填入範例</button>
+          <button type="button" class="zh-sample">填入範例</button> <button type="button" class="zh-to-exam">用這份內容準備考卷</button>
           <div class="zh-readings"><p>逐字校正注音（留空使用預設讀音；重複字請分別確認）</p><div class="zh-reading-list"></div></div>
           <div class="zh-large-option-wrap" hidden>
             <label class="zh-large-option"><input type="checkbox" id="zh-large-strokes"> <span class="zh-large-option-text"></span></label>
@@ -98,6 +100,7 @@ window.EduChinese = {
       if (pages.length) {
         status.textContent = "內容已變更，預覽為舊版，請重新產生練習紙。";
         preview.classList.add("zh-stale");
+        pagination.hidden = true;
       }
       warning.textContent = "";
     }
@@ -134,6 +137,67 @@ window.EduChinese = {
       $(".zh-next").disabled = page === pages.length - 1;
     }
 
+    const sourceStatus = $(".zh-source-status"), picker = $(".zh-picker");
+    const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "/lesson-picker.css"; document.head.append(css);
+    let pickerMounted = false, localOnly = false, sourceRevision = 0;
+    const getScope = () => window.EduWeek?.readScope() ?? {ok:false, value:null};
+    let currentScope = getScope();
+    window.addEventListener("edu-family-sync-changed", () => {
+      const next = getScope();
+      if ((next.ok && currentScope.ok && next.value !== currentScope.value) || next.ok !== currentScope.ok) {
+        currentScope = next; sourceRevision++; input.value = ""; input.dispatchEvent(new Event("input", {bubbles:true}));
+        pages = []; page = 0; resizeObserver?.disconnect(); preview.replaceChildren(); preview.classList.remove("zh-stale");
+        $(".zh-page-number").textContent = ""; pagination.hidden = true; download.disabled = true;
+        sourceStatus.textContent = "孩子已切換，請重新選擇教材。";
+      }
+    });
+    const sourceButtons = [...host.querySelectorAll("[data-source]")];
+    function markSource(source) { sourceButtons.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.source === source))); }
+    markSource("custom");
+    async function selectSource(source) {
+      const request = ++sourceRevision, scope = getScope(), before = input.value;
+      markSource(source); picker.hidden = source !== "textbook";
+      if (source === "textbook" && !pickerMounted) {
+        try {
+          const {mountLessonPicker} = await import('/lesson-picker.js');
+          mountLessonPicker(picker, {onApply(text) {
+            if (input.value.trim() && !confirm("套用課本教材會取代目前輸入，確定繼續嗎？")) return false;
+            localOnly = true; host.dispatchEvent(new Event("edu-local-only-source"));
+            input.value = text; input.dispatchEvent(new Event("input", {bubbles:true}));
+            sourceStatus.textContent = "已帶入課本生字，這份內容僅限本機使用。";
+            input.focus({preventScroll:true}); input.scrollIntoView({block:"nearest"});
+            return true;
+          }}); pickerMounted = true;
+          if (!picker.hidden && matchMedia("(max-width: 700px)").matches) picker.scrollIntoView({block:"start", behavior:"smooth"});
+        } catch (_) { sourceStatus.textContent = "教材選擇器無法載入，仍可直接輸入生字。"; }
+      } else if (source === "textbook") {
+        if (matchMedia("(max-width: 700px)").matches) picker.scrollIntoView({block:"start", behavior:"smooth"});
+      } else if (source === "review") {
+        try {
+          if (window.EduFamilyLearning?.ready) await window.EduFamilyLearning.ready;
+          const now = getScope();
+          if (!scope.ok || !now.ok || scope.value !== now.value || request !== sourceRevision || before !== input.value) return;
+          const recipe = window.EduWeek.readChineseReview();
+          if (!recipe) { sourceStatus.textContent = "目前沒有勾選的國語重練項目。"; return; }
+          if (input.value.trim() && !confirm("載入重練項目會取代目前輸入，確定繼續嗎？")) return;
+          localOnly = true; host.dispatchEvent(new Event("edu-local-only-source"));
+          adapter.loadRecipe(recipe); sourceStatus.textContent = "已載入勾選的重練項目。";
+          input.focus({preventScroll:true}); input.scrollIntoView({block:"nearest"});
+        } catch (_) { sourceStatus.textContent = "無法讀取重練項目，原有輸入未變更。"; }
+      } else if (source === "custom") input.focus();
+    }
+    host.querySelectorAll("[data-source]").forEach(button => button.addEventListener("click", () => selectSource(button.dataset.source)));
+    if (new URLSearchParams(location.search).get("source") === "textbook") selectSource("textbook");
+    $(".zh-to-exam").addEventListener("click", () => {
+      if (!entries.length || entries.some(entry => !validReading(entry.zhuyin))) { sourceStatus.textContent = "請先輸入國字並確認注音格式。"; return; }
+      try {
+        const readings = entries.map(({char, zhuyin}) => ({char, zhuyin}));
+        const scope = getScope();
+        if (!scope.ok) throw Error("無法確認孩子");
+        sessionStorage.setItem("edu-zh-exam-transfer", JSON.stringify({readings, scope: scope.value, createdAt: Date.now()}));
+        location.href = "/tools/chinese-exam/";
+      } catch (_) { sourceStatus.textContent = "無法帶入考卷，請檢查瀏覽器儲存設定。"; }
+    });
     const retry = $(".zh-retry");
     let loadTimer;
     function loading() {
@@ -357,7 +421,8 @@ window.EduChinese = {
           generatedText === null || input.value !== generatedText || largeStrokes.checked !== generatedLargeStrokes;
       }
     });
-    return {
+    const adapter = {
+      isLocalOnly() { return localOnly; },
       getRecipe() { return { text: input.value, readings: entries.map(({char, zhuyin}) => ({char, zhuyin})), largeStrokes: largeStrokes.checked }; },
       loadRecipe(recipe) {
         if (!recipe || typeof recipe.text !== "string" || !Array.isArray(recipe.readings)) throw new TypeError("無效的國語教材");
@@ -370,5 +435,6 @@ window.EduChinese = {
         syncEntries(); invalidate();
       }
     };
+    return adapter;
   },
 };

@@ -188,6 +188,7 @@
     const input = host.querySelector(family === "zh" ? "#zh-input" : "#dictation-input");
     const curriculumTransfer = family === "zh" && new URLSearchParams(location.search).get("from") === "curriculum";
     let enteredSource = curriculumTransfer ? "local-only" : "personal-input";
+    host.addEventListener("edu-local-only-source", () => { enteredSource = "local-only"; });
     function refresh(message) {
       try {
         const saved = state()[family];
@@ -212,8 +213,8 @@
         const recipe = validate(family, adapter.getRecipe()), chosen = auto.checked;
         const prior = JSON.stringify(state()[family]);
         if (prior !== "null" && !confirm("要保留目前內容嗎？教材有變更時，原本的教材會移到上一份。")) return;
-        await mutate(s => { if (JSON.stringify(s[family]) !== prior) throw Error("教材已在其他分頁變更，請重新確認後再保留。"); if (familyAccess() && enteredSource !== "personal-input") throw Error("這份教材來源限於訪客本機，請重新開啟空白製作頁。");
-          s[family] = replacement(family, s[family], recipe, chosen, enteredSource);
+        await mutate(s => { if (JSON.stringify(s[family]) !== prior) throw Error("教材已在其他分頁變更，請重新確認後再保留。"); if (familyAccess() && (enteredSource !== "personal-input" || adapter.isLocalOnly?.())) throw Error("這份教材來源限於訪客本機，請重新開啟空白製作頁。");
+          s[family] = replacement(family, s[family], recipe, chosen, adapter.isLocalOnly?.() ? "local-only" : enteredSource);
         }, family);
         refresh(chosen ? "已保留；下次開啟時會接續。" : "已保留教材，選擇使用才會載入。");
       } catch (e) { status.textContent = e.message?.includes("教材") || e.message?.includes("預覽") || e.message?.includes("瀏覽器") ? e.message : "無法保留教材，請檢查瀏覽器儲存空間或設定；仍可繼續製作。"; }
@@ -614,5 +615,19 @@
     return {chinese:saved.zh?.recipe?.readings?.length ?? 0, english:saved.en?.recipe?.materials?.length ?? 0,
       reading, review:(saved.zh?.review?.length ?? 0) + (saved.en?.review?.length ?? 0)};
   }
-  window.EduWeek = { mount, home, readChineseForExam, guestTransferSubjects, parseBundle, dashboardSummary };
+  function readScope() {
+    try {
+      const raw = sessionStorage.getItem("edu-family-scope-v1");
+      if (raw === null) return {ok:true, value:null};
+      const selected = JSON.parse(raw);
+      if (!selected || ["owner", "session", "family", "child"].some(key => typeof selected[key] !== "string" || !selected[key]) ||
+          typeof selected.expires !== "number" || selected.expires * 1000 <= Date.now()) return {ok:false, value:null};
+      return {ok:true, value:JSON.stringify([selected.owner, selected.session, selected.family, selected.child])};
+    } catch (_) { return {ok:false, value:null}; }
+  }
+  function readChineseReview() {
+    const entry = state().zh;
+    return entry ? reviewRecipe("zh", entry) : null;
+  }
+  window.EduWeek = { mount, home, readChineseForExam, readChineseReview, readScope, guestTransferSubjects, parseBundle, dashboardSummary };
 })();

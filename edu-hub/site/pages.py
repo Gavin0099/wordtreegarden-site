@@ -26,7 +26,7 @@ class Page:
 PAGES = {
     "": Page("", "字樹學習園地", "用手邊的生字、詞語和英文單字製作學習單，也可以陪孩子讀文章、找線索。",
              "先選擇今天要練習的項目。每項工具都能先看預覽，再列印或存成 PDF。"),
-    "tools/chinese-worksheet": Page("zh", "自訂國字練習紙", "輸入國字，校正多音字的注音，製作含逐筆示範、描紅和田字格的 A4 練習紙。",
+    "tools/chinese-worksheet": Page("zh", "國字練習紙", "依課本挑選自備生字、貼上文字或重練錯字，校正注音後製作練習紙。",
                                     "可貼上本週生字。需要時逐字調整讀音，確認預覽後再下載 PDF。"),
     "tools/english-dictation": Page("en", "英文單字聽寫卷", "一次輸入英文單字，製作孩子的聽寫卷和題號一致的家長朗讀表。",
                                     "每行輸入一個單字，中文提示選填。先選題數與順序，再分別預覽孩子卷和朗讀表。"),
@@ -69,7 +69,7 @@ PAGES.update({f"reading/{slug}": Page("reading", lesson["title"], lesson["intro"
               for slug, lesson in READING_LESSONS.items()})
 PUBLIC_ROUTES = tuple(PAGES)
 
-SITE_FILES = {"curriculum.css", "curriculum.js", "unified.css", "site.css", "site.js", "week.js", "chinese.js", "chinese.css", "dictation.js", "dictation.css",
+SITE_FILES = {"lesson-picker.css", "lesson-picker.js", "curriculum.css", "curriculum.js", "unified.css", "site.css", "site.js", "week.js", "chinese.js", "chinese.css", "dictation.js", "dictation.css",
               "exam.css", "exam.js", "reading.css", "reading.js", "reading-library.js", "reading-lessons.js", "reading-progress.js",
               "print-system.css", "worksheet-print.css", "r9.css", "assets/study-desk.webp",
               "assets/story-bookshelf.png", "assets/share.png", "assets/app-share.png", "assets/r9-worksheet.webp", "assets/r9-dictation.webp",
@@ -212,11 +212,11 @@ def render_worksheet(source, vendor, static=False):
     for item in vendor:
         html = html.replace(item["url"], "/vendor/" + item["file"])
     html = html.replace("</head>", '<link rel="stylesheet" href="/worksheet-print.css">\n<link rel="stylesheet" href="/unified.css">\n<script>if(window.self!==window.top)document.documentElement.classList.add("embedded-worksheet")</script>\n</head>', 1)
-    html = re.sub(r'(<body\b[^>]*>)', lambda m: m.group(1) + shell_header("zh-worksheet"), html, count=1)
+    html = re.sub(r'(<body\b[^>]*>)', lambda m: m.group(1) + shell_header("zh-worksheet") + '<nav class="worksheet-textbook-link" aria-label="課本練習"><a href="/tools/chinese-worksheet/?source=textbook">依課本選課</a></nav>', html, count=1)
     html = html.replace('<header class="minimal-header">', '<div class="minimal-header">', 1).replace('</header>\n\n    <!-- 2. Main Hero', '</div>\n\n    <!-- 2. Main Hero', 1)
     html = html.replace('<main class="hero-section">', '<main id="main" class="hero-section">', 1)
     html = html.replace('</body>', SHELL_FOOTER + '</body>', 1)
-    head = f'<meta name="robots" content="{ROBOTS_PRIVATE}">\n'
+    head = f'<meta name="robots" content="{ROBOTS_PRIVATE}">\n' + '<style>.worksheet-textbook-link{padding:.75rem 1rem;text-align:center}.worksheet-textbook-link a{font-weight:700}.embedded-worksheet .worksheet-textbook-link{display:none}@media print{.worksheet-textbook-link{display:none}}</style>\n'
     if static:
         head += f'<meta http-equiv="Content-Security-Policy" content="{escape(CSP, quote=True)}">\n'
         # The public build has no course catalog. Go directly to the manual worksheet.

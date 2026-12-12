@@ -2,7 +2,9 @@ import { makeExam } from '/zh-worksheet/examData.mjs';
 import { makeWord } from '/zh-worksheet/vocabularyData.mjs';
 
 const $ = id => document.getElementById(id);
-let exam = null, part = 'child';
+let exam = null, part = 'child', editRevision = 0, sourceRevision = 0;
+const getScope = () => window.EduWeek?.readScope() ?? {ok:false, value:null};
+const sameScope = (a, b) => a.ok && b.ok && a.value === b.value;
 const el = (tag, cls, value) => { const n = document.createElement(tag); if (cls) n.className = cls; if (value !== undefined) n.textContent = value; return n; };
 function invalidate() {
   exam = null;
@@ -10,7 +12,7 @@ function invalidate() {
   $('pages').replaceChildren(el('div', 'empty', '內容已修改，請重新產生考卷。'));
   $('status').textContent = '';
 }
-for (const id of ['words', 'type']) $(id).addEventListener('input', invalidate);
+for (const id of ['words', 'type']) $(id).addEventListener('input', () => { editRevision++; invalidate(); });
 const importButton = el('button', 'import-week', '帶入本週國字（每字一題）');
 importButton.type = 'button';
 $('words').before(importButton);
@@ -24,6 +26,80 @@ importButton.addEventListener('click', () => {
     const missing = recipe.readings.filter(item => !item.zhuyin).length;
     $('status').textContent = `已將 ${recipe.readings.length} 個字各帶入一行，尚未組成詞語；可自行編輯成詞語並逐字校對注音。${missing ? `其中 ${missing} 個缺注音，請補齊後產生。` : '請核對注音後產生。'}${recipe.readings.length > 60 ? ' 一次最多 60 題，請刪減。' : ''}`;
   } catch (_) { $('status').textContent = '無法讀取已保留的國語教材，原有輸入未變更。'; }
+});
+const validReading = value => /^(?:˙[\u3105-\u312f\u31a0-\u31bf]{1,3}|[\u3105-\u312f\u31a0-\u31bf]{1,3}[ˊˇˋ˙]?)$/.test(value);
+let dataPromise;
+function loadReadings() {
+  if (window.MOE_DATA) return Promise.resolve(window.MOE_DATA);
+  if (!dataPromise) dataPromise = new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = '/zh-worksheet/db_core.js';
+    script.onload = () => window.MOE_DATA ? resolve(window.MOE_DATA) : reject(Error('注音資料格式無效'));
+    script.onerror = () => reject(Error('注音資料載入失敗'));
+    document.head.append(script);
+  }).catch(error => { dataPromise = null; throw error; });
+  return dataPromise;
+}
+async function applyReadings(readings, label, expectedScope = getScope(), expectedSource = sourceRevision) {
+  if (!expectedScope.ok) { $('status').textContent = '無法確認目前孩子，請自行輸入詞語。'; return false; }
+  if ($('words').value.trim() && !window.confirm('帶入教材會取代目前輸入，確定繼續嗎？')) return false;
+  const before = editRevision, original = $('words').value;
+  let db, failed = false;
+  if (readings.some(item => !item.zhuyin)) {
+    try { db = await loadReadings(); } catch (_) { failed = true; }
+  }
+  if (before !== editRevision || original !== $('words').value || expectedSource !== sourceRevision || !sameScope(expectedScope, getScope())) return false;
+  const resolved = readings.map(item => {
+    const data = db?.[item.char]?.zhuyin;
+    const candidates = Array.isArray(data) ? data : [data];
+    return {char:item.char, zhuyin:item.zhuyin || candidates.find(value => typeof value === 'string' && validReading(value)) || ''};
+  });
+  $('words').value = resolved.map(item => `${item.char}${item.zhuyin ? ' ' + item.zhuyin : ''}`).join('\n');
+  editRevision++; invalidate();
+  const missing = resolved.filter(item => !item.zhuyin).length;
+  $('status').textContent = `已帶入${label}，每字一題。${failed ? '注音資料載入失敗；' : ''}${missing ? `有 ${missing} 字需補注音；` : ''}請核對內容與注音後產生。${resolved.length > 60 ? '一次最多 60 題，請刪減。' : ''}`;
+  $('words').focus({preventScroll:true}); $('words').scrollIntoView({block:'nearest'});
+  return true;
+}
+const picker = $('exam-picker');
+let pickerMounted = false;
+const sourceButtons = [...document.querySelectorAll('.exam-sources [data-source]')];
+function markSource(source) { sourceButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.source === source))); }
+markSource('custom');
+sourceButtons.forEach(button => button.addEventListener('click', async () => {
+  const source = button.dataset.source, request = ++sourceRevision, scope = getScope(), before = editRevision;
+  markSource(source); picker.hidden = source !== 'textbook';
+  if (source === 'custom') { $('words').focus(); return; }
+  if (source === 'review') {
+    try {
+      if (window.EduFamilyLearning?.ready) await window.EduFamilyLearning.ready;
+      if (request !== sourceRevision || before !== editRevision || !sameScope(scope, getScope())) return;
+      const recipe = window.EduWeek.readChineseReview();
+      if (!recipe) { $('status').textContent = '目前沒有勾選的國語重練項目。'; return; }
+      await applyReadings(recipe.readings, '重練項目', scope, request);
+    } catch (_) { $('status').textContent = '無法讀取重練項目，原有輸入未變更。'; }
+    return;
+  }
+  if (pickerMounted && matchMedia('(max-width: 700px)').matches) picker.scrollIntoView({block:'start', behavior:'smooth'});
+  if (!pickerMounted) try {
+    const {mountLessonPicker} = await import('/lesson-picker.js');
+    mountLessonPicker(picker, {onApply(text) { return applyReadings(Array.from(text).map(char => ({char, zhuyin:''})), '課本生字'); }});
+    pickerMounted = true;
+    if (!picker.hidden && matchMedia('(max-width: 700px)').matches) picker.scrollIntoView({block:'start', behavior:'smooth'});
+  } catch (_) { $('status').textContent = '教材選擇器無法載入，仍可直接輸入詞語。'; }
+}));
+try {
+  const raw = sessionStorage.getItem('edu-zh-exam-transfer');
+  sessionStorage.removeItem('edu-zh-exam-transfer');
+  if (raw) {
+    const transfer = JSON.parse(raw), scope = getScope();
+    if (scope.ok && transfer.scope === scope.value && Number.isFinite(transfer.createdAt) && transfer.createdAt <= Date.now() && Date.now() - transfer.createdAt <= 600000 && Array.isArray(transfer.readings) && transfer.readings.every(x => x && /^\p{Script=Han}$/u.test(x.char) && typeof x.zhuyin === 'string')) void applyReadings(transfer.readings, '練習紙', scope);
+  }
+} catch (_) { $('status').textContent = '無法帶入練習紙，請自行輸入。'; }
+let sourceScope = getScope();
+window.addEventListener('edu-family-sync-changed', () => {
+  const current = getScope();
+  if ((current.ok && sourceScope.ok && current.value !== sourceScope.value) || current.ok !== sourceScope.ok) { sourceScope = current; sourceRevision++; editRevision++; $('words').value = ''; invalidate(); $('status').textContent = '孩子已切換，請重新選擇教材。'; }
 });
 function render() {
   $('child').setAttribute('aria-pressed', String(part === 'child'));

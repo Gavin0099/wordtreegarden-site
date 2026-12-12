@@ -139,3 +139,10 @@
 
 .zh-editor .zh-large-option { display: flex; align-items: center; gap: 8px; margin-top: 16px; font-size: 14px; }
 .zh-large-option input { width: 18px; height: 18px; flex: none; }
+
+.zh-sources { display:flex; flex-wrap:wrap; gap:.5rem; margin: 0 0 1rem; }
+.zh-sources button { cursor:pointer; }
+
+.zh-sources { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
+.zh-sources button { min-height:44px; padding:.5rem .25rem; }
+.zh-sources button[aria-pressed="true"] { outline:2px solid #356c52; outline-offset:1px; }

@@ -1,0 +1,412 @@
+import { courseKey, isVerifiedLesson } from '/zh-worksheet/characterLookup.js';
+import { mergeCourses, readStoredValue } from '/zh-worksheet/learningData.js';
+
+const KEY = 'edu-r11p-curricula-v1';
+const OWN = 'edu-r11p-parent-lessons-v1';
+const publishers = new Map([['kang-xuan','康軒'], ['nan-yi','南一'], ['han-lin','翰林']]);
+const han = text => [...text].filter(c => /^\p{Script=Han}$/u.test(c));
+const unique = chars => [...new Set(chars)].join('');
+class UserMessageError extends Error {}
+
+function readOwnLessons() {
+  const raw = localStorage.getItem(OWN);
+  if (raw === null) return [];
+  let value;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    throw new UserMessageError('原有自備教材無法讀取，為保護資料，暫時無法儲存或刪除。');
+  }
+  const valid = item => item && typeof item === 'object' &&
+    [...publishers.values()].includes(item.publisher) &&
+    Number.isInteger(item.academicYear) && item.academicYear >= 1 && item.academicYear <= 999 &&
+    Number.isInteger(item.grade) && item.grade >= 1 && item.grade <= 6 &&
+    [1, 2].includes(item.semester) && Number.isInteger(item.number) &&
+    item.number >= 1 && item.number <= 99 && typeof item.writing === 'string' &&
+    typeof item.recognition === 'string' &&
+    unique(han(item.writing)) === item.writing &&
+    unique(han(item.recognition)) === item.recognition &&
+    Boolean(item.writing || item.recognition);
+  if (!Array.isArray(value) || !value.every(valid)) {
+    throw new UserMessageError('原有自備教材格式不完整，為保護資料，暫時無法儲存或刪除。');
+  }
+  const keys = value.map(item => JSON.stringify([
+    item.publisher, item.academicYear, item.grade, item.semester, item.number,
+  ]));
+  if (new Set(keys).size !== keys.length) {
+    throw new UserMessageError('原有自備教材課次重複，為保護資料，暫時無法儲存或刪除。');
+  }
+  return value;
+}
+
+export function mountLessonPicker(container, { onApply }) {
+  container.innerHTML = `<section class="lesson-picker" aria-label="依課本選課">
+    <h3>依課本選課</h3><p>選擇教材和課次，查看習寫字與認讀字，再帶入練習。</p>
+    <div class="lp-filters" data-filters><label>出版社<select data-field="publisher"></select></label><label>學年度<select data-field="year"></select></label><label>年級<select data-field="grade"></select></label><label>學期<select data-field="semester"></select></label><label class="lp-edition">教材版本<select data-field="edition"></select></label></div>
+    <p data-status role="status"></p><fieldset data-lessons><legend>選擇一課或多課</legend><div data-list></div></fieldset>
+    <div class="lp-preview"><p><strong>習寫字</strong><span data-writing>尚未選課</span></p><p><strong>認讀字</strong><span data-recognition>尚未選課</span></p></div>
+    <label data-kind-label>帶入內容<select data-kind><option value="writing">習寫字</option><option value="recognition">認讀字</option><option value="both">習寫字和認讀字</option></select></label>
+    <div class="lp-actions"><button type="button" data-apply>帶入所選生字</button><button type="button" data-preference hidden>保留孩子的單課偏好</button><button type="button" data-delete hidden>刪除選取的自備課次</button></div><p data-result role="status"></p>
+    <details data-manual><summary>沒有教材？自行輸入課本生字</summary><p>由家長自行提供，請確認有權使用。這不是官方提供或核對的教材。</p>
+    <div class="lp-filters"><label>出版社<select data-own="publisher"><option>康軒</option><option>南一</option><option>翰林</option></select></label><label>學年度<input data-own="year" type="number" min="1" max="999" value="115" placeholder="例如 115"></label><label>年級<select data-own="grade">${[1,2,3,4,5,6].map(n => `<option value="${n}">${n} 年級</option>`).join('')}</select></label><label>學期<select data-own="semester"><option value="1">上學期</option><option value="2">下學期</option></select></label><label>課次<input data-own="lesson" type="number" min="1" max="99" placeholder="例如 1"></label></div>
+    <label>習寫字<textarea data-own="writing" rows="2" placeholder="貼上或輸入國字"></textarea></label><label>認讀字<textarea data-own="recognition" rows="2" placeholder="貼上或輸入國字"></textarea></label>
+    <button type="button" data-save>儲存這一課</button><p data-own-status role="status">訪客自備字表只保存在這個瀏覽器。選擇孩子時，自備字表只保留在這一頁，離開或切換孩子即清除，不會跨裝置；只有單課偏好可以同步。</p></details><p><a href="/tools/chinese-curriculum/">進階：匯入教材</a></p></section>`;
+  const q = selector => container.querySelector(selector);
+  const fields = Object.fromEntries(['publisher','year','grade','semester','edition'].map(k => [k,q(`[data-field="${k}"]`)]));
+  const own = k => q(`[data-own="${k}"]`).value;
+  const status = q('[data-status]'), result = q('[data-result]');
+  let selected = new Set(), courses = [], parent = [], scopeToken = 0;
+  function currentScopeIdentity() {
+    try {
+      const scope = JSON.parse(sessionStorage.getItem('edu-family-scope-v1'));
+      return scope ? JSON.stringify([scope.owner, scope.session, scope.family, scope.child]) : null;
+    } catch {
+      return null;
+    }
+  }
+  let scopeIdentity = currentScopeIdentity();
+  let preferenceLoaded = false;
+  const active = () => Boolean(window.EduFamilyLearning?.active());
+  function load() {
+    courses = mergeCourses(readStoredValue(localStorage, KEY))
+      .filter(course => [...publishers.values()].includes(course.publisher));
+    let error = '';
+    try {
+      parent = active() ? [] : readOwnLessons();
+    } catch (failure) {
+      parent = [];
+      error = failure instanceof UserMessageError ? failure.message : '無法讀取自備教材，請檢查瀏覽器儲存設定。';
+    }
+    build();
+    if (error) q('[data-own-status]').textContent = error;
+  }
+  function sources() {
+    const imported = courses.map(course => ({
+      ...course,
+      id: 'import:' + courseKey(course),
+      label: `匯入教材・${course.versionLabel}（${course.sourceVersion.slice(0, 8)}）`,
+      safe: true,
+    }));
+    const groups = new Map();
+    for (const item of parent) {
+      const id = JSON.stringify([item.publisher, item.academicYear, item.grade, item.semester]);
+      if (!groups.has(id)) {
+        groups.set(id, {
+          publisher: item.publisher, academicYear: item.academicYear,
+          grade: item.grade, semester: item.semester,
+          id: 'own:' + id, label: '家長自行提供', lessons: [], safe: false,
+        });
+      }
+      groups.get(id).lessons.push({
+        number: item.number,
+        characters: [
+          ...han(item.writing).map(character => ({character, kind: 'writing'})),
+          ...han(item.recognition).map(character => ({character, kind: 'recognition'})),
+        ],
+      });
+    }
+    return [...imported, ...groups.values()];
+  }
+  let available = [], chosen;
+  function build() {
+    available = sources();
+    const filters = [
+      ['publisher', 'publisher', value => value],
+      ['year', 'academicYear', value => `${value} 學年度`],
+      ['grade', 'grade', value => `${value} 年級`],
+      ['semester', 'semester', value => value === 1 ? '上學期' : '下學期'],
+    ];
+    for (const [key, prop, format] of filters) {
+      const el = fields[key];
+      const previous = el.value;
+      const values = [...new Set(available.map(course => course[prop]))]
+        .sort((a, b) => String(a).localeCompare(String(b), 'zh-Hant', {numeric: true}));
+      el.replaceChildren(new Option('請選擇', ''), ...values.map(value => new Option(format(value), value)));
+      if (values.some(value => String(value) === previous)) el.value = previous;
+      else if (values.length === 1) el.value = String(values[0]);
+      available = el.value ? available.filter(course => String(course[prop]) === el.value) : [];
+    }
+    const previous = fields.edition.value;
+    fields.edition.replaceChildren(
+      new Option('請選擇版本', ''), ...available.map(course => new Option(course.label, course.id)),
+    );
+    if (available.some(course => course.id === previous)) fields.edition.value = previous;
+    else if (available.length === 1) fields.edition.value = available[0].id;
+    chosen = available.find(course => course.id === fields.edition.value);
+    selected.clear();
+    renderLessons();
+  }
+  function safeLessons(course) {
+    if (!course) return [];
+    if (!course.safe) return course.lessons.filter(lesson => lesson.characters.length)
+      .sort((a, b) => a.number - b.number);
+    const expected = course.expectedLessons;
+    if (!Array.isArray(expected) || !expected.length || new Set(expected).size !== expected.length ||
+        expected.some(number => !Number.isInteger(number) || number < 1) ||
+        course.lessons.some(lesson => !expected.includes(lesson?.number))) return [];
+    return course.lessons.filter(lesson =>
+      course.lessons.filter(other => other.number === lesson.number).length === 1 &&
+      isVerifiedLesson(lesson)).sort((a, b) => a.number - b.number);
+  }
+  function renderLessons() {
+    const lessons=safeLessons(chosen), list=q('[data-list]'); list.replaceChildren();
+    for (const lesson of lessons) {
+      const label = document.createElement('label');
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.value = String(lesson.number);
+      box.checked = selected.has(lesson.number);
+      box.addEventListener('change', () => {
+        if (box.checked) selected.add(lesson.number);
+        else selected.delete(lesson.number);
+        preview();
+      });
+      label.append(box, document.createTextNode(`第 ${lesson.number} 課${lesson.title ? '・' + lesson.title : ''}`));
+      list.append(label);
+    }
+    if (!sources().length) status.textContent = '網站未預載課本字表，請自行輸入。';
+    else if (!chosen) status.textContent = '請依序選擇出版社、學年度、年級、學期及教材版本。';
+    else if (!lessons.length) status.textContent = '這個版本沒有可用課次，請確認資料。';
+    else status.textContent = chosen.safe ? '僅顯示匯入資料中比對一致的課次。' :
+      '家長自行提供的內容，未經官方核對。';
+    const hasSources = sources().length > 0;
+    q('[data-filters]').hidden = !hasSources;
+    q('[data-lessons]').hidden = !lessons.length;
+    q('[data-preference]').hidden = !active();
+    if (!hasSources) q('[data-manual]').open = true;
+    preview();
+  }
+  function preview() {
+    const lessons=safeLessons(chosen).filter(l=>selected.has(l.number));
+    const chars=kind=>unique(lessons.flatMap(l=>l.characters.filter(c=>c.kind===kind).map(c=>c.character)));
+    const writing = chars('writing');
+    const recognition = chars('recognition');
+    q('[data-writing]').textContent = writing || '無';
+    q('[data-recognition]').textContent = recognition || '無';
+    if (lessons.length && !writing && recognition && q('[data-kind]').value === 'writing') {
+      q('[data-kind]').value = 'recognition';
+    }
+    q('.lp-preview').hidden = !lessons.length;
+    q('[data-kind-label]').hidden = !lessons.length;
+    q('[data-apply]').hidden = !lessons.length;
+    q('[data-apply]').disabled = !lessons.length;
+    q('[data-preference]').disabled = selected.size !== 1;
+    q('[data-preference]').title = selected.size === 1 ? '' : '請只選一課再保留偏好';
+    q('[data-delete]').hidden = !chosen || chosen.safe || !lessons.length;
+    result.textContent = '';
+  }
+  const fieldOrder = ['publisher', 'year', 'grade', 'semester', 'edition'];
+  for (const key of fieldOrder.slice(0, -1)) {
+    fields[key].addEventListener('change', () => {
+      for (const next of fieldOrder.slice(fieldOrder.indexOf(key) + 1)) fields[next].value = '';
+      build();
+    });
+  }
+  fields.edition.addEventListener('change', () => {
+    chosen = available.find(course => course.id === fields.edition.value);
+    selected.clear();
+    renderLessons();
+  });
+  q('[data-apply]').addEventListener('click', async () => {
+    const kind = q('[data-kind]').value;
+    const lessons = safeLessons(chosen).filter(lesson => selected.has(lesson.number));
+    const text = unique(lessons.flatMap(lesson => lesson.characters
+      .filter(character => kind === 'both' || character.kind === kind)
+      .map(character => character.character)));
+    if (!text) {
+      result.textContent = '所選課次沒有這類生字，請換一種帶入內容。';
+      return;
+    }
+    const token = scopeToken;
+    q('[data-apply]').disabled = true;
+    try {
+      const ok = await onApply(text, {
+        publisher: chosen.publisher, grade: chosen.grade, year: chosen.academicYear,
+        semester: chosen.semester, lessons: lessons.map(lesson => String(lesson.number)), kind,
+      });
+      if (token === scopeToken) result.textContent = ok ? '已帶入所選生字。' : '無法帶入，請再試一次。';
+    } catch {
+      if (token === scopeToken) result.textContent = '無法帶入，請再試一次。';
+    } finally {
+      if (token === scopeToken) q('[data-apply]').disabled = false;
+    }
+  });
+  function sameLesson(a, b) {
+    return ['publisher', 'academicYear', 'grade', 'semester', 'number']
+      .every(key => a[key] === b[key]);
+  }
+
+  // Re-read under a cross-tab lock; stale tabs must not overwrite newer lessons.
+  async function updateOwn(mutator) {
+    if (active()) {
+      parent = mutator(parent);
+      return;
+    }
+    if (!navigator.locks) throw new UserMessageError('此瀏覽器無法安全地跨分頁儲存，請使用支援的瀏覽器。');
+    await navigator.locks.request(OWN, () => {
+      const current = readOwnLessons();
+      const updated = mutator(current);
+      localStorage.setItem(OWN, JSON.stringify(updated));
+      parent = updated;
+    });
+  }
+
+  function selectCourse(course, lesson) {
+    for (const el of Object.values(fields)) el.value = '';
+    build();
+    for (const [key, value] of Object.entries({
+      publisher: course.publisher, year: course.academicYear,
+      grade: course.grade, semester: course.semester,
+    })) {
+      fields[key].value = String(value);
+      build();
+    }
+    fields.edition.value = course.id;
+    chosen = available.find(item => item.id === course.id);
+    selected.clear();
+    if (lesson && safeLessons(chosen).some(item => item.number === lesson)) selected.add(lesson);
+    renderLessons();
+  }
+
+  q('[data-save]').addEventListener('click', async () => {
+    const item = {
+      publisher: own('publisher'), academicYear: Number(own('year')),
+      grade: Number(own('grade')), semester: Number(own('semester')),
+      number: Number(own('lesson')), writing: unique(han(own('writing'))),
+      recognition: unique(han(own('recognition'))),
+    };
+    if (!Number.isInteger(item.academicYear) || item.academicYear < 1 || item.academicYear > 999 ||
+        !Number.isInteger(item.number) || item.number < 1 || item.number > 99 ||
+        (!item.writing && !item.recognition)) {
+      q('[data-own-status]').textContent = '請填寫學年度、1 至 99 的課次和至少一個國字。';
+      return;
+    }
+    const token = scopeToken;
+    const baseline = parent.find(c => sameLesson(c, item));
+    try {
+      await updateOwn(current => {
+        if (token !== scopeToken) throw new UserMessageError('孩子已切換，請重新確認。');
+        const latest = current.find(c => sameLesson(c, item));
+        if (JSON.stringify(latest) !== JSON.stringify(baseline)) {
+          throw new UserMessageError('其他分頁已變更這一課，請重新確認後再儲存。');
+        }
+        if (latest && !window.confirm('這一課已有自備資料，確定覆寫？')) {
+          throw new UserMessageError('已取消覆寫。');
+        }
+        return [...current.filter(c => !sameLesson(c, item)), item];
+      });
+      if (token !== scopeToken) return;
+      const id = 'own:' + JSON.stringify([item.publisher, item.academicYear, item.grade, item.semester]);
+      selectCourse(sources().find(c => c.id === id), item.number);
+      q('[data-manual]').open = false;
+      q('[data-own="writing"]').value = '';
+      q('[data-own="recognition"]').value = '';
+      result.textContent = active() ? '已儲存於這一頁並選取這一課；離開此頁或切換孩子即清除。' :
+        '已儲存於此瀏覽器並選取這一課。';
+      q('[data-apply]').focus({ preventScroll: true });
+      q('[data-apply]').scrollIntoView({ block: 'center', behavior: 'smooth' });
+    } catch (error) {
+      q('[data-own-status]').textContent = error instanceof UserMessageError ? error.message : '儲存失敗，請檢查瀏覽器儲存設定。';
+    }
+  });
+
+  q('[data-delete]').addEventListener('click', async () => {
+    if (!chosen || chosen.safe || !selected.size || !window.confirm('確定刪除所選自備課次？')) return;
+    const token = scopeToken;
+    const course = chosen;
+    const numbers = new Set(selected);
+    const baseline = parent.filter(item => item.publisher === course.publisher &&
+      item.academicYear === course.academicYear && item.grade === course.grade &&
+      item.semester === course.semester && numbers.has(item.number));
+    try {
+      await updateOwn(current => {
+        if (token !== scopeToken) throw new UserMessageError('孩子已切換，請重新確認。');
+        const now = current.filter(item => item.publisher === course.publisher &&
+          item.academicYear === course.academicYear && item.grade === course.grade &&
+          item.semester === course.semester && numbers.has(item.number));
+        if (JSON.stringify(now) !== JSON.stringify(baseline)) {
+          throw new UserMessageError('其他分頁已變更這些課次，請重新確認後再刪除。');
+        }
+        return current.filter(item => !(item.publisher === course.publisher &&
+          item.academicYear === course.academicYear && item.grade === course.grade &&
+          item.semester === course.semester && numbers.has(item.number)));
+      });
+      if (token !== scopeToken) return;
+      build();
+      result.textContent = '已刪除所選自備課次。';
+    } catch (error) {
+      result.textContent = error instanceof UserMessageError ? error.message : '刪除失敗，請再試一次。';
+    }
+  });
+
+  q('[data-preference]').addEventListener('click', async () => {
+    if (!active() || !chosen || selected.size !== 1) return;
+    const publisher = [...publishers].find(([, value]) => value === chosen.publisher)?.[0];
+    try {
+      await window.EduFamilyLearning.store.saveCurriculumPreference({
+        publisher, year: chosen.academicYear, grade: chosen.grade,
+        semester: chosen.semester, lesson: [...selected][0],
+      });
+      result.textContent = '已保留孩子的單課偏好。';
+    } catch {
+      result.textContent = '無法保留偏好，請確認所選孩子及網路。';
+    }
+  });
+
+  function applyPreference() {
+    if (!active() || preferenceLoaded) return;
+    try {
+      const preference = window.EduFamilyLearning.store.curriculumPreference();
+      preferenceLoaded = true;
+      if (!preference) return;
+      const publisher = publishers.get(preference.publisher);
+      const matches = sources().filter(course => course.publisher === publisher &&
+        course.academicYear === preference.year && course.grade === preference.grade &&
+        course.semester === preference.semester);
+      if (matches.length === 1) {
+        selectCourse(matches[0], preference.lesson);
+        if (preference.lesson && !selected.has(preference.lesson)) {
+          status.textContent = '已保留的課次在這個版本中缺少，請自行確認。';
+        }
+        return;
+      }
+      for (const [key, value] of Object.entries({
+        publisher, year: preference.year, grade: preference.grade,
+        semester: preference.semester, lesson: preference.lesson ?? '',
+      })) q(`[data-own="${key}"]`).value = String(value ?? '');
+      status.textContent = matches.length ? '偏好有多個教材版本，請自行確認版本。' :
+        `已保留 ${publisher} ${preference.year} 學年度 ${preference.grade} 年級${preference.semester === 1 ? '上' : '下'}學期${preference.lesson ? `第 ${preference.lesson} 課` : ''}，此裝置尚無對應教材。可在下方自行提供生字。`;
+      if (!matches.length) q('[data-manual]').open = true;
+    } catch {
+      // The family store may still be loading; retry on its next notification.
+    }
+  }
+
+  function familyChanged() {
+    const next = currentScopeIdentity();
+    if (next !== scopeIdentity) {
+      scopeIdentity = next;
+      scopeToken++;
+      preferenceLoaded = false;
+      for (const el of Object.values(fields)) el.value = '';
+      for (const el of container.querySelectorAll('[data-own]')) {
+        if (el.tagName === 'SELECT') el.selectedIndex = 0;
+        else el.value = el.dataset.own === 'year' ? '115' : '';
+      }
+      q('[data-kind]').value = 'writing';
+      q('[data-own-status]').textContent = '';
+      parent = [];
+      load();
+    }
+    q('[data-preference]').hidden = !active();
+    applyPreference();
+  }
+  window.addEventListener('edu-family-sync-changed', familyChanged);
+  window.addEventListener('storage', event => {
+    if (event.key === KEY || (event.key === OWN && !active())) {
+      load();
+    }
+  });
+  load();
+  applyPreference();
+}

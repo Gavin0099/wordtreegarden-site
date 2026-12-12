@@ -14,7 +14,7 @@ if (isWorkbench) {
   window.addEventListener("hashchange", forwardOldBackupLink);
 }
 const tool = ["zh", "en", "spelling", "cards"].includes(requestedTool) ? requestedTool : "";
-const toolNames = { zh: "自訂國字練習紙", en: "英文單字聽寫卷", spelling: "英文拼字練習單", cards: "英文單字卡" };
+const toolNames = { zh: "國字練習紙", en: "英文單字聽寫卷", spelling: "英文拼字練習單", cards: "英文單字卡" };
 const wire = params.get("view") === "wireframe";
 const names = { garden: "花園週記", desk: "練習桌", library: "學習書架" };
 const link = (d = design, t = "", w = wire) =>
@@ -261,7 +261,7 @@ function toolPage() {
   const zh = tool === "zh";
   const title = toolNames[tool];
   const desc = {
-    zh: "輸入生字，確認注音，再印出逐筆示範與習寫格。",
+    zh: "依課本挑選自備生字、貼上文字或重練錯字，確認注音後印出練習紙。",
     en: "貼上本週單字，同時準備孩子的聽寫卷與家長朗讀表。",
     spelling: "讓孩子先看單字抄寫，再遮住範例默寫。可沿用已保留的英文教材。",
     cards: "把英文與中文提示印在同一面，剪下後隨時複習。可沿用已保留的英文教材。",

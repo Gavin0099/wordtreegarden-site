@@ -69,6 +69,7 @@ jobs:
           if [ "$TARGET" = family ]; then SITE="$RUNNER_TEMP/family"; fi
           python tests/r11_acceptance.py --directory "$SITE" --channel chromium --receipt "$RUNNER_TEMP/browser.json"
           python tests/r11p_curriculum.py --directory "$SITE" --channel chromium --receipt "$RUNNER_TEMP/curriculum.json"
+          python tests/r11p_lesson_flow.py --directory "$SITE" --channel chromium --receipt "$RUNNER_TEMP/lesson-flow.json"
           python tools/check_feature_parity.py "$SITE" "$RUNNER_TEMP/browser.json" \
             --base-ref "${PR_BASE_SHA:-HEAD^1}" --report "$RUNNER_TEMP/feature-parity.json"
       - name: Check family public feature parity in PR
@@ -78,6 +79,7 @@ jobs:
         run: |
           python tests/r11_acceptance.py --directory "$RUNNER_TEMP/family" --channel chromium --receipt "$RUNNER_TEMP/family-public.json"
           python tests/r11p_curriculum.py --directory "$RUNNER_TEMP/family" --channel chromium --receipt "$RUNNER_TEMP/family-curriculum.json"
+          python tests/r11p_lesson_flow.py --directory "$RUNNER_TEMP/family" --channel chromium --receipt "$RUNNER_TEMP/family-lesson-flow.json"
           python tools/check_feature_parity.py "$RUNNER_TEMP/family" "$RUNNER_TEMP/family-public.json" --base-ref "$PR_BASE_SHA" --report "$RUNNER_TEMP/family-parity.json"
       - name: Preserve feature and browser receipts
         if: github.event_name == 'pull_request' || inputs.target == 'hub' || inputs.target == 'family'
@@ -87,9 +89,11 @@ jobs:
           path: |
             ${{ runner.temp }}/browser.json
             ${{ runner.temp }}/curriculum.json
+            ${{ runner.temp }}/lesson-flow.json
             ${{ runner.temp }}/feature-parity.json
             ${{ runner.temp }}/family-public.json
             ${{ runner.temp }}/family-curriculum.json
+            ${{ runner.temp }}/family-lesson-flow.json
             ${{ runner.temp }}/family-parity.json
       - name: Verify opt-in Google account preview
         if: github.event_name == 'pull_request'

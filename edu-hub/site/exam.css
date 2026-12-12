@@ -78,3 +78,10 @@ textarea,select,button {
 .character { border:1px solid #888; min-height:12mm; line-height:12mm; font-size:19pt; }
 .sheet-footer { margin-top:3mm; }
 @media print { .sheet { height:273mm; padding:3mm 2mm; } }
+
+.exam-sources { display:flex; flex-wrap:wrap; gap:.5rem; margin: 0 0 1rem; }
+.exam-sources button { cursor:pointer; }
+
+.exam-sources { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
+.exam-sources button { min-height:44px; padding:.5rem .25rem; }
+.exam-sources button[aria-pressed="true"] { outline:2px solid #356c52; outline-offset:1px; }
