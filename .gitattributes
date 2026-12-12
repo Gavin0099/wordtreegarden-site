@@ -3,4 +3,4 @@ edu-hub/chinese-runtime/** -text
 edu-hub/site/vendor/** -text
 edu-hub/ocr-resources/** -text
 edu-hub/ocr-resources/README.md text
-edu-hub/site/assets/brand-mark.svg -text
+edu-hub/site/assets/brand-mark.svg text eol=lf
