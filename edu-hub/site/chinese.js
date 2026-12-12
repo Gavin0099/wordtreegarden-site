@@ -182,6 +182,7 @@ window.EduChinese = {
       if (source === "textbook" && !pickerMounted) {
         try {
           const {mountLessonPicker} = await import('/lesson-picker.js');
+          if (pickerMounted) return;
           mountLessonPicker(picker, {onApply(text) {
             if (input.value.trim() && !confirm("套用課本教材會取代目前輸入，確定繼續嗎？")) return false;
             localOnly = true; host.dispatchEvent(new Event("edu-local-only-source"));

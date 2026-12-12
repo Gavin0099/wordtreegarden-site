@@ -297,6 +297,60 @@ def source_buttons(browser, base, evidence):
                     box = field_locator.bounding_box()
                     assert box['height'] >= 44 and box['y'] + box['height'] <= 667, (route, width, field, box)
 
+
+def single_picker_mount(browser, base):
+    for route, selector in (('/tools/chinese-worksheet/', '.zh-picker'), ('/tools/chinese-exam/', '#exam-picker')):
+        with browser.new_context(viewport={'width':375, 'height':667}, locale='zh-TW') as context:
+            page = context.new_page()
+            page.goto(base + '/tools/chinese-curriculum/')
+            import_files(page, materials('康軒', 'a', '木'))
+            expect(page.locator('#import-status')).to_contain_text('已匯入')
+            def hold(route):
+                response = route.fetch()
+                source = response.text().replace(
+                    'export function mountLessonPicker(container, { onApply, management = false }) {',
+                    'export function mountLessonPicker(container, { onApply, management = false }) { window.__pickerMounts = (window.__pickerMounts || 0) + 1;')
+                route.fulfill(response=response, body='await new Promise(resolve => window.__releasePicker = resolve);\n' + source)
+            context.route('**/lesson-picker.js', hold)
+            page.goto(base + route)
+            page.wait_for_function('() => typeof window.__releasePicker === "function"')
+            page.locator('[data-source="textbook"]').click()
+            page.evaluate('window.__releasePicker()')
+            picker = page.locator(selector)
+            expect(picker.locator('[data-list] input')).to_have_count(2)
+            assert page.evaluate('window.__pickerMounts') == 1
+            page.evaluate("window.dispatchEvent(new Event('edu-family-sync-changed'))")
+            picker.locator('[data-list] input').first.check()
+            picker.locator('[data-list] input').nth(1).check()
+            expect(picker.locator('[data-writing]')).to_have_text('木')
+            picker.locator('[data-apply]').click()
+            expect(page.locator('#zh-input' if 'worksheet' in route else '#words')).to_have_value(re.compile('木'))
+
+
+def repeated_fresh_entry(browser, base):
+    with browser.new_context(locale='zh-TW') as seed:
+        page = seed.new_page()
+        page.goto(base + '/tools/chinese-curriculum/')
+        import_files(page, materials('康軒', 'a', '木'))
+        expect(page.locator('#import-status')).to_contain_text('已匯入')
+        catalog = page.evaluate("localStorage.getItem('edu-r11p-curricula-v1')")
+    for route, selector in (('/tools/chinese-worksheet/', '.zh-picker'), ('/tools/chinese-exam/', '#exam-picker')):
+        for _ in range(8):
+            with browser.new_context(viewport={'width':375, 'height':667}, locale='zh-TW') as context:
+                page = context.new_page()
+                page.goto(base + '/')
+                page.evaluate("value => localStorage.setItem('edu-r11p-curricula-v1', value)", catalog)
+                home_link = '.garden-primary' if 'exam' in route else '.home-task-links a[href^="/tools/chinese-worksheet/"]'
+                page.locator(home_link).click()
+                page.locator('[data-source="textbook"]').click()
+                picker = page.locator(selector)
+                expect(picker.locator('[data-list] input')).to_have_count(2)
+                picker.locator('[data-list] input').first.check()
+                picker.locator('[data-list] input').nth(1).check()
+                expect(picker.locator('[data-writing]')).to_have_text('木')
+                picker.locator('[data-apply]').click()
+                expect(page.locator('#zh-input' if 'worksheet' in route else '#words')).to_have_value(re.compile('木'))
+
 def management_json_and_scope(browser, base):
     with browser.new_context(viewport={"width": 375, "height": 667}, locale="zh-TW") as context:
         page = context.new_page()
@@ -488,6 +542,8 @@ def main():
                     run(browser, base)
                     workbook_flow(browser, base)
                     management_json_and_scope(browser, base)
+                    single_picker_mount(browser, base)
+                    repeated_fresh_entry(browser, base)
                     real_parser_flow(browser, base, args.directory)
                 finally:
                     browser.close()
@@ -495,7 +551,7 @@ def main():
             server.shutdown()
             thread.join()
     args.receipt.parent.mkdir(parents=True, exist_ok=True)
-    args.receipt.write_text(json.dumps({'status':'passed', 'fixture':'synthetic', 'channel':args.channel, 'checks':['legacy and home entry', 'imported verified lessons', 'multiple selections', 'PDF', 'replacement cancellation and invalidation', 'exam handoff', 'parent entry', 'phone viewport', 'outbound requests blocked', 'real parser synthetic workbook and hash rejection', 'manager JSON and corrupt preservation', 'child scoped one-time transfer and rejection', 'catalog and own-data read errors with retry']}, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    args.receipt.write_text(json.dumps({'status':'passed', 'fixture':'synthetic', 'channel':args.channel, 'checks':['legacy and home entry', 'imported verified lessons', 'multiple selections', 'PDF', 'replacement cancellation and invalidation', 'exam handoff', 'parent entry', 'phone viewport', 'outbound requests blocked', 'real parser synthetic workbook and hash rejection', 'manager JSON and corrupt preservation', 'child scoped one-time transfer and rejection', 'catalog and own-data read errors with retry', 'single mount during concurrent source selection', 'eight fresh entries per Chinese tool']}, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print('Lesson flow passed.')
 
 

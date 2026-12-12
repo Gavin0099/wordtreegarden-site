@@ -133,6 +133,7 @@ async function selectSource(button) {
   if (pickerMounted && matchMedia('(max-width: 700px)').matches) picker.scrollIntoView({block:'start', behavior:'smooth'});
   if (!pickerMounted) try {
     const {mountLessonPicker} = await import('/lesson-picker.js');
+    if (pickerMounted) return;
     mountLessonPicker(picker, {onApply(text) { return applyReadings(Array.from(text).map(char => ({char, zhuyin:''})), '課本生字'); }});
     pickerMounted = true;
 
