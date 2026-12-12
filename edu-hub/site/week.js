@@ -285,7 +285,7 @@
         </div>
       </div>
     </details>` : "";
-    el.innerHTML = `<div><span class="kicker">本週準備</span><h2>接續手邊的練習</h2><p>選擇已保留在這個瀏覽器的教材，繼續製作。</p><div data-cards></div><div data-reading></div>${backup}<p role="status" aria-live="polite" data-status></p></div>`;
+    el.innerHTML = `<div><span class="kicker">本週準備</span><h2>接續手邊的練習</h2><p data-source>選擇已保留在這個瀏覽器的教材，繼續製作。</p><div data-cards></div><div data-reading></div>${backup}<p role="status" aria-live="polite" data-status></p></div>`;
     if (options.backupOnly) {
       el.querySelector(".kicker").remove();
       el.querySelector("h2").remove();
@@ -298,6 +298,9 @@
     const preview = el.querySelector("[data-preview]");
     const file = el.querySelector("[data-import]");
     let pending = null, baseline = null, selection = 0;
+    const readError = "無法讀取保留教材；仍可建立新練習。";
+    const readPending = "正在讀取所選孩子的教材…";
+    let statusScope;
     function refresh() {
       if (options.backupOnly) {
         const panel = el.querySelector(".week-backup");
@@ -308,8 +311,20 @@
         return;
       }
       cards.replaceChildren();
+      const scope = familyAccess();
+      const familyState = window.EduFamilySync?.getState();
+      const scopeId = scope ? (scope.selection?.()?.child || familyState?.activeChild || "pending") : "guest";
+      if (scopeId !== statusScope) {
+        status.textContent = "";
+        statusScope = scopeId;
+      }
+      const source = el.querySelector("[data-source]");
+      if (source) source.textContent = scope
+        ? "從這個孩子已保留的教材接著練習。"
+        : "選擇已保留在這個瀏覽器的教材，繼續製作。";
       try {
         const s = state();
+        if (status.textContent === readError || status.textContent === readPending) status.textContent = "";
         for (const f of families) if (s[f]) {
           const a = document.createElement("a"); a.className = "week-return";
           a.href = (f === "zh" ? "/tools/chinese-worksheet/" : "/tools/english-dictation/") + "?resume=1";
@@ -378,7 +393,11 @@
         }
         if (!cards.children.length) cards.textContent = "尚未保留教材。製作練習時可選擇保留，下次再回來接續。";
         if (!options.workbench) el.hidden = !cards.querySelector("a");
-      } catch (_) { el.hidden = false; status.textContent = "無法讀取保留教材；仍可建立新練習。"; }
+      } catch (_) {
+        el.hidden = false;
+        const loading = scope && (!familyState || ["loading", "syncing"].includes(familyState.phase));
+        status.textContent = loading ? readPending : readError;
+      }
     }
     refresh();
     if (options.workbench && !options.backupOnly) {
@@ -413,7 +432,9 @@
               row.append(remove); reading.append(row);
             }
           }
-          if (!count) reading.append(document.createTextNode("尚未保留閱讀進度。閱讀時可自行選擇保留在此瀏覽器。"));
+          if (!count) reading.append(document.createTextNode(familyAccess()
+            ? "尚未保留閱讀進度。閱讀時可自行選擇保留到所選孩子。"
+            : "尚未保留閱讀進度。閱讀時可自行選擇保留在此瀏覽器。"));
         } catch (_) { reading.append(document.createTextNode("無法讀取本機閱讀進度；仍可開啟文章。")); }
       };
       loadReadingHelpers().then(() => {

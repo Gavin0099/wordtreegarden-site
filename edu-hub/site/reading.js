@@ -170,15 +170,24 @@ if (!params.has('print') && (!slug || lesson)) {
   const controls = document.createElement('section');
   controls.className = 'reading-local-progress';
   controls.id = 'reading-progress-controls';
-  controls.innerHTML = `<button type="button" data-resume hidden>接續已保留進度</button><details><summary>家長：保留或清除閱讀進度</summary><p>${window.EduFamilyLearning?.active() ? "保留後會同步到選定孩子，可在其他裝置接續。" : "可選擇保留在這個瀏覽器，讓下次接續；共用瀏覽器的人也可能看到。清除瀏覽器資料可能移除進度。"}</p><div><button type="button" data-save>保留目前進度</button> <button type="button" data-clear>清除已保留進度</button></div></details><p role="status" aria-live="polite"></p>`;
+  controls.innerHTML = `<button type="button" data-resume hidden>接續已保留進度</button><details><summary>家長：保留或清除閱讀進度</summary><p></p><div><button type="button" data-save>保留目前進度</button> <button type="button" data-clear>清除已保留進度</button></div></details><p role="status" aria-live="polite"></p>`;
   app.querySelector(".privacy").before(controls);
   const status = controls.querySelector('[role=status]');
+  const privacy = app.querySelector(".privacy");
+  const guidance = controls.querySelector("details > p");
   const read = () => {
     const raw = ReadingProgress.readSaved(progressLesson.slug);
     if (raw === null) return null;
     return ReadingProgress.parse(progressLesson.slug, raw).value;
   };
   const refresh = () => {
+    const family = window.EduFamilyLearning?.active();
+    privacy.textContent = family
+      ? "作答預設只留在這次閱讀。家長可以把進度保留到所選孩子的練習桌。"
+      : "作答預設只留在這次閱讀；可選擇在這個瀏覽器保留進度，日後自行接續。";
+    guidance.textContent = family
+      ? "保留後會同步到選定孩子，可在其他裝置接續。"
+      : "可選擇保留在這個瀏覽器，讓下次接續；共用瀏覽器的人也可能看到。清除瀏覽器資料可能移除進度。";
     try {
       const saved = read();
       controls.querySelector('[data-resume]').disabled = !saved;

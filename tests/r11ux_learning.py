@@ -1,5 +1,5 @@
 """Local learning-cycle browser checks; all data is synthetic."""
-import argparse, json, threading
+import argparse, json, re, threading
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -104,6 +104,49 @@ def check_storage_boundaries(browser, base):
     unavailable.close()
 
 
+def check_family_loading(browser, base, zh, en):
+    context = browser.new_context()
+    context.add_init_script("""(() => {
+      window.fakeFamily = {phase:'loading', selected:true, broken:true, child:'child-a'};
+      window.EduFamilyLearning = {active:() => fakeFamily.selected,
+        store:{subjects:() => {
+          if (fakeFamily.broken) throw Error('temporarily unavailable');
+          return {zh:{recipe:ZH,auto:false},en:{recipe:EN,auto:false}};
+        }, readings:() => ({})}};
+      window.EduFamilySync = {getState:() => ({configured:true, authenticated:true,
+        enabled:fakeFamily.selected, phase:fakeFamily.phase, activeChild:fakeFamily.child,
+        counts:{chinese:2,english:2,reading:0,review:0}, children:[]})};
+    })();""".replace('ZH', json.dumps(zh, ensure_ascii=False)).replace('EN', json.dumps(en, ensure_ascii=False)))
+    page = context.new_page()
+    page.goto(base + '/workbench/')
+    status = page.locator('#week-home [data-status]')
+    expect(status).to_have_text('正在讀取所選孩子的教材…')
+    expect(page.locator('#week-home [data-source]')).to_have_text('從這個孩子已保留的教材接著練習。')
+    page.evaluate("""() => {fakeFamily.phase='error'; window.dispatchEvent(new Event('edu-week-changed'));}""")
+    expect(status).to_have_text('無法讀取保留教材；仍可建立新練習。')
+    page.evaluate("""() => {fakeFamily.phase='ready'; fakeFamily.broken=false;
+      window.dispatchEvent(new Event('edu-week-changed'));}""")
+    expect(status).to_have_text('')
+    expect(page.get_by_role('link', name=re.compile('接續國語'))).to_be_visible()
+    expect(page.get_by_role('link', name=re.compile('接續英文'))).to_be_visible()
+    page.evaluate("""() => {document.querySelector('#week-home [data-status]').textContent='已清除練習標記。';
+      window.dispatchEvent(new Event('edu-week-changed'));}""")
+    expect(status).to_have_text('已清除練習標記。')
+    page.evaluate("""() => {fakeFamily.child='child-b'; window.dispatchEvent(new Event('edu-week-changed'));}""")
+    expect(status).to_have_text('')
+    page.evaluate("""() => {fakeFamily.selected=false; window.dispatchEvent(new Event('edu-week-changed'));}""")
+    expect(page.locator('#week-home [data-source]')).to_have_text('選擇已保留在這個瀏覽器的教材，繼續製作。')
+    page.goto(base + '/reading/')
+    expect(page.locator('.privacy')).to_contain_text('所選孩子')
+    page.evaluate("""() => {fakeFamily.selected=false; window.dispatchEvent(new Event('edu-reading-changed'));}""")
+    expect(page.locator('.privacy')).to_contain_text('這個瀏覽器')
+    page.evaluate("""() => {fakeFamily.selected=true; window.dispatchEvent(new Event('edu-reading-changed'));}""")
+    expect(page.locator('.privacy')).to_contain_text('所選孩子')
+    expect(page.locator('#reading-progress-controls details > p')).to_contain_text('選定孩子')
+    page.evaluate("""() => {fakeFamily.selected=false; window.dispatchEvent(new Event('edu-reading-changed'));}""")
+    expect(page.locator('.privacy')).to_contain_text('這個瀏覽器')
+    context.close()
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--directory', type=Path, required=True)
@@ -128,13 +171,14 @@ def main():
                 check_materials(page, base, zh, en)
                 check_reading(page, base)
                 check_storage_boundaries(browser, base)
+                check_family_loading(browser, base, zh, en)
                 ctx.close()
                 browser.close()
         finally:
             server.shutdown()
             thread.join()
     args.receipt.parent.mkdir(parents=True, exist_ok=True)
-    args.receipt.write_text(json.dumps({'status': 'passed', 'channel': args.channel, 'checks': ['legacy recipes', 'marked Chinese and English retry', 'Chinese exam mapping', 'reading save resume clear', 'invalid or removed reading data', 'independent empty browser context', 'unavailable storage']}, indent=2) + '\n', encoding='utf-8')
+    args.receipt.write_text(json.dumps({'status': 'passed', 'channel': args.channel, 'checks': ['legacy recipes', 'marked Chinese and English retry', 'Chinese exam mapping', 'reading save resume clear', 'invalid or removed reading data', 'independent empty browser context', 'unavailable storage', 'family loading recovery and source isolation']}, indent=2) + '\n', encoding='utf-8')
     print('Learning cycle passed.')
 if __name__ == '__main__':
     main()
