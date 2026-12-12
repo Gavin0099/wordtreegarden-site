@@ -1,7 +1,7 @@
 {
   "repository": "https://github.com/Gavin0099/english-vocab-trainer.git",
   "commit": "e20a3280b48439ac861e013cb7c1749d3ecdecc8",
-  "lockfile_sha256": "ee4d4a74bc69a3c97dc3ebfde0b05fdd3a2f87fe57fc9649c1e3442cd901ac3",
+  "lockfile_sha256": "ba7a516591eff4501c84dc2888b628a259a74b170d94103a9ed713f3e2aaf47e",
   "node": "24.13.0",
   "npm": "11.6.2",
   "app_url": "https://gavin0099.github.io/english-vocab-trainer/",
