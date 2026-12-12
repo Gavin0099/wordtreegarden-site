@@ -26,3 +26,12 @@
 .lesson-picker .lp-workbook .lp-consent { display: flex; align-items: flex-start; gap: .5rem; font-weight: 400; margin: .7rem 0; }
 .lesson-picker .lp-consent input { width: auto; margin-top: .3rem; }
 .lesson-picker .lp-workbook button { margin-top: .7rem; }
+@media screen and (max-width:700px) {
+  .lesson-picker { padding: .6rem; }
+  .lesson-picker h3 { font-size: 1rem; margin: 0; }
+  .lesson-picker h3 + p { font-size: .8rem; margin: .2rem 0 .4rem; }
+  .lesson-picker .lp-filters { gap: .35rem; }
+  .lesson-picker .lp-filters label { font-size: .85rem; }
+  .lesson-picker select { padding: .4rem; min-height: 40px; }
+  .lesson-picker .lp-actions:empty { display: none; }
+}

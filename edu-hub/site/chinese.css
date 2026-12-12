@@ -146,3 +146,18 @@
 .zh-sources { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
 .zh-sources button { min-height:44px; padding:.5rem .25rem; }
 .zh-sources button[aria-pressed="true"] { outline:2px solid #356c52; outline-offset:1px; }
+@media screen and (max-width: 700px) {
+  html[data-tool="zh"] .tool-main { padding-top: 8px; }
+  html[data-tool="zh"] .breadcrumb { margin: 0 0 4px; }
+  html[data-tool="zh"] .tool-layout { display: flex; flex-direction: column; gap: 8px; }
+  html[data-tool="zh"] .tool-content { order: -1; width: 100%; padding: 8px; }
+  html[data-tool="zh"] .tool-heading { padding: 0; }
+  html[data-tool="zh"] .tool-heading h1 { font-size: 1.4rem; margin: 2px 0; }
+  html[data-tool="zh"] .tool-heading p { margin: 3px 0; font-size: .85rem; }
+  html[data-tool="zh"] .tool-steps { margin: 6px 0; }
+  html[data-tool="zh"] .workspace { padding: 0; }
+}
+@media screen and (max-width:700px) {
+  html[data-tool="zh"] .lesson-picker h3 + p { display: none; }
+  html[data-tool="zh"] .lesson-picker .lp-filters { gap: .2rem; }
+}

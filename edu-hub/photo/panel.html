@@ -1,0 +1,103 @@
+            <section class="panel" id="photoPanel" aria-labelledby="photoHeading">
+                <h2 id="photoHeading" tabindex="-1">拍照匯入詞語</h2>
+                <p class="hint">照片與辨識結果只留在本次工作階段，切換來源或孩子時會清除。辨識工具首次使用需要下載。</p>
+                <p id="photoInitStatus" role="status">正在準備照片辨識…</p>
+                <fieldset id="photoStartup" disabled>
+                <legend class="visually-hidden">照片辨識操作</legend>
+                <label class="photo-mode">辨識模式
+                    <select id="photoMode">
+                        <option value="circles">老師圈選詞語</option>
+                        <option value="text">一般文字／手寫辨識</option>
+                    </select>
+                </label>
+                <div class="actions photo-file-actions">
+                    <label for="photoCamera" id="photoCameraLabel">拍照</label>
+                    <input id="photoCamera" class="visually-hidden" type="file" accept="image/*" capture="environment">
+                    <label for="photoFile">選擇照片</label>
+                    <input id="photoFile" class="visually-hidden" type="file" accept="image/*" multiple>
+                    <button type="button" id="clearPhotos" hidden>清除這批照片</button>
+                </div>
+                <p id="photoLoadNotice" class="notice" role="status"></p>
+                <p id="photoNotice" class="notice" role="status"></p>
+                <div id="photoCrop" hidden>
+                    <p>已選照片：點縮圖切換預覽；使用上方「清除這批照片」取消選取。</p>
+                    <div id="photoThumbnails" class="photo-thumbnails" aria-label="已選照片"></div>
+                    <label id="photoPreviewPicker" hidden>裁切預覽
+                        <select id="photoPreview"></select>
+                    </label>
+                    <div class="actions" id="photoTextOptions" hidden>
+                        <label>文字方向
+                            <select id="photoTextDirection">
+                                <option value="auto">自動</option>
+                                <option value="horizontal">橫排</option>
+                                <option value="vertical">直排</option>
+                            </select>
+                        </label>
+                        <button type="button" id="drawPhotoTextBox" aria-pressed="false">框選文字</button>
+                    </div>
+                    <p id="photoTextHelp" class="hint" hidden>可直接辨識照片。若國字旁有注音，請框住國字。</p>
+                    <button type="button" id="rotatePhoto">將這張照片順時針旋轉 90°</button>
+                    <div class="photo-crop-frame" id="photoCropFrame">
+                        <canvas id="photoCanvas" role="img" aria-label="照片裁切預覽"></canvas>
+                        <div id="photoCropOutline" aria-hidden="true"></div>
+                    </div>
+                    <fieldset id="photoEdges" class="course-fields">
+                        <legend id="photoCropLegend">調整裁切範圍，保留紅圈和旁邊的編號</legend>
+                        <label>左緣 <input type="range" name="left" min="0" max="100" value="0"></label>
+                        <label>右緣 <input type="range" name="right" min="0" max="100" value="100"></label>
+                        <label>上緣 <input type="range" name="top" min="0" max="100" value="0"></label>
+                        <label>下緣 <input type="range" name="bottom" min="0" max="100" value="100"></label>
+                    </fieldset>
+                    <fieldset class="photo-number-range" id="photoNumberRange" aria-describedby="photoRangeHelp photoRangeError">
+                        <legend>老師的編號範圍（選填）</legend>
+                        <div>
+                            <label>起始編號 <input id="photoFirstNumber" type="text" maxlength="2" inputmode="numeric" placeholder="1"></label>
+                            <label>最後編號 <input id="photoLastNumber" type="text" maxlength="2" inputmode="numeric" placeholder="18"></label>
+                        </div>
+                        <p class="hint" id="photoRangeHelp">先填起訖編號，辨識後就能檢查開頭、中間和結尾有沒有缺號。</p>
+                        <p class="notice" id="photoRangeError" role="status" hidden></p>
+                    </fieldset>
+                    <div id="photoHandwritingOptions" hidden>
+                        <p class="hint" id="photoHandwritingTarget"></p>
+                        <label>加入位置
+                            <select id="photoHandwritingPosition">
+                                <option value="after">接在詞語後面</option>
+                                <option value="before">接在詞語前面</option>
+                            </select>
+                        </label>
+                    </div>
+                    <div class="actions">
+                        <button type="button" id="resetPhotoCrop">重設裁切</button>
+                        <button type="button" id="scanPhoto" class="primary" disabled>辨識圈選詞語</button>
+                        <button type="button" id="cancelPhotoScan" hidden>取消辨識</button>
+                        <button type="button" id="scanPhotoHandwriting" class="primary" hidden>辨識紅字並補進詞語</button>
+                        <button type="button" id="cancelPhotoHandwriting" hidden>取消補紅字</button>
+                    </div>
+                </div>
+                <form id="photoReview" class="photo-review" hidden>
+                    <h3>核對詞語</h3>
+                    <p class="hint">請核對辨識詞語和字典注音，再勾選要匯入的詞。每字一組注音，以空格分隔。</p>
+                    <label>課次 <input type="number" name="lesson" min="1" max="60" value="1" required></label>
+                    <div class="actions">
+                        <button type="button" id="sortPhotoWords" disabled>依編號排序</button>
+                        <label class="check"><input type="checkbox" id="selectAllPhotoWords" disabled>全選詞語</label>
+                        <button type="button" id="clearPhotoResults" hidden>清除結果</button>
+                    </div>
+                    <p class="notice" id="photoOrderNotice" role="status"></p>
+                    <section id="photoMissingSection" aria-labelledby="photoMissingHeading">
+                        <h4 id="photoMissingHeading">檢查缺號</h4>
+                        <p class="notice" id="photoMissingNotice" role="status"></p>
+                    </section>
+                    <details id="photoDiagnostics" hidden>
+                        <summary>辨識詳情</summary>
+                        <ul></ul>
+                    </details>
+                    <ol id="photoCandidates"></ol>
+                    <div class="actions">
+                        <button type="button" id="addPhotoWord">手動加一筆</button>
+                        <button type="submit" id="savePhotoWords" class="primary" disabled>確認加入本次出卷</button>
+                    </div>
+                    <p id="photoSaveNotice" class="notice" role="status"></p>
+                </form>
+                </fieldset>
+            </section>

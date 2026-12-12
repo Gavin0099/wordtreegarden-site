@@ -29,6 +29,8 @@ def page(path):
     p = Page(); p.feed(path.read_text(encoding='utf8')); return p
 
 hub, family = map(Path, sys.argv[1:])
+teacher_routes = ('teacher/vocabulary.html', 'teacher/exam.html', 'teacher/review.html')
+private_routes = ('account/index.html', 'workbench/index.html', *teacher_routes)
 config = (family / 'account/cloudConfig.js').read_text(encoding='utf8')
 assert re.search(r'url: "https://ejsjuyrpoqybpombxwsx\.supabase\.co"', config), 'wrong project configuration'
 assert re.search(r'key: "sb_publishable_[A-Za-z0-9._-]+"', config), 'invalid publishable configuration'
@@ -39,7 +41,7 @@ for file in hub.rglob('*.html'):
     counterpart = family / rel
     assert counterpart.exists(), rel
     original, built = page(file), page(counterpart)
-    if rel.as_posix() not in ('account/index.html', 'workbench/index.html'):
+    if rel.as_posix() not in private_routes:
         assert original.robots == built.robots, rel
         assert original.canonical == built.canonical, rel
 for file in family.rglob('*.html'):
@@ -50,7 +52,7 @@ for file in family.rglob('*.html'):
             if not inline: continue
             digest = base64.b64encode(hashlib.sha256(inline.replace('\r\n','\n').encode()).digest()).decode()
             assert "'unsafe-inline'" in script or "'sha256-" + digest + "'" in script, file
-for rel in ('account/index.html','account/sync.html','workbench/index.html'):
+for rel in (*private_routes, 'account/sync.html'):
     assert any('noindex' in value for value in page(family / rel).robots), rel
 assert not page(family / 'account/sync.html').canonical
 print('PASS family production metadata and inline CSP')

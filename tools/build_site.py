@@ -11,8 +11,12 @@ from xml.etree.ElementTree import Element, SubElement, indent, tostring
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / 'edu-hub/site'
 CHINESE = ROOT / 'edu-hub/chinese-runtime'
+PHOTO = ROOT / 'edu-hub/photo'
+TEACHER = ROOT / 'edu-hub/teacher'
+TEACHER_FILES = set('guestGuard.js vocabulary.html vocabulary.mjs vocabulary.css vocabularyData.mjs vocabularyShare.mjs exam.html exam.mjs exam.css examData.mjs review.html review.mjs reviewData.mjs reviewSync.mjs learning.css task-layout.css tokens.css bookCurriculum.mjs characterLookup.mjs learningData.mjs localStorage.mjs cloudStorage.mjs guestConfig.mjs photoImport.mjs'.split())
 sys.path.insert(0, str(SITE))
 import pages
+import embedded_worksheet
 
 ORIGIN = 'https://wordtreegarden.com'
 STROKE_SOURCE = 'stroke-data/verified-tw.js'
@@ -141,7 +145,7 @@ def use_stroke_packs(html, index_file, starter_files):
     return re.sub(rb'<script src="([^"]+)"></script>', rb'<script defer src="\1"></script>', html)
 
 
-def build_hub():
+def build_hub(photo_assets=None):
     pins = json.loads((ROOT / 'edu-hub/r10-source.json').read_text(encoding='utf-8'))['files']
     vendor = json.loads(checked(SITE / 'vendor/sources.json', pins['site/vendor/sources.json']))
     files = {}
@@ -169,6 +173,10 @@ def build_hub():
             raw = module_names(raw)
         dest = name[:-4] + '.js' if name.endswith('.mjs') else name
         files['zh-worksheet/' + dest] = raw
+        if name == 'index.html':
+            files['zh-worksheet/embedded.html'] = embedded_worksheet.project_html(raw)
+        elif name == 'script.js':
+            files['zh-worksheet/embedded-script.js'] = embedded_worksheet.project_script(raw)
     files['zh-worksheet/' + STROKE_SOURCE] = stroke_source
     for name, raw in STUBS.items():
         files['zh-worksheet/' + name] = raw
@@ -213,10 +221,44 @@ def build_hub():
         '<p><a href="/resources/">前往學習資源</a>　<a href="/">回首頁</a></p></main>' +
         pages.SHELL_FOOTER + '</body></html>\n'
     ).encode('utf-8')
+    for name in sorted(TEACHER_FILES):
+        raw = (TEACHER / name).read_bytes()
+        output = name[:-4] + '.js' if name.endswith('.mjs') else name
+        files['teacher/' + output] = module_names(raw)
+    add_photo(files, photo_assets)
     return files
 
-def build(target, mode):
-    files = legacy_files() if mode == 'legacy' else build_hub()
+PHOTO_ASSETS = {
+    'onnxruntime-license.txt': '2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c',
+    'ort-wasm-simd-threaded.mjs': '30dd851d9c00622940500f71ddd2ff8820c5cb65270816080175b958705385a8',
+    'ort-wasm-simd-threaded.wasm': '71aef04959c5c1b6de461b6538e2058e306610034a85aad2742d0c7fd4533fe4',
+    'ort.wasm.min.mjs': '6ef726f355b791129f7ddf3f62e7877a16b9b777abe87004b8ab306e6b9cf265',
+    'paddleocr-license.txt': '3840c5c0c61c294264d2dd77b8777be6ddd90121ef4e0e64abcd22edea581d6e',
+    'ppocr-v5-characters.json': 'c9007c1e471102735d65ed5e6bf2c197f4c3b926f7005c61143ac9c37c25adce',
+    'ppocr-v5-rec-mobile.onnx': '5825fc7ebf84ae7a412be049820b4d86d77620f204a041697b0494669b1742c5',
+}
+
+def add_photo(files, assets):
+    files['photo-source.js'] = (SITE / 'photo-source.js').read_bytes()
+    files['photo-capability.js'] = f'export const photoAvailable = {str(assets is not None).lower()};\n'.encode()
+    if assets is None:
+        return
+    for name, digest in PHOTO_ASSETS.items():
+        files['photo/photo-ocr-assets/' + name] = checked(assets / name, digest)
+    files['photo/source-manifest.json'] = compact_json({'source_repository': 'chinese-writing-practice', 'source_commit': '8cfa9aec450e2a9290386214dda2f406b792a052', 'assets_sha256': PHOTO_ASSETS})
+    for name in ('photoImport.mjs', 'photoOcrWorker.mjs', 'photoOcrText.mjs', 'photoOcrGeometry.mjs', 'photoOcrNumbers.mjs', 'vocabularyData.mjs'):
+        files['photo/' + name[:-4] + '.js'] = module_names((PHOTO / name).read_bytes()).replace(b'ort.wasm.min.js', b'ort.wasm.min.mjs')
+    files['photo/frame.js'] = (PHOTO / 'frame.js').read_bytes()
+    for name in ('learning.css', 'vocabulary.css'):
+        files['photo/' + name] = (PHOTO / name).read_bytes()
+    panel = (PHOTO / 'panel.html').read_text(encoding='utf-8')
+    csp = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; form-action 'none'; base-uri 'none'"
+    files['photo/index.html'] = ('<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive"><meta http-equiv="Content-Security-Policy" content="' + csp + '"><link rel="stylesheet" href="/photo/learning.css"><link rel="stylesheet" href="/photo/vocabulary.css"></head><body>' + panel + '<script type="module" src="/photo/frame.js"></script></body></html>').encode('utf-8')
+
+def build(target, mode, photo_assets=None):
+    if mode == 'legacy' and photo_assets is not None:
+        raise ValueError('Photo assets require hub mode')
+    files = legacy_files() if mode == 'legacy' else build_hub(photo_assets)
     target.mkdir(parents=True, exist_ok=False)
     for name, data in sorted(files.items()):
         path = target / name
@@ -228,9 +270,10 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--out', required=True, type=Path)
     parser.add_argument('--mode', choices=('hub', 'legacy'), default='hub')
+    parser.add_argument('--photo-assets', type=Path, help='Explicitly enable local candidate OCR assets')
     args = parser.parse_args()
     try:
-        files = build(args.out.resolve(), args.mode)
+        files = build(args.out.resolve(), args.mode, args.photo_assets)
     except (OSError, ValueError) as error:
         parser.error(str(error))
     print(f'{args.mode}: {len(files)} files written to {args.out}')

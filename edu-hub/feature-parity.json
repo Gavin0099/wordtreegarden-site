@@ -15,8 +15,8 @@
     }
   },
   "production": {
-    "site_commit": "182c03363fdd5aee8cae8a69be0b88e219a53331",
-    "deployment": "https://github.com/Gavin0099/wordtreegarden-site/actions/runs/48830198034",
+    "site_commit": "0e37eac6fd8b9c902763f4c0bdc0dd82e5eec41d",
+    "deployment": "https://github.com/Gavin0099/wordtreegarden-site/actions/runs/48944809423",
     "known_gaps": [
       "ZH-004",
       "ZH-005",
@@ -208,13 +208,17 @@
       "state": "blocked",
       "hub": "partial",
       "routes": [
-        "/tools/chinese-curriculum/"
+        "/tools/chinese-curriculum/",
+        "/tools/chinese-worksheet/",
+        "/tools/chinese-exam/"
       ],
       "device": "pending",
       "decision": "https://github.com/Gavin0099/chinese-writing-practice/blob/8cfa9aec450e2a9290386214dda2f406b792a052/work/tickets/d-05-curriculum-catalog.md",
-      "condition": "候選支援匯入檔的出版社、學年度、年級、學期、版本與課次。正式出版社字表需權利人同意及 D-03R 核對。",
+      "condition": "PR #8 已在兩個主工具提供自備 Excel 選課；正式站空白資料於 375 / 1366 寬度預設自訂，選課後直接顯示自備教材表單。自備原檔的正式站 194 課及指定課出卷已有既有桌面證據；未准用的公開字表須取得權利人同意並完成 D-03R 核對，家長免匯入課本 Gate 仍未達成；實體裝置待驗。",
       "adapter": [
-        "edu-hub/site/curriculum.js"
+        "edu-hub/site/curriculum.js",
+        "edu-hub/site/lesson-picker.js",
+        "edu-hub/site/lesson-workbook.js"
       ]
     },
     {
@@ -418,7 +422,8 @@
         "pdf_pages.exam_answers",
         "exam_modes"
       ],
-      "device": "pending"
+      "device": "pending",
+      "condition": "正式版 0e37eac 的空白狀態自訂來源可用兩個詞產出一頁答案 PDF；此證據不涵蓋老師詞庫抽題、指定挖空、逐題相容、實體列印或完整流程。"
     },
     {
       "id": "ZH-016",
@@ -535,10 +540,12 @@
       "implemented": "present",
       "state": "blocked",
       "hub": "partial",
-      "routes": [],
+      "routes": [
+        "/account/"
+      ],
       "device": "pending",
       "decision": "https://github.com/Gavin0099/chinese-writing-practice/blob/8cfa9aec450e2a9290386214dda2f406b792a052/work/tickets/google-auth.md",
-      "condition": "內部預覽已重用原 Google PKCE 和帳號連結。正式需確認既有國語 Supabase 專案、核准精確回呼、雙家庭隔離與真機相容。",
+      "condition": "PR #6 家庭登入入口已部署，PR #8 正式站收據記錄三個 Google 登入入口及受控瀏覽器設定檔測試；真實 Google 帳號、雙家庭隔離、跨裝置及真機接續仍待授權與實測，不以入口或受控回呼宣稱完整同步。",
       "adapter": [
         "edu-hub/chinese-account/account.mjs"
       ]
@@ -763,7 +770,7 @@
       "routes": [],
       "device": "pending",
       "decision": "https://github.com/Gavin0099/chinese-writing-practice/blob/8cfa9aec450e2a9290386214dda2f406b792a052/work/tickets/data-backup-and-device-qa.md",
-      "condition": "R11P-05A–C/G 驗證 iPhone 真實圈詞、手寫辨識與處理時間。"
+      "condition": "正式版 0e37eac 的兩個主工具空白狀態未見照片檔案入口；/zh-worksheet/vocabulary.html、/vocabulary.html、/photoOcrWorker.mjs 實測 404。R11P-05A–C/G 驗證 iPhone 真實圈詞、手寫辨識與處理時間。 原程式存在不等於已接入官網；候選接縫、核准實拍、校對與真機驗收待完成。"
     },
     {
       "id": "ZH-030",
@@ -787,7 +794,7 @@
       "routes": [],
       "device": "pending",
       "decision": "https://github.com/Gavin0099/chinese-writing-practice/blob/8cfa9aec450e2a9290386214dda2f406b792a052/work/tickets/data-backup-and-device-qa.md",
-      "condition": "R11P-05D–G 驗證人工校正、缺號提示及詞庫接入。"
+      "condition": "正式版 0e37eac 的兩個主工具空白狀態未見照片檔案入口；/zh-worksheet/vocabulary.html、/vocabulary.html、/photoOcrWorker.mjs 實測 404。R11P-05D–G 驗證人工校正、缺號提示及詞庫接入。 原程式存在不等於已接入官網；候選接縫、核准實拍、校對與真機驗收待完成。"
     },
     {
       "id": "EN-001",
@@ -1770,7 +1777,7 @@
       ],
       "device": "pending",
       "decision": "https://github.com/Gavin0099/english-vocab-trainer/issues/550",
-      "condition": "重試已做瀏覽器回歸。正式版留存五字冷預覽 9.31 秒，仍須在固定條件下達到 5 秒。"
+      "condition": "PR #8 正式站 Windows Chrome 375×667、不限速、三次全新環境五字開頁至預覽依序 8.190、3.359、4.591 秒；同頁暖預覽 42.4、47.2、47.6 毫秒。冷測 2/3 低於 5 秒，不能宣告穩定達標；需依固定條件重測並補真機。重試已有瀏覽器回歸；較早 9.31 秒不代表本版。"
     }
   ]
 }

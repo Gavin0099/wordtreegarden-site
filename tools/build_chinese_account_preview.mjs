@@ -13,6 +13,7 @@ function wireFamilyPreview(hub, target, read, project, production) {
     "tools/chinese-worksheet/index.html", "tools/chinese-exam/index.html", "tools/chinese-curriculum/index.html",
     "tools/english-dictation/index.html", "tools/english-spelling/index.html",
     "tools/english-flashcards/index.html",
+    "teacher/vocabulary.html", "teacher/exam.html", "teacher/review.html",
   ];
   const reading = join(hub, "reading");
   for (const route of ["index.html", ...readdirSync(reading, {withFileTypes:true})
@@ -32,9 +33,10 @@ function wireFamilyPreview(hub, target, read, project, production) {
       .map(script => "'sha256-" + createHash("sha256").update(script.replaceAll("\r\n","\n")).digest("base64") + "'");
     const scriptPolicy = ["'self'", ...(project ? ["https://cdn.jsdelivr.net"] : []), ...hashes].join(" ");
     const policy = `default-src 'self'; script-src ${scriptPolicy}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob:${project ? " " + project : ""}; frame-src 'self' blob:; object-src 'none'; form-action 'none'; base-uri 'none'`;
-    html = (production && name !== "account/index.html" && name !== "workbench/index.html" ? html : html.replace(/<meta name="robots"[^>]*>/ig, ""))
+    const privateRoute = name === "account/index.html" || name === "workbench/index.html" || name.startsWith("teacher/");
+    html = (production && !privateRoute ? html : html.replace(/<meta name="robots"[^>]*>/ig, ""))
       .replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/ig, "")
-      .replace(/<head>/i, `<head>${!production || name === "account/index.html" || name === "workbench/index.html" ? '<meta name="robots" content="noindex, nofollow, noarchive">' : ""}<meta http-equiv="Content-Security-Policy" content="${policy}">` + bootstrap + helpers);
+      .replace(/<head>/i, `<head>${!production || privateRoute ? '<meta name="robots" content="noindex, nofollow, noarchive">' : ""}<meta http-equiv="Content-Security-Policy" content="${policy}">` + bootstrap + helpers);
     writeFileSync(path, html);
     if (name === "account/index.html") {
       writeFileSync(join(target, "sync.html"), html.replace(/<link rel="canonical"[^>]*>/ig, ""));

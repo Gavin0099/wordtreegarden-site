@@ -1,0 +1,105 @@
+.page-header nav { display: flex; gap: .6rem 1.4rem; flex-wrap: wrap; }
+.skip-link { position: absolute; inset: .25rem auto auto 1rem; z-index: 2; background: white; padding: .5rem; transform: translateY(-200%); }
+.skip-link:focus { transform: none; }
+.book-bar { margin-bottom: 1rem; }
+.book-bar select { max-width: 34rem; min-height: 44px; }
+#bookSelect { width: 100%; max-width: 42rem; padding-inline-end: 2rem; overflow: hidden; text-overflow: ellipsis; }
+#bookSelectionDetails { overflow-wrap: anywhere; }
+#examHeading { scroll-margin-top: 1rem; }
+.vocabulary-mode { margin: -.7rem 0 .9rem; }
+.vocabulary-actions { margin-bottom: .75rem; }
+.vocabulary-actions button { min-height: 44px; }
+.vocabulary-actions [aria-pressed="true"] { text-decoration: underline; text-underline-offset: .18em; }
+.photo-file-actions { margin-block: .75rem; }
+.photo-file-actions label { display: inline-flex; align-items: center; min-height: 44px; padding-inline: .8rem; border: 1px solid var(--accent); border-radius: .4rem; cursor: pointer; }
+.photo-file-actions:has(#photoCamera:focus-visible) label[for="photoCamera"],
+.photo-file-actions:has(#photoFile:focus-visible) label[for="photoFile"] { outline: 3px solid var(--accent); outline-offset: 2px; }
+.photo-file-actions:has(#photoCamera:disabled) label[for="photoCamera"],
+.photo-file-actions:has(#photoFile:disabled) label[for="photoFile"] { opacity: .55; cursor: default; }
+#clearPhotos { min-height: 44px; }
+#photoLoadNotice:empty { display: none; }
+#photoPreview { min-height: 44px; }
+.photo-mode { display: block; }
+#photoMode, #photoTextDirection, #drawPhotoTextBox { min-height: 44px; }
+#drawPhotoTextBox[aria-pressed="true"] { background: var(--accent); color: white; }
+.photo-review .actions > .check { display: flex; align-items: center; gap: .4rem; min-height: 44px; }
+.photo-crop-frame { position: relative; width: fit-content; max-width: 100%; overflow: hidden; margin-block: .7rem; }
+.photo-crop-frame canvas { display: block; max-width: 100%; height: auto; max-height: 60vh; object-fit: contain; }
+.photo-crop-frame[data-selecting] { touch-action: none; cursor: crosshair; }
+.photo-crop-frame[data-selecting] #photoCropOutline { border-color: var(--ui-primary); }
+#photoHandwritingPosition, .photo-add-handwriting { min-height: 44px; }
+.photo-handwriting-suggestion { margin-top: .5rem; border-inline-start: 3px solid var(--ui-primary); padding-inline-start: .6rem; }
+.photo-handwriting-suggestion p { margin: 0 0 .35rem; }
+.photo-handwriting-suggestion button { min-height: 44px; margin-top: .35rem; }
+#photoCropOutline { position: absolute; border: 2px solid #ffe08a; box-shadow: 0 0 0 100vmax #17243291; pointer-events: none; }
+#photoEdges { max-width: 38rem; }
+#photoEdges input { display: block; width: 100%; }
+.photo-review { margin-top: 1.3rem; }
+.photo-review input:not([type="checkbox"]) { width: 100%; border: 1px solid var(--line); border-radius: .4rem; padding: .4rem .55rem; }
+.photo-review input[name="lesson"] { display: block; width: 7rem; margin-top: .3rem; }
+.photo-review input.photo-teacher-number { display: block; width: 5rem; }
+.photo-number-note:empty { display: none; }
+.photo-number-range { min-width: 0; margin-block: .75rem; }
+.photo-number-range > div { display: flex; flex-wrap: wrap; gap: .5rem 1rem; }
+.photo-number-range input { display: block; width: 6rem; min-height: 44px; border: 1px solid var(--line); border-radius: .4rem; padding: .4rem .55rem; }
+#photoCandidates { padding: 0; list-style: none; display: grid; gap: .65rem; }
+.photo-candidate { display: grid; grid-template-columns: 5rem minmax(0, 1fr); gap: .75rem; border: 1px solid var(--line); border-radius: .5rem; padding: .75rem; }
+.photo-candidate-gap { border-style: dashed; }
+.photo-candidate-gap small { display: block; }
+.photo-candidate canvas { display: block; max-width: 100%; max-height: 8rem; }
+.photo-candidate label { margin-block: .3rem; }
+.photo-candidate .check { display: flex; align-items: center; gap: .5rem; min-height: 44px; }
+.photo-candidate fieldset { display: flex; flex-wrap: wrap; gap: .35rem .8rem; }
+.vocabulary-disclosure { margin-top: .75rem; }
+.vocabulary-disclosure summary, .book-bar summary, .exam-advanced summary { min-height: 44px; padding-block: .55rem; }
+.entry-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+.entry-form .wide { grid-column: 1 / -1; }
+.entry-form label { min-width: 0; }
+.entry-form input:not([type='checkbox']), .exam-form :is(input, select) { display: block; width: 100%; border: 1px solid #a8b7ad; border-radius: .4rem; padding: .45rem .5rem; margin-top: .2rem; color: var(--ink); }
+.entry-form .hint { margin-top: -.3rem; }
+.entry-form fieldset legend { font-weight: 620; }
+.entry-form label.check { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; }
+.blank-choices { display: flex; flex-wrap: wrap; gap: .35rem; }
+.blank-choices label { display: inline-flex; align-items: center; gap: .35rem; min-height: 2.75rem; padding: .3rem .55rem; border: 1px solid var(--line); border-radius: .4rem; }
+.blank-choices label:has(:checked) { border-color: var(--accent); background: #edf4ee; }
+.subpanel { margin-top: .8rem; padding: .65rem .75rem; background: var(--paper); border-radius: .45rem; }
+.subpanel[open] > summary { margin-bottom: .65rem; }
+.list-controls { display: flex; flex-wrap: wrap; align-items: end; gap: .45rem 1rem; }
+.word-list { padding: 0; margin: .7rem 0 0; list-style: none; }
+.word-list li { display: flex; justify-content: space-between; align-items: start; gap: .65rem; padding: .65rem 0; border-top: 1px solid var(--line); content-visibility: auto; contain-intrinsic-size: auto 6rem; }
+.word-list li > div { min-width: 0; }
+.word-list h3 { font-size: 1.1rem; overflow-wrap: anywhere; }
+.word-meta { color: var(--muted); font-size: .9rem; overflow-wrap: anywhere; }
+.word-list button { min-height: 2.75rem; }
+.word-list .delete { color: #823932; border-color: #bc8c85; }
+.batch-rows { padding-left: 1.5rem; margin: 0; overflow-wrap: anywhere; }
+.batch-rows:empty { display: none; }
+.batch-rows [data-error] { color: #902f29; }
+.exam-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .55rem .65rem; }
+.exam-form label { min-width: 0; }
+.exam-type, .exam-blank-mode { grid-column: 1 / -1; max-width: 24rem; }
+.exam-curriculum { max-width: 34rem; }
+.exam-curriculum button { margin-top: .35rem; }
+.exam-form > :not(label) { grid-column: 1 / -1; }
+.exam-form input[type='checkbox'] { display: inline-block; width: auto; margin: 0; }
+.share-entries { max-block-size: 17rem; overflow: auto; padding-inline: .65rem; margin: .6rem 0; }
+#shareImportForm { margin-block-start: 1rem; }
+#shareNameLabel { margin-block-start: .5rem; }
+#shareName { display: block; max-inline-size: 100%; font: inherit; }
+#sharePreviewRows { padding-inline-start: 1.6rem; }
+#shareToggleAll, #shareApply { margin-block-start: .5rem; }
+.exam-advanced { margin: 0; padding-block: 0; }
+.exam-advanced[open] { padding-bottom: .65rem; }
+.exam-advanced #newExamSeed { margin-top: .55rem; }
+#bookWorkspace :is(button, select, input:not([type='checkbox']), textarea) { min-height: 44px; }
+#examHistory a { display: inline-flex; min-height: 2.75rem; align-items: center; }
+code { overflow-wrap: anywhere; }
+button, a { touch-action: manipulation; }
+button:hover { background: #edf4ee; }
+button.primary:hover { background: #254a39; }
+select, input, button { min-height: 2.65rem; }
+input[type='checkbox'] { min-height: 0; accent-color: var(--accent); }
+
+@media (max-width: 44rem) {
+    .word-list li { flex-wrap: wrap; }
+}

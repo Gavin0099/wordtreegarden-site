@@ -590,12 +590,16 @@ function mountFamilyControls(host, options = {}) {
       node("h3", "登出前確認"),
       node(
         "p",
-        "以下孩子有尚未同步或衝突的資料。可逐一下載備份、取消登出，或明確捨棄後登出。",
+        "以下資料尚未同步。練習桌資料可逐一下載備份。老師詞庫與批改資料請回對應頁面核對或同步。",
       ),
     );
     for (const child of result.pending) {
       const row = node("div", "", "family-pending");
       row.append(node("span", child.label));
+      if (child.teacher) {
+        review.append(row);
+        continue;
+      }
       row.append(
         action(
           "下載此孩子備份",

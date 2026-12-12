@@ -201,6 +201,8 @@ def render_page(site, route, origin=None, *, static=False):
     initial = (f'<main id="main" class="static-intro wrap"><h1>{escape(page.heading)}</h1>'
                f'<p>{escape(page.description)}</p><p>{escape(directions)}</p>'
                f'<nav id="tools" aria-label="學習工具"><ul>{tool_links(route)}</ul></nav></main>')
+    if route == "workbench":
+        initial = initial.replace('</main>', '<p><a href="/teacher/vocabulary.html">班級詞庫、歷史考卷與錯題複習 →</a></p></main>')
     if not route:
         initial = initial.replace('<nav id="tools"', '<p id="learning">選擇國語、英文或閱讀練習。</p><p id="parents">家長與老師可依自己的教材準備練習。</p><section class="home-app"><h2>字樹花園</h2><p>讓孩子隨時複習英文單字與拼字。</p><a href="/app/">認識字樹花園 →</a> · <a href="https://apps.apple.com/tw/app/id6797821317">在 App Store 下載</a></section><p><a href="mailto:hello@wordtreegarden.com">聯絡我們</a> · <a href="https://gavin0099.github.io/english-vocab-trainer/privacy.html">隱私權政策</a> · <a href="https://gavin0099.github.io/english-vocab-trainer/support.html">使用支援</a></p><nav id="tools"')
     return html.replace("<!-- shared header -->", shell_header(route), 1).replace("<!-- shared footer -->", SHELL_FOOTER, 1).replace("<!-- page content -->", initial, 1)
