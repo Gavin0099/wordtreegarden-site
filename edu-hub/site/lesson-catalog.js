@@ -29,18 +29,18 @@ export function readImportedLessonCatalog(storage) {
         }
         return true;
       });
-      sources.push(valid);
+      sources.push(valid.flatMap(course => {
+        if (!PUBLISHERS.has(course.publisher)) return [];
+        const lessons = course.lessons.filter(lesson =>
+          course.lessons.filter(other => other?.number === lesson.number).length === 1 &&
+          isVerifiedLesson(lesson));
+        return lessons.length ? [{ ...course, lessons }] : [];
+      }));
     } catch {
       failed = true;
       sources.push([]);
     }
   }
-  const courses = mergeCourses(...sources).flatMap(course => {
-    if (!PUBLISHERS.has(course.publisher)) return [];
-    const lessons = course.lessons.filter(lesson =>
-      course.lessons.filter(other => other?.number === lesson.number).length === 1 &&
-      isVerifiedLesson(lesson));
-    return lessons.length ? [{ ...course, lessons }] : [];
-  });
+  const courses = mergeCourses(...sources);
   return { courses, status: failed ? 'error' : courses.length ? 'ready' : 'empty' };
 }

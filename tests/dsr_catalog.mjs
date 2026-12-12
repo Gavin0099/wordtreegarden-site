@@ -20,4 +20,9 @@ partial = read(storage({[K]: JSON.stringify([course]), [W]: JSON.stringify([{...
 assert.equal(partial.status, 'error'); assert.equal(partial.courses.length, 1);
 assert.equal(read(storage({[K]: JSON.stringify([{...course, publisher: 'unknown'}])})).status, 'empty');
 assert.equal(read({getItem: () => {throw Error();}}).status, 'error');
+const unusable = {...course, lessons: [{number: 1, status: 'unverified'}]};
+partial = read(storage({[K]: JSON.stringify([course]), [W]: JSON.stringify([unusable])}));
+assert.equal(partial.status, 'ready'); assert.equal(partial.courses.length, 1);
+const later = {...course, versionLabel: 'later', lessons: [lesson]};
+assert.equal(read(storage({[K]: JSON.stringify([course]), [W]: JSON.stringify([later])})).courses[0].versionLabel, 'later');
 console.log('catalog state tests passed');
