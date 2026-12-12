@@ -20,6 +20,7 @@ TEACHER_FILES = set('guestGuard.js vocabulary.html vocabulary.mjs vocabulary.css
 sys.path.insert(0, str(SITE))
 import pages
 import embedded_worksheet
+import verify_english_trial
 
 ORIGIN = 'https://wordtreegarden.com'
 STROKE_SOURCE = 'stroke-data/verified-tw.js'
@@ -377,10 +378,16 @@ if __name__ == '__main__':
     parser.add_argument('--mode', choices=('hub', 'legacy'), default='hub')
     parser.add_argument('--photo-assets', type=Path, help='Explicitly enable local candidate OCR assets')
     parser.add_argument('--english-trial-dir', type=Path, help='Include the portable English trial build')
+    parser.add_argument('--english-trial-pin', action='store_true', help='Require the reviewed English trial output and destination')
     parser.add_argument('--english-app-url', default='https://gavin0099.github.io/english-vocab-trainer/',
                         help='HTTPS English learning URL for returning visitors')
     args = parser.parse_args()
     try:
+        if args.english_trial_pin:
+            pin = verify_english_trial.load_pin()
+            if args.english_trial_dir is None or args.english_app_url != pin['app_url']:
+                raise ValueError('Pinned English trial directory and matching app URL are required')
+            verify_english_trial.verify_output(args.english_trial_dir, pin)
         files = build(args.out.resolve(), args.mode, args.photo_assets, args.english_trial_dir, args.english_app_url)
     except (OSError, ValueError) as error:
         parser.error(str(error))
