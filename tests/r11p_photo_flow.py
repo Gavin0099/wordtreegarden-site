@@ -26,7 +26,7 @@ import argparse,hashlib,json,re,time,io
 from PIL import Image, ImageDraw
 a=argparse.ArgumentParser()
 a.add_argument('--width',type=int,default=375)
-a.add_argument('--browser',choices=['chrome','msedge'],default='chrome')
+a.add_argument('--browser',choices=['chrome','msedge','chromium'],default='chrome')
 a.add_argument('--directory', type=Path, required=True)
 a.add_argument('--receipt', type=Path, required=True)
 args=a.parse_args()

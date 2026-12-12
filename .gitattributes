@@ -1,3 +1,5 @@
 # Preserve the reviewed bytes of worksheet assets and vendored dependencies.
 edu-hub/chinese-runtime/** -text
 edu-hub/site/vendor/** -text
+edu-hub/ocr-resources/** -text
+edu-hub/ocr-resources/README.md text

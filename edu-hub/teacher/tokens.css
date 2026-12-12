@@ -1,25 +1,25 @@
 /* Screen palette from PR #9, applied to the current product layout. */
 @media screen {
     :root {
-        --ui-canvas: #FAF8F4;
-        --ui-surface: #FFFFFF;
-        --ui-surface-muted: #EDF3FA;
-        --ui-text: #243444;
-        --ui-muted: #566675;
-        --ui-primary: #315F8C;
-        --ui-primary-hover: #244A72;
-        --ui-primary-active: #1D3B5B;
-        --ui-on-primary: #FFFFFF;
-        --ui-border: #71879A;
-        --ui-divider: #D1D6D9;
-        --ui-focus: #1D3B5B;
-        --ui-focus-gap: #FFFFFF;
+        --ui-canvas: #f7f4eb;
+        --ui-surface: #fffdf8;
+        --ui-surface-muted: #e7efdf;
+        --ui-text: #173c34;
+        --ui-muted: #52665a;
+        --ui-primary: #245348;
+        --ui-primary-hover: #173c34;
+        --ui-primary-active: #173c34;
+        --ui-on-primary: #fffdf8;
+        --ui-border: #91a99a;
+        --ui-divider: #d9dfd1;
+        --ui-focus: #173c34;
+        --ui-focus-gap: #fffdf8;
         --ui-danger: #9C3F43;
         --ui-warning: #85591F;
         --ui-warning-surface: #F5EAE3;
-        --ui-accent: #C86D4B;
-        --ui-accent-text: #A95133;
-        --ui-primary-rgb: 49, 95, 140;
+        --ui-accent: #b9432b;
+        --ui-accent-text: #a63c27;
+        --ui-primary-rgb: 36, 83, 72;
         --ink: var(--ui-text);
         --muted: var(--ui-muted);
         --paper: var(--ui-canvas);

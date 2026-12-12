@@ -40,7 +40,8 @@ jobs:
           case "$TARGET" in hub|family|legacy) ;; *) exit 1 ;; esac
       - name: Build both targets and check artifacts
         run: |
-          python tools/build_site.py --out "$RUNNER_TEMP/hub" --mode hub
+          python tools/fetch_photo_assets.py "$RUNNER_TEMP/photo-assets"
+          python tools/build_site.py --out "$RUNNER_TEMP/hub" --mode hub --photo-assets "$RUNNER_TEMP/photo-assets"
           python tools/build_site.py --out "$RUNNER_TEMP/legacy" --mode legacy
           python tools/check_site_build.py "$RUNNER_TEMP/hub" "$RUNNER_TEMP/legacy"
       - name: Build family production artifact
@@ -81,6 +82,20 @@ jobs:
           python tests/r11p_curriculum.py --directory "$RUNNER_TEMP/family" --channel chromium --receipt "$RUNNER_TEMP/family-curriculum.json"
           python tests/r11p_lesson_flow.py --directory "$RUNNER_TEMP/family" --channel chromium --receipt "$RUNNER_TEMP/family-lesson-flow.json"
           python tools/check_feature_parity.py "$RUNNER_TEMP/family" "$RUNNER_TEMP/family-public.json" --base-ref "$PR_BASE_SHA" --report "$RUNNER_TEMP/family-parity.json"
+      - name: Exercise local OCR
+        if: github.event_name == 'pull_request' || inputs.target == 'hub' || inputs.target == 'family'
+        run: python tests/r11p_photo_flow.py --directory "$RUNNER_TEMP/hub" --browser chromium --receipt "$RUNNER_TEMP/photo-flow.json"
+      - name: Exercise family teacher bridge with local OCR
+        if: github.event_name == 'pull_request' || inputs.target == 'family'
+        run: python tests/m4_teacher_bridge_fixture.py "$RUNNER_TEMP/family" --channel chromium --evidence "$RUNNER_TEMP/m4-bridge"
+      - name: Preserve OCR and teacher bridge receipts
+        if: github.event_name == 'pull_request' || inputs.target == 'hub' || inputs.target == 'family'
+        uses: actions/upload-artifact@v4
+        with:
+          name: photo-teacher-bridge
+          path: |
+            ${{ runner.temp }}/photo-flow.json
+            ${{ runner.temp }}/m4-bridge/01-photo-review.png
       - name: Preserve feature and browser receipts
         if: github.event_name == 'pull_request' || inputs.target == 'hub' || inputs.target == 'family'
         uses: actions/upload-artifact@v4

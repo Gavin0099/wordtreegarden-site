@@ -103,3 +103,15 @@ textarea,select,button {
 }
 
 @media print { .teacher-entry { display: none !important; } }
+
+@media screen {
+  body { background:#f7f4eb; color:#173c34; }
+  .editor,.result { border-radius:16px; border-color:#d9dfd1; box-shadow:0 8px 24px #173c340d; }
+  .editor { background:#fffdf8; }
+  .intro span,.result-head span { color:#b9432b; }
+  textarea,select,button { border-radius:9px; }
+  button { min-height:44px; }
+  #generate,#print { background:#245348; border-color:#245348; }
+  button:focus-visible,textarea:focus-visible,select:focus-visible,a:focus-visible { outline-color:#b9432b; }
+}
+@media screen and (max-width:800px) { main { padding-top:24px; } .layout { margin-top:20px; gap:16px; } }

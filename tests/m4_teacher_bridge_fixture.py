@@ -10,6 +10,7 @@ from r11ux_family_browser import SDK_FIXTURE, SDK, PROJECT, OWNER_A, FAMILY_A, C
 parser = argparse.ArgumentParser()
 parser.add_argument('site', type=Path)
 parser.add_argument('--evidence', type=Path)
+parser.add_argument('--channel', default='chrome', choices=['chrome', 'chromium'])
 args = parser.parse_args()
 if args.evidence:
     args.evidence.mkdir(parents=True, exist_ok=True)
@@ -38,7 +39,7 @@ sdk = SDK_FIXTURE.replace('    rpc:async (name,args) => {', '''
     },
     rpc:async (name,args) => {''')
 with sync_playwright() as p:
-    browser = p.chromium.launch(channel='chrome')
+    browser = p.chromium.launch(channel=args.channel)
     video = {'record_video_dir': str(args.evidence / 'video')} if args.evidence else {}
     profiles = [browser.new_context(viewport={'width':375,'height':667}, **video),
                 browser.new_context(viewport={'width':1280,'height':860}, **video)]

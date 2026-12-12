@@ -76,3 +76,10 @@ button:disabled, select:disabled { opacity: .55; cursor: default; }
     .character { display: flex; align-items: baseline; gap: .5rem; }
     .word-review { grid-column: 1; }
 }
+
+@media screen {
+  :root { --ink:#173c34; --muted:#52665a; --paper:#f7f4eb; --line:#d9dfd1; --accent:#245348; }
+  .panel,.result-card { background:#fffdf8; border-radius:14px; }
+  button, select, textarea { min-height:44px; border-radius:9px; }
+  :focus-visible { outline-color:#b9432b; }
+}

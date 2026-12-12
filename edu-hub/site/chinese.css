@@ -161,3 +161,14 @@
   html[data-tool="zh"] .lesson-picker h3 + p { display: none; }
   html[data-tool="zh"] .lesson-picker .lp-filters { gap: .2rem; }
 }
+
+/* Screen workspace: keep generated worksheet and print rules independent. */
+@media screen {
+  .zh-editor { background:#fffdf8; border:1px solid #d9dfd1; border-radius:16px; padding:22px; }
+  .zh-editor textarea { border-color:#91a99a; border-radius:9px; background:#fff; }
+  .zh-editor button, .zh-pagination button { border-color:#9db0a0; border-radius:9px; color:#173c34; min-height:44px; }
+  .zh-actions #zh-generate { background:#245348; border-color:#245348; }
+  .zh-preview { background:#edece2; border-radius:16px; }
+  .zh-editor :focus-visible, .zh-pagination :focus-visible { outline:3px solid #b9432b; outline-offset:2px; }
+}
+@media screen and (max-width:800px) { .zh-editor { padding:16px; } .zh-preview { padding:12px; } }

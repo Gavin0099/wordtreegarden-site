@@ -607,3 +607,17 @@ footer {
 }
 .parent-sheet .answer h2, .parent-sheet .answer strong { font-size: 12pt; }
 .parent-sheet .answer p { margin: 1.1mm 0; }
+
+/* Reading keeps a playful surface while sharing the garden palette. */
+@media screen {
+  :root { --ink:#173c34; --green:#245348; --cream:#f7f4eb; --paper:#fffdf8; --orange:#b9432b; --line:#d9dfd1; }
+  .hero { background:#e4eddd; }
+  .primary, .question button, .feedback button, .library-filters button[aria-pressed="true"] { background:#245348; border-color:#245348; color:#fff; }
+  .lesson-cover, .library-empty { background:#e7efdf; color:#173c34; }
+  .choice:has(input:checked) { border-color:#607f4d; background:#e7efdf; }
+  button:focus-visible,a:focus-visible,input:focus-visible { outline-color:#b9432b; }
+}
+@media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
+
+@media screen { .library-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; } .library-heading img { width:120px; height:72px; object-fit:cover; border-radius:12px; } }
+@media screen and (max-width:560px) { .library-heading img { width:76px; height:52px; } }
