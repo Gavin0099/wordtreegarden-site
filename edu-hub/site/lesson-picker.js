@@ -44,7 +44,14 @@ export function mountLessonPicker(container, { onApply, management = false }) {
   container.innerHTML = `<section class="lesson-picker" aria-label="依課本選課">
     <h3>依課本選課</h3><p>選擇教材和課次，查看習寫字與認讀字，再帶入練習。</p>
     <div class="lp-filters" data-filters><label>出版社<select data-field="publisher"></select></label><label>學年度<select data-field="year"></select></label><label>年級<select data-field="grade"></select></label><label>學期<select data-field="semester"></select></label><label class="lp-edition">教材版本<select data-field="edition"></select></label></div>
-    <div data-empty-actions hidden><p data-empty-message>目前沒有可使用的課本課次。公開課本字表尚未取得可散布授權，請自行提供有權使用的教材。</p><button type="button" data-empty-photo>拍照辨識</button> <button type="button" data-empty-custom>自訂生字</button> <a href="/workbench/#curriculum-management">前往教材管理</a></div><p data-catalog-status role="status">正在讀取此瀏覽器的教材…</p><button type="button" data-catalog-retry hidden>重試讀取教材</button><p data-status role="status"></p><fieldset data-lessons><legend>選擇一課或多課</legend><div data-list></div></fieldset>
+    <details data-quick-start hidden><summary>使用康軒、南一、翰林字表</summary>
+      <p>115 學年度上學期，適用一到六年級。第一次選好檔案，下次就能直接選課。</p>
+      <a data-source-download href="https://ball.ling.sinica.edu.tw/brain/download/radical/115上114下學期生字表_大腦與語言實驗室_20260723.xlsx" target="_blank" rel="noopener noreferrer">1　從中研院下載原檔</a>
+      <p>已有 2026 年 7 月 23 日版可直接選檔。只在這個瀏覽器讀取，不會上傳。請確認有權使用。</p>
+      <div data-quick-controls></div>
+      <a href="https://ball.ling.sinica.edu.tw/brain/edu/radical.html" target="_blank" rel="noopener noreferrer">查看中研院原始說明</a>
+    </details>
+    <div data-empty-actions hidden><p data-empty-message>目前沒有可使用的課本課次。本站未預載出版社字表，請使用有權使用的原檔。</p><button type="button" data-empty-photo>拍照辨識</button> <button type="button" data-empty-custom>自訂生字</button> <a href="/workbench/#curriculum-management">前往教材管理</a></div><p data-catalog-status role="status">正在讀取此瀏覽器的教材…</p><button type="button" data-catalog-retry hidden>重試讀取教材</button><p data-status role="status"></p><fieldset data-lessons><legend>選擇一課或多課</legend><div data-list></div></fieldset>
     <div class="lp-preview"><p><strong>習寫字</strong><span data-writing>尚未選課</span></p><p><strong>認讀字</strong><span data-recognition>尚未選課</span></p></div>
     <label data-kind-label>帶入內容<select data-kind><option value="writing">習寫字</option><option value="recognition">認讀字</option><option value="both">習寫字和認讀字</option></select></label>
     <div class="lp-actions"><label data-target-label hidden>使用在哪裡<select data-target><option value="worksheet">國字練習紙</option><option value="exam">國語考卷</option></select></label><button type="button" data-apply>帶入所選生字</button><button type="button" data-preference hidden>保留孩子的單課偏好</button><button type="button" data-delete hidden>刪除選取的自備課次</button></div><p data-result role="status"></p>
@@ -65,6 +72,7 @@ export function mountLessonPicker(container, { onApply, management = false }) {
     q('[data-apply]').textContent = '使用所選生字開啟工具';
     q('.lp-advanced').open = true;
     q('[data-empty-actions]').remove();
+    q('[data-quick-start]').remove();
   }
   const fields = Object.fromEntries(['publisher','year','grade','semester','edition'].map(k => [k,q(`[data-field="${k}"]`)]));
   const own = k => q(`[data-own="${k}"]`).value;
@@ -120,7 +128,11 @@ export function mountLessonPicker(container, { onApply, management = false }) {
     }
     ownReadError = error;
     build();
-    q('[data-workbook-remove]').hidden = localStorage.getItem(WORKBOOK) === null;
+    let hasWorkbook = false;
+    try { hasWorkbook = localStorage.getItem(WORKBOOK) !== null; }
+    catch { /* The catalog reader already reports unavailable storage. */ }
+    q('[data-workbook-remove]').hidden = !hasWorkbook;
+    if (!management) q('[data-quick-start]').hidden = hasWorkbook;
     if (error) q('[data-own-status]').textContent = error;
   }
   function sources() {
@@ -211,24 +223,28 @@ export function mountLessonPicker(container, { onApply, management = false }) {
       label.append(box, document.createTextNode(`第 ${lesson.number} 課${lesson.title ? '・' + lesson.title : ''}`));
       list.append(label);
     }
-    if (!sources().length && catalogState === 'loading') status.textContent = '正在讀取教材。';
-    else if (!sources().length && catalogState === 'error') status.textContent = '教材讀取未完成，請重試。';
-    else if (!sources().length && ownReadError) status.textContent = ownReadError;
-    else if (!sources().length) status.textContent = management ? '這個裝置尚無課本字表。' : '';
+    const hasSources = sources().length > 0;
+    const missing = hasSources && ['publisher','year','grade','semester'].find(key => !fields[key].value);
+    const pendingField = missing && {publisher:'出版社', year:'學年度', grade:'年級', semester:'學期'}[missing];
+    if (!hasSources && catalogState === 'loading') status.textContent = '正在讀取教材。';
+    else if (!hasSources && catalogState === 'error') status.textContent = '教材讀取未完成，請重試。';
+    else if (!hasSources && ownReadError) status.textContent = ownReadError;
+    else if (!hasSources) status.textContent = management ? '這個裝置尚無課本字表。' : '';
+    else if (pendingField) status.textContent = '請選擇' + pendingField + '。';
     else if (!chosen) status.textContent = available.length ? '請選擇教材版本。' : '目前選擇尚無可用教材。';
     else if (!lessons.length) status.textContent = '這個版本沒有可用課次，請確認資料。';
     else status.textContent = chosen.safe ? '僅顯示匯入資料中比對一致的課次。' :
       '家長自行提供的內容，未經官方核對。';
-    const hasSources = sources().length > 0;
     q('[data-filters]').hidden = !management && !hasSources;
     q('.lp-edition').hidden = available.length <= 1;
     q('[data-lessons]').hidden = !lessons.length;
     const emptyActions = q('[data-empty-actions]');
     if (emptyActions) {
-      emptyActions.hidden = Boolean(lessons.length) || catalogState === 'loading';
+      emptyActions.hidden = Boolean(lessons.length || pendingField || available.length > 1) || catalogState === 'loading';
       q('[data-empty-message]').textContent = catalogState === 'error' || ownReadError ?
         '可先使用拍照辨識或自訂生字，也可前往教材管理確認資料。' :
-        '目前沒有可使用的課本課次。公開課本字表尚未取得可散布授權，請自行提供有權使用的教材。';
+        hasSources ? '所選版本沒有可用的課次。可改選其他版本，或使用自備教材。' :
+        '目前沒有可使用的課本課次。本站未預載出版社字表，請使用有權使用的原檔。';
     }
     q('[data-preference]').hidden = !active();
 
@@ -330,7 +346,13 @@ export function mountLessonPicker(container, { onApply, management = false }) {
       load();
       preferenceLoaded = false;
       applyPreference();
-      message.textContent = '已核對並保留這份字表；請選擇教材和課次。';
+      if (!management) {
+        q('[data-quick-start]').open = false;
+        fields.publisher.focus();
+      }
+      if (management || catalogState !== 'error') {
+        (management ? message : q('[data-catalog-status]')).textContent = '已核對並保留這份字表，請選擇教材和課次。';
+      }
     } catch (error) {
       if (token === scopeToken) message.textContent = error instanceof UserMessageError ? error.message :
         '檔案無法核對，沒有變更已保存的資料。請確認是指定版本的 Excel。';
@@ -519,6 +541,7 @@ export function mountLessonPicker(container, { onApply, management = false }) {
         else el.value = el.dataset.own === 'year' ? '115' : '';
       }
       q('[data-kind]').value = 'writing';
+      if (!management) q('[data-quick-start]').open = false;
       q('[data-workbook-consent]').checked = false;
       q('[data-workbook-file]').disabled = true;
       q('[data-workbook-file]').value = '';
@@ -540,6 +563,11 @@ export function mountLessonPicker(container, { onApply, management = false }) {
     }
   });
   if (!management) {
+    // Use the same verified parser, explicit consent and cross-tab lock as the workbench.
+    const controls = q('[data-quick-controls]');
+    const fileLabel = q('[data-workbook-file]').parentElement;
+    fileLabel.firstChild.textContent = '2　選取已下載的字表';
+    controls.append(q('[data-workbook-consent]').parentElement, fileLabel, q('[data-workbook-status]'));
     detached.append(q('.lp-advanced'), q('[data-delete]'));
     q('[data-empty-photo]').addEventListener('click', () => document.querySelector('[data-source="photo"]')?.click());
     q('[data-empty-custom]').addEventListener('click', () => document.querySelector('[data-source="custom"]')?.click());

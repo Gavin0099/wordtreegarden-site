@@ -37,4 +37,17 @@
   .lesson-picker .lp-actions:empty { display: none; }
 }
 
-.lesson-picker [data-empty-actions] a { display:inline-block; white-space:nowrap; }
+
+.lesson-picker [data-quick-start] { margin: .45rem 0; padding: 0; border: 0; }
+.lesson-picker [data-quick-start] summary {
+  background: #245348; color: white; font-weight: 600; padding: .65rem .75rem;
+  border-radius: 9px; min-height: 44px; cursor: pointer;
+}
+.lesson-picker [data-quick-start] summary:focus-visible { outline: 3px solid #b9432b; outline-offset: 2px; }
+.lesson-picker [data-quick-start] a,
+.lesson-picker [data-empty-actions] a { display: inline-flex; align-items: center; min-height: 44px; }
+.lesson-picker [data-quick-controls] input[type=file] { min-width: 0; }
+.lesson-picker [data-quick-controls] .lp-consent { display: flex; align-items: flex-start; gap: .5rem; margin: .7rem 0; }
+.lesson-picker [data-quick-controls] .lp-consent input { flex: none; width: 20px; height: 20px; }
+.lesson-picker [data-list] label { min-height: 44px; }
+.lesson-picker [data-empty-actions] a { white-space: nowrap; }
