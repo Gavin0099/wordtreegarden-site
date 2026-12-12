@@ -10,7 +10,11 @@ R11 的主網域為 `https://wordtreegarden.com/`。產品從 EDU-HUB R10 `60950
 
 送審時附上確切候選提交、CI、乾淨建置、Chrome／Edge、iPhone Safari、iPad Safari、黑白實體列印、可公開內容／署名與回退證據。由 Owner 核准主站切換。CI 建置與實測結果可先消除可重現的錯誤。
 
-獲核准後檢查 `main` 的候選內容與審查版本一致，手動在 `main` 執行 Pages 工作流程選擇 `hub`，輸入經核准合入的 main 完整 SHA 作為 `expected_sha`。確認此次 Actions run 的 SHA 與網站回應。依序驗證主域及 www、五個工具頁的直接載入和重新整理、兩科出卷和一篇閱讀訂正、App Store／原有客服與隱私連結。出卷及匯入使用合成內容。以無痕與曾開啟舊首頁的瀏覽器分別檢查快取。重新讀取 MX、SPF、已知 DKIM 和 DMARC 記錄。郵件送達另由有權限的收件人驗證。
+DESIGN-300X 承接已使用的家庭帳號。整站切換採經核准的 `family` 產物，核對原家庭登入、教材及錯題可接續。PR 以合成服務驗證完整 OCR 及家庭流程。模型、字典及 WASM 須符合 [OCR 資產清單](../edu-hub/ocr-resources/README.md)，個人照片留在裝置。
+
+近期正式回退內容以家庭版 `0e37eac6fd8b9c902763f4c0bdc0dd82e5eec41d` 為基準。若新版發生重大回歸，使用經核准的還原提交把家庭版內容帶回 `main`，以實際還原 SHA 手動執行 `family`。部署後重驗原有家庭登入和相同合成出卷範例。 [正式家庭版部署](https://github.com/Gavin0099/wordtreegarden-site/actions/runs/48944809423)
+
+獲核准後檢查 `main` 的候選內容與審查版本一致，手動在 `main` 執行 Pages 工作流程，選擇審查核准的 `family` 或 `hub`，輸入經核准合入的 main 完整 SHA 作為 `expected_sha`。確認此次 Actions run 的 SHA 與網站回應。依序驗證主域及 www、五個工具頁的直接載入和重新整理、兩科出卷和一篇閱讀訂正、App Store／原有客服與隱私連結。出卷及匯入使用合成內容。以無痕與曾開啟舊首頁的瀏覽器分別檢查快取。重新讀取 MX、SPF、已知 DKIM 和 DMARC 記錄。郵件送達另由有權限的收件人驗證。
 
 ## 回退
 

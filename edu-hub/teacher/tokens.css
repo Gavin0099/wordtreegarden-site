@@ -1,23 +1,23 @@
 /* Screen palette from PR #9, applied to the current product layout. */
 @media screen {
     :root {
-        --ui-canvas: #f7f4eb;
-        --ui-surface: #fffdf8;
+        --ui-canvas: var(--wtg-canvas, #f7f4eb);
+        --ui-surface: var(--wtg-surface, #fffdf8);
         --ui-surface-muted: #e7efdf;
-        --ui-text: #173c34;
+        --ui-text: var(--wtg-brand-deep, #173c34);
         --ui-muted: #52665a;
-        --ui-primary: #245348;
-        --ui-primary-hover: #173c34;
-        --ui-primary-active: #173c34;
-        --ui-on-primary: #fffdf8;
+        --ui-primary: var(--wtg-brand-green, #245348);
+        --ui-primary-hover: var(--wtg-brand-deep, #173c34);
+        --ui-primary-active: var(--wtg-brand-deep, #173c34);
+        --ui-on-primary: var(--wtg-surface, #fffdf8);
         --ui-border: #91a99a;
-        --ui-divider: #d9dfd1;
-        --ui-focus: #173c34;
-        --ui-focus-gap: #fffdf8;
+        --ui-divider: var(--wtg-line, #d9dfd1);
+        --ui-focus: var(--wtg-brand-deep, #173c34);
+        --ui-focus-gap: var(--wtg-surface, #fffdf8);
         --ui-danger: #9C3F43;
         --ui-warning: #85591F;
         --ui-warning-surface: #F5EAE3;
-        --ui-accent: #b9432b;
+        --ui-accent: var(--wtg-focus, #b9432b);
         --ui-accent-text: #a63c27;
         --ui-primary-rgb: 36, 83, 72;
         --ink: var(--ui-text);

@@ -78,8 +78,8 @@ button:disabled, select:disabled { opacity: .55; cursor: default; }
 }
 
 @media screen {
-  :root { --ink:#173c34; --muted:#52665a; --paper:#f7f4eb; --line:#d9dfd1; --accent:#245348; }
-  .panel,.result-card { background:#fffdf8; border-radius:14px; }
+  :root { --ink:var(--wtg-brand-deep, #173c34); --muted:#52665a; --paper:var(--wtg-canvas, #f7f4eb); --line:var(--wtg-line, #d9dfd1); --accent:var(--wtg-brand-green, #245348); }
+  .panel,.result-card { background:var(--wtg-surface, #fffdf8); border-radius:14px; }
   button, select, textarea { min-height:44px; border-radius:9px; }
-  :focus-visible { outline-color:#b9432b; }
+  :focus-visible { outline-color:var(--wtg-focus, #b9432b); }
 }
