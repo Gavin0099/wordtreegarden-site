@@ -3,6 +3,9 @@ import argparse
 from functools import partial
 from http.server import ThreadingHTTPServer
 import json
+import hashlib
+import zipfile
+from xml.sax.saxutils import escape
 import re
 from io import BytesIO
 
@@ -169,6 +172,94 @@ def workbook_flow(browser, base):
         assert page.evaluate("localStorage.getItem('edu-r11p-workbook-1151-v1')") is None
 
 
+
+def synthetic_workbook():
+    """A bounded XLSX fixture made only from invented character rows."""
+    shared = ['冊', '年度', '年級', '學期', '課次', '類型', '生字',
+              '115 test', '習寫字', '認讀字', '木', '雨']
+    namespace = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'
+    strings = (f'<sst xmlns="{namespace}">' + ''.join(
+        '<si><t>' + escape(value) + '</t></si>' for value in shared) + '</sst>')
+    archive = BytesIO()
+    with zipfile.ZipFile(archive, 'w', zipfile.ZIP_DEFLATED) as z:
+        z.writestr('xl/sharedStrings.xml', strings)
+        for sheet in range(3):
+            rows = []
+            def add(values):
+                number = len(rows) + 1
+                cells = []
+                for column, value in enumerate(values):
+                    if value is None:
+                        continue
+                    kind, content = value
+                    cells.append(f'<c r="{chr(65 + column)}{number}"' +
+                                 (' t="s"' if kind == 's' else '') +
+                                 f'><v>{content}</v></c>')
+                rows.append(f'<row r="{number}">' + ''.join(cells) + '</row>')
+            add([('s', i) for i in range(7)])
+            for grade in range(1, 7):
+                lessons = list(range(1, 12))
+                if sheet == 0 and grade in (1, 2):
+                    lessons.append(12)
+                if sheet in (0, 1) and grade == 1:
+                    lessons.append(None)
+                for lesson in lessons:
+                    for kind, char in ((8, 10), (9, 11)):
+                        add([('s', 7), ('n', 115), ('n', grade), ('n', 1),
+                             None if lesson is None else ('n', lesson), ('s', kind), ('s', char)])
+            z.writestr(f'xl/worksheets/sheet{sheet + 1}.xml',
+                       f'<worksheet xmlns="{namespace}"><sheetData>' + ''.join(rows) + '</sheetData></worksheet>')
+    return archive.getvalue()
+
+
+def real_parser_flow(browser, base, directory):
+    fixture = synthetic_workbook()
+    fixture_hash = hashlib.sha256(fixture).hexdigest()
+    original = (directory / 'lesson-workbook.js').read_text(encoding='utf-8')
+    hash_match = re.search(r"const HASH = '([0-9a-f]{64})';", original)
+    assert hash_match and hash_match.group(1) != fixture_hash
+    patched = original.replace(hash_match.group(1), fixture_hash, 1)
+    assert patched != original
+    with browser.new_context() as context:
+        def local_only(route):
+            if route.request.url.startswith(base + '/'):
+                route.continue_()
+            else:
+                route.abort()
+        context.route('**/*', local_only)
+        page = context.new_page()
+        page.goto(base + '/')
+        # The untouched deployed module must reject this synthetic file.
+        rejected = page.evaluate("""async bytes => {
+          try { await (await import('/lesson-workbook.js')).readLessonWorkbook(new File([new Uint8Array(bytes)], 'synthetic.xlsx')); return false; }
+          catch { return true; }
+        }""", list(fixture))
+        assert rejected
+        # Isolated page and module route: only the hash literal is substituted.
+        page.close()
+        context.route('**/synthetic-parser.js', lambda route: route.fulfill(content_type='text/javascript', body=patched))
+        page = context.new_page()
+        page.goto(base + '/')
+        courses = page.evaluate("""async bytes => (await import('/synthetic-parser.js')).readLessonWorkbook(new File([new Uint8Array(bytes)], 'synthetic.xlsx'))""", list(fixture))
+        assert len(courses) == 18 and sum(len(c['lessons']) for c in courses) == 194
+        excluded = {(1, 3, 2), (1, 6, 2), (2, 2, 2), (2, 5, 11), (2, 6, 3), (2, 6, 11)}
+        names = ['南一', '康軒', '翰林']
+        for course in courses:
+            sheet = names.index(course['publisher'])
+            grade = course['grade']
+            expected = set(range(1, 12)) | ({12} if sheet == 0 and grade in (1, 2) else set())
+            assert set(course['expectedLessons']) == expected
+            assert {l['number'] for l in course['lessons']} == {n for n in expected if (sheet, grade, n) not in excluded}
+            for lesson in course['lessons']:
+                assert lesson['characters'] == [{'character': '木', 'kind': 'writing'}, {'character': '雨', 'kind': 'recognition'}]
+        damaged = bytearray(fixture)
+        damaged[len(damaged) // 2] ^= 1
+        assert page.evaluate("""async bytes => {
+          try { await (await import('/synthetic-parser.js')).readLessonWorkbook(new File([new Uint8Array(bytes)], 'synthetic.xlsx')); return false; }
+          catch { return true; }
+        }""", list(damaged))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--directory', type=Path, required=True)
@@ -185,13 +276,14 @@ def main():
                     base = f'http://127.0.0.1:{server.server_port}'
                     run(browser, base)
                     workbook_flow(browser, base)
+                    real_parser_flow(browser, base, args.directory)
                 finally:
                     browser.close()
         finally:
             server.shutdown()
             thread.join()
     args.receipt.parent.mkdir(parents=True, exist_ok=True)
-    args.receipt.write_text(json.dumps({'status':'passed', 'fixture':'synthetic', 'channel':args.channel, 'checks':['legacy and home entry', 'imported verified lessons', 'multiple selections', 'PDF', 'replacement cancellation and invalidation', 'exam handoff', 'parent entry', 'phone viewport', 'outbound requests blocked']}, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    args.receipt.write_text(json.dumps({'status':'passed', 'fixture':'synthetic', 'channel':args.channel, 'checks':['legacy and home entry', 'imported verified lessons', 'multiple selections', 'PDF', 'replacement cancellation and invalidation', 'exam handoff', 'parent entry', 'phone viewport', 'outbound requests blocked', 'real parser synthetic workbook and hash rejection']}, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print('Lesson flow passed.')
 
 
