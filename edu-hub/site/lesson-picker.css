@@ -5,6 +5,7 @@
 .lesson-picker select, .lesson-picker input, .lesson-picker textarea { box-sizing: border-box; width: 100%; max-width: 100%; font: inherit; padding: .55rem; border: 1px solid #84978a; border-radius: 6px; background: white; color: #17291c; }
 .lesson-picker textarea { resize: vertical; }
 .lesson-picker .lp-filters { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .65rem; }
+.lesson-picker .lp-filters select { min-height: 44px; }
 .lesson-picker .lp-edition { grid-column: 1 / -1; }
 .lesson-picker fieldset { margin: .8rem 0; border: 1px solid #c8d7ca; border-radius: 8px; }
 .lesson-picker [data-list] { display: flex; flex-wrap: wrap; gap: .5rem 1rem; }
@@ -26,3 +27,12 @@
 .lesson-picker .lp-workbook .lp-consent { display: flex; align-items: flex-start; gap: .5rem; font-weight: 400; margin: .7rem 0; }
 .lesson-picker .lp-consent input { width: auto; margin-top: .3rem; }
 .lesson-picker .lp-workbook button { margin-top: .7rem; }
+@media screen and (max-width:700px) {
+  .lesson-picker { padding: .6rem; }
+  .lesson-picker h3 { font-size: 1rem; margin: 0; }
+  .lesson-picker h3 + p { font-size: .8rem; margin: .2rem 0 .4rem; }
+  .lesson-picker .lp-filters { gap: .35rem; }
+  .lesson-picker .lp-filters label { font-size: .85rem; }
+  .lesson-picker select { padding: .4rem; min-height: 40px; }
+  .lesson-picker .lp-actions:empty { display: none; }
+}

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+    <style>html[data-guest-locked] body > :not(#guestGuard) { display: none !important } html:not([data-guest-locked]) #guestGuard { display: none }</style>
+    <script src="guestGuard.js"></script>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#FAF8F4">
+    <title>詞語考卷｜生字練習簿</title>
+    <link rel="stylesheet" href="learning.css">
+    <link rel="stylesheet" href="exam.css">
+    <script type="module" src="exam.mjs"></script>
+    <link rel="stylesheet" href="task-layout.css" media="screen">
+    <link rel="stylesheet" href="tokens.css" media="screen">
+</head>
+<body><div id="guestGuard" role="alert" style="padding:2rem">此頁是訪客本機詞庫。目前偵測到登入狀態或無法確認身分，已鎖定資料。請先離開登入家庭，再重新開啟。 <a href="/workbench/">回練習桌</a></div><p class="guest-notice" style="padding: .7rem; background: #fff4d7">訪客詞庫與考試紀錄只保存在此瀏覽器，與登入家庭資料分開，不會自動匯入或同步。 <a href="/tools/chinese-exam/">回國語考卷</a> · <a href="/workbench/">回練習桌</a></p>
+    <header class="page-header">
+        <nav class="task-nav" aria-label="學習工具">
+            <a href="vocabulary.html" data-workspace-link aria-current="location">老師詞庫</a>
+            <a href="/tools/chinese-worksheet/" data-workspace-link>國字查詢</a>
+            <a href="/workbench/" data-workspace-link>首頁</a>
+            <details class="task-nav-more">
+                <summary>資料與設定</summary>
+                <div class="task-nav-menu">
+
+
+                </div>
+            </details>
+        </nav>
+        <a id="backToBook" href="vocabulary.html" data-workspace-link>← 回到老師詞庫</a>
+    </header>
+    <main>
+        <section id="examControls" class="panel" aria-labelledby="previewHeading" hidden>
+            <h1 id="previewHeading">考卷與解答預覽</h1>
+            <p class="intro" id="examSummary"></p>
+            <div class="actions" aria-label="選擇頁面">
+                <a id="both">考卷與解答</a>
+                <a id="questions">只看考卷</a>
+                <a id="answers">只看解答</a>
+            </div>
+            <button id="printExam" type="button" class="primary">列印／儲存 PDF</button>
+            <button id="toggleCorrection" type="button" aria-expanded="false" aria-controls="correctionPanel">人工校正題目</button>
+            <a id="recordReview" href="review.html" data-workspace-link>記錄這份考卷的錯題</a>
+        </section>
+        <section id="correctionPanel" class="panel no-print" aria-labelledby="correctionHeading" hidden>
+            <h2 id="correctionHeading">人工校正題目</h2>
+            <p>每題修改後請按「套用」，考卷與解答會立即重排。確認後再儲存校正結果。</p>
+            <div id="correctionQuestions"></div>
+            <button id="saveCorrections" type="button" class="primary">儲存校正結果</button>
+            <p id="correctionStatus" role="status" aria-live="polite" aria-atomic="true"></p>
+        </section>
+        <p id="previewError" class="notice" role="status"></p>
+        <div id="examPages"></div>
+    </main>
+</body>
+</html>

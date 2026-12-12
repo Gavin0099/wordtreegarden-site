@@ -146,3 +146,31 @@
 .zh-sources { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
 .zh-sources button { min-height:44px; padding:.5rem .25rem; }
 .zh-sources button[aria-pressed="true"] { outline:2px solid #356c52; outline-offset:1px; }
+@media screen and (max-width: 700px) {
+  html[data-tool="zh"] .tool-main { padding-top: 8px; }
+  html[data-tool="zh"] .breadcrumb { margin: 0 0 4px; }
+  html[data-tool="zh"] .tool-layout { display: flex; flex-direction: column; gap: 8px; }
+  html[data-tool="zh"] .tool-content { order: -1; width: 100%; padding: 8px; }
+  html[data-tool="zh"] .tool-heading { padding: 0; }
+  html[data-tool="zh"] .tool-heading .kicker { display: none; }
+  html[data-tool="zh"] .tool-heading h1 { font-size: 1.4rem; margin: 2px 0; }
+  html[data-tool="zh"] .tool-heading p { margin: 3px 0; font-size: .85rem; }
+  html[data-tool="zh"] .tool-steps { margin: 6px 0; }
+  html[data-tool="zh"] .workspace { padding: 0; }
+}
+@media screen and (max-width:700px) {
+  html[data-tool="zh"] .lesson-picker h3 + p { display: none; }
+  html[data-tool="zh"] .lesson-picker .lp-filters { gap: .2rem; }
+  html[data-tool="zh"] .zh-sources { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Screen workspace: keep generated worksheet and print rules independent. */
+@media screen {
+  .zh-editor { background:var(--wtg-surface, #fffdf8); border:1px solid var(--wtg-line, #d9dfd1); border-radius:16px; padding:22px; }
+  .zh-editor textarea { border-color:#91a99a; border-radius:9px; background:#fff; }
+  .zh-editor button, .zh-pagination button { border-color:#9db0a0; border-radius:9px; color:var(--wtg-brand-deep, #173c34); min-height:44px; }
+  .zh-actions #zh-generate { background:var(--wtg-brand-green, #245348); border-color:var(--wtg-brand-green, #245348); }
+  .zh-preview { background:#edece2; border-radius:16px; }
+  .zh-editor :focus-visible, .zh-pagination :focus-visible { outline:3px solid var(--wtg-focus, #b9432b); outline-offset:2px; }
+}
+@media screen and (max-width:800px) { .zh-editor { padding:12px; } .zh-preview { padding:12px; } }

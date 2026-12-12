@@ -241,7 +241,7 @@ def main():
             page.locator(".family-settings summary").click()
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
             page.get_by_role("button", name="登出", exact=True).click()
-            expect(page.get_by_text("以下孩子有尚未同步", exact=False)).to_be_visible()
+            expect(page.locator(".family-review").get_by_role("heading", name="登出前確認")).to_be_visible()
             page.get_by_role("button", name="取消登出").click()
             assert not any(
                 x.startswith("signout:") for x in page.evaluate("synthetic.calls")
@@ -269,7 +269,7 @@ def main():
                     expect(q.get_by_text("已登入。", exact=True)).to_have_count(1)
                 q.locator(".family-settings summary").click()
                 q.get_by_role("button", name="登出", exact=True).click()
-                expect(q.get_by_text("以下孩子有尚未同步", exact=False)).to_be_visible()
+                expect(q.locator(".family-review").get_by_role("heading", name="登出前確認")).to_be_visible()
                 q.get_by_role("button", name="取消登出").click()
                 q.evaluate("synthetic.pending=false")
                 q.get_by_role("button", name="登出", exact=True).click()

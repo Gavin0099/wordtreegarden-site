@@ -43,21 +43,21 @@ function readOwnLessons() {
 export function mountLessonPicker(container, { onApply }) {
   container.innerHTML = `<section class="lesson-picker" aria-label="依課本選課">
     <h3>依課本選課</h3><p>選擇教材和課次，查看習寫字與認讀字，再帶入練習。</p>
-    <div class="lp-workbook"><p><strong>使用自己取得的中研院 115 上 Excel（2026-07-23）</strong></p>
-    <p><a href="https://ball.ling.sinica.edu.tw/brain/edu/radical.html" target="_blank" rel="noreferrer noopener">中研院原始下載頁（另開新頁）</a></p>
-    <p>請確認有權使用此檔案。字表只保留在這個瀏覽器，這個瀏覽器的所有帳號與孩子都可使用；不會自動上傳或放入網址。</p>
-    <label class="lp-consent"><input type="checkbox" data-workbook-consent> 我同意將這份字表保留在此瀏覽器，供此瀏覽器的所有帳號與孩子共用</label>
-    <label>選擇 Excel 檔案<input type="file" accept=".xlsx" data-workbook-file disabled></label>
-    <button type="button" data-workbook-remove hidden>移除這份共用字表</button><p data-workbook-status role="status"></p></div>
     <div class="lp-filters" data-filters><label>出版社<select data-field="publisher"></select></label><label>學年度<select data-field="year"></select></label><label>年級<select data-field="grade"></select></label><label>學期<select data-field="semester"></select></label><label class="lp-edition">教材版本<select data-field="edition"></select></label></div>
     <p data-status role="status"></p><fieldset data-lessons><legend>選擇一課或多課</legend><div data-list></div></fieldset>
     <div class="lp-preview"><p><strong>習寫字</strong><span data-writing>尚未選課</span></p><p><strong>認讀字</strong><span data-recognition>尚未選課</span></p></div>
     <label data-kind-label>帶入內容<select data-kind><option value="writing">習寫字</option><option value="recognition">認讀字</option><option value="both">習寫字和認讀字</option></select></label>
     <div class="lp-actions"><button type="button" data-apply>帶入所選生字</button><button type="button" data-preference hidden>保留孩子的單課偏好</button><button type="button" data-delete hidden>刪除選取的自備課次</button></div><p data-result role="status"></p>
+    <details class="lp-advanced"><summary>進階教材管理</summary><div class="lp-workbook"><p><strong>使用自己取得的中研院 115 上 Excel（2026-07-23）</strong></p>
+    <p><a href="https://ball.ling.sinica.edu.tw/brain/edu/radical.html" target="_blank" rel="noreferrer noopener">中研院原始下載頁（另開新頁）</a></p>
+    <p>請確認有權使用此檔案。字表只保留在這個瀏覽器，這個瀏覽器的所有帳號與孩子都可使用；不會自動上傳或放入網址。</p>
+    <label class="lp-consent"><input type="checkbox" data-workbook-consent> 我同意將這份字表保留在此瀏覽器，供此瀏覽器的所有帳號與孩子共用</label>
+    <label>選擇 Excel 檔案<input type="file" accept=".xlsx" data-workbook-file disabled></label>
+    <button type="button" data-workbook-remove hidden>移除這份共用字表</button><p data-workbook-status role="status"></p></div>
     <details data-manual><summary>沒有教材？自行輸入課本生字</summary><p>由家長自行提供，請確認有權使用。這不是官方提供或核對的教材。</p>
     <div class="lp-filters"><label>出版社<select data-own="publisher"><option>康軒</option><option>南一</option><option>翰林</option></select></label><label>學年度<input data-own="year" type="number" min="1" max="999" value="115" placeholder="例如 115"></label><label>年級<select data-own="grade">${[1,2,3,4,5,6].map(n => `<option value="${n}">${n} 年級</option>`).join('')}</select></label><label>學期<select data-own="semester"><option value="1">上學期</option><option value="2">下學期</option></select></label><label>課次<input data-own="lesson" type="number" min="1" max="99" placeholder="例如 1"></label></div>
     <label>習寫字<textarea data-own="writing" rows="2" placeholder="貼上或輸入國字"></textarea></label><label>認讀字<textarea data-own="recognition" rows="2" placeholder="貼上或輸入國字"></textarea></label>
-    <button type="button" data-save>儲存這一課</button><p data-own-status role="status">訪客自備字表只保存在這個瀏覽器。選擇孩子時，自備字表只保留在這一頁，離開或切換孩子即清除，不會跨裝置；只有單課偏好可以同步。</p></details><p><a href="/tools/chinese-curriculum/">進階：匯入教材</a></p></section>`;
+    <button type="button" data-save>儲存這一課</button><p data-own-status role="status">訪客自備字表只保存在這個瀏覽器。選擇孩子時，自備字表只保留在這一頁，離開或切換孩子即清除，不會跨裝置；只有單課偏好可以同步。</p></details><p><a href="/tools/chinese-curriculum/">匯入 JSON 教材</a></p></details></section>`;
   const q = selector => container.querySelector(selector);
   const fields = Object.fromEntries(['publisher','year','grade','semester','edition'].map(k => [k,q(`[data-field="${k}"]`)]));
   const own = k => q(`[data-own="${k}"]`).value;
@@ -127,11 +127,15 @@ export function mountLessonPicker(container, { onApply }) {
     for (const [key, prop, format] of filters) {
       const el = fields[key];
       const previous = el.value;
-      const values = [...new Set(available.map(course => course[prop]))]
-        .sort((a, b) => String(a).localeCompare(String(b), 'zh-Hant', {numeric: true}));
+      const values = key === 'publisher' ? [...publishers.values()] :
+        key === 'grade' ? [1,2,3,4,5,6] : key === 'semester' ? [1,2] :
+        [...new Set([115, ...sources().map(course => course.academicYear)])].sort((a,b) => b-a);
       el.replaceChildren(new Option('請選擇', ''), ...values.map(value => new Option(format(value), value)));
       if (values.some(value => String(value) === previous)) el.value = previous;
-      else if (values.length === 1) el.value = String(values[0]);
+      else {
+        const present = [...new Set(available.map(course => course[prop]))];
+        if (present.length === 1) el.value = String(present[0]);
+      }
       available = el.value ? available.filter(course => String(course[prop]) === el.value) : [];
     }
     const previous = fields.edition.value;
@@ -172,16 +176,17 @@ export function mountLessonPicker(container, { onApply }) {
       label.append(box, document.createTextNode(`第 ${lesson.number} 課${lesson.title ? '・' + lesson.title : ''}`));
       list.append(label);
     }
-    if (!sources().length) status.textContent = '網站未預載課本字表。可選用上方 Excel，或在下方輸入生字。';
-    else if (!chosen) status.textContent = '請依序選擇出版社、學年度、年級、學期及教材版本。';
+    if (!sources().length) status.textContent = '這個裝置尚無課本字表，可在進階教材管理自行提供。';
+    else if (!chosen) status.textContent = available.length ? '請選擇教材版本。' : '目前選擇尚無可用教材，請在進階教材管理匯入或自行提供。';
     else if (!lessons.length) status.textContent = '這個版本沒有可用課次，請確認資料。';
     else status.textContent = chosen.safe ? '僅顯示匯入資料中比對一致的課次。' :
       '家長自行提供的內容，未經官方核對。';
     const hasSources = sources().length > 0;
-    q('[data-filters]').hidden = !hasSources;
+    q('[data-filters]').hidden = false;
+    q('.lp-edition').hidden = available.length <= 1;
     q('[data-lessons]').hidden = !lessons.length;
     q('[data-preference]').hidden = !active();
-    if (!hasSources) q('[data-manual]').open = true;
+
     preview();
   }
   function preview() {
@@ -435,7 +440,7 @@ export function mountLessonPicker(container, { onApply }) {
       })) q(`[data-own="${key}"]`).value = String(value ?? '');
       status.textContent = matches.length ? '偏好有多個教材版本，請自行確認版本。' :
         `已保留 ${publisher} ${preference.year} 學年度 ${preference.grade} 年級${preference.semester === 1 ? '上' : '下'}學期${preference.lesson ? `第 ${preference.lesson} 課` : ''}，此裝置尚無對應教材。可在下方自行提供生字。`;
-      if (!matches.length) q('[data-manual]').open = true;
+
     } catch {
       // The family store may still be loading; retry on its next notification.
     }

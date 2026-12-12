@@ -1,0 +1,182 @@
+"""Exercise the candidate in an empty browser profile using an invented worksheet only."""
+from contextlib import contextmanager
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
+
+class LocalFiles(SimpleHTTPRequestHandler):
+    extensions_map = {**SimpleHTTPRequestHandler.extensions_map, '.mjs': 'text/javascript', '.wasm': 'application/wasm'}
+    def log_message(self, *args): pass
+
+@contextmanager
+def host(directory):
+    with ThreadingHTTPServer(('127.0.0.1', 0), partial(LocalFiles, directory=str(directory))) as server:
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try: yield f'http://127.0.0.1:{server.server_port}'
+        finally:
+            server.shutdown()
+            thread.join()
+from playwright.sync_api import sync_playwright, expect
+from pathlib import Path
+from pypdf import PdfReader
+from datetime import datetime
+from urllib.parse import urlsplit
+import argparse,hashlib,json,re,time,io
+from PIL import Image, ImageDraw
+a=argparse.ArgumentParser()
+a.add_argument('--width',type=int,default=375)
+a.add_argument('--browser',choices=['chrome','msedge'],default='chrome')
+a.add_argument('--directory', type=Path, required=True)
+a.add_argument('--receipt', type=Path, required=True)
+args=a.parse_args()
+BUILD=args.directory.resolve()
+fixture=Path(__file__).resolve().parent/'fixtures/r11p-synthetic-circles.png'
+receipt={'at':datetime.now().astimezone().isoformat(),'site':str(BUILD),'mode':'fresh profile; image is synthetic', 'width':args.width,'status':'failed'}
+off=[];err=[];failures=[];requests=[];photo_trace=[]
+def save():
+    receipt['outbound']=len(off);receipt['page_errors']=err;receipt['bad_http']=failures;receipt['recent_photo_paths']=photo_trace[-18:]
+    args.receipt.write_text(json.dumps(receipt,ensure_ascii=False,indent=2),encoding='utf8')
+def run(b,base):
+    params={'viewport':{'width':args.width,'height':667 if args.width==375 else 860},'locale':'zh-TW',
+            'accept_downloads':True,'service_workers':'block'}
+    with b.new_context(**params) as ctx:
+        def guard(route):
+            off.append((route.request.method,urlsplit(route.request.url).hostname));route.abort()
+        ctx.route(re.compile(r'^https?://(?!127\.0\.0\.1:'+base.split(':')[-1]+r'/)'),guard)
+        page=ctx.new_page(); page.set_default_timeout(11000)
+        def on_req(r):
+            path=urlsplit(r.url).path
+            requests.append(path)
+            if path.startswith('/photo/'):photo_trace.append(path)
+            if r.method!='GET':off.append((r.method,path))
+        page.on('request',on_req)
+        page.on('pageerror',lambda e:err.append(str(e).splitlines()[0][:160]))
+        page.on('response',lambda r:failures.append([urlsplit(r.url).path,r.status]) if r.status>=400 else None)
+        page.on('console',lambda m:err.append(f'console: {m.text[:165]}') if m.type=='error' and ('Content Security Policy' in m.text or 'did not finish' in m.text) else None)
+        def shot(name): pass
+        def pause(ms=800): pass
+        page.goto(base+'/teacher/vocabulary.html')
+        page.locator('#bookForm [name=name]').fill('照片測試班')
+        page.locator('#bookForm [name=publisher]').fill('合成教材')
+        page.locator('#bookForm button[type=submit]').click()
+        expect(page.locator('#bookNotice')).to_contain_text('已建立')
+        for file,tag in [('chinese-worksheet','練習紙'),('chinese-exam','考卷')] :
+            response=page.goto(base+'/tools/'+file+'/',wait_until='domcontentloaded')
+            assert response.ok
+            expect(page.locator('button[data-source=textbook]')).to_have_attribute('aria-pressed','true')
+            picker=page.locator('.lesson-picker')
+            expect(picker).to_be_visible()
+            expect(picker.locator('[data-field=publisher]')).to_be_visible()
+            expect(picker.locator('[data-workbook-file]')).not_to_be_visible()
+            receipt[tag]={'picker_top':round(picker.locator('[data-field=publisher]').bounding_box()['y']),
+                          'publisher':picker.locator('[data-field=publisher] option').all_text_contents(),
+                          'overflow':page.evaluate('document.documentElement.scrollWidth > innerWidth+1'),
+                          'scroll_start':page.evaluate('window.scrollY')}
+            assert receipt[tag]['picker_top']<params['viewport']['height'],receipt[tag]
+            assert not receipt[tag]['overflow']
+            assert {'康軒','南一','翰林'}<=set(receipt[tag]['publisher'])
+            shot(tag+'-選課首屏')
+        assert not photo_trace,'Idle route loaded the OCR frame or model'
+        receipt['no_photo_asset_before_select']=True
+        pause()
+        photo=page.locator('button[data-source=photo]')
+        expect(photo).to_be_visible()
+        photo.click()
+        frame=page.frame_locator('iframe[title="照片匯入詞語"]')
+        expect(frame.locator('#photoInitStatus')).to_have_text('照片辨識已準備好。')
+        expect(frame.locator('#photoMode')).to_be_visible()
+        assert not any('/photo-ocr-assets/' in r for r in photo_trace)
+        receipt['no_ocr_model_before_scan']=True
+        assert frame.locator('#photoCamera').get_attribute('capture')=='environment'
+        expect(frame.locator('#scanPhoto')).to_be_disabled()
+        frame.locator('#photoFile').set_input_files(fixture)
+        expect(frame.locator('#scanPhoto')).to_be_enabled()
+        expect(frame.locator('#photoCrop')).to_be_visible()
+        expect(frame.locator('#photoThumbnails button')).to_have_count(1)
+        iframe = page.locator('iframe[title="照片匯入詞語"]')
+        page.wait_for_timeout(300)
+        expanded_height = iframe.evaluate('(node) => node.clientHeight')
+        frame.locator('#clearPhotos').click()
+        page.wait_for_timeout(300)
+        cleared_height = iframe.evaluate('(node) => node.clientHeight')
+        assert cleared_height < expanded_height, (expanded_height, cleared_height)
+        receipt['resize_after_clear'] = [expanded_height, cleared_height]
+        frame.locator('#photoFile').set_input_files(fixture)
+        expect(frame.locator('#scanPhoto')).to_be_enabled()
+        frame.locator('#photoFirstNumber').fill('1')
+        frame.locator('#photoLastNumber').fill('3')
+        shot('照片-準備辨識')
+        pause(1100)
+        start=time.perf_counter()
+        frame.locator('#scanPhoto').click()
+        expect(frame.locator('#photoReview')).to_be_visible(timeout=55000)
+        expect(frame.locator('#scanPhoto')).to_be_enabled(timeout=75000)
+        receipt['scan_seconds']=round(time.perf_counter()-start,3)
+        assert any(path.endswith('/ppocr-v5-rec-mobile.onnx') for path in photo_trace), 'OCR model was not loaded'
+        ready=frame.locator('#photoCandidates input[aria-label$=" 詞語"]')
+        receipt['candidate_words']=ready.evaluate_all('(nodes) => nodes.map(node => node.value)')
+        receipt['photoNotice']=frame.locator('#photoNotice').text_content()
+        receipt['missing_notice']=frame.locator('#photoMissingNotice').text_content()
+        save()
+        print('scan',receipt['scan_seconds'],receipt['candidate_words'],receipt['missing_notice'],err,flush=True)
+        assert len(ready.all())>=1,receipt['photoNotice']
+        original=list(receipt['candidate_words'])
+        known=['森林','花朵']
+        receipt['recognized_exact']=sum(word in original for word in known)
+        candidates=frame.locator('#photoCandidates .photo-candidate:not(.photo-candidate-gap)')
+        expect(candidates).to_have_count(2)
+        receipt['recognized_numbers']=[c.locator('input.photo-teacher-number').input_value() for c in candidates.all()]
+        receipt['recognized_number_exact']=sum(actual==expected for actual,expected in zip(receipt['recognized_numbers'],['1','3']))
+        assert receipt['recognized_numbers']==['1','3'],receipt['recognized_numbers']
+        assert [c.locator('input[aria-label$=" 詞語"]').input_value() for c in candidates.all()]==known
+        assert '找到 2 個圈' in receipt['photoNotice']
+        # Both expected terms are determined from the synthetic source independently of OCR.
+        for c in frame.locator('#photoCandidates label input[type=checkbox]').all():
+            # Exclude the per-character blanks here.
+            if (c.get_attribute('aria-label') or '').startswith('勾選') and c.is_checked():c.uncheck()
+        choices=[('1','森林','ㄙㄣ ㄌㄧㄣˊ'),('3','花朵','ㄏㄨㄚ ㄉㄨㄛˇ')]
+        missed=0
+        for i,(number,word,reading) in enumerate(choices):
+            card=candidates.nth(i)
+            found=card.locator('input[aria-label$=" 詞語"]')
+            if found.input_value()!=word:
+                found.fill(word);missed+=1
+            pron=card.locator('input[aria-label$=" 逐字注音"]')
+            pron.fill(reading)
+            select=card.locator('input[aria-label^="勾選"]')
+            select.check()
+            parent=card.locator('[aria-label$=" 挖空字"]')
+            boxes=parent.locator('input[type=checkbox]')
+            expect(boxes).to_have_count(2)
+            boxes.nth(0).uncheck()
+            boxes.nth(1).check()
+            card.locator('input.photo-teacher-number').fill(number)
+        receipt['corrected_words']=missed
+        expect(frame.locator('#photoMissingNotice')).to_contain_text('1 筆待補')
+        receipt['missing_number_remained']=True
+        shot('照片-人工核對')
+        pause(1000)
+        expect(frame.locator('#savePhotoWords')).to_be_enabled()
+        frame.locator('#savePhotoWords').click()
+        expect(page.locator('#words')).not_to_be_empty()
+        expect(page.locator('#photo-to-class')).to_be_visible()
+        page.locator('#photo-to-class').click()
+        expect(page.get_by_role('button', name='帶入批次預覽')).to_be_visible()
+        page.get_by_role('button', name='帶入批次預覽').click()
+        expect(page.locator('#batchForm textarea')).to_have_value(re.compile('森林'))
+        page.locator('#batchForm [name=lesson]').fill('2')
+        page.locator('#batchForm button[type=submit]').click()
+        page.locator('#batchConfirm').check()
+        page.locator('#commitBatch').click()
+        expect(page.locator('#batchNotice')).to_contain_text('已儲存 2 個詞語')
+        receipt['photo_to_class'] = True
+        assert not off and not err and not failures,(off,err,failures)
+
+try:
+    with host(BUILD) as base, sync_playwright() as pw:
+        b=pw.chromium.launch(channel=args.browser, headless=True)
+        receipt['browser']=b.version
+        try:run(b,base);receipt['status']='passed'
+        finally:b.close()
+finally:save()

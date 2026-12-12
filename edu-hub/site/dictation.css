@@ -256,3 +256,10 @@
 .dictation-parent .dictation-answer { width:48%; }
 .dictation-parent .dictation-hint { font-size:9pt; }
 .dictation-parent-long .dictation-rows { grid-template-rows:repeat(8,1fr); }
+
+@media screen {
+  .dictation textarea { border-color:#91a99a; border-radius:9px; background:var(--wtg-surface, #fffdf8); }
+  .dictation button { background:var(--wtg-brand-green, #245348); border-radius:9px; min-height:44px; }
+  .dictation button:focus-visible, .dictation textarea:focus-visible, .dictation input:focus-visible { outline:3px solid var(--wtg-focus, #b9432b); outline-offset:2px; }
+  .dictation-preview-scroll { background:#edece2; border-radius:16px; }
+}

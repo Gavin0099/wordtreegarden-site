@@ -13,6 +13,7 @@ function wireFamilyPreview(hub, target, read, project, production) {
     "tools/chinese-worksheet/index.html", "tools/chinese-exam/index.html", "tools/chinese-curriculum/index.html",
     "tools/english-dictation/index.html", "tools/english-spelling/index.html",
     "tools/english-flashcards/index.html",
+    "teacher/vocabulary.html", "teacher/exam.html", "teacher/review.html",
   ];
   const reading = join(hub, "reading");
   for (const route of ["index.html", ...readdirSync(reading, {withFileTypes:true})
@@ -26,15 +27,16 @@ function wireFamilyPreview(hub, target, read, project, production) {
     const helpers = ["reading-lessons.js", "reading-progress.js"]
       .filter(file => !html.includes(`src="/${file}"`))
       .map(file => `<script defer src="/${file}"></script>`).join("");
-    const bootstrap = '<script src="/account/family-bootstrap.js"></script>';
+    const bootstrap = name.startsWith("teacher/") ? "" : '<script src="/account/family-bootstrap.js"></script>';
     const hashes = Array.from(html.matchAll(/<script(?: [^>]*)?>([\s\S]*?)<\/script>/gi))
       .map(match => match[1]).filter(Boolean)
       .map(script => "'sha256-" + createHash("sha256").update(script.replaceAll("\r\n","\n")).digest("base64") + "'");
     const scriptPolicy = ["'self'", ...(project ? ["https://cdn.jsdelivr.net"] : []), ...hashes].join(" ");
     const policy = `default-src 'self'; script-src ${scriptPolicy}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob:${project ? " " + project : ""}; frame-src 'self' blob:; object-src 'none'; form-action 'none'; base-uri 'none'`;
-    html = (production && name !== "account/index.html" && name !== "workbench/index.html" ? html : html.replace(/<meta name="robots"[^>]*>/ig, ""))
+    const privateRoute = name === "account/index.html" || name === "workbench/index.html" || name.startsWith("teacher/");
+    html = (production && !privateRoute ? html : html.replace(/<meta name="robots"[^>]*>/ig, ""))
       .replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/ig, "")
-      .replace(/<head>/i, `<head>${!production || name === "account/index.html" || name === "workbench/index.html" ? '<meta name="robots" content="noindex, nofollow, noarchive">' : ""}<meta http-equiv="Content-Security-Policy" content="${policy}">` + bootstrap + helpers);
+      .replace(/<head>/i, `<head>${!production || privateRoute ? '<meta name="robots" content="noindex, nofollow, noarchive">' : ""}<meta http-equiv="Content-Security-Policy" content="${policy}">` + bootstrap + helpers);
     writeFileSync(path, html);
     if (name === "account/index.html") {
       writeFileSync(join(target, "sync.html"), html.replace(/<link rel="canonical"[^>]*>/ig, ""));
@@ -46,10 +48,10 @@ function wireFamilyPreview(hub, target, read, project, production) {
     writeFileSync(fallback, html.replace("</body>",
       '<p class="unified-footer" id="hub-account-return"><a href="/account/" target="_top">字樹學習園地帳號</a></p>\n</body>'));
   }
-  writeFileSync(join(target, "family-bootstrap.js"), read("family-bootstrap.js"));
-  writeFileSync(join(target, "family-sync.js"), read("family-sync.mjs"));
-  writeFileSync(join(target, "indexedDbQueueStorage.js"), read("vendor/indexedDbQueueStorage.mjs"));
-  const backupFormat = read("vendor/backupData.mjs").toString("utf8")
+  writeFileSync(join(target, "family-bootstrap.js"), read("family-bootstrap.js").toString("utf8").replaceAll("\r\n", "\n"));
+  writeFileSync(join(target, "family-sync.js"), read("family-sync.mjs").toString("utf8").replaceAll("\r\n", "\n"));
+  writeFileSync(join(target, "indexedDbQueueStorage.js"), read("vendor/indexedDbQueueStorage.mjs").toString("utf8").replaceAll("\r\n", "\n"));
+  const backupFormat = read("vendor/backupData.mjs").toString("utf8").replaceAll("\r\n", "\n")
     .replace(/from '\.\/([a-zA-Z]+)\.mjs'/g, "from '/zh-worksheet/$1.js'");
   writeFileSync(join(target, "legacy-backup-format.js"), backupFormat);
   if (!production) writeFileSync(join(hub, "robots.txt"), "User-agent: *\nDisallow: /\n");
@@ -91,7 +93,7 @@ export function buildPreview(hub, env, {familySync = false, production = false} 
   }
   writeFileSync(join(target, "sync.html"), html);
   if (!familySync) writeFileSync(join(target, "account.js"), read("account.mjs"));
-  writeFileSync(join(target, "googleAuth.js"), read("vendor/googleAuth.mjs"));
+  writeFileSync(join(target, "googleAuth.js"), read("vendor/googleAuth.mjs").toString("utf8").replaceAll("\r\n", "\n"));
   writeFileSync(join(target, "cloudConfig.js"), config ?? read("vendor/cloudConfig.mjs"));
   if (familySync) wireFamilyPreview(hub, target, read, project, production);
 }
