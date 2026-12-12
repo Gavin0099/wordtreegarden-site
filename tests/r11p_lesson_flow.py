@@ -34,7 +34,8 @@ def empty_first_screen(browser, base):
             assert page.evaluate("scrollY === 0 && document.activeElement === document.body && document.documentElement.scrollWidth <= innerWidth")
             for name in ("publisher", "year", "grade", "semester"):
                 field = picker.locator(f'[data-field="{name}"]')
-                assert field.bounding_box()['y'] + field.bounding_box()['height'] <= 667
+                box = field.bounding_box()
+                assert box['y'] + box['height'] <= 667, (route, name, box)
             publisher = picker.locator('[data-field="publisher"]')
             assert publisher.locator('option').all_text_contents()[1:] == ['康軒', '南一', '翰林']
             publisher.focus()
