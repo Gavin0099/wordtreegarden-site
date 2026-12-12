@@ -40,6 +40,28 @@ def empty_first_screen(browser, base):
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 
+def empty_read_failures(browser, base):
+    with browser.new_context(locale='zh-TW') as context:
+        page = context.new_page()
+        for route, selector in (('/tools/chinese-worksheet/', '.zh-picker'), ('/tools/chinese-exam/', '#exam-picker')):
+            page.goto(base + route)
+            for key in ('edu-r11p-curricula-v1', 'edu-r11p-parent-lessons-v1'):
+                page.evaluate("key => {localStorage.clear(); localStorage.setItem(key, '{corrupt');}", key)
+                page.reload()
+                picker = page.locator(selector)
+                expect(picker.locator('[data-empty-actions]')).to_be_visible()
+                expect(picker.locator('[data-empty-message]')).to_contain_text('可先使用')
+                expect(picker.locator('[data-empty-message]')).not_to_contain_text('目前沒有')
+                error = picker.locator('[data-catalog-status]' if key.endswith('curricula-v1') else '[data-status]')
+                expect(error).to_contain_text('無法讀取')
+                expect(picker.locator('[data-empty-custom]')).to_be_visible()
+                assert page.evaluate('key => localStorage.getItem(key)', key) == '{corrupt'
+                if key.endswith('curricula-v1'):
+                    page.evaluate('key => localStorage.removeItem(key)', key)
+                    picker.locator('[data-catalog-retry]').click()
+                    expect(picker.locator('[data-empty-message]')).to_contain_text('目前沒有')
+
+
 def photo_transfer(browser, base):
     with browser.new_context(locale="zh-TW") as context:
         page = context.new_page()
@@ -303,6 +325,8 @@ def management_json_and_scope(browser, base):
 
     # Synthetic bridge exercises the existing verified-child contract without an account.
     with browser.new_context(viewport={"width": 390, "height": 844}, locale="zh-TW") as context:
+        # Only this synthetic bridge test substitutes the family bootstrap.
+        context.route('**/account/family-bootstrap.js', lambda route: route.fulfill(content_type='text/javascript', body=''))
         context.add_init_script("""(() => {
           const selection = () => { try { return JSON.parse(sessionStorage.getItem('edu-family-scope-v1')); } catch { return null; } };
           window.EduFamilyLearning = {selection, active:() => !!selection(), ready:Promise.resolve(),
@@ -458,6 +482,7 @@ def main():
                 try:
                     base = f'http://127.0.0.1:{server.server_port}'
                     empty_first_screen(browser, base)
+                    empty_read_failures(browser, base)
                     source_buttons(browser, base, args.receipt.parent)
                     photo_transfer(browser, base)
                     run(browser, base)
@@ -470,7 +495,7 @@ def main():
             server.shutdown()
             thread.join()
     args.receipt.parent.mkdir(parents=True, exist_ok=True)
-    args.receipt.write_text(json.dumps({'status':'passed', 'fixture':'synthetic', 'channel':args.channel, 'checks':['legacy and home entry', 'imported verified lessons', 'multiple selections', 'PDF', 'replacement cancellation and invalidation', 'exam handoff', 'parent entry', 'phone viewport', 'outbound requests blocked', 'real parser synthetic workbook and hash rejection', 'manager JSON and corrupt preservation', 'child scoped one-time transfer and rejection']}, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    args.receipt.write_text(json.dumps({'status':'passed', 'fixture':'synthetic', 'channel':args.channel, 'checks':['legacy and home entry', 'imported verified lessons', 'multiple selections', 'PDF', 'replacement cancellation and invalidation', 'exam handoff', 'parent entry', 'phone viewport', 'outbound requests blocked', 'real parser synthetic workbook and hash rejection', 'manager JSON and corrupt preservation', 'child scoped one-time transfer and rejection', 'catalog and own-data read errors with retry']}, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print('Lesson flow passed.')
 
 

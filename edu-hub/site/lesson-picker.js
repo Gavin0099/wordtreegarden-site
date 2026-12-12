@@ -44,7 +44,7 @@ export function mountLessonPicker(container, { onApply, management = false }) {
   container.innerHTML = `<section class="lesson-picker" aria-label="依課本選課">
     <h3>依課本選課</h3><p>選擇教材和課次，查看習寫字與認讀字，再帶入練習。</p>
     <div class="lp-filters" data-filters><label>出版社<select data-field="publisher"></select></label><label>學年度<select data-field="year"></select></label><label>年級<select data-field="grade"></select></label><label>學期<select data-field="semester"></select></label><label class="lp-edition">教材版本<select data-field="edition"></select></label></div>
-    <div data-empty-actions hidden><p>目前沒有可使用的課本課次。公開課本字表尚未取得可散布授權，請自行提供有權使用的教材。</p><button type="button" data-empty-photo>拍照辨識</button> <button type="button" data-empty-custom>自訂生字</button> <a href="/workbench/#curriculum-management">前往教材管理</a></div><p data-catalog-status role="status">正在讀取此瀏覽器的教材…</p><button type="button" data-catalog-retry hidden>重試讀取教材</button><p data-status role="status"></p><fieldset data-lessons><legend>選擇一課或多課</legend><div data-list></div></fieldset>
+    <div data-empty-actions hidden><p data-empty-message>目前沒有可使用的課本課次。公開課本字表尚未取得可散布授權，請自行提供有權使用的教材。</p><button type="button" data-empty-photo>拍照辨識</button> <button type="button" data-empty-custom>自訂生字</button> <a href="/workbench/#curriculum-management">前往教材管理</a></div><p data-catalog-status role="status">正在讀取此瀏覽器的教材…</p><button type="button" data-catalog-retry hidden>重試讀取教材</button><p data-status role="status"></p><fieldset data-lessons><legend>選擇一課或多課</legend><div data-list></div></fieldset>
     <div class="lp-preview"><p><strong>習寫字</strong><span data-writing>尚未選課</span></p><p><strong>認讀字</strong><span data-recognition>尚未選課</span></p></div>
     <label data-kind-label>帶入內容<select data-kind><option value="writing">習寫字</option><option value="recognition">認讀字</option><option value="both">習寫字和認讀字</option></select></label>
     <div class="lp-actions"><label data-target-label hidden>使用在哪裡<select data-target><option value="worksheet">國字練習紙</option><option value="exam">國語考卷</option></select></label><button type="button" data-apply>帶入所選生字</button><button type="button" data-preference hidden>保留孩子的單課偏好</button><button type="button" data-delete hidden>刪除選取的自備課次</button></div><p data-result role="status"></p>
@@ -69,7 +69,7 @@ export function mountLessonPicker(container, { onApply, management = false }) {
   const fields = Object.fromEntries(['publisher','year','grade','semester','edition'].map(k => [k,q(`[data-field="${k}"]`)]));
   const own = k => q(`[data-own="${k}"]`).value;
   const status = q('[data-status]'), result = q('[data-result]');
-  let selected = new Set(), courses = [], parent = [], scopeToken = 0, transientJson = [];
+  let selected = new Set(), courses = [], parent = [], scopeToken = 0, transientJson = [], ownReadError = '';
   function currentScopeIdentity() {
     try {
       const scope = JSON.parse(sessionStorage.getItem('edu-family-scope-v1'));
@@ -118,6 +118,7 @@ export function mountLessonPicker(container, { onApply, management = false }) {
       parent = [];
       error = failure instanceof UserMessageError ? failure.message : '無法讀取自備教材，請檢查瀏覽器儲存設定。';
     }
+    ownReadError = error;
     build();
     q('[data-workbook-remove]').hidden = localStorage.getItem(WORKBOOK) === null;
     if (error) q('[data-own-status]').textContent = error;
@@ -212,6 +213,7 @@ export function mountLessonPicker(container, { onApply, management = false }) {
     }
     if (!sources().length && catalogState === 'loading') status.textContent = '正在讀取教材。';
     else if (!sources().length && catalogState === 'error') status.textContent = '教材讀取未完成，請重試。';
+    else if (!sources().length && ownReadError) status.textContent = ownReadError;
     else if (!sources().length) status.textContent = management ? '這個裝置尚無課本字表。' : '';
     else if (!chosen) status.textContent = available.length ? '請選擇教材版本。' : '目前選擇尚無可用教材。';
     else if (!lessons.length) status.textContent = '這個版本沒有可用課次，請確認資料。';
@@ -222,7 +224,12 @@ export function mountLessonPicker(container, { onApply, management = false }) {
     q('.lp-edition').hidden = available.length <= 1;
     q('[data-lessons]').hidden = !lessons.length;
     const emptyActions = q('[data-empty-actions]');
-    if (emptyActions) emptyActions.hidden = Boolean(lessons.length) || catalogState === 'loading';
+    if (emptyActions) {
+      emptyActions.hidden = Boolean(lessons.length) || catalogState === 'loading';
+      q('[data-empty-message]').textContent = catalogState === 'error' || ownReadError ?
+        '可先使用拍照辨識或自訂生字，也可前往教材管理確認資料。' :
+        '目前沒有可使用的課本課次。公開課本字表尚未取得可散布授權，請自行提供有權使用的教材。';
+    }
     q('[data-preference]').hidden = !active();
 
     preview();
