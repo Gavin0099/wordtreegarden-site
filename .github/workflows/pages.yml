@@ -7,7 +7,8 @@ on:
         description: Site to publish
         required: true
         type: choice
-        options: [hub, family, family-beta, family-beta-paused, legacy]
+        default: choose-approved-target
+        options: [choose-approved-target, hub, family, family-beta, family-beta-paused, legacy]
       expected_sha:
         description: Exact main commit approved for publication
         required: true
@@ -15,8 +16,13 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: ${{ github.event_name == 'workflow_dispatch' && 'pages-production' || format('pages-pr-{0}', github.event.pull_request.number) }}
-  cancel-in-progress: false
+  group: >-
+    ${{ github.event_name == 'pull_request' && format('pages-pr-{0}', github.event.pull_request.number)
+    || (github.ref == 'refs/heads/main' && inputs.expected_sha == github.sha
+        && contains(fromJSON('["hub","family","family-beta","family-beta-paused","legacy"]'), inputs.target)
+        && 'pages-production')
+    || format('pages-rejected-{0}', github.run_id) }}
+  queue: max
 jobs:
   build:
     runs-on: ubuntu-24.04
