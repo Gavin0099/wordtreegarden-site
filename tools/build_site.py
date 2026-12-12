@@ -177,11 +177,18 @@ def build_hub():
         files[name] = old[name]
     brochure = old['index.html'].decode('utf-8')
     brochure = brochure.replace('https://wordtreegarden.com/"', 'https://wordtreegarden.com/app/"')
-    brochure = brochure.replace('    <link rel="icon"', f'    <meta property="og:image" content="{ORIGIN}/assets/share.png">\n    <link rel="icon"', 1)
+    brochure = brochure.replace('每天一小步，讓英文慢慢長大。">', '字樹花園 App｜每天一小步，讓英文慢慢長大。">', 1)
+    brochure = brochure.replace('iOS App 的測試與使用資訊，請透過下方聯絡方式詢問。', '字樹花園 App 提供英文單字與拼字練習；字樹學習園地提供國語、英文與閱讀學習單。兩者資料分開，本站帳號不會同步 App 進度。')
+    brochure = brochure.replace('    <link rel="icon"', f'    <meta property="og:image" content="{ORIGIN}/assets/app-share.png">\n    <link rel="icon"', 1)
     brochure = brochure.replace('href="assets/', 'href="/assets/').replace('src="assets/', 'src="/assets/')
     brochure = brochure.replace('href="styles.css"', 'href="/styles.css"')
     brochure = brochure.replace('class="brand" href="#"', 'class="brand" href="/"')
     brochure = brochure.replace('開啟網頁練習 <span aria-hidden="true">↗</span></a>', '開啟網頁練習 <span aria-hidden="true">↗</span></a>\n            <a class="button" href="https://apps.apple.com/tw/app/id6797821317">下載 iOS App</a>', 1)
+    brochure = brochure.replace('</head>', '<link rel="stylesheet" href="/unified.css">\n</head>', 1)
+    brochure = brochure.replace('<a class="skip-link" href="#main">跳到主要內容</a>', '', 1)
+    brochure = brochure.replace('<header class="header wrap">', '<div class="header wrap">', 1).replace('</header>', '</div>', 1)
+    brochure = brochure.replace('<body>', '<body>' + pages.shell_header('app'), 1)
+    brochure = brochure.replace('</body>', pages.SHELL_FOOTER.replace(' id="contact"', '', 1) + '</body>', 1)
     files['app/index.html'] = brochure.encode('utf-8')
     xml = Element('urlset', xmlns='http://www.sitemaps.org/schemas/sitemap/0.9')
     for route in (*public, 'app'):
@@ -190,8 +197,16 @@ def build_hub():
     files['sitemap.xml'] = tostring(xml, encoding='utf-8', xml_declaration=True) + b'\n'
     files['robots.txt'] = f'User-agent: *\nDisallow:\nSitemap: {ORIGIN}/sitemap.xml\n'.encode()
     files['.nojekyll'] = old['.nojekyll']
-    files['404.html'] = ('<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="robots" content="noindex">'
-                         '<title>找不到頁面</title><h1>找不到頁面</h1><a href="/">回首頁</a></html>\n').encode('utf-8')
+    files['404.html'] = (
+        '<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">'
+        '<title>找不到頁面｜字樹學習園地</title><link rel="stylesheet" href="/unified.css"></head>'
+        '<body class="parent-surface">' + pages.shell_header('404') +
+        '<main class="resource-page" id="main"><h1>找不到這一頁</h1>'
+        '<p>可以從學習資源選一項練習，或回練習桌接續已保留的教材。</p>'
+        '<p><a href="/resources/">前往學習資源</a>　<a href="/">回首頁</a></p></main>' +
+        pages.SHELL_FOOTER + '</body></html>\n'
+    ).encode('utf-8')
     return files
 
 def build(target, mode):

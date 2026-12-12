@@ -1,0 +1,96 @@
+.curriculum .intro h1 {
+  font-family: inherit;
+  letter-spacing: normal;
+}
+
+.curriculum .editor,
+.curriculum .result {
+  border-radius: 16px;
+  min-width: 0;
+}
+
+.curriculum input[type="file"] {
+  width: 100%;
+  max-width: 100%;
+  font: inherit;
+}
+
+.curriculum input[type="file"]:focus-visible {
+  outline: 3px solid #e59e45;
+  outline-offset: 3px;
+}
+
+.curriculum .primary-action {
+  background: #245b49;
+  border-color: #245b49;
+  color: #fff;
+  margin-top: 12px;
+  width: 100%;
+}
+
+#import-status,
+#lookup-status {
+  min-height: 1.5em;
+  overflow-wrap: anywhere;
+}
+
+#lookup-results {
+  display: grid;
+  gap: 12px;
+  list-style: none;
+  padding: 0;
+}
+
+#lookup-results > li {
+  background: #f2f6ee;
+  border-radius: 10px;
+  display: grid;
+  grid-template-columns: 1.4em minmax(0, 1fr);
+  gap: 14px;
+  padding: 12px 16px;
+}
+
+#lookup-results strong {
+  font-size: 1.75rem;
+}
+
+#lookup-results p,
+#lookup-results ol {
+  line-height: 1.65;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+#lookup-results ol {
+  padding-left: 1.25em;
+}
+
+#import-options summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+#import-status:empty {
+  display: none;
+}
+
+@media (max-width: 800px) {
+  .curriculum {
+    padding-top: 26px;
+  }
+
+  .curriculum .layout {
+    margin-top: 24px;
+    gap: 16px;
+  }
+}
+
+.curriculum-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 12px;
+}
+
+#practice-lesson {
+  margin-top: 12px;
+}

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- page metadata -->
+    <link rel="stylesheet" href="/exam.css" />
+    <link rel="stylesheet" href="/site.css" />
+    <script defer src="/week.js"></script>
+    <script defer src="/site.js"></script>
+  </head>
+  <body>
+    <!-- shared header -->
+    <main>
+      <section class="intro">
+        <h1>帳號與本機資料</h1>
+        <p id="account-intro">訪客可直接練習，無須登入。訪客資料只保留在這個瀏覽器。</p>
+      </section>
+      <section class="editor">
+        <h2>帳號與同步</h2>
+        <p id="account-status" role="status">正在確認帳號狀態。</p>
+        <div id="account-actions"></div>
+        <p><a href="/workbench/">前往我的練習桌</a></p>
+        <p>字樹花園 App 的資料與字樹學習園地分開，本站帳號不會同步 App 進度。</p>
+        <p><a href="/app/">認識字樹花園 App</a></p>
+        <!-- restricted-sync -->
+      </section>
+      <section class="editor" id="backup" aria-labelledby="backup-title">
+        <h2 id="backup-title">家庭本機備份與還原</h2>
+        <p>檔案需由家長自行下載和保管。共用這個瀏覽器的人也可能看到本機資料。</p>
+        <div id="account-backup" class="week-home"></div>
+        <h3>清除與帳號資料</h3>
+        <p>可在練習工具或閱讀頁清除訪客保存的教材與進度，也可在瀏覽器一次清除這個網站的本機資料。</p>
+        <p>如需查詢或申請刪除學習園地的家庭雲端資料，請從登入使用的信箱<a href="mailto:hello@wordtreegarden.com?subject=學習園地家庭資料申請">聯絡字樹花園</a>。信中只需說明申請項目。</p>
+        <p>原英文 App 的帳號與資料申請請見<a href="https://gavin0099.github.io/english-vocab-trainer/support.html">字樹花園 App 支援說明</a>。</p>
+      </section>
+    </main>
+    <!-- shared footer -->
+    <script>
+      window.addEventListener('DOMContentLoaded', () => {
+        window.EduWeek?.home(document.getElementById('account-backup'), {workbench:true, backupOnly:true});
+        window.mountFamilyControls(document.getElementById('account-actions'), {account:true});
+      });
+    </script>
+  </body>
+</html>

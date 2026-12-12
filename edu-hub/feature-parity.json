@@ -15,10 +15,17 @@
     }
   },
   "production": {
-    "site_commit": "f7955fd71bcd518f5b7cbc3394c18a3b419882fc",
-    "deployment": "https://github.com/Gavin0099/wordtreegarden-site/actions/runs/48798855132",
+    "site_commit": "182c03363fdd5aee8cae8a69be0b88e219a53331",
+    "deployment": "https://github.com/Gavin0099/wordtreegarden-site/actions/runs/48830198034",
     "known_gaps": [
-      "HUB-002"
+      "ZH-004",
+      "ZH-005",
+      "ZH-006",
+      "ZH-020",
+      "ZH-021",
+      "ZH-022",
+      "ZH-027",
+      "HUB-008"
     ]
   },
   "chinese_runtime": {
@@ -199,11 +206,16 @@
       },
       "implemented": "present",
       "state": "blocked",
-      "hub": "none",
-      "routes": [],
+      "hub": "partial",
+      "routes": [
+        "/tools/chinese-curriculum/"
+      ],
       "device": "pending",
       "decision": "https://github.com/Gavin0099/chinese-writing-practice/blob/8cfa9aec450e2a9290386214dda2f406b792a052/work/tickets/d-05-curriculum-catalog.md",
-      "condition": "R11P-01A 以可用教材驗證選擇器、版本及空資料流程。"
+      "condition": "候選支援匯入檔的出版社、學年度、年級、學期、版本與課次。正式出版社字表需權利人同意及 D-03R 核對。",
+      "adapter": [
+        "edu-hub/site/curriculum.js"
+      ]
     },
     {
       "id": "ZH-008",
@@ -222,11 +234,16 @@
       },
       "implemented": "present",
       "state": "blocked",
-      "hub": "none",
-      "routes": [],
+      "hub": "partial",
+      "routes": [
+        "/tools/chinese-curriculum/"
+      ],
       "device": "pending",
       "decision": "https://github.com/Gavin0099/chinese-writing-practice/blob/8cfa9aec450e2a9290386214dda2f406b792a052/work/tickets/d-05-curriculum-catalog.md",
-      "condition": "R11P-01E 接入現有查詢核心，以合成教材驗證結果與來源。"
+      "condition": "候選可查原有格式的習寫及認讀，並以本課習寫字開啟練習紙。正式上架依 #550；帳號進度另行驗收。",
+      "adapter": [
+        "edu-hub/site/curriculum.js"
+      ]
     },
     {
       "id": "ZH-009",
@@ -290,11 +307,16 @@
       },
       "implemented": "present",
       "state": "blocked",
-      "hub": "none",
-      "routes": [],
+      "hub": "partial",
+      "routes": [
+        "/tools/chinese-curriculum/"
+      ],
       "device": "pending",
       "decision": "https://github.com/Gavin0099/chinese-writing-practice/blob/8cfa9aec450e2a9290386214dda2f406b792a052/work/tickets/d-05-curriculum-catalog.md",
-      "condition": "R11P-01G 核對原格式、拒絕錯誤輸入並驗證瀏覽器本機隔離。"
+      "condition": "候選支援原格式及本機隔離，待此版本正式發布。",
+      "adapter": [
+        "edu-hub/site/curriculum.js"
+      ]
     },
     {
       "id": "ZH-012",
@@ -512,11 +534,14 @@
       },
       "implemented": "present",
       "state": "blocked",
-      "hub": "none",
+      "hub": "partial",
       "routes": [],
       "device": "pending",
       "decision": "https://github.com/Gavin0099/chinese-writing-practice/blob/8cfa9aec450e2a9290386214dda2f406b792a052/work/tickets/google-auth.md",
-      "condition": "R11P-03A–C 先以核准測試環境驗證回呼、身份對應與既有帳號。"
+      "condition": "內部預覽已重用原 Google PKCE 和帳號連結。正式需確認既有國語 Supabase 專案、核准精確回呼、雙家庭隔離與真機相容。",
+      "adapter": [
+        "edu-hub/chinese-account/account.mjs"
+      ]
     },
     {
       "id": "ZH-021",
@@ -682,11 +707,16 @@
       },
       "implemented": "present",
       "state": "blocked",
-      "hub": "none",
-      "routes": [],
+      "hub": "partial",
+      "routes": [
+        "/workbench/"
+      ],
       "device": "pending",
       "decision": "https://github.com/Gavin0099/english-vocab-trainer/issues/550",
-      "condition": "R11P-04C–F 核對跨課重題及錯題優先順序。"
+      "condition": "本機可勾選一份教材的錯字並重練。跨課合併、歷史錯題優先順序與個別孩子記錄待 R11P-4。",
+      "adapter": [
+        "edu-hub/site/week.js"
+      ]
     },
     {
       "id": "ZH-028",
@@ -1260,6 +1290,90 @@
       "condition": "R11P-06E/F 驗證回到下週工作台所需的最少資料。"
     },
     {
+      "id": "EN-017",
+      "title": "主題果園選擇與練習入口",
+      "source": {
+        "repo": "en",
+        "entry": "src/App.tsx",
+        "code": [
+          "src/components/GardenExplorer.tsx"
+        ],
+        "data": []
+      },
+      "implemented": "present",
+      "state": "blocked",
+      "hub": "external",
+      "routes": [
+        "/app/"
+      ],
+      "device": "pending",
+      "decision": "https://github.com/Gavin0099/english-vocab-trainer/issues/550",
+      "condition": "固定原始碼顯示此 Web 介面；官網保留外站入口，但未驗實際連動及原 Web 此功能。不可推論 iOS 支援或將外連視為功能驗收。"
+    },
+    {
+      "id": "EN-018",
+      "title": "孩子星星、勳章與已掌握單字圖鑑",
+      "source": {
+        "repo": "en",
+        "entry": "src/App.tsx",
+        "code": [
+          "src/components/ChildCollectionHub.tsx"
+        ],
+        "data": []
+      },
+      "implemented": "present",
+      "state": "blocked",
+      "hub": "external",
+      "routes": [
+        "/app/"
+      ],
+      "device": "pending",
+      "decision": "https://github.com/Gavin0099/english-vocab-trainer/issues/550",
+      "condition": "固定原始碼顯示此 Web 介面；官網保留外站入口，但未驗實際連動及原 Web 此功能。不可推論 iOS 支援或將外連視為功能驗收。"
+    },
+    {
+      "id": "EN-019",
+      "title": "Pro 規劃與價格預覽（尚未開放購買）",
+      "source": {
+        "repo": "en",
+        "entry": "src/App.tsx",
+        "code": [
+          "src/components/ParentProUpgradeModal.tsx"
+        ],
+        "data": []
+      },
+      "implemented": "present",
+      "state": "blocked",
+      "hub": "external",
+      "routes": [
+        "/app/"
+      ],
+      "device": "pending",
+      "decision": "https://github.com/Gavin0099/english-vocab-trainer/issues/550",
+      "condition": "固定原始碼顯示此 Web 介面；官網保留外站入口，但未驗實際連動及原 Web 此功能。不可推論 iOS 支援或將外連視為功能驗收。"
+    },
+    {
+      "id": "EN-020",
+      "title": "單字發音錄音與回放",
+      "source": {
+        "repo": "en",
+        "entry": "src/App.tsx",
+        "code": [
+          "src/components/AudioVoiceRecorder.tsx"
+        ],
+        "data": []
+      },
+      "implemented": "present",
+      "state": "blocked",
+      "hub": "external",
+      "routes": [
+        "/app/"
+      ],
+      "device": "pending",
+      "decision": "https://github.com/Gavin0099/english-vocab-trainer/issues/550",
+      "condition": "固定原始碼顯示此 Web 介面；官網保留外站入口，但未驗實際連動及原 Web 此功能。不可推論 iOS 支援或將外連視為功能驗收。"
+    },
+    {
       "id": "HUB-001",
       "title": "首頁與五種工具導覽",
       "source": {
@@ -1514,15 +1628,16 @@
           "edu-hub/site/reading-lessons.js"
         ]
       },
-      "implemented": "planned",
+      "implemented": "partial",
       "state": "blocked",
       "hub": "partial",
       "routes": [
-        "/reading/"
+        "/reading/",
+        "/workbench/"
       ],
       "device": "pending",
       "decision": "https://github.com/Gavin0099/english-vocab-trainer/issues/550",
-      "condition": "R12～R17 以合成任務驗證跨週流程及必要資料後才能評估。"
+      "condition": "家長可選擇在本機保留單篇閱讀進度。個別孩子的弱項、跨裝置及長期成效待 R11P-3／4 與家庭驗收。"
     },
     {
       "id": "HUB-009",

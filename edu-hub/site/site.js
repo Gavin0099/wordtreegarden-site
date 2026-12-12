@@ -1,3 +1,5 @@
+window.mountFamilyControls = mountFamilyControls;
+if (document.getElementById("app")) {
 const params = new URLSearchParams(location.search);
 const allowed = ["garden", "desk", "library"];
 const design = allowed.includes(params.get("design"))
@@ -6,6 +8,11 @@ const design = allowed.includes(params.get("design"))
 const requestedTool =
   params.get("tool") || document.documentElement.dataset.tool;
 const isWorkbench = requestedTool === "workbench";
+if (isWorkbench) {
+  const forwardOldBackupLink = () => { if (location.hash === "#backup") location.replace("/account/#backup"); };
+  forwardOldBackupLink();
+  window.addEventListener("hashchange", forwardOldBackupLink);
+}
 const tool = ["zh", "en", "spelling", "cards"].includes(requestedTool) ? requestedTool : "";
 const toolNames = { zh: "自訂國字練習紙", en: "英文單字聽寫卷", spelling: "英文拼字練習單", cards: "英文單字卡" };
 const wire = params.get("view") === "wireframe";
@@ -34,31 +41,6 @@ const cards = `<a class="toolcard zh" href="${link(design, "zh")}&new=1">
 <span class="card-icon">Ab</span><span><small>英文・自主練習</small><strong>英文拼字練習單</strong><span>用同一份單字，準備拼字練習。</span></span><b aria-hidden="true">↗</b></a>
 <a class="toolcard en" href="${link(design, "cards")}&new=1"><span class="card-icon">Aa</span><span><small>英文・剪下複習</small><strong>英文單字卡</strong><span>把單字和提示印成可剪下的卡片。</span></span><b aria-hidden="true">↗</b></a>`;
 const examCard = `<a class="toolcard zh" href="/tools/chinese-exam/"><span class="card-icon">試</span><span><small>國語・詞語測驗</small><strong>國語考卷</strong><span>輸入詞語和注音，產生考卷與答案。</span></span><b aria-hidden="true">↗</b></a>`;
-const brand = `<a class="brand" href="${link()}">
-<span class="brandmark" aria-hidden="true">✳</span>
-<span>字樹學習園地<small>WORDS GROW HERE</small>
-</span>
-</a>`;
-const header = `<header class="header">
-<div class="header-inner">
-${brand}<nav aria-label="主要導覽">
-<a href="${link()}#tools">學習工具</a>
-<a href="/reading/">孩子讀故事</a>
-<a href="/app/">英文單字 App</a>
-${design === "desk" ? "" : `<a href="${link()}#how">如何使用</a>`}
-</nav>
-<a class="header-cta" href="/workbench/">我的練習桌 <span>↗</span>
-</a>
-</div>
-</header>`;
-const footer = `<footer>
-<div id="contact">
-${brand}<p>陪孩子練習，也留一點餘裕給大人。</p><p><a href="mailto:hello@wordtreegarden.com">聯絡我們</a> · <a href="https://gavin0099.github.io/english-vocab-trainer/privacy.html">隱私權政策</a> · <a href="https://gavin0099.github.io/english-vocab-trainer/support.html">使用支援</a></p>
-</div>
-<p>為每個家的學習日常，留一張紙的空間。<br>
-<small>${design === "desk" ? "依自己的教材準備練習" : "本機設計原型・名稱與內容尚待確認"}</small>
-</p>
-</footer>`;
 const switcher = `<details class="review-bar" aria-label="設計比較">
 <summary>設計比較</summary>
 <div class="review-options">
@@ -73,27 +55,21 @@ const intro = `<div class="eyebrow">
 <span>
 </span> 給家長與老師的學習工具</div>`;
 function r9Home() {
-  return `<main id="main" class="r9-home wrap">
-    <div class="r9-top" id="learning">
-      <section class="r9-intro">
-        <h1>國小學習單與<br>閱讀練習</h1>
-        <ol class="r9-steps"><li><b>1</b> 選練習</li><li><b>2</b> 輸入內容</li><li><b>3</b> 預覽列印</li></ol>
-        <section class="week-home" id="week-home"></section>
-      </section>
-      <section class="r9-areas" id="tools" aria-label="學習工具分類">
-        <article class="r9-area r9-zh"><span class="r9-icon">字</span><h2>國語練習</h2><p>練字與詞語測驗</p><div><a href="${link(design, 'zh')}&new=1">國字練習紙 →</a><a href="/tools/chinese-exam/">國語考卷 →</a></div></article>
-        <article class="r9-area r9-en"><span class="r9-icon">Aa</span><h2>英文練習</h2><p>聽寫與拼字練習</p><div><a href="${link(design, 'en')}&new=1">英文聽寫卷 →</a><a href="${link(design, 'spelling')}&new=1">英文拼字練習 →</a></div></article>
-        <article class="r9-area r9-read"><span class="r9-icon">讀</span><h2>閱讀理解</h2><p>故事、科普、生活資訊</p><div><a href="/reading/">開始閱讀 →</a><a href="/reading/library/">選一篇文章 →</a></div></article>
-        <article class="r9-area r9-desk"><span class="r9-icon">▦</span><h2>我的練習桌</h2><p>接續保留的教材</p><div><a href="/workbench/">開啟我的練習桌 →</a></div></article>
-      </section>
-    </div>
-    <section class="r9-examples"><div><h2>學習單樣張</h2></div><div class="r9-examples-grid">
-      <a href="${link(design, 'zh')}&new=1"><img src="/assets/r9-worksheet.webp" alt="國字練習紙，含範字和練習格"><strong>國字練習紙</strong><span>輸入國字，練寫與注音 →</span></a>
-      <a href="${link(design, 'en')}&new=1"><img src="/assets/r9-dictation.webp" alt="英文聽寫孩子卷，附題號與作答線"><strong>英文聽寫卷</strong><span>同時準備孩子卷與朗讀表 →</span></a>
-      <a href="/tools/chinese-exam/"><img src="/assets/r9-exam.webp" alt="國語詞語考卷，含注音與填答空格"><strong>國語考卷</strong><span>輸入詞語，準備測驗 →</span></a>
-      <a href="/reading/"><img src="/assets/r9-reading.webp" alt="小書架，站起來了的孩子練習單"><strong>閱讀理解</strong><span>讀故事，練習找線索 →</span></a>
-    </div></section>
-    <section class="r9-examples" id="parents"><h2>隨時練英文單字</h2><p>用 App 複習單字與拼字。</p><p><a href="/app/">認識英文單字 App →</a> · <a href="https://apps.apple.com/tw/app/id6797821317">在 App Store 下載</a></p></section>
+  return `<main id="main" class="ux-home wrap">
+  <section class="ux-intro" id="learning"><div><h1>今天想練習什麼？</h1><p>選擇科目，找到適合今天的練習。</p></div></section>
+  <section id="tools" aria-label="選擇科目"><div class="home-subjects">
+    <a class="home-subject home-zh" href="/resources/#chinese"><span aria-hidden="true">字</span><strong>國語</strong><small>寫字・詞語</small></a>
+    <a class="home-subject home-en" href="/resources/#english"><span aria-hidden="true">Aa</span><strong>英文</strong><small>聽寫・拼字</small></a>
+    <a class="home-subject home-read" href="/resources/#reading"><span aria-hidden="true">讀</span><strong>閱讀</strong><small>故事・理解</small></a>
+  </div></section>
+  <section class="home-tasks"><h2>常用練習</h2><div class="home-task-links"><a href="/tools/chinese-worksheet/?new=1">寫國字 <span>國字練習紙 →</span></a><a href="/tools/english-dictation/?new=1">練英文 <span>英文聽寫卷 →</span></a><a href="/tools/english-spelling/?new=1">英文拼字 <span>拼字練習單 →</span></a><a href="/tools/chinese-exam/">複習詞語 <span>國語考卷 →</span></a><a href="/reading/">讀一篇故事 <span>開始閱讀 →</span></a><a href="/reading/library/">挑選文章 <span>閱讀圖書館 →</span></a></div></section>
+  <section class="ux-desk" id="parents"><div><h2>我的練習桌</h2><p>接續這個瀏覽器的教材，或管理備份。</p></div><a href="/workbench/">開啟練習桌 →</a></section>
+  <section class="week-home" id="week-home"></section>
+  <section class="home-examples"><h2>看看練習樣張</h2><div class="home-example-grid"><a href="/tools/chinese-worksheet/?new=1"><img src="/assets/r9-worksheet.webp" alt="國字練習紙樣張"><strong>國字練習紙</strong></a><a href="/tools/english-dictation/?new=1"><img src="/assets/r9-dictation.webp" alt="英文聽寫卷樣張"><strong>英文聽寫卷</strong></a><a href="/tools/chinese-exam/"><img src="/assets/r9-exam.webp" alt="國語考卷樣張"><strong>國語考卷</strong></a><a href="/reading/library/"><img src="/assets/r9-reading.webp" alt="閱讀練習樣張"><strong>閱讀練習</strong></a></div></section>
+  <section class="home-app"><h2>字樹花園</h2><p>讓孩子隨時複習英文單字與拼字。</p>
+    <a href="/app/">認識字樹花園 →</a> ·
+    <a href="https://apps.apple.com/tw/app/id6797821317">在 App Store 下載</a>
+  </section>
   </main>`;
 }
 function home() {
@@ -269,43 +245,17 @@ function how() {
 </section>`;
 }
 function workbench() {
-  return `<main id="main" class="wrap r7-workbench">
-<div class="r7-workbench-intro">
-<span class="kicker">本週準備</span>
-<h1>我的練習桌</h1>
-<p>接續這個瀏覽器保留的教材，或選擇一份新的練習。</p>
-</div>
-<section class="week-home" id="week-home">
-</section>
-<section class="workbench-choices">
-<div class="r7-section-head">
-<h2>開始新的練習</h2>
-<a href="/#tools">了解各種練習 ↗</a>
-</div>
-<div class="workbench-links">
-<a href="${link(design, "zh")}&new=1">
-<b>國</b>
-<span>國字練習紙<small>寫字與注音</small>
-</span>↗</a>
-<a href="/tools/chinese-exam/">
-<b>詞</b>
-<span>國語考卷<small>詞語與注音</small>
-</span>↗</a>
-<a href="${link(design, "en")}&new=1">
-<b>Aa</b>
-<span>英文聽寫卷<small>孩子卷與朗讀表</small>
-</span>↗</a>
-<a href="${link(design, "spelling")}&new=1">
-<b>Ab</b>
-<span>英文拼字練習單<small>抄寫與默寫</small>
-</span>↗</a>
-<a href="/reading/">
-<b>讀</b>
-<span>閱讀練習<small>閱讀與理解</small>
-</span>↗</a>
-</div>
-</section>
-</main>`;
+  return `<main id="main" class="wrap r7-workbench dashboard">
+  <div class="r7-workbench-intro"><h1>我的練習桌</h1><p id="dashboard-intro">訪客資料保留在這個瀏覽器。</p></div>
+  <section class="family-status" id="family-status" aria-live="polite"></section>
+  <section class="dashboard-tasks" aria-label="選擇練習科目">
+    <div class="dashboard-chinese"><a href="/tools/chinese-worksheet/?resume=1"><strong>國語</strong><span data-subject="chinese">查看保留教材</span><small>繼續練字 →</small></a><a class="dashboard-curriculum" href="/tools/chinese-curriculum/"><span>國字課次查詢</span> <span>匯入手邊的教材</span></a></div>
+    <a href="/tools/english-dictation/?resume=1"><strong>英文</strong><span data-subject="english">查看保留教材</span><small>繼續聽寫 →</small></a>
+    <a href="/reading/library/"><strong>閱讀</strong><span data-subject="reading">查看保留進度</span><small>選擇文章 →</small></a>
+  </section>
+  <details class="dashboard-details"><summary>已保留教材與待重練項目</summary><section class="week-home" id="week-home"></section></details>
+  <p><a href="/resources/">瀏覽所有學習資源 →</a></p>
+  </main>`;
 }
 function toolPage() {
   const zh = tool === "zh";
@@ -336,6 +286,7 @@ ${title}
 <a class="${tool === "en" ? "selected" : ""}" href="${link(design, "en")}">英文聽寫卷</a>
 <a class="${tool === "spelling" ? "selected" : ""}" href="${link(design, "spelling")}">英文拼字練習單</a>
 <a href="/tools/chinese-exam/">國語考卷</a>
+<a href="/tools/english-flashcards/">英文單字卡</a>
 <p>用自己的內容，準備適合今天的練習。</p>
 </aside>
 <div class="tool-content">
@@ -355,6 +306,7 @@ ${!zh ? `<details class="other-formats" ${tool === "cards" ? "open" : ""}>
 <summary>其他輸出格式</summary>
 <a class="${tool === "cards" ? "selected" : ""}" href="${link(design, "cards")}&resume=1">英文單字卡（使用已保留教材） ↗</a>
 </details>` : ""}
+<ol class="tool-steps" aria-label="製作流程"><li>1 教材</li><li>2 設定</li><li>3 預覽</li><li>4 列印 / PDF</li></ol>
 <div class="workspace">
 <div id="${tool}-tool">
 </div>
@@ -370,13 +322,17 @@ ${toolNames[nextTool]} ↗</a>
 </main>`;
 }
 document.title = tool
-  ? toolNames[tool] + "｜字樹學習園地"
+  ? toolNames[tool] + "｜字樹學習園地・字樹花園"
   : isWorkbench
-    ? "我的練習桌｜字樹學習園地"
-    : "字樹學習園地｜國語與英文練習工具";
+    ? "我的練習桌｜字樹學習園地・字樹花園"
+    : "字樹花園｜字樹學習園地・國語、英文與閱讀練習";
 document.body.className = `theme-${design}${design === "desk" ? " r9-product" : ""}${wire ? " wireframe" : ""}`;
 document.getElementById("app").innerHTML =
-  header + (tool ? toolPage() : isWorkbench ? workbench() : home()) + footer + (params.get("review") === "1" ? switcher : "");
+  (tool ? toolPage() : isWorkbench ? workbench() : home()) + (params.get("review") === "1" ? switcher : "");
+if (tool && !document.querySelector('.unified-header [aria-current="page"][href="/resources/"]')) {
+  document.querySelector('.unified-header [aria-current="page"]')?.removeAttribute("aria-current");
+  document.querySelector('.unified-header a[href="/resources/"]')?.setAttribute("aria-current", "page");
+}
 document.querySelector(".tool-sidebar .selected")?.setAttribute("aria-current", "page");
 async function getAdapter(isChinese) {
   const name = isChinese ? "EduChinese" : "EduDictation";
@@ -405,8 +361,22 @@ async function mountTool() {
     const weekPanel = document.getElementById("week-panel");
     host.querySelector(tool === "zh" ? ".zh-editor" : ".dictation-editor").appendChild(weekPanel);
     window.EduWeek?.mount(weekPanel, tool === "zh" ? "zh" : "en", instance, host);
+    labelWorkspaceSections(host, tool === "zh");
     setupPreviewZoom(host, tool === "zh");
     if (tool !== "cards") setupWorkspaceNavigation(host, tool === "zh");
+    if (tool === "zh" && params.get("from") === "curriculum") {
+      try {
+        const key = "edu-zh-curriculum-draft";
+        const text = sessionStorage.getItem(key);
+        if (text && /^\p{Script=Han}+$/u.test(text)) {
+          const input = host.querySelector("#zh-input");
+          input.value = text;
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+          sessionStorage.removeItem(key);
+          input.focus();
+        }
+      } catch { /* The ordinary editor remains available. */ }
+    }
     if (tool === "zh" && params.get("example") === "wood") {
       const input = host.querySelector("#zh-input");
       if (!input.value.trim()) {
@@ -422,7 +392,20 @@ async function mountTool() {
 }
 
 if (tool) mountTool();
-else window.EduWeek?.home(document.getElementById("week-home"), {workbench: isWorkbench});
+else window.EduWeek?.home(document.getElementById("week-home"), {workbench: isWorkbench, hideBackup: isWorkbench});
+
+function labelWorkspaceSections(host, isChinese) {
+  const add = (target, text) => {
+    if (!target) return;
+    const heading = document.createElement("h2");
+    heading.className = "workspace-section-label";
+    heading.textContent = text;
+    target.before(heading);
+  };
+  add(host.querySelector(isChinese ? 'label[for="zh-input"]' : 'label[for="dictation-input"]'), "1 教材");
+  add(host.querySelector(isChinese ? ".zh-readings" : ".dictation-actions"), "2 設定");
+  add(host.querySelector(isChinese ? ".zh-preview-head" : ".dictation-toolbar"), "3 預覽與列印");
+}
 
 function setupPreviewZoom(host, isChinese) {
   const preview = host.querySelector(isChinese ? '[data-zh-preview]' : '[data-dictation-preview]');
@@ -505,4 +488,424 @@ function setupWorkspaceNavigation(host, isChinese) {
     attributes: true, childList: true, attributeFilter: ["hidden", "class"],
   });
   sync();
+}
+
+if (isWorkbench) {
+  window.mountFamilyControls(document.getElementById("family-status"), {dashboard:true});
+  const details = document.querySelector(".dashboard-details");
+  let currentScope;
+  let userAdjusted = false;
+  details.querySelector("summary").addEventListener("click", () => { userAdjusted = true; });
+  const updateContinuation = () => {
+    const family = window.EduFamilySync?.getState();
+    if (family?.configured && family.phase === "loading") return;
+    const scope = family?.authenticated
+      ? (family.enabled ? `child:${family.activeChild}` : "account-local")
+      : "guest";
+    if (scope !== currentScope) {
+      currentScope = scope;
+      userAdjusted = false;
+      details.open = false;
+    }
+    if (userAdjusted) return;
+    try {
+      const saved = family?.authenticated && family.enabled
+        ? family.counts
+        : window.EduWeek?.dashboardSummary();
+      if (!saved) return;
+      details.open = [saved.chinese, saved.english, saved.reading, saved.review]
+        .some(value => Number.isInteger(value) && value > 0);
+    } catch (_) {
+      // Leave the current state intact if the selected store cannot be read.
+    }
+  };
+  new MutationObserver(updateContinuation).observe(document.getElementById("week-home"), {childList:true, subtree:true});
+  for (const name of ["edu-family-sync-changed", "edu-week-changed", "edu-reading-changed"]) {
+    window.addEventListener(name, updateContinuation);
+  }
+  updateContinuation();
+}
+}
+function mountFamilyControls(host, options = {}) {
+  if (!host) return;
+  const review = document.createElement("div");
+  review.className = "family-review";
+  host.after(review);
+  let openSettings = false;
+  const node = (tag, text, className) => {
+    const el = document.createElement(tag);
+    if (text) el.textContent = text;
+    if (className) el.className = className;
+    return el;
+  };
+  const report = (text) => {
+    let target = options.account ? document.getElementById("account-status") : host.querySelector("[data-family-message]");
+    if (target) target.textContent = text;
+  };
+  const download = (blob) => {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "孩子家庭備份.json";
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  const action = (label, fn, disabled = false) => {
+    const b = node("button", label);
+    b.type = "button";
+    b.disabled = disabled;
+    b.onclick = async () => {
+      b.disabled = true;
+      try {
+        await fn();
+      } catch (e) {
+        report(e.message || "操作未完成，請再試一次。");
+      } finally {
+        b.disabled = false;
+      }
+    };
+    return b;
+  };
+  async function askSignOut(api, reviewOnly = false) {
+    const result = await api.previewSignOut();
+    review.replaceChildren();
+    if (!result.pending.length) {
+      if (!reviewOnly) {
+        await api.signOut();
+        return;
+      }
+      review.append(
+        node("p", "目前沒有待同步的資料。"),
+        action("確認登出", async () => {
+          await api.signOut();
+          review.replaceChildren();
+        }),
+        action("取消登出", async () => review.replaceChildren()),
+      );
+      return;
+    }
+    review.append(
+      node("h3", "登出前確認"),
+      node(
+        "p",
+        "以下孩子有尚未同步或衝突的資料。可逐一下載備份、取消登出，或明確捨棄後登出。",
+      ),
+    );
+    for (const child of result.pending) {
+      const row = node("div", "", "family-pending");
+      row.append(node("span", child.label));
+      row.append(
+        action(
+          "下載此孩子備份",
+          async () => {
+            await api.selectChild(child.handle);
+            const current = api.getState();
+            if (!current.canExport)
+              throw Error("無法取得此孩子的備份，請先檢查同步狀態。");
+            download(await api.exportChildBackup());
+            await askSignOut(api, true);
+          },
+          !child.canSelect,
+        ),
+      );
+      review.append(row);
+    }
+    const cancel = action("取消登出", async () => review.replaceChildren());
+    const discard = action("確認捨棄待同步資料並登出", async () => {
+      await api.signOut({ discardPending: true });
+      review.replaceChildren();
+    });
+    review.append(cancel, discard);
+    review.scrollIntoView({ block: "nearest" });
+  }
+  function render() {
+    const api = window.EduFamilySync,
+      state = api?.getState();
+    host.replaceChildren();
+    const intro = document.getElementById(
+      options.account ? "account-intro" : "dashboard-intro",
+    );
+    const status = document.getElementById("account-status");
+    if (intro) intro.hidden = !!state?.authenticated;
+    if (status)
+      status.textContent = state?.configured
+        ? state.message ||
+          (state.authenticated
+            ? "已登入。"
+            : "目前以訪客身分使用；可選擇登入。")
+        : "目前以訪客身分使用。Google 帳號功能在此版本尚未開放。";
+    if (options.dashboard) {
+      let counts;
+      try {
+        counts = state?.authenticated
+          ? state.enabled
+            ? state.counts
+            : null
+          : window.EduWeek?.dashboardSummary();
+      } catch (_) {}
+      for (const key of ["chinese", "english", "reading"]) {
+        const el = document.querySelector(`[data-subject="${key}"]`);
+        if (!el) continue;
+        const val = counts?.[key];
+        el.textContent = Number.isInteger(val)
+          ? val
+            ? `已保留 ${val} ${key === "reading" ? "篇進度" : key === "chinese" ? "個字" : "個單字"}`
+            : "尚未保留"
+          : "資料尚未讀取";
+      }
+    }
+    if (!state?.configured) return;
+    const msg = node(
+      "p",
+      state.message ||
+        (state.authenticated ? "已登入。" : "訪客模式，可選擇登入。"),
+    );
+    msg.dataset.familyMessage = "";
+    msg.setAttribute("role", "status");
+    if (!status) host.append(msg);
+    if (!state.authenticated) {
+      host.append(node("p", "登入後選擇孩子並確認啟用同步，才會讀取該孩子的雲端資料；所選孩子保留的自編教材與閱讀進度會同步到雲端。訪客資料不會自動帶入，課次來源不匯入。"));
+      host.append(
+        action("使用 Google 帳號登入", () => api.signIn(), state.pending),
+      );
+      return;
+    }
+    const selector = node("label", "選擇孩子 ");
+    const select = document.createElement("select");
+    const prompt = node("option", "請選擇");
+    prompt.value = "";
+    select.append(prompt);
+    for (const child of state.children || []) {
+      const o = node("option", child.label);
+      o.value = child.handle;
+      select.append(o);
+    }
+    select.value = state.activeChild || "";
+    select.disabled = !!state.pending;
+    select.onchange = async () => {
+      try {
+        if (select.value) await api.selectChild(select.value);
+      } catch (e) {
+        report(e.message || "無法選擇孩子。");
+      }
+    };
+    selector.append(select);
+    host.append(selector);
+    if (state.canAddChild)
+      host.append(action("新增孩子", () => api.addChild(), state.pending));
+    if (state.activeChild && state.enabled && state.counts)
+      host.append(
+        node(
+          "p",
+          `已保留：國語 ${state.counts.chinese} 字、英文 ${state.counts.english} 個單字、閱讀 ${state.counts.reading} 篇；待重練標記 ${state.counts.review} 項。`,
+        ),
+      );
+    if (["conflict", "error", "offline"].includes(state.phase)) {
+      const issue = node("div", "", "family-issue");
+      issue.append(
+        node(
+          "strong",
+          state.phase === "conflict"
+            ? "資料有衝突"
+            : state.phase === "offline"
+              ? "目前離線"
+              : "同步遇到問題",
+        ),
+      );
+      if (state.enabled)
+        issue.append(action("同步／重試", () => api.sync(), state.pending));
+      if (state.phase === "conflict") {
+        issue.append(
+          action(
+            "保留本機資料",
+            () => {
+              if (confirm("確定以本機資料處理衝突？"))
+                return api.resolve("keep-local");
+            },
+            state.pending,
+          ),
+        );
+        issue.append(
+          action(
+            "使用雲端資料",
+            () => {
+              if (confirm("確定使用雲端資料處理衝突？"))
+                return api.resolve("use-cloud");
+            },
+            state.pending,
+          ),
+        );
+      }
+      host.append(issue);
+    }
+    const settings = node("details");
+    settings.className = "family-settings";
+    settings.open = openSettings;
+    settings.ontoggle = () => {
+      openSettings = settings.open;
+    };
+    settings.append(node("summary", "同步、備份與帳號設定"));
+    const controls = node("div", "", "family-actions");
+    settings.append(controls);
+    if (state.canLink && !state.googleLinked)
+      controls.append(
+        action("連結 Google 帳號", () => api.linkGoogle(), state.pending),
+      );
+    if (state.canEnable && !state.enabled) {
+      controls.append(node("p", "選擇孩子並確認啟用後，會讀取該孩子的雲端資料；所選孩子保留的自編教材與閱讀進度會同步到雲端。訪客資料不會自動帶入，課次來源不匯入。"));
+      controls.append(
+        action(
+          "啟用同步",
+          () => {
+            if (
+              confirm(
+                state.children?.length
+                  ? "確定為選定孩子啟用同步？"
+                  : "確定建立主要孩子並啟用同步？",
+              )
+            )
+              return api.enable(state.activeChild || undefined);
+          },
+          state.pending ||
+            (Boolean(state.children?.length) && !state.activeChild),
+        ),
+      );
+    }
+    if (state.canCopyGuest)
+      controls.append(
+        action(
+          "檢查並帶入訪客資料",
+          async () => {
+            const p = await api.previewGuestCopy();
+            if (
+              confirm(
+                `可帶入國語 ${p.chinese}、英文 ${p.english}、閱讀 ${p.reading}；略過 ${p.skipped}。確認帶入？`,
+              )
+            )
+              await api.copyGuest();
+          },
+          state.pending,
+        ),
+      );
+    if (state.enabled) {
+      if (!["conflict", "error", "offline"].includes(state.phase))
+        controls.append(action("同步／重試", () => api.sync(), state.pending));
+      controls.append(
+        action(
+          "下載此孩子備份",
+          async () => download(await api.exportChildBackup()),
+          !state.canExport,
+        ),
+      );
+      const field = node("label", "選擇此孩子的備份檔 ");
+      const file = document.createElement("input");
+      file.type = "file";
+      file.accept = ".json,application/json";
+      file.disabled = !state.canRestore;
+      field.append(file);
+      controls.append(field);
+      const preview = node("div", "", "family-restore");
+      settings.append(preview);
+      let version;
+      let archive;
+      async function showPreview(selected) {
+        const result = await api.previewChildRestore(archive, selected);
+        version = result.selectedVersion;
+        preview.replaceChildren();
+        const names = {
+          confirmed: "已確認",
+          pending: "待同步",
+          conflict: "衝突",
+        };
+        const label = node("label", "備份版本 "),
+          versions = document.createElement("select");
+        for (const v of result.versions) {
+          const opt = node("option", names[v] || v);
+          opt.value = v;
+          versions.append(opt);
+        }
+        versions.value = version;
+        versions.onchange = async () => {
+          try {
+            await showPreview(versions.value);
+          } catch (e) {
+            preview.textContent = e.message;
+          }
+        };
+        label.append(versions);
+        preview.append(label);
+        const c = result.counts,
+          skipped = result.conflicts;
+        preview.append(
+          node(
+            "p",
+            `可補入：國語 ${c.chinese}、英文 ${c.english}、閱讀 ${c.reading}、課次設定 ${c.preference}；已有內容略過：國語 ${skipped.chinese}、英文 ${skipped.english}、閱讀 ${skipped.reading}、課次設定 ${skipped.preference}。`,
+          ),
+        );
+        preview.append(
+          action(
+            "確認只補入空缺",
+            async () => {
+              await api.restoreChildBackup();
+              preview.replaceChildren(
+                node("p", "已處理備份，原有資料未被覆蓋。"),
+              );
+            },
+            !result.hasChanges,
+          ),
+          action("取消還原", async () => {
+            archive = null;
+            file.value = "";
+            preview.replaceChildren();
+          }),
+        );
+      }
+      file.onchange = async () => {
+        archive = file.files[0];
+        if (!archive) {
+          preview.replaceChildren();
+          return;
+        }
+        try {
+          await showPreview();
+        } catch (e) {
+          preview.textContent = e.message || "無法預覽備份。";
+        }
+      };
+      controls.append(
+        action(
+          "停用同步",
+          () => {
+            if (confirm("確定停用同步？")) return api.disable();
+          },
+          state.pending,
+        ),
+      );
+    }
+    if (state.canViewLegacy) {
+      controls.append(action("查看原國語教材", () => api.previewLegacyBackup(), state.legacyLoading));
+      if (state.legacyLoading)
+        settings.append(node("p", "正在讀取原國語教材…"));
+      if (state.legacyEmpty)
+        settings.append(node("p", "這個帳號尚無原國語雲端備份。"));
+      if (state.legacyCounts) {
+        const {books, words, exams, progress, writing} = state.legacyCounts;
+        const details = node("div", "", "family-restore");
+        details.append(
+          node("p", `原國語備份有 ${books} 本班級詞庫、${words} 個詞、${exams} 份考卷、${progress} 筆教學進度及 ${writing} 筆習寫紀錄。`),
+          node("p", "檔案含原帳號的教材與紀錄，請自行保管。"),
+          action("下載原國語備份", () => api.downloadLegacyBackup()),
+        );
+        settings.append(details);
+      }
+    }
+    controls.append(action("登出", () => askSignOut(api), state.pending));
+    host.append(settings);
+  }
+  render();
+  window.addEventListener("edu-family-sync-changed", render);
+  window.addEventListener("edu-week-changed", render);
+  window.addEventListener("edu-reading-changed", render);
 }

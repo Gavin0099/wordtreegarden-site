@@ -1,4 +1,4 @@
-# 字樹學習園地
+# 字樹花園 · 字樹學習園地
 
 這是 [wordtreegarden.com](https://wordtreegarden.com/) 的官網儲存庫。R11 以 EDU-HUB R10 `609502ff5a3d665bbec73b61d7132e906c3dc42b` 為產品基準，提供國語生字簿和考卷、英文聽寫和拼字、英文單字卡、12 篇低年級閱讀，以及可備份與接續教材的工作台。既有字樹花園 App 介紹在 `/app/`。
 
@@ -11,7 +11,7 @@ python tools/build_site.py --out dist/hub --mode hub
 python -m http.server 8886 --bind 127.0.0.1 --directory dist/hub
 ```
 
-開啟[本機官網候選](http://127.0.0.1:8886/)。本機原型與正式網域各自使用瀏覽器儲存。搬移本週教材時，在原網址的工作台下載備份，於新網址預覽及確認匯入。個人單字本可沿用每行一詞或片語的貼上格式。
+開啟[本機官網候選](http://127.0.0.1:8886/)。本機原型與正式網域各自使用瀏覽器儲存。要搬移訪客教材，可在原網址的「帳號 → 教材管理與備份」下載檔案，再到新網址預覽並確認匯入。個人單字本可沿用每行一詞或片語的貼上格式。
 
 R11 網站來源位於 `edu-hub/site/`，國語匯出沿用 `edu-hub/chinese-runtime/` 的已固定核心和署名，來源摘要記在 `edu-hub/r10-source.json`。Actions 建置結果才是 Pages 的上傳內容。正式切換使用現有 `github-pages` 環境的手動工作流程。[發布與回退手冊](deployment/R11_RELEASE.md)
 
@@ -23,6 +23,27 @@ python tools/check_site_build.py dist/hub dist/legacy
 python -m pip install -r requirements-test.txt
 python tests/r11_acceptance.py --directory dist/hub --channel chrome --receipt artifacts/r11-chrome.json
 python tests/r11_acceptance.py --directory dist/hub --channel msedge --receipt artifacts/r11-edge.json
+```
+
+## R11UX 功能整合候選版
+
+首頁從國語、英文、閱讀三個任務進入。完整工具列在 `/resources/`。「我的練習桌」在 `/workbench/`。家長可接續已保存的教材、勾選紙本上需要重練的項目，或回到上次保留的閱讀進度。訪客可直接出卷，資料留在目前的瀏覽器。手動備份在 `/account/#backup`。
+
+一般建置提供自備課次匯入、校音、出卷和設定備份。課次銜接沿用 PR #4 的 `f5da2e0`，公開建置的出版社字表為空。持有原始資料的維護者可用下方命令在自己的電腦驗收。私有來源和收據都應放在網站目錄外。
+
+受限家庭預覽沿用 PR #5 的 `9e9a034`、原國語 Google 登入及 Supabase 家庭與孩子識別。啟用後，練習桌可依孩子接續已保留的教材與閱讀，呈現待同步或需要選擇的兩個版本。訪客教材需要家長確認才會帶入。正式環境的資料庫變更與真實帳號跨裝置驗收各有獨立紀錄。[家庭同步建置與資料範圍](deployment/family-sync/README.md) · [產品工單 #550](https://github.com/Gavin0099/english-vocab-trainer/issues/550)
+
+使用上方的 hub 建置即可驗收。收據存到網站目錄之外。
+
+```sh
+python tests/r11ux_navigation.py --directory dist/hub --channel chrome --receipt artifacts/r11ux-navigation.json
+python tests/r11ux_learning.py --directory dist/hub --channel chrome --receipt artifacts/r11ux-learning.json
+python tests/r11p_curriculum.py --directory dist/hub --channel chrome --receipt artifacts/r11ux-curriculum.json
+python tests/r11p_google.py --directory dist/hub --channel chrome --receipt artifacts/r11ux-google-synthetic.json
+python tests/r11ux_family_browser.py --directory dist/hub --channel chrome --receipt ../r11ux-checks/family-browser.json
+python tests/r11ux_family_legacy.py --directory dist/hub --channel chrome --receipt ../r11ux-checks/legacy-read.json
+python tests/r11ux_family_postgres.py --source <原國語專案目錄> --receipt ../r11ux-checks/family-postgres.json
+python tests/r11ux_private_curriculum.py --source <本機受限課綱來源目錄> --directory dist/hub --receipt ../r11ux-checks/private-curriculum.json
 ```
 
 ## R11P 功能對等

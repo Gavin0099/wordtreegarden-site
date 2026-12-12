@@ -11,7 +11,7 @@ function invalidate() {
   $('status').textContent = '';
 }
 for (const id of ['words', 'type']) $(id).addEventListener('input', invalidate);
-const importButton = el('button', 'import-week', '帶入本週已保留的國字');
+const importButton = el('button', 'import-week', '帶入本週國字（每字一題）');
 importButton.type = 'button';
 $('words').before(importButton);
 importButton.addEventListener('click', () => {
@@ -22,7 +22,7 @@ importButton.addEventListener('click', () => {
     $('words').value = recipe.readings.map(item => `${item.char}${item.zhuyin ? ' ' + item.zhuyin : ''}`).join('\n');
     invalidate();
     const missing = recipe.readings.filter(item => !item.zhuyin).length;
-    $('status').textContent = `已帶入 ${recipe.readings.length} 個字。${missing ? `其中 ${missing} 個缺注音，請補齊後產生。` : '請核對注音後產生。'}${recipe.readings.length > 60 ? ' 一次最多 60 題，請刪減。' : ''}`;
+    $('status').textContent = `已將 ${recipe.readings.length} 個字各帶入一行，尚未組成詞語；可自行編輯成詞語並逐字校對注音。${missing ? `其中 ${missing} 個缺注音，請補齊後產生。` : '請核對注音後產生。'}${recipe.readings.length > 60 ? ' 一次最多 60 題，請刪減。' : ''}`;
   } catch (_) { $('status').textContent = '無法讀取已保留的國語教材，原有輸入未變更。'; }
 });
 function render() {
@@ -32,7 +32,7 @@ function render() {
   const perPage = 8;
   for (let offset = 0; offset < exam.questions.length; offset += perPage) {
     const page = el('article', 'sheet');
-    page.append(el('div', 'print-brand', '字樹學習園地'));
+    page.append(el('div', 'print-brand', '字樹花園 · 字樹學習園地 · wordtreegarden.com'));
     page.append(el('h2', '', part === 'child' ? '國語詞語測驗' : '國語詞語測驗・答案'));
     page.append(el('p', 'sheet-meta', part === 'child' ? '姓名＿＿＿＿＿＿＿＿　日期＿＿＿＿＿＿＿＿' : '家長答案　請與孩子考卷分開列印'));
     const list = el('ol', 'questions'); list.start = offset + 1;

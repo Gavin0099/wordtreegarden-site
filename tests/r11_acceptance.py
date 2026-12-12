@@ -147,7 +147,8 @@ def run(base, channel):
         hrefs=set(page.locator('a[href]').evaluate_all('(es)=>es.map(e=>e.getAttribute("href"))'))
         result['external_hrefs']=sorted(h for h in hrefs if h.startswith(('http:','https:','mailto:')))
         assert {'https://gavin0099.github.io/english-vocab-trainer/support.html',
-                'https://gavin0099.github.io/english-vocab-trainer/privacy.html'} <= hrefs, 'Home must link directly to the original support and privacy pages'
+                'https://gavin0099.github.io/english-vocab-trainer/privacy.html',
+                'https://apps.apple.com/tw/app/id6797821317'} <= hrefs, 'Home must keep its support, privacy and App Store links'
         page.goto(base+'/app/')
         app_hrefs=set(page.locator('a[href]').evaluate_all('(es)=>es.map(e=>e.getAttribute("href"))'))
         expected_hrefs={'https://gavin0099.github.io/english-vocab-trainer/',
@@ -268,6 +269,7 @@ def run(base, channel):
         page.goto(base+'/workbench/')
         page.evaluate("localStorage.clear(); localStorage.setItem('r11-unrelated-synthetic','keep')")
         page.reload()
+        page.locator('.unified-header a[href="/account/"]').click()
         details=page.locator('details').filter(has=page.locator('[data-import]'))
         if not details.evaluate('(el)=>el.open'): details.locator('summary').click()
         page.locator('[data-import]').set_input_files({'name':'synthetic.json','mimeType':'application/json','buffer':json.dumps(BACKUP,ensure_ascii=False).encode()})
@@ -282,6 +284,7 @@ def run(base, channel):
         with page.expect_download() as exported:
             page.locator('[data-export]').click()
         assert json.loads(exported.value.path().read_bytes()) == BACKUP
+        page.locator('.unified-header a[href="/workbench/"]').click()
         page.get_by_role('link', name=re.compile('接續國語')).click()
         expect(page.locator('#zh-input')).to_have_value(BACKUP['subjects']['zh']['text'])
         page.goto(base+'/workbench/')

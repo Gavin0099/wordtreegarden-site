@@ -7,7 +7,7 @@ on:
         description: Site to publish
         required: true
         type: choice
-        options: [hub, legacy]
+        options: [hub, family, legacy]
       expected_sha:
         description: Exact main commit approved for publication
         required: true
@@ -33,35 +33,105 @@ jobs:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           ACTUAL_SHA: ${{ github.sha }}
           REF_NAME: ${{ github.ref }}
+          TARGET: ${{ inputs.target }}
         run: |
           test "$REF_NAME" = refs/heads/main
           test "$EXPECTED_SHA" = "$ACTUAL_SHA"
+          case "$TARGET" in hub|family|legacy) ;; *) exit 1 ;; esac
       - name: Build both targets and check artifacts
         run: |
           python tools/build_site.py --out "$RUNNER_TEMP/hub" --mode hub
           python tools/build_site.py --out "$RUNNER_TEMP/legacy" --mode legacy
           python tools/check_site_build.py "$RUNNER_TEMP/hub" "$RUNNER_TEMP/legacy"
+      - name: Build family production artifact
+        if: github.event_name == 'pull_request' || inputs.target == 'family'
+        env:
+          SUPABASE_URL: https://ejsjuyrpoqybpombxwsx.supabase.co
+          SUPABASE_PUBLISHABLE_KEY: ${{ github.event_name == 'pull_request' && 'sb_publishable_synthetic_family' || vars.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          cp -a "$RUNNER_TEMP/hub" "$RUNNER_TEMP/family"
+          node tools/build_chinese_account_preview.mjs "$RUNNER_TEMP/family" --family-production
+      - name: Check family artifact metadata and CSP
+        if: github.event_name == 'pull_request' || inputs.target == 'family'
+        run: python tests/r11ux_family_production.py "$RUNNER_TEMP/hub" "$RUNNER_TEMP/family"
       - name: Install browser acceptance dependencies
-        if: github.event_name == 'pull_request' || inputs.target == 'hub'
+        if: github.event_name == 'pull_request' || inputs.target == 'hub' || inputs.target == 'family'
         run: |
           python -m pip install -r requirements-test.txt
           python -m playwright install --with-deps chromium
       - name: Check public feature parity
-        if: github.event_name == 'pull_request' || inputs.target == 'hub'
+        if: github.event_name == 'pull_request' || inputs.target == 'hub' || inputs.target == 'family'
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          TARGET: ${{ inputs.target }}
+        run: |
+          SITE="$RUNNER_TEMP/hub"
+          if [ "$TARGET" = family ]; then SITE="$RUNNER_TEMP/family"; fi
+          python tests/r11_acceptance.py --directory "$SITE" --channel chromium --receipt "$RUNNER_TEMP/browser.json"
+          python tests/r11p_curriculum.py --directory "$SITE" --channel chromium --receipt "$RUNNER_TEMP/curriculum.json"
+          python tools/check_feature_parity.py "$SITE" "$RUNNER_TEMP/browser.json" \
+            --base-ref "${PR_BASE_SHA:-HEAD^1}" --report "$RUNNER_TEMP/feature-parity.json"
+      - name: Check family public feature parity in PR
+        if: github.event_name == 'pull_request'
         env:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          python tests/r11_acceptance.py --directory "$RUNNER_TEMP/hub" --channel chromium --receipt "$RUNNER_TEMP/browser.json"
-          python tools/check_feature_parity.py "$RUNNER_TEMP/hub" "$RUNNER_TEMP/browser.json" \
-            --base-ref "${PR_BASE_SHA:-HEAD^1}" --report "$RUNNER_TEMP/feature-parity.json"
+          python tests/r11_acceptance.py --directory "$RUNNER_TEMP/family" --channel chromium --receipt "$RUNNER_TEMP/family-public.json"
+          python tests/r11p_curriculum.py --directory "$RUNNER_TEMP/family" --channel chromium --receipt "$RUNNER_TEMP/family-curriculum.json"
+          python tools/check_feature_parity.py "$RUNNER_TEMP/family" "$RUNNER_TEMP/family-public.json" --base-ref "$PR_BASE_SHA" --report "$RUNNER_TEMP/family-parity.json"
       - name: Preserve feature and browser receipts
-        if: github.event_name == 'pull_request' || inputs.target == 'hub'
+        if: github.event_name == 'pull_request' || inputs.target == 'hub' || inputs.target == 'family'
         uses: actions/upload-artifact@v4
         with:
           name: feature-parity
           path: |
             ${{ runner.temp }}/browser.json
+            ${{ runner.temp }}/curriculum.json
             ${{ runner.temp }}/feature-parity.json
+            ${{ runner.temp }}/family-public.json
+            ${{ runner.temp }}/family-curriculum.json
+            ${{ runner.temp }}/family-parity.json
+      - name: Verify opt-in Google account preview
+        if: github.event_name == 'pull_request'
+        run: |
+          python tests/r11p_google.py --directory "$RUNNER_TEMP/hub" --channel chromium --receipt "$RUNNER_TEMP/chinese-account-preview.json"
+      - name: Preserve Google account preview receipt
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: chinese-account-preview
+          path: ${{ runner.temp }}/chinese-account-preview.json
+      - name: Check unified navigation and local learning journeys
+        if: github.event_name == 'pull_request'
+        run: |
+          python tests/r11ux_navigation.py --directory "$RUNNER_TEMP/hub" --channel chromium --receipt "$RUNNER_TEMP/unified-navigation.json"
+          python tests/r11ux_learning.py --directory "$RUNNER_TEMP/hub" --channel chromium --receipt "$RUNNER_TEMP/unified-learning.json"
+          python tests/r11ux_brand.py --directory "$RUNNER_TEMP/hub" --channel chromium --evidence "$RUNNER_TEMP/brand"
+          python tests/r11ux_dashboard.py --directory "$RUNNER_TEMP/hub" --channel chromium --evidence "$RUNNER_TEMP/dashboard"
+          python tests/r11ux_recovery.py --directory "$RUNNER_TEMP/hub" --channel chromium --evidence "$RUNNER_TEMP/recovery"
+          python tests/r11ux_family_browser.py --directory "$RUNNER_TEMP/hub" --channel chromium --receipt "$RUNNER_TEMP/family-browser.json"
+          python tests/r11ux_family_legacy.py --directory "$RUNNER_TEMP/hub" --channel chromium --receipt "$RUNNER_TEMP/family-legacy.json"
+      - name: Smoke test actual family artifact
+        if: github.event_name == 'pull_request' || inputs.target == 'family'
+        run: python tests/r11ux_family_browser.py --directory "$RUNNER_TEMP/family" --built-family --channel chromium --receipt "$RUNNER_TEMP/family-production.json"
+      - name: Preserve family production receipt
+        if: github.event_name == 'pull_request' || inputs.target == 'family'
+        uses: actions/upload-artifact@v4
+        with:
+          name: family-production
+          path: ${{ runner.temp }}/family-production.json
+      - name: Preserve unified learning receipts
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: unified-learning
+          path: |
+            ${{ runner.temp }}/unified-navigation.json
+            ${{ runner.temp }}/unified-learning.json
+            ${{ runner.temp }}/dashboard/receipt.json
+            ${{ runner.temp }}/recovery/receipt.json
+            ${{ runner.temp }}/family-browser.json
+            ${{ runner.temp }}/family-legacy.json
       - name: Preserve the PR build for HTTPS preview checks
         if: github.event_name == 'pull_request'
         uses: actions/upload-pages-artifact@v4

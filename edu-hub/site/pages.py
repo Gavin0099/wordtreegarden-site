@@ -20,11 +20,11 @@ class Page:
 
     @property
     def title(self):
-        return self.heading + "｜字樹學習園地" if self.subject else "字樹學習園地｜國語與英文練習工具"
+        return self.heading + "｜字樹學習園地・字樹花園" if self.subject else "字樹花園｜字樹學習園地・國語、英文與閱讀練習"
 
 
 PAGES = {
-    "": Page("", "字樹學習園地", "家長與老師可以用自己的生字、詞語和英文單字，製作可列印的國語與英文學習單。",
+    "": Page("", "字樹學習園地", "用手邊的生字、詞語和英文單字製作學習單，也可以陪孩子讀文章、找線索。",
              "先選擇今天要練習的項目。每項工具都能先看預覽，再列印或存成 PDF。"),
     "tools/chinese-worksheet": Page("zh", "自訂國字練習紙", "輸入國字，校正多音字的注音，製作含逐筆示範、描紅和田字格的 A4 練習紙。",
                                     "可貼上本週生字。需要時逐字調整讀音，確認預覽後再下載 PDF。"),
@@ -38,7 +38,9 @@ PAGES = {
 }
 SUBJECTS = {page.subject: route for route, page in PAGES.items() if page.subject != "exam"}
 PRIVATE_PAGES = {
-    "workbench": Page("workbench", "我的練習桌", "接續這台裝置保留的教材，或管理國語與英文教材備份。"),
+    "workbench": Page("workbench", "我的練習桌", "接續國語、英文與閱讀進度，選擇今天想複習的內容。"),
+    "tools/chinese-curriculum": Page("curriculum", "國字課次查詢", "匯入手邊的教材，依課次準備練習。"),
+    "account": Page("account", "帳號與資料", "了解訪客使用與本機資料。"),
 }
 # reading-lessons.js is the source of truth for titles, descriptions and passages.
 def _reading_lessons():
@@ -59,6 +61,7 @@ def _reading_lessons():
 
 READING_LESSONS = _reading_lessons()
 PAGES.update({
+    "resources": Page("resources", "學習資源", "依科目選擇國語、英文與閱讀練習。"),
     "reading": Page("reading", "小書架，站起來了", "書一本一本滑下來了。小安和小禾想了什麼辦法？"),
     "reading/library": Page("reading-library", "國小閱讀故事", "依國小年段找故事，讀完可練習找線索和訂正。"),
 })
@@ -66,10 +69,10 @@ PAGES.update({f"reading/{slug}": Page("reading", lesson["title"], lesson["intro"
               for slug, lesson in READING_LESSONS.items()})
 PUBLIC_ROUTES = tuple(PAGES)
 
-SITE_FILES = {"site.css", "site.js", "week.js", "chinese.js", "chinese.css", "dictation.js", "dictation.css",
-              "exam.css", "exam.js", "reading.css", "reading.js", "reading-library.js", "reading-lessons.js",
+SITE_FILES = {"curriculum.css", "curriculum.js", "unified.css", "site.css", "site.js", "week.js", "chinese.js", "chinese.css", "dictation.js", "dictation.css",
+              "exam.css", "exam.js", "reading.css", "reading.js", "reading-library.js", "reading-lessons.js", "reading-progress.js",
               "print-system.css", "worksheet-print.css", "r9.css", "assets/study-desk.webp",
-              "assets/story-bookshelf.png", "assets/share.png", "assets/r9-worksheet.webp", "assets/r9-dictation.webp",
+              "assets/story-bookshelf.png", "assets/share.png", "assets/app-share.png", "assets/r9-worksheet.webp", "assets/r9-dictation.webp",
               "assets/r9-exam.webp", "assets/r9-reading.webp"}
 CHINESE_FILES = set("""
 index.html styles.css attribution.css task-layout.css tokens.css db_core.js script.js
@@ -92,7 +95,7 @@ def tool_links(current_route):
     home = '<li><a href="/">首頁</a></li>' if current_route else ""
     links = home + "".join(
         f'<li><a href="{route_url(route)}">{escape(page.heading)}</a></li>'
-        for route, page in PAGES.items() if route.startswith("tools/") and route != current_route and page.subject != "cards"
+        for route, page in PAGES.items() if route.startswith("tools/") and route != current_route
     )
     links += '<li><a href="/reading/library/">閱讀圖書館</a></li><li><a href="/workbench/">我的練習桌</a></li>'
     if current_route in ("tools/english-dictation", "tools/english-spelling"):
@@ -105,18 +108,40 @@ def page_metadata(page, route, origin, static):
     robots = "index, follow" if origin else ROBOTS_PRIVATE
     canonical = f'<link rel="canonical" href="{escape(origin.rstrip("/") + route_url(route), quote=True)}">\n' if origin else ""
     og = (f'<meta property="og:type" content="website">\n<meta property="og:title" content="{escape(page.title, quote=True)}">\n'
-          f'<meta property="og:description" content="{escape(page.description, quote=True)}">\n'
+          f'<meta property="og:description" content="{escape("字樹花園的字樹學習園地。" + page.description, quote=True)}">\n'
           f'<meta property="og:url" content="{escape(origin.rstrip("/") + route_url(route), quote=True)}">\n'
           f'<meta property="og:image" content="{escape(origin.rstrip("/"), quote=True)}/assets/share.png">\n'
           '<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n'
           '<meta property="og:image:alt" content="字樹學習園地的國語、英文與閱讀學習單">\n'
-          '<meta property="og:locale" content="zh_TW">\n') if origin else ""
+          '<meta property="og:site_name" content="字樹花園｜字樹學習園地">\n<meta property="og:locale" content="zh_TW">\n') if origin else ""
     # Headers can enforce additional rules, but this policy also works on plain file hosting.
     policy = f'<meta http-equiv="Content-Security-Policy" content="{escape(CSP, quote=True)}">\n' if static else ""
     referrer = '<meta name="referrer" content="no-referrer">\n' if static else ""
     return (f'<title>{escape(page.title)}</title>\n'
-            f'<meta name="description" content="{escape(page.description, quote=True)}">\n'
+            f'<meta name="description" content="{escape("字樹花園的字樹學習園地。" + page.description, quote=True)}">\n'
             f'<meta name="robots" content="{robots}">\n{canonical}{og}{referrer}{policy}')
+
+
+def shell_header(route):
+    current = ("home" if not route else "desk" if route == "workbench" else
+               "account" if route == "account" else "resources" if route.startswith(("tools/", "reading", "resources", "zh-worksheet")) else "")
+    entries = (("home", "/", "首頁"), ("resources", "/resources/", "學習資源"),
+               ("desk", "/workbench/", "我的練習桌"), ("account", "/account/", "帳號"))
+    links = []
+    for key, href, label in entries:
+        current_attr = ' aria-current="page"' if key == current else ''
+        links.append(f'<a href="{href}"{current_attr}>{label}</a>')
+    links = "".join(links)
+    return ('<a class="unified-skip" href="#main">跳至主要內容</a><header class="unified-header">'
+            '<a class="unified-brand" href="/" aria-label="字樹學習園地"><img src="/assets/tree.svg" alt=""><span><span class="brand-parent">字樹花園</span><span class="brand-service">字樹學習園地</span></span></a>'
+            f'<nav aria-label="主要導覽">{links}</nav></header>')
+
+SHELL_FOOTER = ('<footer id="contact" class="unified-footer"><a class="unified-brand" href="/">'
+                '<img src="/assets/sprout.svg" alt="">字樹學習園地</a>'
+                '<nav aria-label="其他連結"><a href="/app/">字樹花園 App</a>'
+                '<a href="https://gavin0099.github.io/english-vocab-trainer/support.html">使用支援</a>'
+                '<a href="https://gavin0099.github.io/english-vocab-trainer/privacy.html">隱私權政策</a>'
+                '<a href="mailto:hello@wordtreegarden.com">聯絡我們</a></nav></footer>')
 
 
 def render_page(site, route, origin=None, *, static=False):
@@ -126,13 +151,32 @@ def render_page(site, route, origin=None, *, static=False):
     else:
         page = PAGES[route]
     template = site / {
+        "resources": "resources.html",
+        "curriculum": "curriculum.html",
+        "account": "account.html",
         "exam": "exam.html",
         "reading": "reading.html",
         "reading-library": "reading-library.html",
     }.get(page.subject, "index.html")
     html = template.read_text(encoding="utf-8")
+    if page.subject in ("resources", "account", "curriculum", "exam"):
+        html = html.replace("<body>", '<body class="parent-surface">', 1)
     html = html.replace("<!-- page metadata -->", page_metadata(page, route, origin, static), 1)
+    if page.subject in ("curriculum", "account", "resources"):
+        html = html.replace("<main>", '<main id="main">', 1).replace('<main class="curriculum">', '<main id="main" class="curriculum">', 1)
+        html = html.replace("</head>", '<link rel="stylesheet" href="/unified.css">\n</head>', 1)
+        return html.replace("<!-- shared header -->", shell_header(route), 1).replace("<!-- shared footer -->", SHELL_FOOTER, 1)
+    if page.subject in ("reading", "reading-library", "exam"):
+        html = html.replace("</head>", '<link rel="stylesheet" href="/unified.css">\n</head>', 1)
+        html = html.replace("<main>", '<main id="main">', 1)
+        html = re.sub(r'<a class="skip" href="#main">.*?</a>', "", html, count=1, flags=re.S)
+        html = re.sub(r'<header\b[^>]*>.*?</header>', lambda _: shell_header(route), html, count=1, flags=re.S)
+        if re.search(r'<footer\b', html):
+            html = re.sub(r'<footer\b[^>]*>.*?</footer>', lambda _: SHELL_FOOTER, html, count=1, flags=re.S)
+        else:
+            html = html.replace('</body>', SHELL_FOOTER + '</body>', 1)
     if page.subject == "reading":
+        html = html.replace('<main id="main">', '<main id="main"><div class="reading-return"><a href="/reading/library/">← 返回閱讀圖書館</a></div>', 1)
         slug = route.removeprefix("reading/") if route.startswith("reading/") else None
         if slug in READING_LESSONS:
             lesson = READING_LESSONS[slug]
@@ -146,6 +190,7 @@ def render_page(site, route, origin=None, *, static=False):
         cards = "".join(f'<article class="lesson-card text-card" data-grade="low" data-genre="{escape(item["genre"], quote=True)}"><div><p class="eyebrow">低年級 · {escape(item["genre"])}</p><h2>{escape(item["title"])}</h2><p>{escape(item["intro"])}</p><a class="primary" href="/reading/{slug}/">開始閱讀 →</a></div></article>' for slug, item in READING_LESSONS.items())
         return html.replace('      <div class="library-empty" hidden>', cards + '\n      <div class="library-empty" hidden>', 1)
     if page.subject == "exam":
+        html = html.replace('<div class="layout">', '<ol class="tool-steps" aria-label="製作流程"><li>1 教材</li><li>2 設定</li><li>3 預覽</li><li>4 列印 / PDF</li></ol><div class="layout">', 1)
         return html.replace("<!-- page tools -->", f'<nav class="tool-navigation" aria-label="其他學習工具"><ul>{tool_links(route)}</ul></nav>', 1)
     html = html.replace('<html lang="zh-Hant">', f'<html lang="zh-Hant" data-tool="{page.subject}">', 1)
     tool_asset = "chinese" if page.subject == "zh" else "dictation" if page.subject in ("en", "spelling", "cards") else ""
@@ -157,8 +202,8 @@ def render_page(site, route, origin=None, *, static=False):
                f'<p>{escape(page.description)}</p><p>{escape(directions)}</p>'
                f'<nav id="tools" aria-label="學習工具"><ul>{tool_links(route)}</ul></nav></main>')
     if not route:
-        initial = initial.replace('<nav id="tools"', '<p id="learning">選擇國語、英文或閱讀練習。</p><p id="parents">家長與老師可依自己的教材準備練習。</p><p><a href="/app/">認識英文單字 App</a> · <a href="https://apps.apple.com/tw/app/id6797821317">App Store 下載</a></p><p id="contact"><a href="mailto:hello@wordtreegarden.com">聯絡我們</a> · <a href="https://gavin0099.github.io/english-vocab-trainer/privacy.html">隱私權政策</a> · <a href="https://gavin0099.github.io/english-vocab-trainer/support.html">使用支援</a></p><nav id="tools"')
-    return html.replace("<!-- page content -->", initial, 1)
+        initial = initial.replace('<nav id="tools"', '<p id="learning">選擇國語、英文或閱讀練習。</p><p id="parents">家長與老師可依自己的教材準備練習。</p><section class="home-app"><h2>字樹花園</h2><p>讓孩子隨時複習英文單字與拼字。</p><a href="/app/">認識字樹花園 →</a> · <a href="https://apps.apple.com/tw/app/id6797821317">在 App Store 下載</a></section><p><a href="mailto:hello@wordtreegarden.com">聯絡我們</a> · <a href="https://gavin0099.github.io/english-vocab-trainer/privacy.html">隱私權政策</a> · <a href="https://gavin0099.github.io/english-vocab-trainer/support.html">使用支援</a></p><nav id="tools"')
+    return html.replace("<!-- shared header -->", shell_header(route), 1).replace("<!-- shared footer -->", SHELL_FOOTER, 1).replace("<!-- page content -->", initial, 1)
 
 
 def render_worksheet(source, vendor, static=False):
@@ -166,7 +211,11 @@ def render_worksheet(source, vendor, static=False):
     html = "\n".join(line for line in html.splitlines() if not re.search(r"https://fonts\.(googleapis|gstatic)\.com", line))
     for item in vendor:
         html = html.replace(item["url"], "/vendor/" + item["file"])
-    html = html.replace("</head>", '<link rel="stylesheet" href="/worksheet-print.css">\n</head>', 1)
+    html = html.replace("</head>", '<link rel="stylesheet" href="/worksheet-print.css">\n<link rel="stylesheet" href="/unified.css">\n<script>if(window.self!==window.top)document.documentElement.classList.add("embedded-worksheet")</script>\n</head>', 1)
+    html = re.sub(r'(<body\b[^>]*>)', lambda m: m.group(1) + shell_header("zh-worksheet"), html, count=1)
+    html = html.replace('<header class="minimal-header">', '<div class="minimal-header">', 1).replace('</header>\n\n    <!-- 2. Main Hero', '</div>\n\n    <!-- 2. Main Hero', 1)
+    html = html.replace('<main class="hero-section">', '<main id="main" class="hero-section">', 1)
+    html = html.replace('</body>', SHELL_FOOTER + '</body>', 1)
     head = f'<meta name="robots" content="{ROBOTS_PRIVATE}">\n'
     if static:
         head += f'<meta http-equiv="Content-Security-Policy" content="{escape(CSP, quote=True)}">\n'
