@@ -114,4 +114,4 @@ textarea,select,button {
   #generate,#print { background:var(--wtg-brand-green, #245348); border-color:var(--wtg-brand-green, #245348); }
   button:focus-visible,textarea:focus-visible,select:focus-visible,a:focus-visible { outline-color:var(--wtg-focus, #b9432b); }
 }
-@media screen and (max-width:800px) { main { padding-top:24px; } .layout { margin-top:20px; gap:16px; } }
+@media screen and (max-width:800px) { .layout { gap:16px; } }

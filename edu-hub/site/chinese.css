@@ -171,4 +171,4 @@
   .zh-preview { background:#edece2; border-radius:16px; }
   .zh-editor :focus-visible, .zh-pagination :focus-visible { outline:3px solid var(--wtg-focus, #b9432b); outline-offset:2px; }
 }
-@media screen and (max-width:800px) { .zh-editor { padding:16px; } .zh-preview { padding:12px; } }
+@media screen and (max-width:800px) { .zh-editor { padding:12px; } .zh-preview { padding:12px; } }

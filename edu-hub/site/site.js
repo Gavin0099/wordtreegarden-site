@@ -61,7 +61,9 @@ function r9Home() {
       <p>使用課本或自備詞語製作練習；支援照片辨識的環境也可拍照匯入，確認後出卷。</p>
       <div class="garden-actions"><a class="garden-primary" href="/tools/chinese-exam/">製作國語考卷 <span aria-hidden="true">→</span></a><a class="garden-secondary" href="/reading/library/">孩子讀故事 <span aria-hidden="true">→</span></a></div>
     </div>
-    <div class="garden-illustration" role="img" aria-label="孩子在書本化成的花園裡閱讀與探索"></div>
+    <div class="garden-illustration">
+      <img src="/assets/garden-hero.webp" width="1056" height="792" alt="" fetchpriority="high" decoding="async">
+    </div>
   </section>
   <section class="garden-paths" id="parents" aria-labelledby="paths-title">
     <div class="garden-section-heading"><div><h2 id="paths-title">今天，從哪裡開始？</h2></div></div>

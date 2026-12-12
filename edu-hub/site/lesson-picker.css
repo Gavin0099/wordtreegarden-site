@@ -5,6 +5,7 @@
 .lesson-picker select, .lesson-picker input, .lesson-picker textarea { box-sizing: border-box; width: 100%; max-width: 100%; font: inherit; padding: .55rem; border: 1px solid #84978a; border-radius: 6px; background: white; color: #17291c; }
 .lesson-picker textarea { resize: vertical; }
 .lesson-picker .lp-filters { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .65rem; }
+.lesson-picker .lp-filters select { min-height: 44px; }
 .lesson-picker .lp-edition { grid-column: 1 / -1; }
 .lesson-picker fieldset { margin: .8rem 0; border: 1px solid #c8d7ca; border-radius: 8px; }
 .lesson-picker [data-list] { display: flex; flex-wrap: wrap; gap: .5rem 1rem; }
