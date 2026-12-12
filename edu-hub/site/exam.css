@@ -106,7 +106,7 @@ textarea,select,button {
 
 @media screen {
   body { background:var(--wtg-canvas, #f7f4eb); color:var(--wtg-brand-deep, #173c34); }
-  .editor,.result { border-radius:16px; border-color:var(--wtg-line, #d9dfd1); box-shadow:0 8px 24px var(--wtg-brand-deep, #173c34)0d; }
+  .editor,.result { border-radius:var(--wtg-radius, 16px); border-color:var(--wtg-line, #d9dfd1); box-shadow:var(--wtg-shadow-hover, 0 8px 24px #173c340d); }
   .editor { background:var(--wtg-surface, #fffdf8); }
   .intro span,.result-head span { color:var(--wtg-focus, #b9432b); }
   textarea,select,button { border-radius:9px; }
