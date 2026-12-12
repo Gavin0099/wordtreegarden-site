@@ -76,7 +76,15 @@ function r9Home() {
     <div class="home-task-links"><a href="/tools/chinese-worksheet/?new=1">寫國字 <span>國字練習紙 →</span></a><a href="/tools/english-dictation/?new=1">練英文 <span>英文聽寫卷 →</span></a><a href="/tools/english-spelling/?new=1">英文拼字 <span>拼字練習單 →</span></a><a href="/tools/chinese-exam/">拍照匯入詞語 <span>國語考卷（支援環境提供辨識） →</span></a><a href="/teacher/vocabulary.html">詞庫與錯題 <span>班級詞庫 →</span></a><a href="/tools/english-flashcards/?new=1">英文單字卡 <span>製作單字卡 →</span></a></div>
   </section>
   <section class="week-home" id="week-home"></section>
-  <section class="home-examples"><h2>看看練習樣張</h2><div class="home-example-grid"><a href="/tools/chinese-worksheet/?new=1"><img src="/assets/r9-worksheet.webp" alt="國字練習紙樣張"><strong>國字練習紙</strong></a><a href="/tools/english-dictation/?new=1"><img src="/assets/r9-dictation.webp" alt="英文聽寫卷樣張"><strong>英文聽寫卷</strong></a><a href="/tools/chinese-exam/"><img src="/assets/r9-exam.webp" alt="國語考卷樣張"><strong>國語考卷</strong></a><a href="/reading/library/"><img src="/assets/r9-reading.webp" alt="閱讀練習樣張"><strong>閱讀練習</strong></a></div></section>
+  <section class="home-examples" aria-labelledby="home-samples-title">
+    <h2 id="home-samples-title">看看練習樣張</h2>
+    <div class="home-example-grid">
+      <a href="/tools/chinese-worksheet/?new=1"><img src="/assets/r9-worksheet.webp" alt=""><strong>國字練習紙</strong></a>
+      <a href="/tools/english-dictation/?new=1"><img src="/assets/r9-dictation.webp" alt=""><strong>英文聽寫卷</strong></a>
+      <a href="/tools/chinese-exam/"><img src="/assets/r9-exam.webp" alt=""><strong>國語考卷</strong></a>
+      <a href="/reading/"><img src="/assets/r9-reading.webp" alt=""><strong>閱讀練習範例</strong></a>
+    </div>
+  </section>
   <section class="home-app"><h2>字樹花園</h2><p>讓孩子隨時複習英文單字與拼字。</p><a href="/app/">認識字樹花園 →</a> · <a href="https://apps.apple.com/tw/app/id6797821317">在 App Store 下載</a></section>
   </main>`;
 }
