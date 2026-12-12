@@ -1,5 +1,4 @@
 import { courseKey, isVerifiedLesson } from '/zh-worksheet/characterLookup.js';
-import { mergeCourses, readStoredValue } from '/zh-worksheet/learningData.js';
 
 const KEY = 'edu-r11p-curricula-v1';
 const OWN = 'edu-r11p-parent-lessons-v1';
@@ -44,7 +43,7 @@ export function mountLessonPicker(container, { onApply }) {
   container.innerHTML = `<section class="lesson-picker" aria-label="依課本選課">
     <h3>依課本選課</h3><p>選擇教材和課次，查看習寫字與認讀字，再帶入練習。</p>
     <div class="lp-filters" data-filters><label>出版社<select data-field="publisher"></select></label><label>學年度<select data-field="year"></select></label><label>年級<select data-field="grade"></select></label><label>學期<select data-field="semester"></select></label><label class="lp-edition">教材版本<select data-field="edition"></select></label></div>
-    <p data-status role="status"></p><fieldset data-lessons><legend>選擇一課或多課</legend><div data-list></div></fieldset>
+    <p data-catalog-status role="status">正在讀取此瀏覽器的教材…</p><button type="button" data-catalog-retry hidden>重試讀取教材</button><p data-status role="status"></p><fieldset data-lessons><legend>選擇一課或多課</legend><div data-list></div></fieldset>
     <div class="lp-preview"><p><strong>習寫字</strong><span data-writing>尚未選課</span></p><p><strong>認讀字</strong><span data-recognition>尚未選課</span></p></div>
     <label data-kind-label>帶入內容<select data-kind><option value="writing">習寫字</option><option value="recognition">認讀字</option><option value="both">習寫字和認讀字</option></select></label>
     <div class="lp-actions"><button type="button" data-apply>帶入所選生字</button><button type="button" data-preference hidden>保留孩子的單課偏好</button><button type="button" data-delete hidden>刪除選取的自備課次</button></div><p data-result role="status"></p>
@@ -74,9 +73,30 @@ export function mountLessonPicker(container, { onApply }) {
   let scopeIdentity = currentScopeIdentity();
   let preferenceLoaded = false;
   const active = () => Boolean(window.EduFamilyLearning?.active());
+  let catalogReader = null, catalogAttempt = 0;
+  async function loadCatalog() {
+    q('[data-catalog-status]').textContent = '正在讀取此瀏覽器的教材…';
+    q('[data-catalog-retry]').hidden = true;
+    try {
+      const module = await import('/lesson-catalog.js' + (catalogAttempt ? `?retry=${catalogAttempt}` : ''));
+      catalogReader = module.readImportedLessonCatalog;
+      load();
+      preferenceLoaded = false;
+      applyPreference();
+    } catch {
+      q('[data-catalog-status]').textContent = '教材讀取工具無法載入，請重試；已保留的資料不會變更。';
+      q('[data-catalog-retry]').hidden = false;
+    }
+  }
+  q('[data-catalog-retry]').addEventListener('click', () => { catalogAttempt++; loadCatalog(); });
   function load() {
-    courses = mergeCourses(readStoredValue(localStorage, KEY), readStoredValue(localStorage, WORKBOOK))
-      .filter(course => [...publishers.values()].includes(course.publisher));
+    const catalog = catalogReader ? catalogReader(localStorage) : {courses: [], status: 'loading'};
+    courses = catalog.courses;
+    q('[data-catalog-status]').textContent = catalog.status === 'error' ?
+      '部分教材無法讀取；可使用仍可讀取的課次。原有資料未變更，請重試或前往教材管理。' :
+      catalog.status === 'empty' ? '目前沒有可用的已匯入課本教材；請確認取得和使用權限後自行提供。' :
+      catalog.status === 'loading' ? '正在讀取此瀏覽器的教材…' : '';
+    q('[data-catalog-retry]').hidden = catalog.status !== 'error';
     let error = '';
     try {
       parent = active() ? [] : readOwnLessons();
@@ -478,5 +498,5 @@ export function mountLessonPicker(container, { onApply }) {
     }
   });
   load();
-  applyPreference();
+  loadCatalog();
 }
