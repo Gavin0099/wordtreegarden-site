@@ -20,11 +20,11 @@ class Page:
 
     @property
     def title(self):
-        return self.heading + "｜字樹學習園地・字樹花園" if self.subject else "字樹花園｜字樹學習園地・國語、英文與閱讀練習"
+        return self.heading + "｜字樹花園" if self.subject else "字樹花園｜國語、英文與閱讀練習"
 
 
 PAGES = {
-    "": Page("", "字樹學習園地", "用手邊的生字、詞語和英文單字製作學習單，也可以陪孩子讀文章、找線索。",
+    "": Page("", "字樹花園", "用手邊的生字、詞語和英文單字製作學習單，也可以陪孩子讀文章、找線索。",
              "先選擇今天要練習的項目。每項工具都能先看預覽，再列印或存成 PDF。"),
     "tools/chinese-worksheet": Page("zh", "國字練習紙", "依課本挑選自備生字、貼上文字或重練錯字，校正注音後製作練習紙。",
                                     "可貼上本週生字。需要時逐字調整讀音，確認預覽後再下載 PDF。"),
@@ -72,7 +72,7 @@ PUBLIC_ROUTES = tuple(PAGES)
 SITE_FILES = {"lesson-workbook.js", "lesson-picker.css", "lesson-picker.js", "curriculum.css", "curriculum.js", "unified.css", "site.css", "site.js", "week.js", "chinese.js", "chinese.css", "dictation.js", "dictation.css",
               "exam.css", "exam.js", "reading.css", "reading.js", "reading-library.js", "reading-lessons.js", "reading-progress.js",
               "print-system.css", "worksheet-print.css", "r9.css", "assets/study-desk.webp",
-              "assets/story-bookshelf.png", "assets/share.png", "assets/app-share.png", "assets/r9-worksheet.webp", "assets/r9-dictation.webp",
+              "assets/garden-hero.webp", "assets/garden-reading.webp", "assets/story-bookshelf.png", "assets/share.png", "assets/app-share.png", "assets/r9-worksheet.webp", "assets/r9-dictation.webp",
               "assets/r9-exam.webp", "assets/r9-reading.webp"}
 CHINESE_FILES = set("""
 index.html styles.css attribution.css task-layout.css tokens.css db_core.js script.js
@@ -108,17 +108,17 @@ def page_metadata(page, route, origin, static):
     robots = "index, follow" if origin else ROBOTS_PRIVATE
     canonical = f'<link rel="canonical" href="{escape(origin.rstrip("/") + route_url(route), quote=True)}">\n' if origin else ""
     og = (f'<meta property="og:type" content="website">\n<meta property="og:title" content="{escape(page.title, quote=True)}">\n'
-          f'<meta property="og:description" content="{escape("字樹花園的字樹學習園地。" + page.description, quote=True)}">\n'
+          f'<meta property="og:description" content="{escape("字樹花園。" + page.description, quote=True)}">\n'
           f'<meta property="og:url" content="{escape(origin.rstrip("/") + route_url(route), quote=True)}">\n'
           f'<meta property="og:image" content="{escape(origin.rstrip("/"), quote=True)}/assets/share.png">\n'
           '<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n'
-          '<meta property="og:image:alt" content="字樹學習園地的國語、英文與閱讀學習單">\n'
-          '<meta property="og:site_name" content="字樹花園｜字樹學習園地">\n<meta property="og:locale" content="zh_TW">\n') if origin else ""
+          '<meta property="og:image:alt" content="字樹花園的國語、英文與閱讀學習單">\n'
+          '<meta property="og:site_name" content="字樹花園">\n<meta property="og:locale" content="zh_TW">\n') if origin else ""
     # Headers can enforce additional rules, but this policy also works on plain file hosting.
     policy = f'<meta http-equiv="Content-Security-Policy" content="{escape(CSP, quote=True)}">\n' if static else ""
     referrer = '<meta name="referrer" content="no-referrer">\n' if static else ""
     return (f'<title>{escape(page.title)}</title>\n'
-            f'<meta name="description" content="{escape("字樹花園的字樹學習園地。" + page.description, quote=True)}">\n'
+            f'<meta name="description" content="{escape("字樹花園。" + page.description, quote=True)}">\n'
             f'<meta name="robots" content="{robots}">\n{canonical}{og}{referrer}{policy}')
 
 
@@ -133,11 +133,11 @@ def shell_header(route):
         links.append(f'<a href="{href}"{current_attr}>{label}</a>')
     links = "".join(links)
     return ('<a class="unified-skip" href="#main">跳至主要內容</a><header class="unified-header">'
-            '<a class="unified-brand" href="/" aria-label="字樹學習園地"><img src="/assets/tree.svg" alt=""><span><span class="brand-parent">字樹花園</span><span class="brand-service">字樹學習園地</span></span></a>'
+            '<a class="unified-brand" href="/" aria-label="字樹花園"><img src="/assets/tree.svg" alt=""><span class="brand-parent">字樹花園</span></a>'
             f'<nav aria-label="主要導覽">{links}</nav></header>')
 
 SHELL_FOOTER = ('<footer id="contact" class="unified-footer"><a class="unified-brand" href="/">'
-                '<img src="/assets/sprout.svg" alt="">字樹學習園地</a>'
+                '<img src="/assets/sprout.svg" alt="">字樹花園</a>'
                 '<nav aria-label="其他連結"><a href="/app/">字樹花園 App</a>'
                 '<a href="https://gavin0099.github.io/english-vocab-trainer/support.html">使用支援</a>'
                 '<a href="https://gavin0099.github.io/english-vocab-trainer/privacy.html">隱私權政策</a>'
@@ -230,7 +230,7 @@ def render_worksheet(source, vendor, static=False):
 </style>
 """
         html = html.replace('href="index.html" data-workspace-link aria-current="page">首頁',
-                            'href="/">回字樹學習園地', 1)
+                            'href="/">回字樹花園', 1)
         html = html.replace("今天想幫孩子練習什麼？", "自訂國字練習紙", 1)
         html = html.replace("依照學校進度，練生字、出考卷、複習錯題。",
                             "貼上要練習的國字，更新預覽後即可列印或存成 PDF。", 1)

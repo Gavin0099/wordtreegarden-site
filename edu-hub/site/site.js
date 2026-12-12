@@ -55,21 +55,31 @@ const intro = `<div class="eyebrow">
 <span>
 </span> 給家長與老師的學習工具</div>`;
 function r9Home() {
-  return `<main id="main" class="ux-home wrap">
-  <section class="ux-intro" id="learning"><div><h1>今天想練習什麼？</h1><p>選擇科目，找到適合今天的練習。</p></div></section>
-  <section id="tools" aria-label="選擇科目"><div class="home-subjects">
-    <a class="home-subject home-zh" href="/resources/#chinese"><span aria-hidden="true">字</span><strong>國語</strong><small>寫字・詞語</small></a>
-    <a class="home-subject home-en" href="/resources/#english"><span aria-hidden="true">Aa</span><strong>英文</strong><small>聽寫・拼字</small></a>
-    <a class="home-subject home-read" href="/resources/#reading"><span aria-hidden="true">讀</span><strong>閱讀</strong><small>故事・理解</small></a>
-  </div></section>
-  <section class="home-tasks"><h2>常用練習</h2><div class="home-task-links"><a href="/tools/chinese-worksheet/?new=1">寫國字 <span>國字練習紙 →</span></a><a href="/tools/english-dictation/?new=1">練英文 <span>英文聽寫卷 →</span></a><a href="/tools/english-spelling/?new=1">英文拼字 <span>拼字練習單 →</span></a><a href="/tools/chinese-exam/">複習詞語 <span>國語考卷 →</span></a><a href="/reading/">讀一篇故事 <span>開始閱讀 →</span></a><a href="/reading/library/">挑選文章 <span>閱讀圖書館 →</span></a></div></section>
-  <section class="ux-desk" id="parents"><div><h2>我的練習桌</h2><p>接續這個瀏覽器的教材，或管理備份。</p></div><a href="/workbench/">開啟練習桌 →</a></section>
-  <section class="week-home" id="week-home"></section>
-  <section class="home-examples"><h2>看看練習樣張</h2><div class="home-example-grid"><a href="/tools/chinese-worksheet/?new=1"><img src="/assets/r9-worksheet.webp" alt="國字練習紙樣張"><strong>國字練習紙</strong></a><a href="/tools/english-dictation/?new=1"><img src="/assets/r9-dictation.webp" alt="英文聽寫卷樣張"><strong>英文聽寫卷</strong></a><a href="/tools/chinese-exam/"><img src="/assets/r9-exam.webp" alt="國語考卷樣張"><strong>國語考卷</strong></a><a href="/reading/library/"><img src="/assets/r9-reading.webp" alt="閱讀練習樣張"><strong>閱讀練習</strong></a></div></section>
-  <section class="home-app"><h2>字樹花園</h2><p>讓孩子隨時複習英文單字與拼字。</p>
-    <a href="/app/">認識字樹花園 →</a> ·
-    <a href="https://apps.apple.com/tw/app/id6797821317">在 App Store 下載</a>
+  return `<main id="main" class="garden-home wrap">
+  <section class="garden-welcome" id="learning" aria-labelledby="home-title">
+    <div class="garden-welcome-copy"><span class="garden-kicker">WORDTREE GARDEN · 陪伴日常學習</span>
+      <h1 id="home-title">陪孩子，把每一天<br>種成喜歡的學習。</h1>
+      <p>從一張練習紙到一個故事，為孩子準備剛剛好的練習。</p>
+      <a class="garden-primary" href="/resources/">為孩子準備練習 <span aria-hidden="true">→</span></a>
+      <p class="garden-note">國語・英文・閱讀，從今天開始</p>
+    </div>
+    <div class="garden-illustration" role="img" aria-label="溫暖的學習花園"></div>
   </section>
+  <section class="garden-paths" id="parents" aria-labelledby="paths-title">
+    <div class="garden-section-heading"><div><span class="garden-kicker">A PLACE TO BEGIN</span><h2 id="paths-title">今天，從哪裡開始？</h2></div><p>依照你的需要，找到適合的下一步。</p></div>
+    <div class="garden-path-grid">
+      <a class="garden-path garden-parent" href="/workbench/"><span class="garden-path-number">01 / 給家長</span><strong>我的練習桌</strong><small>準備教材、接續進度與管理備份。</small><span class="garden-path-link">開啟練習桌 →</span></a>
+      <a class="garden-path garden-child" href="/reading/library/"><span class="garden-path-number">02 / 給孩子</span><strong>一起讀故事</strong><small>選一篇喜歡的故事，邊讀邊找線索。</small><span class="garden-path-link">前往閱讀圖書館 →</span></a>
+      <a class="garden-path garden-resources" href="/resources/"><span class="garden-path-number">03 / 學習資源</span><strong>準備練習紙</strong><small>國語、英文與閱讀，選擇今天的練習。</small><span class="garden-path-link">探索學習資源 →</span></a>
+    </div>
+  </section>
+  <section class="garden-subjects" id="tools" aria-labelledby="subject-title"><span class="garden-kicker">EXPLORE BY SUBJECT</span><h2 id="subject-title">選擇學習科目</h2><div class="home-subjects"><a class="home-subject home-zh" href="/resources/#chinese"><span aria-hidden="true">字</span><strong>國語</strong><small>寫字・詞語</small></a><a class="home-subject home-en" href="/resources/#english"><span aria-hidden="true">Aa</span><strong>英文</strong><small>聽寫・拼字</small></a><a class="home-subject home-read" href="/resources/#reading"><span aria-hidden="true">讀</span><strong>閱讀</strong><small>故事・理解</small></a></div></section>
+  <section class="garden-quick" aria-labelledby="quick-title"><div class="garden-section-heading"><div><span class="garden-kicker">EVERYDAY PRACTICE</span><h2 id="quick-title">常用練習</h2></div><a href="/resources/">查看所有學習資源 →</a></div>
+    <div class="home-task-links"><a href="/tools/chinese-worksheet/?new=1">寫國字 <span>國字練習紙 →</span></a><a href="/tools/english-dictation/?new=1">練英文 <span>英文聽寫卷 →</span></a><a href="/tools/english-spelling/?new=1">英文拼字 <span>拼字練習單 →</span></a><a href="/tools/chinese-exam/">複習詞語 <span>國語考卷 →</span></a><a href="/reading/">讀一篇故事 <span>開始閱讀 →</span></a><a href="/reading/library/">挑選文章 <span>閱讀圖書館 →</span></a></div>
+  </section>
+  <section class="week-home" id="week-home"></section>
+  <section class="home-examples"><span class="garden-kicker">MADE FOR LEARNING</span><h2>看看練習樣張</h2><div class="home-example-grid"><a href="/tools/chinese-worksheet/?new=1"><img src="/assets/r9-worksheet.webp" alt="國字練習紙樣張"><strong>國字練習紙</strong></a><a href="/tools/english-dictation/?new=1"><img src="/assets/r9-dictation.webp" alt="英文聽寫卷樣張"><strong>英文聽寫卷</strong></a><a href="/tools/chinese-exam/"><img src="/assets/r9-exam.webp" alt="國語考卷樣張"><strong>國語考卷</strong></a><a href="/reading/library/"><img src="/assets/r9-reading.webp" alt="閱讀練習樣張"><strong>閱讀練習</strong></a></div></section>
+  <section class="home-app"><h2>字樹花園</h2><p>讓孩子隨時複習英文單字與拼字。</p><a href="/app/">認識字樹花園 →</a> · <a href="https://apps.apple.com/tw/app/id6797821317">在 App Store 下載</a></section>
   </main>`;
 }
 function home() {
@@ -322,10 +332,10 @@ ${toolNames[nextTool]} ↗</a>
 </main>`;
 }
 document.title = tool
-  ? toolNames[tool] + "｜字樹學習園地・字樹花園"
+  ? toolNames[tool] + "｜字樹花園"
   : isWorkbench
-    ? "我的練習桌｜字樹學習園地・字樹花園"
-    : "字樹花園｜字樹學習園地・國語、英文與閱讀練習";
+    ? "我的練習桌｜字樹花園"
+    : "字樹花園｜國語、英文與閱讀練習";
 document.body.className = `theme-${design}${design === "desk" ? " r9-product" : ""}${wire ? " wireframe" : ""}`;
 document.getElementById("app").innerHTML =
   (tool ? toolPage() : isWorkbench ? workbench() : home()) + (params.get("review") === "1" ? switcher : "");
