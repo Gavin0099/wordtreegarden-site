@@ -13,6 +13,15 @@ python -m http.server 8886 --bind 127.0.0.1 --directory dist/hub
 
 開啟[本機官網候選](http://127.0.0.1:8886/)。本機原型與正式網域各自使用瀏覽器儲存。要搬移訪客教材，可在原網址的「帳號 → 教材管理與備份」下載檔案，再到新網址預覽並確認匯入。個人單字本可沿用每行一詞或片語的貼上格式。
 
+英文免登入試題需先由英文專案產生 portable-trial build，再以明確目錄加入網站候選。以下路徑是本機範例，輸出需使用新的目錄。
+
+```sh
+python tools/build_site.py --out dist/hub-trial --mode hub --english-trial-dir <portable-trial-dir>
+python -m unittest discover -s tests -p test_english_trial_packaging.py
+```
+
+加入試題後，首頁、學習資源、英文工具及 App 介紹頁提供 `/english-trial/try-one.html`。首頁與資源頁另有回訪英文學習的連結。英文的正式進度保留在英文 PWA 的瀏覽器空間，試題不攜帶作答與學習資料。測試跨站連結時可指定 `--english-app-url https://localhost:43132/english-vocab-trainer/`，正式建置預設連結至現行英文 PWA。建置檢查試題 HTML 的資產、錄音和其中宣告的英文學習網址，網址與官網回訪目的地一致才會輸出，並保留試題輸出完整相對路徑。正式託管仍須核對實際網址上的 service worker 範圍。
+
 R11 網站來源位於 `edu-hub/site/`，國語匯出沿用 `edu-hub/chinese-runtime/` 的已固定核心和署名，來源摘要記在 `edu-hub/r10-source.json`。Actions 建置結果才是 Pages 的上傳內容。正式切換使用現有 `github-pages` 環境的手動工作流程。[發布與回退手冊](deployment/R11_RELEASE.md)
 
 在有 Chrome 或 Edge 的電腦可重跑實際出卷、教材備份與閱讀。靜態產物檢查使用同次建置的兩個目錄。
