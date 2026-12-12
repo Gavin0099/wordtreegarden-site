@@ -17,26 +17,44 @@
   const starter = new Set(index.starter);
   const common = new Set(index.common);
   const packRequests = new Map();
+  const queue = [];
+  let activePacks = 0;
+
+  function runNext() {
+    while (activePacks < 4 && queue.length) {
+      activePacks++;
+      queue.shift()();
+    }
+  }
 
   function loadPack([path, count], timeout) {
     if (packRequests.has(path)) return packRequests.get(path);
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeout);
-    const task = fetch(path, { signal: controller.signal })
-      .then(async (response) => {
-        if (!response.ok) throw new Error("無法取得筆順資料");
-        const { characters } = await response.json();
-        if (!characters || Object.keys(characters).length !== count) {
-          throw new Error("筆順資料不完整");
-        }
-        Object.assign(catalog, characters);
-      })
-      .catch((error) => {
-        packRequests.delete(path);
-        throw error;
-      })
-      .finally(() => clearTimeout(timer));
+    const task = new Promise((resolve, reject) => {
+      queue.push(() => {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeout);
+        fetch(path, { signal: controller.signal })
+          .then(async (response) => {
+            if (!response.ok) throw new Error("無法取得筆順資料");
+            const { characters } = await response.json();
+            if (!characters || Object.keys(characters).length !== count) {
+              throw new Error("筆順資料不完整");
+            }
+            Object.assign(catalog, characters);
+          })
+          .then(resolve, reject)
+          .finally(() => {
+            clearTimeout(timer);
+            activePacks--;
+            runNext();
+          });
+      });
+    }).catch((error) => {
+      packRequests.delete(path);
+      throw error;
+    });
     packRequests.set(path, task);
+    runNext();
     return task;
   }
 
@@ -53,7 +71,29 @@
   }
 
   function loadNeededFromGroup(group, chars, timeout) {
-    // Traverse each fixed group in its public order. Stop scheduling once the selected material is covered.
+    // New indexes select fixed shared packs directly; old indexes retain the original traversal.
+    if (index.locations) {
+      const partNumbers = new Set();
+      for (const char of chars) {
+        const location = index.locations[char];
+        if (!location || location[0] !== group || !index.groups[group][location[1]]) {
+          return Promise.reject(new Error("筆順索引不完整"));
+        }
+        partNumbers.add(location[1]);
+      }
+      const parts = index.groups[group].filter((_, number) => partNumbers.has(number));
+      return Promise.all(parts.map(part => loadPack(part, timeout))).then(() => {
+        const missing = missingStrokes(chars);
+        if (missing.length) {
+          for (const char of missing) {
+            const [name] = index.groups[group][index.locations[char][1]];
+            packRequests.delete(name);
+          }
+          throw new Error("筆順資料不完整");
+        }
+      });
+    }
+    // Compatibility with indexes produced before locations were introduced.
     const parts = index.groups[group];
     let next = 0;
     let active = 0;

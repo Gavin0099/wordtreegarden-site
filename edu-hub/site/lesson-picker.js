@@ -3,6 +3,7 @@ import { mergeCourses, readStoredValue } from '/zh-worksheet/learningData.js';
 
 const KEY = 'edu-r11p-curricula-v1';
 const OWN = 'edu-r11p-parent-lessons-v1';
+const WORKBOOK = 'edu-r11p-workbook-1151-v1';
 const publishers = new Map([['kang-xuan','康軒'], ['nan-yi','南一'], ['han-lin','翰林']]);
 const han = text => [...text].filter(c => /^\p{Script=Han}$/u.test(c));
 const unique = chars => [...new Set(chars)].join('');
@@ -42,6 +43,12 @@ function readOwnLessons() {
 export function mountLessonPicker(container, { onApply }) {
   container.innerHTML = `<section class="lesson-picker" aria-label="依課本選課">
     <h3>依課本選課</h3><p>選擇教材和課次，查看習寫字與認讀字，再帶入練習。</p>
+    <div class="lp-workbook"><p><strong>使用自己取得的中研院 115 上 Excel（2026-07-23）</strong></p>
+    <p><a href="https://ball.ling.sinica.edu.tw/brain/edu/radical.html" target="_blank" rel="noreferrer noopener">中研院原始下載頁（另開新頁）</a></p>
+    <p>請確認有權使用此檔案。字表只保留在這個瀏覽器，這個瀏覽器的所有帳號與孩子都可使用；不會自動上傳或放入網址。</p>
+    <label class="lp-consent"><input type="checkbox" data-workbook-consent> 我同意將這份字表保留在此瀏覽器，供此瀏覽器的所有帳號與孩子共用</label>
+    <label>選擇 Excel 檔案<input type="file" accept=".xlsx" data-workbook-file disabled></label>
+    <button type="button" data-workbook-remove hidden>移除這份共用字表</button><p data-workbook-status role="status"></p></div>
     <div class="lp-filters" data-filters><label>出版社<select data-field="publisher"></select></label><label>學年度<select data-field="year"></select></label><label>年級<select data-field="grade"></select></label><label>學期<select data-field="semester"></select></label><label class="lp-edition">教材版本<select data-field="edition"></select></label></div>
     <p data-status role="status"></p><fieldset data-lessons><legend>選擇一課或多課</legend><div data-list></div></fieldset>
     <div class="lp-preview"><p><strong>習寫字</strong><span data-writing>尚未選課</span></p><p><strong>認讀字</strong><span data-recognition>尚未選課</span></p></div>
@@ -68,7 +75,7 @@ export function mountLessonPicker(container, { onApply }) {
   let preferenceLoaded = false;
   const active = () => Boolean(window.EduFamilyLearning?.active());
   function load() {
-    courses = mergeCourses(readStoredValue(localStorage, KEY))
+    courses = mergeCourses(readStoredValue(localStorage, KEY), readStoredValue(localStorage, WORKBOOK))
       .filter(course => [...publishers.values()].includes(course.publisher));
     let error = '';
     try {
@@ -78,6 +85,7 @@ export function mountLessonPicker(container, { onApply }) {
       error = failure instanceof UserMessageError ? failure.message : '無法讀取自備教材，請檢查瀏覽器儲存設定。';
     }
     build();
+    q('[data-workbook-remove]').hidden = localStorage.getItem(WORKBOOK) === null;
     if (error) q('[data-own-status]').textContent = error;
   }
   function sources() {
@@ -164,7 +172,7 @@ export function mountLessonPicker(container, { onApply }) {
       label.append(box, document.createTextNode(`第 ${lesson.number} 課${lesson.title ? '・' + lesson.title : ''}`));
       list.append(label);
     }
-    if (!sources().length) status.textContent = '網站未預載課本字表，請自行輸入。';
+    if (!sources().length) status.textContent = '網站未預載課本字表。可選用上方 Excel，或在下方輸入生字。';
     else if (!chosen) status.textContent = '請依序選擇出版社、學年度、年級、學期及教材版本。';
     else if (!lessons.length) status.textContent = '這個版本沒有可用課次，請確認資料。';
     else status.textContent = chosen.safe ? '僅顯示匯入資料中比對一致的課次。' :
@@ -229,6 +237,57 @@ export function mountLessonPicker(container, { onApply }) {
       if (token === scopeToken) result.textContent = '無法帶入，請再試一次。';
     } finally {
       if (token === scopeToken) q('[data-apply]').disabled = false;
+    }
+  });
+  q('[data-workbook-consent]').addEventListener('change', event => {
+    q('[data-workbook-file]').disabled = !event.target.checked;
+  });
+  q('[data-workbook-file]').addEventListener('change', async event => {
+    const file = event.target.files[0];
+    event.target.value = '';
+    if (!file || !q('[data-workbook-consent]').checked) return;
+    const token = scopeToken;
+    const message = q('[data-workbook-status]');
+    message.textContent = '正在核對檔案…';
+    try {
+      const { readLessonWorkbook } = await import('/lesson-workbook.js');
+      const imported = await readLessonWorkbook(file);
+      if (!navigator.locks) throw new UserMessageError('此瀏覽器無法安全地跨分頁儲存。');
+      await navigator.locks.request(WORKBOOK, () => {
+        if (token !== scopeToken || !q('[data-workbook-consent]').checked)
+          throw new UserMessageError('孩子或帳號已切換，請重新確認。');
+        if (localStorage.getItem(WORKBOOK) !== null)
+          throw new UserMessageError('此瀏覽器已有共用字表；如需重新選檔，請先移除這份字表。');
+        localStorage.setItem(WORKBOOK, JSON.stringify(imported));
+      });
+      if (token !== scopeToken) return;
+      load();
+      preferenceLoaded = false;
+      applyPreference();
+      message.textContent = '已核對並保留這份字表；請選擇教材和課次。';
+    } catch (error) {
+      if (token === scopeToken) message.textContent = error instanceof UserMessageError ? error.message :
+        '檔案無法核對，沒有變更已保存的資料。請確認是指定版本的 Excel。';
+    }
+  });
+  q('[data-workbook-remove]').addEventListener('click', async () => {
+    if (!window.confirm('確定移除這個瀏覽器共用的這份字表？其他已匯入教材不受影響。')) return;
+    const token = scopeToken;
+    const baseline = localStorage.getItem(WORKBOOK);
+    try {
+      if (!navigator.locks) throw new UserMessageError('此瀏覽器無法安全地跨分頁儲存。');
+      await navigator.locks.request(WORKBOOK, () => {
+        if (token !== scopeToken) throw new UserMessageError('孩子或帳號已切換，請重新確認。');
+        if (localStorage.getItem(WORKBOOK) !== baseline) throw new UserMessageError('其他分頁已變更字表，請重新確認。');
+        localStorage.removeItem(WORKBOOK);
+      });
+      if (token !== scopeToken) return;
+      load();
+      preferenceLoaded = false;
+      applyPreference();
+      q('[data-workbook-status]').textContent = '已移除這份共用字表。';
+    } catch (error) {
+      if (token === scopeToken) q('[data-workbook-status]').textContent = error instanceof UserMessageError ? error.message : '移除失敗，請再試一次。';
     }
   });
   function sameLesson(a, b) {
@@ -394,6 +453,10 @@ export function mountLessonPicker(container, { onApply }) {
         else el.value = el.dataset.own === 'year' ? '115' : '';
       }
       q('[data-kind]').value = 'writing';
+      q('[data-workbook-consent]').checked = false;
+      q('[data-workbook-file]').disabled = true;
+      q('[data-workbook-file]').value = '';
+      q('[data-workbook-status]').textContent = '';
       q('[data-own-status]').textContent = '';
       parent = [];
       load();
@@ -403,8 +466,10 @@ export function mountLessonPicker(container, { onApply }) {
   }
   window.addEventListener('edu-family-sync-changed', familyChanged);
   window.addEventListener('storage', event => {
-    if (event.key === KEY || (event.key === OWN && !active())) {
+    if (event.key === KEY || event.key === WORKBOOK || (event.key === OWN && !active())) {
       load();
+      preferenceLoaded = false;
+      applyPreference();
     }
   });
   load();

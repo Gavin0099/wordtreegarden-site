@@ -364,6 +364,26 @@ def exercise(browser, base, evidence):
         expect(first.locator('#zh-input')).to_have_value('')
         assert first.evaluate("localStorage.getItem('edu-r11p-curricula-v1')") is None
 
+        # The workbook stays in this browser; the saved child preference selects it.
+        fixture = [{"publisher":"康軒", "academicYear":115, "grade":2, "semester":1,
+                    "sourceVersion":"f" * 64, "versionLabel":"synthetic.xlsx", "expectedLessons":[1],
+                    "lessons":[{"number":1, "status":"verified", "source":"synthetic",
+                                "characters":[{"character":"木", "kind":"writing"}]}]}]
+        first.route('**/lesson-workbook.js', lambda route: route.fulfill(
+            content_type='text/javascript', body='export async function readLessonWorkbook() { return ' +
+            json.dumps(fixture, ensure_ascii=False) + '; }'))
+        before_workbook = json.dumps(payload[CHILD_A], sort_keys=True, ensure_ascii=False)
+        other_picker.locator('[data-workbook-consent]').check()
+        other_picker.locator('[data-workbook-file]').set_input_files(
+            {"name":"synthetic.xlsx", "mimeType":"application/octet-stream", "buffer":b"fixture"})
+        expect(other_picker.locator('[data-workbook-status]')).to_contain_text('已核對')
+        expect(other_picker.locator('[data-list] input[value="1"]')).to_be_checked()
+        assert json.dumps(payload[CHILD_A], sort_keys=True, ensure_ascii=False) == before_workbook
+        assert second.evaluate("localStorage.getItem('edu-r11p-workbook-1151-v1')") is None
+        first.reload()
+        wait(first, "s.phase === 'ready' && s.activeChild === " + json.dumps(CHILD_A))
+        expect(first.locator('.zh-picker [data-list] input[value="1"]')).to_be_checked()
+
         second.goto(base + desk)
         wait(second, "s.phase === 'ready'")
         second.locator("#family-status .family-settings summary").click()

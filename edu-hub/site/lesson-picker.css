@@ -21,3 +21,8 @@
 .lesson-picker details button { margin-top: .7rem; }
 @media print { .lesson-picker { display: none !important; } }
 .lesson-picker [hidden] { display: none !important; }
+
+.lesson-picker .lp-workbook { margin: .8rem 0; padding: .8rem; border: 1px solid #c8d7ca; border-radius: 8px; }
+.lesson-picker .lp-workbook .lp-consent { display: flex; align-items: flex-start; gap: .5rem; font-weight: 400; margin: .7rem 0; }
+.lesson-picker .lp-consent input { width: auto; margin-top: .3rem; }
+.lesson-picker .lp-workbook button { margin-top: .7rem; }
