@@ -427,12 +427,17 @@ def exercise(browser, base, evidence):
             content_type='text/javascript', body='export async function readLessonWorkbook() { return ' +
             json.dumps(fixture, ensure_ascii=False) + '; }'))
         before_workbook = json.dumps(payload[CHILD_A], sort_keys=True, ensure_ascii=False)
-        other_picker.locator('.lp-advanced > summary').click()
-        other_picker.locator('[data-workbook-consent]').check()
-        other_picker.locator('[data-workbook-file]').set_input_files(
+        first.goto(base + '/workbench/#curriculum-management')
+        wait(first, "s.phase === 'ready' && s.activeChild === " + json.dumps(CHILD_A))
+        manager = first.locator('#curriculum-manager')
+        manager.locator('[data-workbook-consent]').check()
+        manager.locator('[data-workbook-file]').set_input_files(
             {"name":"synthetic.xlsx", "mimeType":"application/octet-stream", "buffer":b"fixture"})
-        expect(other_picker.locator('[data-workbook-status]')).to_contain_text('已核對')
-        expect(other_picker.locator('[data-list] input[value="1"]')).to_be_checked()
+        expect(manager.locator('[data-workbook-status]')).to_contain_text('已核對')
+        assert json.loads(first.evaluate("localStorage.getItem('edu-r11p-workbook-1151-v1')")) == fixture
+        first.goto(base + worksheet + '?new=1&source=textbook')
+        wait(first, "s.phase === 'ready' && s.activeChild === " + json.dumps(CHILD_A))
+        expect(first.locator('.zh-picker [data-list] input[value="1"]')).to_be_checked()
         assert json.dumps(payload[CHILD_A], sort_keys=True, ensure_ascii=False) == before_workbook
         assert second.evaluate("localStorage.getItem('edu-r11p-workbook-1151-v1')") is None
         first.reload()
