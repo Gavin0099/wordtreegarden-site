@@ -539,7 +539,7 @@ function mountFamilyControls(host, options = {}) {
     return el;
   };
   const report = (text) => {
-    let target = host.querySelector("[data-family-message]");
+    let target = options.account ? document.getElementById("account-status") : host.querySelector("[data-family-message]");
     if (target) target.textContent = text;
   };
   const download = (blob) => {
@@ -663,6 +663,7 @@ function mountFamilyControls(host, options = {}) {
         (state.authenticated ? "已登入。" : "訪客模式，可選擇登入。"),
     );
     msg.dataset.familyMessage = "";
+    msg.setAttribute("role", "status");
     if (!status) host.append(msg);
     if (!state.authenticated) {
       host.append(node("p", "登入後選擇孩子並確認啟用同步，才會讀取該孩子的雲端資料；所選孩子保留的自編教材與閱讀進度會同步到雲端。訪客資料不會自動帶入，課次來源不匯入。"));
