@@ -174,3 +174,7 @@
   .zh-editor :focus-visible, .zh-pagination :focus-visible { outline:3px solid var(--wtg-focus, #b9432b); outline-offset:2px; }
 }
 @media screen and (max-width:800px) { .zh-editor { padding:12px; } .zh-preview { padding:12px; } }
+
+.zh-sources button { display:flex; align-items:center; justify-content:center; gap:.35rem; min-height:44px; }
+.zh-sources .source-icon { font-size:1.05em; line-height:1; }
+@media screen and (min-width:701px) { .zh-sources { grid-template-columns:repeat(4,minmax(0,1fr)); } }

@@ -129,6 +129,7 @@ jobs:
       - name: Check unified navigation and local learning journeys
         if: github.event_name == 'pull_request'
         run: |
+          node tests/dsr_catalog.mjs
           python tests/r11ux_navigation.py --directory "$RUNNER_TEMP/hub" --channel chromium --receipt "$RUNNER_TEMP/unified-navigation.json"
           python tests/r11ux_learning.py --directory "$RUNNER_TEMP/hub" --channel chromium --receipt "$RUNNER_TEMP/unified-learning.json"
           python tests/r11ux_brand.py --directory "$RUNNER_TEMP/hub" --channel chromium --evidence "$RUNNER_TEMP/brand"

@@ -3,7 +3,7 @@ window.EduChinese = {
     host.innerHTML = `
       <div class="zh-work">
         <div class="zh-editor">
-          <div class="zh-sources" aria-label="選擇教材來源"><button type="button" data-source="textbook">課本教材</button><button type="button" data-source="custom">自訂生字</button><button type="button" data-source="review">錯題複習</button></div>
+          <div class="zh-sources" aria-label="選擇教材來源"><button type="button" data-source="textbook"><span aria-hidden="true" class="source-icon">▤</span><span>課本教材</span></button><button type="button" data-source="custom"><span aria-hidden="true" class="source-icon">✎</span><span>自訂生字</span></button><button type="button" data-source="review"><span aria-hidden="true" class="source-icon">↻</span><span>錯題複習</span></button></div>
           <div class="zh-picker" hidden></div><div class="zh-photo" hidden></div><p class="zh-source-status" role="status"></p>
           <label for="zh-input">輸入這次要練習的國字</label>
           <p>可以直接貼上文字，空白會自動略過。</p>
@@ -182,6 +182,7 @@ window.EduChinese = {
       if (source === "textbook" && !pickerMounted) {
         try {
           const {mountLessonPicker} = await import('/lesson-picker.js');
+          if (pickerMounted) return;
           mountLessonPicker(picker, {onApply(text) {
             if (input.value.trim() && !confirm("套用課本教材會取代目前輸入，確定繼續嗎？")) return false;
             localOnly = true; host.dispatchEvent(new Event("edu-local-only-source"));
@@ -210,8 +211,8 @@ window.EduChinese = {
     }
     import('/photo-source.js').then(({photoAvailable}) => {
       if (!photoAvailable) return;
-      const button = document.createElement('button'); button.type = 'button'; button.dataset.source = 'photo'; button.textContent = '拍照辨識';
-      host.querySelector('.zh-sources [data-source=textbook]').after(button); sourceButtons.push(button);
+      const button = document.createElement('button'); button.type = 'button'; button.dataset.source = 'photo'; button.innerHTML = '<svg aria-hidden="true" class="source-icon" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 6h3l1-2h6l1 2h3v10H3z"/><circle cx="10" cy="11" r="3"/></svg><span>拍照辨識</span>';
+      host.querySelector('.zh-sources [data-source=textbook]').after(button); sourceButtons.push(button); window.dispatchEvent(new Event('edu-photo-source-ready'));
       button.addEventListener('click', () => selectSource('photo'));
     }).catch(() => {});
     host.querySelectorAll("[data-source]").forEach(button => button.addEventListener("click", () => selectSource(button.dataset.source)));
