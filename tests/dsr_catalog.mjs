@@ -23,6 +23,11 @@ assert.equal(read({getItem: () => {throw Error();}}).status, 'error');
 const unusable = {...course, lessons: [{number: 1, status: 'unverified'}]};
 partial = read(storage({[K]: JSON.stringify([course]), [W]: JSON.stringify([unusable])}));
 assert.equal(partial.status, 'ready'); assert.equal(partial.courses.length, 1);
+// A family-supplied JSON file cannot label its own vocabulary as a checked source.
+const claimed = {...lesson, titleSource: 'https://example.org', pediaWords: ['木頭'], extensions: ['林木']};
+const payload = JSON.stringify([{...course, lessons: [claimed]}]);
+assert.deepEqual(read(storage({[K]: payload})).courses[0].lessons, [lesson]);
+assert.deepEqual(read(storage({[W]: payload})).courses[0].lessons, [{...lesson, extensions: ['林木']}]);
 const later = {...course, versionLabel: 'later', lessons: [lesson]};
 assert.equal(read(storage({[K]: JSON.stringify([course]), [W]: JSON.stringify([later])})).courses[0].versionLabel, 'later');
 console.log('catalog state tests passed');

@@ -3,6 +3,31 @@ const SOURCE = 'https://ball.ling.sinica.edu.tw/brain/edu/radical.html';
 const SHEETS = ['南一', '康軒', '翰林'];
 // Coordinates of unresolved comparison records, including unnumbered groups.
 const EXCLUDED = new Set(['0/1/null', '1/1/null', '1/3/2', '1/6/2', '2/2/2', '2/5/11', '2/6/3', '2/6/11']);
+// Exact-match exclusions are scoped to the pinned workbook, never shared across terms.
+const EXCLUDED_114 = new Set(['0/5/1', '0/5/3', '0/5/11', '1/2/11', '1/5/5', '1/5/9', '1/5/11', '2/2/1', '2/2/2', '2/2/12', '2/5/7', '2/5/11']);
+const TOTAL_114 = 195;
+const EXTRA_COLUMNS = ['生字常見程度','音旁','同音旁課內字(常見程度)','同音旁課外字(常見程度)',
+  '字首雙字詞in_EDU(常見程度)','字首雙字詞not_EDU(常見程度)','字尾雙字詞in_EDU(常見程度)',
+  '字尾雙字詞not_EDU(常見程度)','三字或以上詞彙in_EDU(常見程度)','三字或以上詞彙not_EDU(常見程度)'];
+
+// The EDU flag describes corpus membership, not assignment to a particular textbook.
+// Keep the first valid suggestion per position and character. No raw corpus or frequency list is stored.
+export function suggestedWords(values, character) {
+  const terms = [];
+  for (const column of [11, 13, 15]) {
+    for (const item of String(values[column] || '').split(',')) {
+      const match = /^(\p{Script=Han}{2,6})\([1-6]\)$/u.exec(item.trim());
+      if (!match) continue;
+      const chars = [...match[1]];
+      if (column === 15 ? chars.length < 3 || !chars.includes(character)
+          : chars.length !== 2 || chars[column === 11 ? 0 : 1] !== character) continue;
+      terms.push(match[1]);
+      break;
+    }
+  }
+  return terms;
+}
+
 const NS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
 const fail = () => { throw new Error('無法驗證這份教材，請選擇符合的原始檔。'); };
 
@@ -59,47 +84,57 @@ export async function readLessonWorkbook(file) {
     .map(si => [...si.getElementsByTagNameNS(NS, 't')].map(t => t.textContent).join(''));
   const courses = [];
   for (let index = 0; index < SHEETS.length; index++) {
-    const doc = await read(`xl/worksheets/sheet${index + 1}.xml`);
+    const doc = await read('xl/worksheets/sheet' + (index + 1) + '.xml');
     const groups = new Map(), seen = new Set();
     for (const row of doc.getElementsByTagNameNS(NS, 'row')) {
       const values = [];
       for (const cell of row.getElementsByTagNameNS(NS, 'c')) {
-        const ref = cell.getAttribute('r'), match = /^([A-G])\d+$/.exec(ref || '');
+        const match = /^([A-Q])\d+$/.exec(cell.getAttribute('r') || '');
         if (!match) continue;
         const raw = cell.getElementsByTagNameNS(NS, 'v')[0]?.textContent;
-        if (raw === undefined) continue;
-        values[match[1].charCodeAt(0) - 65] = cell.getAttribute('t') === 's' ? shared[Number(raw)] : Number(raw);
+        if (raw !== undefined)
+          values[match[1].charCodeAt(0) - 65] = cell.getAttribute('t') === 's' ? shared[Number(raw)] : Number(raw);
       }
       if (Number(row.getAttribute('r')) === 1) {
-        if (JSON.stringify(values) !== JSON.stringify(['冊','年度','年級','學期','課次','類型','生字'])) fail();
+        if (JSON.stringify(values.slice(0, 7)) !== JSON.stringify(['冊','年度','年級','學期','課次','類型','生字'])) fail();
+        if (values.length > 7 && values.slice(7).join('|') !== EXTRA_COLUMNS.join('|')) fail();
         continue;
       }
       const [book, year, grade, semester, number, kind, character] = values;
-      if (year !== 115 || semester !== 1) continue;
-      if (typeof book !== 'string' || !book.startsWith('115') || !Number.isInteger(grade) || grade < 1 || grade > 6 ||
+      if (!((year === 115 && semester === 1) || (year === 114 && semester === 2))) fail();
+      if (typeof book !== 'string' || !book.startsWith(String(year)) || !Number.isInteger(grade) || grade < 1 || grade > 6 ||
           (number !== undefined && (!Number.isInteger(number) || number < 1)) ||
           !['習寫字','認讀字'].includes(kind) || typeof character !== 'string' || !/^\p{Script=Han}$/u.test(character)) fail();
-      const normalizedNumber = number ?? null, key = `${grade}/${normalizedNumber}/${kind}/${character}`;
-      if (seen.has(key)) fail(); seen.add(key);
-      if (!groups.has(grade)) groups.set(grade, new Map());
-      const lessons = groups.get(grade);
-      if (!lessons.has(normalizedNumber)) lessons.set(normalizedNumber, []);
-      lessons.get(normalizedNumber).push({ character, kind: kind === '習寫字' ? 'writing' : 'recognition' });
+      const n = number ?? null;
+      const key = [year, semester, grade, n, kind, character].join('/');
+      if (seen.has(key)) fail();
+      seen.add(key);
+      const id = [year, semester, grade].join('/');
+      if (!groups.has(id)) groups.set(id, {year, grade, semester, byNumber: new Map()});
+      const {byNumber} = groups.get(id);
+      if (!byNumber.has(n)) byNumber.set(n, {characters: [], extensions: new Set()});
+      const lesson = byNumber.get(n);
+      lesson.characters.push({character, kind: kind === '習寫字' ? 'writing' : 'recognition'});
+      for (const word of suggestedWords(values, character)) lesson.extensions.add(word);
     }
-    if (groups.size !== 6) fail();
-    for (let grade = 1; grade <= 6; grade++) {
-      const grouped = groups.get(grade); if (!grouped) fail();
-      const expectedLessons = [...grouped.keys()].filter(n => n !== null).sort((a,b) => a-b);
-      const lessons = expectedLessons.filter(n => !EXCLUDED.has(`${index}/${grade}/${n}`)).map(number => {
-        const characters = grouped.get(number);
+    for (const {year, grade, semester, byNumber} of groups.values()) {
+      const expectedLessons = [...byNumber.keys()].filter(n => n !== null).sort((a,b) => a-b);
+      const excluded = year === 115 ? EXCLUDED : EXCLUDED_114;
+      const lessons = expectedLessons.filter(n => !excluded.has([index, grade, n].join('/'))).map(number => {
+        const {characters, extensions} = byNumber.get(number);
         if (new Set(characters.map(c => c.character)).size !== characters.length) fail();
-        return { number, title: null, status: 'verified', source: SOURCE, characters };
+        return {number, status: 'verified', source: SOURCE, characters, extensions: [...extensions]};
       });
-      courses.push({ academicYear: 115, publisher: SHEETS[index], grade, semester: 1,
-        sourceVersion: HASH, versionLabel: '115 上・中研院 2026-07-23', expectedLessons, lessons,
-        coverageComplete: !grouped.has(null) && lessons.length === expectedLessons.length && expectedLessons.every((n, i) => n === i + 1) });
+      courses.push({academicYear: year, publisher: SHEETS[index], grade, semester,
+        sourceVersion: HASH, versionLabel: year + (semester === 1 ? ' 上' : ' 下') + '・中研院 2026-07-23',
+        expectedLessons, lessons, coverageComplete: !byNumber.has(null) &&
+          lessons.length === expectedLessons.length && expectedLessons.every((n, i) => n === i + 1)});
     }
   }
-  if (courses.length !== 18 || courses.reduce((n, c) => n + c.lessons.length, 0) !== 194) fail();
+  for (const [year, total] of [[115, 194], [114, TOTAL_114]]) {
+    const term = courses.filter(c => c.academicYear === year);
+    if (year === 114 && !term.length) continue;
+    if (term.length !== 18 || term.reduce((sum, c) => sum + c.lessons.length, 0) !== total) fail();
+  }
   return courses;
 }

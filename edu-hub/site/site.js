@@ -392,12 +392,13 @@ async function mountTool() {
     if (tool === "zh") {
       try {
         const {consumeLessonForTool} = await import('/lesson-transfer.js');
-        const text = await consumeLessonForTool('worksheet');
+        const transfer = await consumeLessonForTool('worksheet');
+        const text = transfer?.text;
         const input = host.querySelector('#zh-input');
         if (text && !input.value.trim()) {
           input.value = text; input.dispatchEvent(new Event('input', {bubbles:true}));
           host.dispatchEvent(new Event('edu-local-only-source'));
-          host.querySelector('.zh-source-status').textContent = '已從教材管理帶入生字，僅限本機使用。';
+          host.querySelector('.zh-source-status').textContent = transfer.kind === 'extension' ? '已帶入詞語，請核對各字讀音。' : '已從教材管理帶入生字，僅限本機使用。';
         }
       } catch { /* The normal editor remains available. */ }
     }
@@ -534,8 +535,8 @@ if (isWorkbench) {
     try {
       if (window.EduFamilyLearning?.ready) await window.EduFamilyLearning.ready;
       const [{mountLessonPicker}, {sendLessonToTool}] = await Promise.all([import('/lesson-picker.js'), import('/lesson-transfer.js')]);
-      mountLessonPicker(manager, {management:true, async onApply(text, {target}) {
-        try { await sendLessonToTool(text, target); return true; }
+      mountLessonPicker(manager, {management:true, async onApply(text, {target, kind, current}) {
+        try { await sendLessonToTool(text, target, kind, current); return true; }
         catch { manager.querySelector('[data-result]').textContent = '無法確認孩子或開啟工具，請重新選擇。'; return false; }
       }});
     } catch { manager.textContent = '教材管理無法載入，請重新整理後再試。'; }

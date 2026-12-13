@@ -138,6 +138,18 @@ window.EduChinese = {
     }
 
     const sourceStatus = $(".zh-source-status"), picker = $(".zh-picker");
+    let appliedLesson = null;
+    input.addEventListener("input", () => { appliedLesson = null; });
+    picker.addEventListener("lesson-edition-change", () => {
+      if (appliedLesson === null) return;
+      const edited = appliedLesson !== input.value || entries.some(entry => entry.zhuyin);
+      appliedLesson = null;
+      if (!edited) {
+        input.value = "";
+        input.dispatchEvent(new Event("input", {bubbles:true}));
+      }
+      sourceStatus.textContent = edited ? "已切換教材，保留剛才編輯的草稿。" : "請重新選課帶入。";
+    });
     const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "/lesson-picker.css"; document.head.append(css);
     let pickerMounted = false, localOnly = false, sourceRevision = 0, photoControl = null, photoEntries = null;
     const photoHost = $(".zh-photo");
@@ -183,11 +195,12 @@ window.EduChinese = {
         try {
           const {mountLessonPicker} = await import('/lesson-picker.js');
           if (pickerMounted) return;
-          mountLessonPicker(picker, {onApply(text) {
+          mountLessonPicker(picker, {onApply(text, metadata) {
             if (input.value.trim() && !confirm("套用課本教材會取代目前輸入，確定繼續嗎？")) return false;
             localOnly = true; host.dispatchEvent(new Event("edu-local-only-source"));
             input.value = text; input.dispatchEvent(new Event("input", {bubbles:true}));
-            sourceStatus.textContent = "已帶入課本生字，這份內容僅限本機使用。";
+            appliedLesson = input.value;
+            sourceStatus.textContent = metadata.kind === "extension" ? "已帶入所選詞語，請核對每個字的讀音。僅限本機使用。" : "已帶入課本生字，這份內容僅限本機使用。";
             input.focus({preventScroll:true}); input.scrollIntoView({block:"nearest"});
             return true;
           }}); pickerMounted = true;

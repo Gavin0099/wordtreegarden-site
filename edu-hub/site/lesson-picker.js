@@ -43,20 +43,25 @@ function readOwnLessons() {
 export function mountLessonPicker(container, { onApply, management = false }) {
   container.innerHTML = `<section class="lesson-picker" aria-label="依課本選課">
     <h3>依課本選課</h3><p>選擇教材和課次，查看習寫字與認讀字，再帶入練習。</p>
-    <p data-term-note hidden>115 上・一至六年級，生字依字碼排列。資料來源為<a href="https://ball.ling.sinica.edu.tw/brain/edu/radical.html" target="_blank" rel="noopener noreferrer">中央研究院大腦與語言實驗室</a>（2026-07-23），僅列比對一致的課次。</p>
+    <p data-term-note hidden><span data-origin>內建 115 上・一至六年級。</span>資料來源為<a href="https://ball.ling.sinica.edu.tw/brain/edu/radical.html" target="_blank" rel="noopener noreferrer">中央研究院大腦與語言實驗室</a>（2026-07-23），僅列比對一致的課次。<a href="/workbench/#curriculum-management">匯入 114 下與延伸詞語</a></p>
     <div class="lp-filters" data-filters><label>出版社<select data-field="publisher"></select></label><label>學年度<select data-field="year"></select></label><label>年級<select data-field="grade"></select></label><label>學期<select data-field="semester"></select></label><label class="lp-edition">教材版本<select data-field="edition"></select></label></div>
     <details data-quick-start hidden><summary>使用康軒、南一、翰林字表</summary>
-      <p>115 學年度上學期，適用一到六年級。第一次選好檔案，下次就能直接選課。</p>
+      <p>114 學年度下學期及 115 學年度上學期，適用一到六年級。第一次選好檔案，下次就能直接選課。</p>
       <a data-source-download href="https://ball.ling.sinica.edu.tw/brain/download/radical/115上114下學期生字表_大腦與語言實驗室_20260723.xlsx" target="_blank" rel="noopener noreferrer">1　從中研院下載原檔</a>
       <p>已有 2026 年 7 月 23 日版可直接選檔。只在這個瀏覽器讀取，不會上傳。請確認有權使用。</p>
       <div data-quick-controls></div>
       <a href="https://ball.ling.sinica.edu.tw/brain/edu/radical.html" target="_blank" rel="noopener noreferrer">查看中研院原始說明</a>
     </details>
+    <p data-unavailable hidden>115 學年度下學期尚未收錄。要練習上個學年的下學期，請選 114 學年度。</p>
     <div data-empty-actions hidden><p data-empty-message>目前沒有可使用的課本課次。本站未預載出版社字表，請使用有權使用的原檔。</p><button type="button" data-empty-photo>拍照辨識</button> <button type="button" data-empty-custom>自訂生字</button> <a href="/workbench/#curriculum-management">前往教材管理</a></div><p data-catalog-status role="status">正在讀取此瀏覽器的教材…</p><button type="button" data-catalog-retry hidden>重試讀取教材</button><p data-status role="status"></p><fieldset data-lessons><legend>選擇一課或多課</legend><div data-list></div></fieldset>
-    <div class="lp-preview"><p><strong>習寫字</strong><span data-writing>尚未選課</span></p><p><strong>認讀字</strong><span data-recognition>尚未選課</span></p></div>
-    <label data-kind-label>帶入內容<select data-kind><option value="writing">習寫字</option><option value="recognition">認讀字</option><option value="both">習寫字和認讀字</option></select></label>
+    <p data-selection-context hidden></p><div class="lp-preview"><p><strong>習寫字</strong><span data-writing>尚未選課</span></p><p><strong>認讀字</strong><span data-recognition>尚未選課</span></p></div>
+    <details data-extensions hidden><summary>挑選詞語練習</summary>
+      <p>勾選要帶入的詞語，出卷前請核對字音。</p>
+      <section data-pedia hidden><strong>教育百科本課詞語</strong><p data-pedia-links></p><div data-pedia-list></div></section>
+      <section data-corpus hidden><strong>中研院延伸字詞</strong><p>由程式從語料挑選，可能有誤，未必是課本生詞。</p><div data-extension-list></div></section>
+    </details><label data-kind-label>帶入內容<select data-kind><option value="writing">習寫字</option><option value="recognition">認讀字</option><option value="both">習寫字和認讀字</option><option value="extension" hidden>選取的詞語</option></select></label>
     <div class="lp-actions"><label data-target-label hidden>使用在哪裡<select data-target><option value="worksheet">國字練習紙</option><option value="exam">國語考卷</option></select></label><button type="button" data-apply>帶入所選生字</button><button type="button" data-preference hidden>保留孩子的單課偏好</button><button type="button" data-delete hidden>刪除選取的自備課次</button></div><p data-result role="status"></p>
-    <details class="lp-advanced"><summary>進階教材管理</summary><div class="lp-workbook"><p><strong>使用自己取得的中研院 115 上 Excel（2026-07-23）</strong></p>
+    <details class="lp-advanced"><summary>進階教材管理</summary><div class="lp-workbook"><p><strong>使用自己取得的中研院 114 下、115 上 Excel（2026-07-23）</strong></p>
     <p><a href="https://ball.ling.sinica.edu.tw/brain/edu/radical.html" target="_blank" rel="noreferrer noopener">中研院原始下載頁（另開新頁）</a></p>
     <p>請確認有權使用此檔案。字表只保留在這個瀏覽器，這個瀏覽器的所有帳號與孩子都可使用；不會自動上傳或放入網址。</p>
     <label class="lp-consent"><input type="checkbox" data-workbook-consent> 我同意將這份字表保留在此瀏覽器，供此瀏覽器的所有帳號與孩子共用</label>
@@ -78,7 +83,7 @@ export function mountLessonPicker(container, { onApply, management = false }) {
   const fields = Object.fromEntries(['publisher','year','grade','semester','edition'].map(k => [k,q(`[data-field="${k}"]`)]));
   const own = k => q(`[data-own="${k}"]`).value;
   const status = q('[data-status]'), result = q('[data-result]');
-  let selected = new Set(), courses = [], parent = [], scopeToken = 0, transientJson = [], ownReadError = '';
+  let selected = new Set(), selectedExtensions = new Set(), courses = [], parent = [], scopeToken = 0, transientJson = [], ownReadError = '';
   function currentScopeIdentity() {
     try {
       const scope = JSON.parse(sessionStorage.getItem('edu-family-scope-v1'));
@@ -138,6 +143,7 @@ export function mountLessonPicker(container, { onApply, management = false }) {
     catch { /* The catalog reader already reports unavailable storage. */ }
     q('[data-workbook-remove]').hidden = !hasWorkbook;
     q('[data-term-note]').hidden = !included?.length;
+    q('[data-term-note] a:last-child').hidden = management || courses.some(c => c.academicYear === 114 && c.semester === 2);
     if (!management) q('[data-quick-start]').hidden = hasWorkbook || Boolean(included?.length);
     if (error) q('[data-own-status]').textContent = error;
   }
@@ -170,9 +176,27 @@ export function mountLessonPicker(container, { onApply, management = false }) {
     const builtIn = (included || []).map(course => ({
       ...course, id: 'included:' + courseKey(course), label: '內建教材・' + course.versionLabel, safe: true,
     }));
-    return [...builtIn, ...imported, ...groups.values()];
+    // A re-import of the exact same workbook may add words to the preloaded term.
+    // Preserve the built-in characters and never give imported metadata official provenance.
+    const duplicates = new Set();
+    for (const course of builtIn) {
+      const local = imported.find(c => courseKey(c) === courseKey(course));
+      if (!local || local.lessons.length !== course.lessons.length) continue;
+      const signature = l => JSON.stringify(l.characters.map(c => [c.character, c.kind]).sort());
+      const byNumber = new Map(local.lessons.map(l => [l.number, l]));
+      if (!course.lessons.every(l => byNumber.has(l.number) && signature(l) === signature(byNumber.get(l.number)))) continue;
+      course.lessons = course.lessons.map(l => ({...l, extensions: byNumber.get(l.number).extensions}));
+      duplicates.add(local);
+    }
+    return [...builtIn, ...imported.filter(c => !duplicates.has(c)), ...groups.values()];
   }
-  let available = [], chosen;
+  let available = [], chosen, selectionRevision = 0;
+  function updateAction() {
+    const words = q('[data-kind]').value === 'extension';
+    q('[data-apply]').textContent = words ? '帶入所選詞語（' + selectedExtensions.size + '）'
+      : management ? '使用所選生字開啟工具' : '帶入所選生字';
+  }
+  q('[data-kind]').addEventListener('change', () => { selectionRevision++; updateAction(); });
   function build() {
     available = sources();
     const filters = [
@@ -184,15 +208,16 @@ export function mountLessonPicker(container, { onApply, management = false }) {
     for (const [key, prop, format] of filters) {
       const el = fields[key];
       const previous = el.value;
-      const values = key === 'publisher' ? [...publishers.values()] :
-        key === 'grade' ? [1,2,3,4,5,6] : key === 'semester' ? [1,2] :
-        [...new Set([115, ...sources().map(course => course.academicYear)])].sort((a,b) => b-a);
+      const values = [...new Set(available.map(course => course[prop]))].sort((a, b) =>
+        typeof a === 'number' ? (key === 'year' ? b - a : a - b) : 0);
       el.replaceChildren(new Option('請選擇', ''), ...values.map(value => new Option(format(value), value)));
-      if (values.some(value => String(value) === previous)) el.value = previous;
-      else {
-        const present = [...new Set(available.map(course => course[prop]))];
-        if (present.length === 1) el.value = String(present[0]);
+      if (key === 'semester' && fields.year.value === '115' && !values.includes(2)) {
+        const missing = new Option('下學期（尚未收錄）', '2');
+        missing.disabled = true;
+        el.add(missing);
       }
+      if (values.some(value => String(value) === previous)) el.value = previous;
+      else if (values.length === 1) el.value = String(values[0]);
       available = el.value ? available.filter(course => String(course[prop]) === el.value) : [];
     }
     const previous = fields.edition.value;
@@ -203,6 +228,7 @@ export function mountLessonPicker(container, { onApply, management = false }) {
     else if (available.length === 1) fields.edition.value = available[0].id;
     chosen = available.find(course => course.id === fields.edition.value);
     selected.clear();
+    selectedExtensions.clear();
     renderLessons();
   }
   function safeLessons(course) {
@@ -228,12 +254,19 @@ export function mountLessonPicker(container, { onApply, management = false }) {
       box.addEventListener('change', () => {
         if (box.checked) selected.add(lesson.number);
         else selected.delete(lesson.number);
+        selectedExtensions.clear();
         preview();
       });
-      label.append(box, document.createTextNode(`第 ${lesson.number} 課${lesson.title ? '・' + lesson.title : ''}`));
+      label.append(box, document.createTextNode(`第 ${lesson.number} 課｜${lesson.title || '課名待確認'}`));
       list.append(label);
     }
     const hasSources = sources().length > 0;
+    q('[data-origin]').textContent = fields.year.value === '114'
+      ? '114 下・自備教材。' : '內建 115 上・一至六年級。';
+    const unavailable = q('[data-unavailable]');
+    unavailable.hidden = !fields.grade.value || !fields.semester.querySelector('option:disabled');
+    unavailable.textContent = '115 學年度下學期尚未收錄。' +
+      (fields.year.querySelector('option[value="114"]') ? '要練習上個學年的下學期，請選 114 學年度。' : '可在教材管理匯入 114 下的自備原檔。');
     const missing = hasSources && ['publisher','year','grade','semester'].find(key => !fields[key].value);
     const pendingField = missing && {publisher:'出版社', year:'學年度', grade:'年級', semester:'學期'}[missing];
     if (!hasSources && catalogState === 'loading') status.textContent = '正在讀取教材。';
@@ -243,6 +276,10 @@ export function mountLessonPicker(container, { onApply, management = false }) {
     else if (pendingField) status.textContent = '請選擇' + pendingField + '。';
     else if (!chosen) status.textContent = available.length ? '請選擇教材版本。' : '目前選擇尚無可用教材。';
     else if (!lessons.length) status.textContent = '這個版本沒有可用課次，請確認資料。';
+    else if (chosen.safe && Array.isArray(chosen.expectedLessons) && lessons.length < chosen.expectedLessons.length) {
+      const skipped = chosen.expectedLessons.filter(n => !lessons.some(l => l.number === n));
+      status.textContent = `部分課次缺漏或尚未核對：可用 ${lessons.length} 課，暫不提供第 ${skipped.join("、")} 課。`;
+    }
     else if (chosen.id.startsWith('included:')) status.textContent = chosen.label;
     else status.textContent = chosen.safe ? '僅顯示匯入資料中比對一致的課次。' :
       '家長自行提供的內容，未經官方核對。';
@@ -266,6 +303,49 @@ export function mountLessonPicker(container, { onApply, management = false }) {
     const chars=kind=>unique(lessons.flatMap(l=>l.characters.filter(c=>c.kind===kind).map(c=>c.character)));
     const writing = chars('writing');
     const recognition = chars('recognition');
+    const context = q('[data-selection-context]');
+    context.hidden = !lessons.length;
+    context.textContent = lessons.length ? `${chosen.publisher} ${chosen.academicYear} 學年度 ${chosen.grade} 年級${chosen.semester === 1 ? '上' : '下'}學期：${lessons.map(l => `第 ${l.number} 課｜${l.title || '課名待確認'}`).join('、')}` : '';
+    selectionRevision++;
+    const valid = word => typeof word === 'string' && /^\p{Script=Han}{2,6}$/u.test(word);
+    const collect = key => [...new Set(lessons.flatMap(l => Array.isArray(l[key]) ? l[key].filter(valid) : []))];
+    const pedia = collect('pediaWords');
+    const extensions = collect('extensions').filter(word => !pedia.includes(word));
+    const terms = [...pedia, ...extensions];
+    selectedExtensions.clear();
+    const refs = q('[data-pedia-links]');
+    refs.replaceChildren();
+    for (const lesson of lessons) {
+      if (!/^https:\/\/pedia\.cloud\.edu\.tw\/Bookmark\/TCollection\?TextNameId=\d+$/.test(lesson.titleSource)) continue;
+      const link = document.createElement('a');
+      link.href = lesson.titleSource;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = '第 ' + lesson.number + ' 課來源';
+      refs.append(link, ' ');
+    }
+    for (const [selector, words] of [['[data-pedia-list]', pedia], ['[data-extension-list]', extensions]]) {
+      const list = q(selector);
+      list.replaceChildren();
+      list.parentElement.hidden = !words.length;
+      for (const term of words) {
+        const label = document.createElement('label');
+        const box = document.createElement('input');
+        box.type = 'checkbox';
+        box.addEventListener('change', () => {
+          selectionRevision++;
+          if (box.checked) selectedExtensions.add(term); else selectedExtensions.delete(term);
+          q('[data-kind]').value = selectedExtensions.size ? 'extension' : 'writing';
+          updateAction();
+        });
+        label.append(box, document.createTextNode(term));
+        list.append(label);
+      }
+    }
+    q('[data-extensions]').hidden = !terms.length;
+    q('[data-kind] option[value="extension"]').hidden = !terms.length;
+    if (!selectedExtensions.size && q('[data-kind]').value === 'extension') q('[data-kind]').value = 'writing';
+    updateAction();
     q('[data-writing]').textContent = writing || '無';
     q('[data-recognition]').textContent = recognition || '無';
     if (lessons.length && !writing && recognition && q('[data-kind]').value === 'writing') {
@@ -280,41 +360,57 @@ export function mountLessonPicker(container, { onApply, management = false }) {
     q('[data-delete]').hidden = !chosen || chosen.safe || !lessons.length;
     result.textContent = '';
   }
-  const fieldOrder = ['publisher', 'year', 'grade', 'semester', 'edition'];
+  const fieldOrder = Object.keys(fields);
+  let appliedTerm;
+  function checkTermChange() {
+    if (!appliedTerm) return;
+    const [year, semester] = appliedTerm;
+    if ((fields.year.value && fields.year.value !== year) ||
+        (fields.semester.value && fields.semester.value !== semester)) {
+      appliedTerm = null;
+      container.dispatchEvent(new Event('lesson-edition-change'));
+    }
+  }
   for (const key of fieldOrder.slice(0, -1)) {
     fields[key].addEventListener('change', () => {
       for (const next of fieldOrder.slice(fieldOrder.indexOf(key) + 1)) fields[next].value = '';
       build();
+      checkTermChange();
     });
   }
   fields.edition.addEventListener('change', () => {
     chosen = available.find(course => course.id === fields.edition.value);
     selected.clear();
+    selectedExtensions.clear();
     renderLessons();
   });
   q('[data-apply]').addEventListener('click', async () => {
     const kind = q('[data-kind]').value;
     const lessons = safeLessons(chosen).filter(lesson => selected.has(lesson.number));
-    const text = unique(lessons.flatMap(lesson => lesson.characters
+    const text = kind === 'extension' ? [...selectedExtensions].join('\n') : unique(lessons.flatMap(lesson => lesson.characters
       .filter(character => kind === 'both' || character.kind === kind)
       .map(character => character.character)));
     if (!text) {
-      result.textContent = '所選課次沒有這類生字，請換一種帶入內容。';
+      result.textContent = kind === 'extension' ? '請先勾選要使用的詞語。' : '所選課次沒有這類生字，請換一種帶入內容。';
       return;
     }
-    const token = scopeToken;
+    const token = scopeToken, revision = selectionRevision;
     q('[data-apply]').disabled = true;
     try {
       const ok = await onApply(text, {
         publisher: chosen.publisher, grade: chosen.grade, year: chosen.academicYear,
-        semester: chosen.semester, lessons: lessons.map(lesson => String(lesson.number)), kind,
+        semester: chosen.semester, lessons: lessons.map(lesson => String(lesson.number)),
+        titles: lessons.map(lesson => lesson.title || ''), kind,
+        current: () => token === scopeToken && revision === selectionRevision,
         target: q('[data-target]').value,
       });
-      if (token === scopeToken) result.textContent = ok ? '已帶入所選生字。' : '無法帶入，請再試一次。';
+      if (ok && token === scopeToken && revision === selectionRevision)
+        appliedTerm = [fields.year.value, fields.semester.value];
+      if (token === scopeToken && revision === selectionRevision) result.textContent = ok ? (kind === 'extension' ? '已帶入所選詞語。' : '已帶入所選生字。') : '無法帶入，請再試一次。';
     } catch {
-      if (token === scopeToken) result.textContent = '無法帶入，請再試一次。';
+      if (token === scopeToken && revision === selectionRevision) result.textContent = '無法帶入，請再試一次。';
     } finally {
-      if (token === scopeToken) q('[data-apply]').disabled = false;
+      if (token === scopeToken) q('[data-apply]').disabled = !selected.size;
     }
   });
   q('[data-json-import]').addEventListener('click', async () => {
@@ -343,14 +439,29 @@ export function mountLessonPicker(container, { onApply, management = false }) {
     const message = q('[data-workbook-status]');
     message.textContent = '正在核對檔案…';
     try {
+      const existing = localStorage.getItem(WORKBOOK);
       const { readLessonWorkbook } = await import('/lesson-workbook.js');
       const imported = await readLessonWorkbook(file);
+      if (existing !== null) {
+        // Only allow an in-place upgrade when every previously stored lesson is unchanged.
+        const previous = JSON.parse(existing);
+        const sameEdition = course => imported.find(item => courseKey(item) === courseKey(course));
+        if (!Array.isArray(previous) || previous.length !== 18 ||
+            new Set(previous.map(courseKey)).size !== previous.length ||
+            !previous.every(course => course.academicYear === 115 && course.semester === 1 &&
+              sameEdition(course)?.lessons.length === course.lessons.length &&
+              new Set(course.lessons.map(l => l.number)).size === course.lessons.length &&
+              course.lessons.every(lesson => sameEdition(course).lessons.some(next =>
+                next.number === lesson.number && JSON.stringify(next.characters) === JSON.stringify(lesson.characters)))))
+          throw new UserMessageError('已保留現有字表。請在教材管理確認現有版本。');
+        if (token !== scopeToken || !window.confirm('保留原有 115 上生字，更新這個瀏覽器的共用字表並加入 114 下與延伸詞語？')) return;
+      }
       if (!navigator.locks) throw new UserMessageError('此瀏覽器無法安全地跨分頁儲存。');
       await navigator.locks.request(WORKBOOK, () => {
         if (token !== scopeToken || !q('[data-workbook-consent]').checked)
           throw new UserMessageError('孩子或帳號已切換，請重新確認。');
-        if (localStorage.getItem(WORKBOOK) !== null)
-          throw new UserMessageError('此瀏覽器已有共用字表；如需重新選檔，請先移除這份字表。');
+        if (localStorage.getItem(WORKBOOK) !== existing)
+          throw new UserMessageError('共用字表已在其他分頁變更，請重新確認。');
         localStorage.setItem(WORKBOOK, JSON.stringify(imported));
       });
       if (token !== scopeToken) return;
