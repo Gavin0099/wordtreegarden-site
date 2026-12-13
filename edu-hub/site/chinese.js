@@ -10,13 +10,13 @@ window.EduChinese = {
           <textarea id="zh-input" rows="3" aria-describedby="zh-format zh-count zh-problem" placeholder="例如：蘋果、學校、朋友"></textarea>
           <div class="zh-draft-actions">
             <span id="zh-count"></span>
+            <button type="button" class="zh-sample">填入範例</button>
             <button type="button" class="zh-clear" disabled>清空</button>
             <button type="button" class="zh-undo" hidden>復原清空</button>
           </div>
           <p id="zh-problem" role="status"></p>
           <button type="button" class="zh-clean" hidden>移除非國字</button>
-          <p class="zh-data-note">本頁使用瀏覽器產生練習紙。登入後保留的自訂教材可同步，課本與拍照內容僅供本機使用。</p>
-          <button type="button" class="zh-sample">填入範例</button> <button type="button" class="zh-to-exam">用這份內容準備考卷</button>
+          <p class="zh-data-note">練習紙在瀏覽器產生。登入後保留的自訂教材可同步，課本與照片限本機使用。</p>
           <div class="zh-readings"><p>逐字校正注音（留空使用預設讀音；重複字請分別確認）</p><div class="zh-reading-list"></div></div>
           <div class="zh-large-option-wrap" hidden>
             <label class="zh-large-option"><input type="checkbox" id="zh-large-strokes"> <span class="zh-large-option-text"></span></label>
@@ -30,8 +30,9 @@ window.EduChinese = {
           <button type="button" class="zh-retry" hidden>重新載入國字工具</button>
           <p class="zh-warning" role="status"></p>
           <p class="zh-print-help">要列印時，請開啟下載的 PDF，選擇「列印」。手機若開啟系統列印畫面，請在該畫面確認。</p>
+          <button type="button" class="zh-to-exam">用這份內容準備考卷</button>
           <a class="zh-fallback" href="/zh-worksheet/index.html?local=1" target="_blank" rel="noopener">另開完整國字工具 ↗</a>
-          <p>格線等進階選項在完整工具。本頁草稿會保留在這個分頁，兩邊不會自動帶入。</p>
+          <p>另開工具時，草稿會留在這個分頁，不會帶到新分頁。</p>
         </div>
         <section class="zh-preview" aria-label="國字練習紙預覽">
           <div class="zh-preview-head"><strong>練習紙預覽</strong><span class="zh-page-number"></span></div>
@@ -80,7 +81,6 @@ window.EduChinese = {
       }
       return { chars, invalid, overflow: chars.length > maxChars || text.length > maxRaw };
     }
-    const charsOf = text => parseDraft(text).chars;
     let draft = parseDraft(input.value);
     const validReading = value => !value || /^(?:˙[\u3105-\u312f\u31a0-\u31bf]{1,3}|[\u3105-\u312f\u31a0-\u31bf]{1,3}[ˊˇˋ˙]?)$/.test(value);
     function validateDraft() {
@@ -525,9 +525,8 @@ window.EduChinese = {
         photoEntries = null;
         if (!recipe || typeof recipe.text !== "string" || !Array.isArray(recipe.readings)) throw new TypeError("無效的國語教材");
         if (recipe.largeStrokes !== undefined && typeof recipe.largeStrokes !== "boolean") throw new TypeError("無效的放大頁選項");
-        const chars = charsOf(recipe.text);
+        const {chars, invalid, overflow} = parseDraft(recipe.text);
         if (chars.length !== recipe.readings.length || recipe.readings.some((item, i) => !item || item.char !== chars[i] || typeof item.zhuyin !== "string" || !validReading(item.zhuyin))) throw new TypeError("國語教材與注音不相符");
-        const {invalid, overflow} = parseDraft(recipe.text);
         if (invalid.size || overflow) throw new TypeError("無效的國語教材");
         cleared = null;
         composing = false;
