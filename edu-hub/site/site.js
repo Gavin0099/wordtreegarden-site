@@ -286,7 +286,7 @@ function toolPage() {
   const zh = tool === "zh";
   const title = toolNames[tool];
   const desc = {
-    zh: "依課本挑選自備生字、貼上文字或重練錯字，確認注音後印出練習紙。",
+    zh: "選一課或貼上生字，預覽後下載 PDF。",
     en: "貼上本週單字，同時準備孩子的聽寫卷與家長朗讀表。",
     spelling: "讓孩子先看單字抄寫，再遮住範例默寫。可沿用已保留的英文教材。",
     cards: "把英文與中文提示印在同一面，剪下後隨時複習。可沿用已保留的英文教材。",
@@ -331,9 +331,9 @@ ${!zh ? `<details class="other-formats" ${tool === "cards" ? "open" : ""}>
 <summary>其他輸出格式</summary>
 <a class="${tool === "cards" ? "selected" : ""}" href="${link(design, "cards")}&resume=1">英文單字卡（使用已保留教材） ↗</a>
 </details>` : ""}
-<ol class="tool-steps" aria-label="製作流程"><li>1 教材</li><li>2 設定</li><li>3 預覽</li><li>4 列印 / PDF</li></ol>
+<ol class="tool-steps" aria-label="製作流程"><li>1 教材</li><li>2 設定</li><li>3 預覽</li><li>4 ${zh ? "下載 PDF" : "列印 / PDF"}</li></ol>
 <div class="workspace">
-<div id="${tool}-tool">
+<div id="${tool}-tool">${zh ? '<p class="zh-startup" role="status">正在準備選課和生字編輯區…</p>' : ""}
 </div>
 </div>
 <div id="week-panel"></div>
@@ -392,12 +392,13 @@ async function mountTool() {
     if (tool === "zh") {
       try {
         const {consumeLessonForTool} = await import('/lesson-transfer.js');
-        const text = await consumeLessonForTool('worksheet');
+        const transfer = await consumeLessonForTool('worksheet');
+        const text = transfer?.text;
         const input = host.querySelector('#zh-input');
         if (text && !input.value.trim()) {
           input.value = text; input.dispatchEvent(new Event('input', {bubbles:true}));
           host.dispatchEvent(new Event('edu-local-only-source'));
-          host.querySelector('.zh-source-status').textContent = '已從教材管理帶入生字，僅限本機使用。';
+          host.querySelector('.zh-source-status').textContent = transfer.kind === 'extension' ? '已帶入詞語，請核對各字讀音。' : '已從教材管理帶入生字，僅限本機使用。';
         }
       } catch { /* The normal editor remains available. */ }
     }
@@ -441,7 +442,7 @@ function labelWorkspaceSections(host, isChinese) {
   };
   add(host.querySelector(isChinese ? 'label[for="zh-input"]' : 'label[for="dictation-input"]'), "1 教材");
   add(host.querySelector(isChinese ? ".zh-readings" : ".dictation-actions"), "2 設定");
-  add(host.querySelector(isChinese ? ".zh-preview-head" : ".dictation-toolbar"), "3 預覽與列印");
+  add(host.querySelector(isChinese ? ".zh-preview-head" : ".dictation-toolbar"), isChinese ? "3 預覽" : "3 預覽與列印");
 }
 
 function setupPreviewZoom(host, isChinese) {
@@ -515,6 +516,7 @@ function setupWorkspaceNavigation(host, isChinese) {
       ? !!preview.querySelector(".zh-page-viewport") && !preview.classList.contains("zh-stale")
       : !result.hidden;
     toPreview.hidden = !ready;
+    if (isChinese) toEditor.hidden = !ready;
     if (empty) {
       empty.hidden = ready;
       empty.querySelector("button").hidden = Boolean(input.value.trim());
@@ -534,8 +536,8 @@ if (isWorkbench) {
     try {
       if (window.EduFamilyLearning?.ready) await window.EduFamilyLearning.ready;
       const [{mountLessonPicker}, {sendLessonToTool}] = await Promise.all([import('/lesson-picker.js'), import('/lesson-transfer.js')]);
-      mountLessonPicker(manager, {management:true, async onApply(text, {target}) {
-        try { await sendLessonToTool(text, target); return true; }
+      mountLessonPicker(manager, {management:true, async onApply(text, {target, kind, current}) {
+        try { await sendLessonToTool(text, target, kind, current); return true; }
         catch { manager.querySelector('[data-result]').textContent = '無法確認孩子或開啟工具，請重新選擇。'; return false; }
       }});
     } catch { manager.textContent = '教材管理無法載入，請重新整理後再試。'; }

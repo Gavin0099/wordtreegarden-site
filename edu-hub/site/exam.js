@@ -85,7 +85,14 @@ function loadReadings() {
   }).catch(error => { dataPromise = null; throw error; });
   return dataPromise;
 }
-async function applyReadings(readings, label, expectedScope = getScope(), expectedSource = sourceRevision) {
+function applyLesson(text, meta) {
+  const words = meta.kind === 'extension' ? text.split('\n') : null;
+  const readings = Array.from(words ? words.join('') : text, char => ({char, zhuyin: ''}));
+  return applyReadings(readings, words ? '所選詞語' : meta.original ? '主題練習字' : '課本生字', getScope(), sourceRevision, words, meta.current);
+}
+
+async function applyReadings(readings, label, expectedScope = getScope(), expectedSource = sourceRevision,
+    words = null, current = () => true) {
   if (!expectedScope.ok) { $('status').textContent = '無法確認目前孩子，請自行輸入詞語。'; return false; }
   if ($('words').value.trim() && !window.confirm('帶入教材會取代目前輸入，確定繼續嗎？')) return false;
   const before = editRevision, original = $('words').value;
@@ -93,7 +100,7 @@ async function applyReadings(readings, label, expectedScope = getScope(), expect
   if (readings.some(item => !item.zhuyin)) {
     try { db = await loadReadings(); } catch (_) { failed = true; }
   }
-  if (before !== editRevision || original !== $('words').value || expectedSource !== sourceRevision || !sameScope(expectedScope, getScope())) return false;
+  if (!current() || before !== editRevision || original !== $('words').value || expectedSource !== sourceRevision || !sameScope(expectedScope, getScope())) return false;
   const resolved = readings.map(item => {
     const raw = db?.[item.char]?.zhuyin;
     const primary = (Array.isArray(raw) ? raw : [raw]).filter(v => typeof v === 'string')
@@ -108,16 +115,36 @@ async function applyReadings(readings, label, expectedScope = getScope(), expect
         if (!item.zhuyin) item.zhuyin = resolveReading(item.char, '', db, fallback);
       }
     } catch (_) { failed = true; }
-    if (before !== editRevision || original !== $('words').value || expectedSource !== sourceRevision || !sameScope(expectedScope, getScope())) return false;
+    if (!current() || before !== editRevision || original !== $('words').value || expectedSource !== sourceRevision || !sameScope(expectedScope, getScope())) return false;
   }
   photoEntries = null; photoToWorksheet.hidden = true; if (typeof photoToClass !== 'undefined') photoToClass.hidden = true;
-  $('words').value = resolved.map(item => `${item.char}${item.zhuyin ? ' ' + item.zhuyin : ''}`).join('\n');
+  let offset = 0;
+  const prompts = words || resolved.map(entry => entry.char);
+  $('words').value = prompts.map(word => {
+    const start = offset;
+    offset += [...word].length;
+    const readings = resolved.slice(start, offset).map(entry => entry.zhuyin);
+    // Do not shift later readings into an unknown character's position.
+    return readings.every(Boolean) ? [word, ...readings].join(' ') : word;
+  }).join('\n');
   editRevision++; invalidate();
   const missing = resolved.filter(item => !item.zhuyin).length;
-  $('status').textContent = `已帶入${label}，每字一題。${failed ? '注音資料載入失敗；' : ''}${missing ? `有 ${missing} 字需補注音；` : ''}請核對內容與注音後產生。${resolved.length > 60 ? '一次最多 60 題，請刪減。' : ''}`;
+  $('status').textContent = `已帶入${label}，每${words ? '詞' : '字'}一題。${failed ? '注音資料載入失敗；' : ''}${missing ? `有 ${missing} 字需補注音；` : ''}請核對內容與注音後產生。${prompts.length > 60 ? '一次最多 60 題，請刪減。' : ''}`;
   return true;
 }
 const picker = $('exam-picker');
+let appliedLesson = null;
+$('words').addEventListener('input', () => { appliedLesson = null; });
+picker.addEventListener('lesson-edition-change', () => {
+  if (appliedLesson === null) return;
+  if ($('words').value === appliedLesson) {
+    $('words').value = '';
+    editRevision++;
+    invalidate();
+    $('status').textContent = '請重新選課帶入。';
+  }
+  appliedLesson = null;
+});
 let pickerMounted = false;
 const sourceButtons = [...document.querySelectorAll('.exam-sources [data-source]')];
 function markSource(source) { sourceButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.source === source))); }
@@ -156,7 +183,11 @@ async function selectSource(button) {
   if (!pickerMounted) try {
     const {mountLessonPicker} = await import('/lesson-picker.js');
     if (pickerMounted) return;
-    mountLessonPicker(picker, {onApply(text) { return applyReadings(Array.from(text).map(char => ({char, zhuyin:''})), '課本生字'); }});
+    mountLessonPicker(picker, {async onApply(text, meta) {
+      const ok = await applyLesson(text, meta);
+      if (ok && meta.current()) appliedLesson = $('words').value;
+      return ok;
+    }});
     pickerMounted = true;
 
   } catch (_) { $('status').textContent = '教材選擇器無法載入，仍可直接輸入詞語。'; }
@@ -296,7 +327,7 @@ $('print').addEventListener('click', () => { if (exam) window.print(); });
 (async () => {
   try {
     const {consumeLessonForTool} = await import('/lesson-transfer.js');
-    const text = await consumeLessonForTool('exam');
-    if (text) await applyReadings(Array.from(text).map(char => ({char, zhuyin:''})), '教材管理的生字');
+    const transfer = await consumeLessonForTool('exam');
+    if (transfer) await applyLesson(transfer.text, transfer);
   } catch { /* The normal editor remains available. */ }
 })();

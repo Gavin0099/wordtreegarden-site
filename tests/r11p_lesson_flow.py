@@ -437,7 +437,11 @@ def management_json_and_scope(browser, base):
 def synthetic_workbook():
     """A bounded XLSX fixture made only from invented character rows."""
     shared = ['冊', '年度', '年級', '學期', '課次', '類型', '生字',
-              '115 test', '習寫字', '認讀字', '木', '雨']
+              '115 test', '習寫字', '認讀字', '木', '雨', '114 test',
+              '木頭(6),木箱(5)', '雨天(5)', '小木屋(4)', '生字常見程度', '音旁',
+              '同音旁課內字(常見程度)', '同音旁課外字(常見程度)', '字首雙字詞in_EDU(常見程度)',
+              '字首雙字詞not_EDU(常見程度)', '字尾雙字詞in_EDU(常見程度)', '字尾雙字詞not_EDU(常見程度)',
+              '三字或以上詞彙in_EDU(常見程度)', '三字或以上詞彙not_EDU(常見程度)']
     namespace = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'
     strings = (f'<sst xmlns="{namespace}">' + ''.join(
         '<si><t>' + escape(value) + '</t></si>' for value in shared) + '</sst>')
@@ -457,7 +461,7 @@ def synthetic_workbook():
                                  (' t="s"' if kind == 's' else '') +
                                  f'><v>{content}</v></c>')
                 rows.append(f'<row r="{number}">' + ''.join(cells) + '</row>')
-            add([('s', i) for i in range(7)])
+            add([('s', i) for i in [*range(7), *range(16, 26)]])
             for grade in range(1, 7):
                 lessons = list(range(1, 12))
                 if sheet == 0 and grade in (1, 2):
@@ -468,6 +472,10 @@ def synthetic_workbook():
                     for kind, char in ((8, 10), (9, 11)):
                         add([('s', 7), ('n', 115), ('n', grade), ('n', 1),
                              None if lesson is None else ('n', lesson), ('s', kind), ('s', char)])
+                for lesson in range(1, 10 if grade == 6 else 13):
+                    add([('s', 12), ('n', 114), ('n', grade), ('n', 2), ('n', lesson),
+                         ('s', 8), ('s', 10), None, None, None, None, ('s', 13),
+                         ('s', 14), None, None, ('s', 15), None])
             z.writestr(f'xl/worksheets/sheet{sheet + 1}.xml',
                        f'<worksheet xmlns="{namespace}"><sheetData>' + ''.join(rows) + '</sheetData></worksheet>')
     return archive.getvalue()
@@ -502,12 +510,21 @@ def real_parser_flow(browser, base, directory):
         page = context.new_page()
         page.goto(base + '/')
         courses = page.evaluate("""async bytes => (await import('/synthetic-parser.js')).readLessonWorkbook(new File([new Uint8Array(bytes)], 'synthetic.xlsx'))""", list(fixture))
-        assert len(courses) == 18 and sum(len(c['lessons']) for c in courses) == 194
+        assert len(courses) == 36
+        assert sum(len(c['lessons']) for c in courses if c['academicYear'] == 115) == 194
+        assert sum(len(c['lessons']) for c in courses if c['academicYear'] == 114) == 195
         excluded = {(1, 3, 2), (1, 6, 2), (2, 2, 2), (2, 5, 11), (2, 6, 3), (2, 6, 11)}
         names = ['南一', '康軒', '翰林']
         for course in courses:
             sheet = names.index(course['publisher'])
             grade = course['grade']
+            if course['academicYear'] == 114:
+                assert course['semester'] == 2
+                assert course['expectedLessons'] == list(range(1, 10 if grade == 6 else 13))
+                for lesson in course['lessons']:
+                    assert lesson['characters'] == [{'character': '木', 'kind': 'writing'}]
+                    assert lesson['extensions'] == ['木頭', '小木屋']
+                continue
             expected = set(range(1, 12)) | ({12} if sheet == 0 and grade in (1, 2) else set())
             assert set(course['expectedLessons']) == expected
             assert {l['number'] for l in course['lessons']} == {n for n in expected if (sheet, grade, n) not in excluded}
@@ -579,6 +596,37 @@ def quick_start_flow(browser, base, directory):
         picker.locator('[data-list] input[value="6"]').check()
         picker.locator("[data-apply]").click()
         expect(page.locator("#zh-input")).to_have_value("木")
+        expect(picker.locator('[data-unavailable]')).to_contain_text('尚未收錄')
+        assert picker.locator('[data-field=semester] option[value="2"]').evaluate('(e) => e.disabled')
+        picker.locator('[data-field=year]').select_option('114')
+        expect(page.locator('#zh-input')).to_have_value('')
+        expect(picker.locator('[data-selection-context]')).to_be_hidden()
+        picker.locator('[data-field=grade]').select_option('2')
+        expect(picker.locator('[data-field=semester]')).to_have_value('2')
+        expect(picker.locator('[data-list] input[value="2"]')).to_have_count(0)
+        picker.locator('[data-list] input[value="3"]').check()
+        expect(picker.locator('[data-selection-context]')).to_contain_text('第 3 課｜課名待確認')
+        picker.locator('[data-extensions] summary').click()
+        expect(picker.locator('[data-extension-list] input:checked')).to_have_count(0)
+        picker.locator('[data-extension-list] input').first.check()
+        picker.locator('[data-apply]').click()
+        expect(page.locator('#zh-input')).to_have_value('木頭')
+        page.locator('#zh-input').fill('水')
+        picker.locator('[data-field=year]').select_option('115')
+        expect(page.locator('#zh-input')).to_have_value('水')
+        expect(picker.locator('[data-extensions]')).to_be_hidden()
+        page.goto(base + '/tools/chinese-exam/')
+        picker = page.locator('#exam-picker')
+        for key, value in [('publisher','康軒'), ('year','114'), ('grade','2')]:
+            picker.locator(f'[data-field={key}]').select_option(value)
+        picker.locator('[data-list] input[value="1"]').check()
+        picker.locator('[data-extensions] summary').click()
+        picker.locator('[data-extension-list] input').first.check()
+        picker.locator('[data-apply]').click()
+        expect(page.locator('#words')).to_have_value(re.compile(r'^木頭 \S+ \S+$'))
+        page.locator('#type').select_option('zhuyin')
+        page.locator('#generate').click()
+        expect(page.locator('#pages .question')).to_have_count(1)
         assert not external
 
 

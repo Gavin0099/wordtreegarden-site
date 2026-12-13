@@ -1,5 +1,7 @@
 """Verify workbook decoding in an offline local browser; never print private data."""
 import argparse
+import json
+from hashlib import sha256
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from r11ux_curriculum_private_helper import load_verified_source, loopback, run_safely
@@ -32,16 +34,25 @@ def main():
             for lesson in course['lessons']:
                 key = (course['academicYear'], course['publisher'], course['grade'], course['semester'], lesson['number'])
                 actual[key] = [(item['character'], item['kind']) for item in lesson['characters']]
-        assert len(courses) == 18 and actual == expected and not actual.keys() & excluded
+        assert len(courses) == 36 and not actual.keys() & excluded
+        assert {key: row for key, row in actual.items() if key[0] == 115} == expected
+        # Independent 114-2 Pedia comparison, both character classes and lesson coordinates.
+        verified = sorted([publisher, grade, number,
+                           ''.join(sorted(char for char, kind in chars if kind == 'writing')),
+                           ''.join(sorted(char for char, kind in chars if kind == 'recognition'))]
+                          for (year, publisher, grade, semester, number), chars in actual.items()
+                          if (year, semester) == (114, 2))
+        digest = sha256(json.dumps(verified, ensure_ascii=False, separators=(',', ':')).encode()).hexdigest()
+        assert len(verified) == 195 and digest == '7acea1b53dcbc6b5a5c93b400c177285fcb62bb80d32a9093b8239e90e172b0b'
         page.locator('input').set_input_files({'name': 'renamed.xlsx', 'mimeType': 'application/octet-stream', 'buffer': raw['sinica-20260723.xlsx']})
         renamed = page.evaluate("async () => (await import('/lesson-workbook.js')).readLessonWorkbook(document.querySelector('input').files[0])")
-        assert len(renamed) == 18 and all(a['sourceVersion'] == b['sourceVersion'] and a['lessons'] == b['lessons'] for a, b in zip(courses, renamed))
+        assert len(renamed) == 36 and all(a['sourceVersion'] == b['sourceVersion'] and a['lessons'] == b['lessons'] for a, b in zip(courses, renamed))
         corrupt = bytearray(raw['sinica-20260723.xlsx'])
         corrupt[len(corrupt) // 2] ^= 1
         page.locator('input').set_input_files({'name': 'renamed.xlsx', 'mimeType': 'application/octet-stream', 'buffer': bytes(corrupt)})
         assert page.evaluate("async () => { try { await (await import('/lesson-workbook.js')).readLessonWorkbook(document.querySelector('input').files[0]); return false; } catch { return true; } }")
         browser.close()
-    print('PASS courses=18 matched=194 excluded=8 official_name=accepted renamed=accepted corrupted=rejected')
+    print('PASS courses=36 matched=389 excluded=21 official_name=accepted renamed=accepted corrupted=rejected')
 
 if __name__ == '__main__':
     run_safely(main)
