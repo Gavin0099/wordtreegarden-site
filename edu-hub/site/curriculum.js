@@ -1,9 +1,8 @@
 import { courseKey, lookupCharacters } from "/zh-worksheet/characterLookup.js";
-import { importCourses, mergeCourses, readStoredValue } from "/zh-worksheet/learningData.js";
+import { mergeCourses, readStoredValue } from "/zh-worksheet/learningData.js";
+import { importLessonJson } from "/lesson-import.js";
 
 const STORAGE_KEY = "edu-r11p-curricula-v1";
-const MAX_FILES = 8;
-const MAX_BYTES = 2 * 1024 * 1024;
 const importOptions = document.getElementById("import-options");
 const importForm = document.getElementById("curriculum-import");
 const filePicker = document.getElementById("curriculum-files");
@@ -87,29 +86,11 @@ importForm.addEventListener("submit", async event => {
   const submit = importForm.querySelector("button");
   filePicker.disabled = submit.disabled = true;
   try {
-    if (!files.length || files.length > MAX_FILES || files.some(file => file.size > MAX_BYTES)) {
-      throw new Error("請選擇 1 至 8 個 JSON 檔，每個檔案最多 2 MB。");
-    }
-    const parsed = await Promise.all(files.map(async file => JSON.parse(await file.text())));
-    const candidates = parsed.filter(value => value?.status === "candidate");
-    const reports = parsed.filter(value => value?.workbook && Array.isArray(value.results));
-    if (!candidates.length || candidates.length + reports.length !== parsed.length) {
-      throw new Error("請選擇 candidate JSON，可一併選擇同批 comparison JSON。");
-    }
-    const imported = candidates.flatMap(candidate => importCourses(candidate, reports));
-    if (navigator.locks) {
-      courses = await navigator.locks.request(STORAGE_KEY, () => {
-        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]");
-        if (!Array.isArray(saved)) throw new Error("先前保留的教材格式異常，匯入未覆寫原資料。");
-        const updated = mergeCourses(saved, imported);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-        return updated;
-      });
-      importStatus.textContent = `已匯入 ${imported.length} 個教材版本。`;
-    } else {
-      courses = mergeCourses(courses, imported);
-      importStatus.textContent = "這個瀏覽器僅支援本次查詢，重新開頁後需再次匯入。";
-    }
+    const importedResult = await importLessonJson(files, courses);
+    courses = importedResult.courses;
+    const imported = importedResult.imported;
+    importStatus.textContent = importedResult.persistent ? `已匯入 ${imported.length} 個教材版本。` :
+      "這個瀏覽器僅支援本次查詢，重新開頁後需再次匯入。";
     fillCourses(courseKey(imported.find(course => course.lessons.length)));
     showFamilyPreference(true);
     importForm.reset();

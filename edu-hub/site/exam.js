@@ -6,7 +6,18 @@ let exam = null, part = 'child', editRevision = 0, sourceRevision = 0, photoCont
 const getScope = () => window.EduWeek?.readScope() ?? {ok:false, value:null};
 const sameScope = (a, b) => a.ok && b.ok && a.value === b.value;
 const el = (tag, cls, value) => { const n = document.createElement(tag); if (cls) n.className = cls; if (value !== undefined) n.textContent = value; return n; };
+const tryMixed = el('button', '', '改用混合題型出卷');
+tryMixed.type = 'button';
+tryMixed.hidden = true;
+$('status').after(tryMixed);
+tryMixed.addEventListener('click', () => {
+  $('type').value = 'mixed';
+  $('type').dispatchEvent(new Event('input', {bubbles:true}));
+  $('generate').click();
+  $('generate').focus();
+});
 function invalidate() {
+  tryMixed.hidden = true;
   exam = null;
   for (const id of ['child', 'answers', 'print']) $(id).disabled = true;
   $('pages').replaceChildren(el('div', 'empty', '內容已修改，請重新產生考卷。'));
@@ -84,10 +95,21 @@ async function applyReadings(readings, label, expectedScope = getScope(), expect
   }
   if (before !== editRevision || original !== $('words').value || expectedSource !== sourceRevision || !sameScope(expectedScope, getScope())) return false;
   const resolved = readings.map(item => {
-    const data = db?.[item.char]?.zhuyin;
-    const candidates = Array.isArray(data) ? data : [data];
-    return {char:item.char, zhuyin:item.zhuyin || candidates.find(value => typeof value === 'string' && validReading(value)) || ''};
+    const raw = db?.[item.char]?.zhuyin;
+    const primary = (Array.isArray(raw) ? raw : [raw]).filter(v => typeof v === 'string')
+      .map(v => v.split('<br>')[0].trim().replace(/ˉ$/u, '')).find(validReading);
+    return {char:item.char, zhuyin:item.zhuyin || primary || ''};
   });
+  if (resolved.some(item => !item.zhuyin)) {
+    try {
+      const { loadFallback, resolveReading } = await import('/phonetic-fallback.js');
+      const fallback = await loadFallback();
+      for (const item of resolved) {
+        if (!item.zhuyin) item.zhuyin = resolveReading(item.char, '', db, fallback);
+      }
+    } catch (_) { failed = true; }
+    if (before !== editRevision || original !== $('words').value || expectedSource !== sourceRevision || !sameScope(expectedScope, getScope())) return false;
+  }
   photoEntries = null; photoToWorksheet.hidden = true; if (typeof photoToClass !== 'undefined') photoToClass.hidden = true;
   $('words').value = resolved.map(item => `${item.char}${item.zhuyin ? ' ' + item.zhuyin : ''}`).join('\n');
   editRevision++; invalidate();
@@ -133,6 +155,7 @@ async function selectSource(button) {
   if (pickerMounted && matchMedia('(max-width: 700px)').matches) picker.scrollIntoView({block:'start', behavior:'smooth'});
   if (!pickerMounted) try {
     const {mountLessonPicker} = await import('/lesson-picker.js');
+    if (pickerMounted) return;
     mountLessonPicker(picker, {onApply(text) { return applyReadings(Array.from(text).map(char => ({char, zhuyin:''})), '課本生字'); }});
     pickerMounted = true;
 
@@ -141,8 +164,8 @@ async function selectSource(button) {
 sourceButtons.forEach(button => button.addEventListener('click', () => selectSource(button)));
 import('/photo-source.js').then(({photoAvailable}) => {
   if (!photoAvailable) return;
-  const button = el('button', '', '拍照辨識'); button.type = 'button'; button.dataset.source = 'photo';
-  document.querySelector('.exam-sources [data-source=textbook]').after(button); sourceButtons.push(button);
+  const button = el('button', ''); button.innerHTML = '<svg aria-hidden="true" class="source-icon" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 6h3l1-2h6l1 2h3v10H3z"/><circle cx="10" cy="11" r="3"/></svg><span>拍照辨識</span>'; button.type = 'button'; button.dataset.source = 'photo';
+  document.querySelector('.exam-sources [data-source=textbook]').after(button); sourceButtons.push(button); window.dispatchEvent(new Event('edu-photo-source-ready'));
   button.addEventListener('click', () => selectSource(button));
 }).catch(() => {});
 const initialSource = new URLSearchParams(location.search).get('source') || 'textbook';
@@ -214,7 +237,10 @@ function assignTargets(entries, type) {
   if (type !== 'mixed') {
     const target = type === 'character' ? 0 : 1;
     const bad = conflicts.filter(c => c[2] === target);
-    if (bad.length) throw new Error(message(bad));
+    if (bad.length) {
+      tryMixed.hidden = false;
+      throw new Error(message(bad));
+    }
     return entries.map(() => target);
   }
   // Each conflict forbids assigning the same target to both entries (2-SAT).
@@ -266,3 +292,11 @@ $('generate').addEventListener('click', () => {
 });
 for (const id of ['child', 'answers']) $(id).addEventListener('click', () => { part = id; render(); });
 $('print').addEventListener('click', () => { if (exam) window.print(); });
+
+(async () => {
+  try {
+    const {consumeLessonForTool} = await import('/lesson-transfer.js');
+    const text = await consumeLessonForTool('exam');
+    if (text) await applyReadings(Array.from(text).map(char => ({char, zhuyin:''})), '教材管理的生字');
+  } catch { /* The normal editor remains available. */ }
+})();

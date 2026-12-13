@@ -277,6 +277,7 @@ function workbench() {
       <a href="/reading/library/"><strong>閱讀</strong><span data-subject="reading">查看保留進度</span><small>選擇文章 →</small></a>
     </div>
   </section>
+  <section id="curriculum-management" aria-labelledby="curriculum-management-title"><h2 id="curriculum-management-title">教材管理</h2><p>管理國語課本教材，選擇課次後開啟練習工具。</p><div id="curriculum-manager"><p role="status">正在載入教材管理…</p></div></section>
   <details class="dashboard-details"><summary>已保留教材與待重練項目</summary><section class="week-home" id="week-home"></section></details>
   <nav class="dashboard-resources" aria-label="準備其他練習"><a href="/tools/chinese-exam/">製作國語考卷 →</a><a href="/resources/">瀏覽所有學習資源 →</a></nav>
   </main>`;
@@ -388,6 +389,18 @@ async function mountTool() {
     labelWorkspaceSections(host, tool === "zh");
     setupPreviewZoom(host, tool === "zh");
     if (tool !== "cards") setupWorkspaceNavigation(host, tool === "zh");
+    if (tool === "zh") {
+      try {
+        const {consumeLessonForTool} = await import('/lesson-transfer.js');
+        const text = await consumeLessonForTool('worksheet');
+        const input = host.querySelector('#zh-input');
+        if (text && !input.value.trim()) {
+          input.value = text; input.dispatchEvent(new Event('input', {bubbles:true}));
+          host.dispatchEvent(new Event('edu-local-only-source'));
+          host.querySelector('.zh-source-status').textContent = '已從教材管理帶入生字，僅限本機使用。';
+        }
+      } catch { /* The normal editor remains available. */ }
+    }
     if (tool === "zh" && params.get("from") === "curriculum") {
       try {
         const key = "edu-zh-curriculum-draft";
@@ -516,6 +529,17 @@ function setupWorkspaceNavigation(host, isChinese) {
 
 if (isWorkbench) {
   window.mountFamilyControls(document.getElementById("family-status"), {dashboard:true});
+  (async () => {
+    const manager = document.getElementById('curriculum-manager');
+    try {
+      if (window.EduFamilyLearning?.ready) await window.EduFamilyLearning.ready;
+      const [{mountLessonPicker}, {sendLessonToTool}] = await Promise.all([import('/lesson-picker.js'), import('/lesson-transfer.js')]);
+      mountLessonPicker(manager, {management:true, async onApply(text, {target}) {
+        try { await sendLessonToTool(text, target); return true; }
+        catch { manager.querySelector('[data-result]').textContent = '無法確認孩子或開啟工具，請重新選擇。'; return false; }
+      }});
+    } catch { manager.textContent = '教材管理無法載入，請重新整理後再試。'; }
+  })();
   const details = document.querySelector(".dashboard-details");
   let currentScope;
   let userAdjusted = false;

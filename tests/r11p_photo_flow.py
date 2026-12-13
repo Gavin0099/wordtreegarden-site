@@ -62,15 +62,27 @@ def run(b,base):
             expect(page.locator('button[data-source=textbook]')).to_have_attribute('aria-pressed','true')
             picker=page.locator('.lesson-picker')
             expect(picker).to_be_visible()
-            expect(picker.locator('[data-field=publisher]')).to_be_visible()
-            expect(picker.locator('[data-workbook-file]')).not_to_be_visible()
-            receipt[tag]={'picker_top':round(picker.locator('[data-field=publisher]').bounding_box()['y']),
-                          'publisher':picker.locator('[data-field=publisher] option').all_text_contents(),
+            expect(picker.locator('[data-empty-actions]')).to_be_visible()
+            expect(picker.locator('[data-filters]')).to_be_hidden()
+            expect(picker.locator('[data-empty-message]')).to_contain_text('目前沒有可使用的課本課次')
+            for action in ('photo','custom'):
+                expect(picker.locator(f'[data-empty-{action}]')).to_be_visible()
+            manage=picker.get_by_role('link',name='前往教材管理')
+            expect(manage).to_be_visible()
+            expect(manage).to_have_attribute('href','/workbench/#curriculum-management')
+            expect(picker.locator('.lp-advanced')).to_have_count(0)
+            source_buttons=page.locator('.zh-sources button' if file=='chinese-worksheet' else '.exam-sources button')
+            expect(source_buttons).to_have_count(4)
+            boxes=[button.bounding_box() for button in source_buttons.all()]
+            receipt[tag]={'empty_actions':True,'filters_hidden':True,
+                          'source_min_height':min(box['height'] for box in boxes),
+                          'source_bottom':max(box['y']+box['height'] for box in boxes),
                           'overflow':page.evaluate('document.documentElement.scrollWidth > innerWidth+1'),
                           'scroll_start':page.evaluate('window.scrollY')}
-            assert receipt[tag]['picker_top']<params['viewport']['height'],receipt[tag]
+            assert receipt[tag]['source_min_height']>=44,receipt[tag]
+            assert receipt[tag]['source_bottom']<=params['viewport']['height'],receipt[tag]
+            assert receipt[tag]['scroll_start']==0,receipt[tag]
             assert not receipt[tag]['overflow']
-            assert {'康軒','南一','翰林'}<=set(receipt[tag]['publisher'])
             shot(tag+'-選課首屏')
         assert not photo_trace,'Idle route loaded the OCR frame or model'
         receipt['no_photo_asset_before_select']=True
