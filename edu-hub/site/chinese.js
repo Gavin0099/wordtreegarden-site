@@ -328,11 +328,21 @@ window.EduChinese = {
       const readings = entries.map(entry => {
         if (entry.zhuyin) return entry.zhuyin;
         const raw = renderer.MOE_DATA?.[entry.char]?.zhuyin;
-        const candidates = Array.isArray(raw) ? raw : [raw];
-        return candidates.filter(value => typeof value === "string")
+        return (Array.isArray(raw) ? raw : [raw]).filter(value => typeof value === "string")
           .map(value => value.split("<br>")[0].trim().replace(/ˉ$/u, ""))
           .find(value => value && validReading(value)) || "";
       });
+      if (readings.some(value => !value)) {
+        try {
+          const { loadFallback, resolveReading } = await import('/phonetic-fallback.js');
+          const fallback = await loadFallback();
+          if (pendingRevision !== revision || renderer !== win) return;
+          readings.forEach((value, i) => {
+            if (!value) readings[i] = resolveReading(entries[i].char, '', renderer.MOE_DATA, fallback);
+          });
+        } catch (_) { /* Keep the normal missing-reading prompt available. */ }
+        if (pendingRevision !== revision || renderer !== win || busy) return;
+      }
       const includeLargeStrokes = largeStrokes.checked;
       busy = true;
       generate.disabled = true;

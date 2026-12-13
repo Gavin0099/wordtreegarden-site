@@ -92,13 +92,15 @@ export function mountLessonPicker(container, { onApply, management = false }) {
     try { return Boolean(window.EduFamilyLearning?.active()) || sessionStorage.getItem('edu-family-scope-v1') !== null; }
     catch { return true; }
   };
-  let catalogReader = null, catalogAttempt = 0, catalogState = 'loading';
+  let included = [], catalogReader = null, catalogAttempt = 0, catalogState = 'loading';
   async function loadCatalog() {
     q('[data-catalog-status]').textContent = '正在讀取此瀏覽器的教材…';
     q('[data-catalog-retry]').hidden = true;
     try {
       const module = await import('/lesson-catalog.js' + (catalogAttempt ? `?retry=${catalogAttempt}` : ''));
       catalogReader = module.readImportedLessonCatalog;
+      try { included = module.includedCourses(); }
+      catch { included = null; }
       load();
       preferenceLoaded = false;
       applyPreference();
@@ -111,7 +113,9 @@ export function mountLessonPicker(container, { onApply, management = false }) {
   }
   q('[data-catalog-retry]').addEventListener('click', () => { catalogAttempt++; loadCatalog(); });
   function load() {
-    const catalog = catalogReader ? catalogReader(localStorage) : {courses: [], status: 'loading'};
+    const catalog = catalogReader ? catalogReader() : {courses: [], status: 'loading'};
+    if (included === null) catalog.status = 'error';
+    else if (included.length && catalog.status === 'empty') catalog.status = 'ready';
     catalogState = catalog.status;
     courses = mergeCourses(catalog.courses, transientJson);
     q('[data-catalog-status]').textContent = catalog.status === 'error' ?
@@ -132,7 +136,7 @@ export function mountLessonPicker(container, { onApply, management = false }) {
     try { hasWorkbook = localStorage.getItem(WORKBOOK) !== null; }
     catch { /* The catalog reader already reports unavailable storage. */ }
     q('[data-workbook-remove]').hidden = !hasWorkbook;
-    if (!management) q('[data-quick-start]').hidden = hasWorkbook;
+    if (!management) q('[data-quick-start]').hidden = hasWorkbook || Boolean(included?.length);
     if (error) q('[data-own-status]').textContent = error;
   }
   function sources() {
@@ -160,7 +164,11 @@ export function mountLessonPicker(container, { onApply, management = false }) {
         ],
       });
     }
-    return [...imported, ...groups.values()];
+    // Never accept a provenance flag from user-provided JSON or local storage.
+    const builtIn = (included || []).map(course => ({
+      ...course, id: 'included:' + courseKey(course), label: '內建教材・' + course.versionLabel, safe: true,
+    }));
+    return [...builtIn, ...imported, ...groups.values()];
   }
   let available = [], chosen;
   function build() {
@@ -233,6 +241,7 @@ export function mountLessonPicker(container, { onApply, management = false }) {
     else if (pendingField) status.textContent = '請選擇' + pendingField + '。';
     else if (!chosen) status.textContent = available.length ? '請選擇教材版本。' : '目前選擇尚無可用教材。';
     else if (!lessons.length) status.textContent = '這個版本沒有可用課次，請確認資料。';
+    else if (chosen.id.startsWith('included:')) status.textContent = chosen.label;
     else status.textContent = chosen.safe ? '僅顯示匯入資料中比對一致的課次。' :
       '家長自行提供的內容，未經官方核對。';
     q('[data-filters]').hidden = !management && !hasSources;

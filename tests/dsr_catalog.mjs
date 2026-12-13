@@ -26,3 +26,24 @@ assert.equal(partial.status, 'ready'); assert.equal(partial.courses.length, 1);
 const later = {...course, versionLabel: 'later', lessons: [lesson]};
 assert.equal(read(storage({[K]: JSON.stringify([course]), [W]: JSON.stringify([later])})).courses[0].versionLabel, 'later');
 console.log('catalog state tests passed');
+
+// No included books before third-party rights have been established.
+const loadIncluded = async data => {
+  const code = source.replace('const INCLUDED = null;', 'const INCLUDED = ' + JSON.stringify(data) + ';');
+  const {includedCourses} = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
+  return includedCourses();
+};
+assert.ok(source.includes('const INCLUDED = null;'));
+assert.deepEqual(await loadIncluded(null), []);
+const row = {number:1, writing:'木', recognition:'林'};
+const edition = {publisher:'南一', grade:2, lessons:[row]};
+const sample = {version:'synthetic', attribution:'test only', editions:[edition]};
+const book = (await loadIncluded(sample))[0];
+assert.deepEqual(book.expectedLessons, [1]);
+assert.equal(book.lessons[0].characters[1].kind, 'recognition');
+for (const change of [{attribution:''}, {editions:[edition,edition]},
+  {editions:[{...edition, lessons:[row,row]}]},
+  {editions:[{...edition, lessons:[{...row, recognition:'木'}]}]},
+  {editions:[{...edition, publisher:'unknown'}]}]) {
+  await assert.rejects(loadIncluded({...sample, ...change}));
+}
