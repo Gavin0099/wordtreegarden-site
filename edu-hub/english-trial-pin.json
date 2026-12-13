@@ -1,0 +1,14 @@
+{
+  "repository": "https://github.com/Gavin0099/english-vocab-trainer.git",
+  "commit": "e20a3280b48439ac861e013cb7c1749d3ecdecc8",
+  "lockfile_sha256": "ba7a516591eff4501c84dc2888b628a259a74b170d94103a9ed713f3e2aaf47e",
+  "node": "24.13.0",
+  "npm": "11.6.2",
+  "app_url": "https://gavin0099.github.io/english-vocab-trainer/",
+  "files": {
+    "try-one.html": "6391a2143b4b7599a5dcd58504ed0c624b9591d90498357d89e07ba98fc1862a",
+    "assets/try-one-C4mzvjYM.js": "64358876be3cc7b2f70d50c26d2659d76482742452d9bd3718e22dabaf7acca7",
+    "assets/try-one-_3BRRT0K.css": "5f7629fc21300f7e001adffbe22f5af4bc05bafb81c9bd543cf60e70f56681c0",
+    "assets/word-cat-mUXpSgPC.m4a": "51cd0bcee581524ea1b4dfd8cacb0242d871f2c0c77062a1bcb269de27a1b69c"
+  }
+}

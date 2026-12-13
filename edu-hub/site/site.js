@@ -59,7 +59,7 @@ function r9Home() {
   <section class="garden-welcome" id="learning" aria-labelledby="home-title">
     <div class="garden-welcome-copy"><h1 id="home-title">用手邊的詞語出卷，<br>陪孩子讀故事。</h1>
       <p>使用課本或自備詞語製作練習；支援照片辨識的環境也可拍照匯入，確認後出卷。</p>
-      <div class="garden-actions"><a class="garden-primary" href="/tools/chinese-exam/">製作國語考卷 <span aria-hidden="true">→</span></a><a class="garden-secondary" href="/reading/library/">孩子讀故事 <span aria-hidden="true">→</span></a></div>
+      <div class="garden-actions"><a class="garden-primary" href="/tools/chinese-exam/">製作國語考卷 <span aria-hidden="true">→</span></a><a class="garden-secondary" href="/reading/library/">孩子讀故事 <span aria-hidden="true">→</span></a><!-- english-trial-home --></div>
     </div>
     <div class="garden-illustration">
       <img src="/assets/garden-hero.webp" width="1056" height="792" alt="" fetchpriority="high" decoding="async">
@@ -325,7 +325,7 @@ ${title}
 <p>
 ${desc}
 </p>
-
+${!zh ? '<!-- english-trial-tool -->' : ""}
 </div>
 ${!zh ? `<details class="other-formats" ${tool === "cards" ? "open" : ""}>
 <summary>其他輸出格式</summary>
