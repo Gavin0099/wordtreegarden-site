@@ -51,6 +51,7 @@ window.EduChinese = {
       generatedLargeStrokes = false,
       busy = false,
       revision = 0,
+      activeExport = null,
       resizeObserver,
       entries = [];
 
@@ -95,6 +96,7 @@ window.EduChinese = {
 
     function invalidate() {
       revision++;
+      activeExport?.abort();
       generatedText = null;
       download.disabled = true;
       if (pages.length) {
@@ -269,7 +271,7 @@ window.EduChinese = {
         if (
           typeof win.renderSheets !== "function" ||
           !win.worksheetStrokeCatalogReady?.() ||
-          !win.document.querySelector("#worksheetPdf")
+          typeof win.exportWorksheet !== "function"
         ) {
           throw new Error("工具初始化未完成");
         }
@@ -397,78 +399,41 @@ window.EduChinese = {
     });
 
     download.addEventListener("click", async () => {
-      if (busy || generatedText === null || input.value !== generatedText || largeStrokes.checked !== generatedLargeStrokes) {
+      if (busy) return;
+      if (generatedText === null || input.value !== generatedText || largeStrokes.checked !== generatedLargeStrokes) {
         invalidate();
         status.textContent = "內容已變更，請重新產生練習紙。";
         return;
       }
+      const snapshot = revision;
+      const controller = new AbortController();
+      const { signal } = controller;
+      activeExport = controller;
       busy = true;
-      download.disabled = true;
-      generate.disabled = true;
-      input.readOnly = true;
-      largeStrokes.disabled = true;
-      $(".zh-reading-list").querySelectorAll("input").forEach(field => { field.disabled = true; });
-      $(".zh-sample").disabled = true;
+      download.disabled = generate.disabled = true;
       status.textContent = "正在準備 PDF，請稍候…";
-      const button = win.document.querySelector("#worksheetPdf");
-      const originalAlert = win.alert;
-      let nativeError = "";
-      win.alert = (message) => {
-        nativeError = String(message);
-      };
+      // The deadline also bounds renderers that never settle. The embedded
+      // engine checks the same signal immediately before saving or printing.
+      const timer = setTimeout(() => controller.abort(), 90000);
       try {
-        const mobile =
-          /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
-            navigator.userAgent,
-          );
-        if (mobile) {
-          status.textContent = "正在準備列印；請在系統畫面確認或儲存 PDF。";
-          const finished = new Promise((resolve) =>
-            win.addEventListener("afterprint", resolve, { once: true }),
-          );
-          button.click();
-          await finished;
-          status.textContent =
-            nativeError || "列印畫面已關閉，請確認是否已儲存或列印。";
-        } else {
-          button.click();
-          if (nativeError) {
-            status.textContent = nativeError;
-          } else if (!button.disabled) {
-            status.textContent = "PDF 未開始產生，請使用完整工具重試。";
-          } else {
-            await new Promise((resolve) => {
-              const observer = new MutationObserver(() => {
-                if (!button.disabled) {
-                  observer.disconnect();
-                  resolve();
-                }
-              });
-              observer.observe(button, {
-                attributes: true,
-                attributeFilter: ["disabled"],
-              });
-              if (!button.disabled) {
-                observer.disconnect();
-                resolve();
-              }
-            });
-            status.textContent =
-              nativeError || "PDF 產生程序已結束，請確認瀏覽器下載的檔案。";
-          }
-        }
+        const stopped = new Promise((_, reject) =>
+          signal.addEventListener("abort", () => reject(new Error("stopped")), { once: true }));
+        const outcome = await Promise.race([win.exportWorksheet(signal), stopped]);
+        if (snapshot !== revision) return;
+        if (outcome === "download") status.textContent = "PDF 已產生，請確認瀏覽器下載。";
+        else if (outcome === "print-closed") status.textContent = "列印畫面已關閉，請確認是否已儲存或列印。";
+        else throw new Error("Unknown export result");
       } catch (error) {
-        status.textContent = "PDF 產生失敗，請開啟完整工具重試。";
+        if (snapshot !== revision) return;
+        status.textContent = signal.aborted ? "等候 PDF 回應逾時，請先確認下載或列印狀態，再試一次。"
+          : error?.name === "AbortError" ? "已取消匯出，可重新下載 PDF。"
+          : "PDF 產生失敗，請檢查網路後重新下載。";
       } finally {
-        win.alert = originalAlert;
+        clearTimeout(timer);
+        activeExport = null;
         busy = false;
-        input.readOnly = false;
-        largeStrokes.disabled = false;
-        $(".zh-reading-list").querySelectorAll("input").forEach(field => { field.disabled = false; });
-        $(".zh-sample").disabled = false;
-        generate.disabled = false;
-        download.disabled =
-          generatedText === null || input.value !== generatedText || largeStrokes.checked !== generatedLargeStrokes;
+        generate.disabled = !win;
+        download.disabled = snapshot !== revision || generatedText === null;
       }
     });
     const adapter = {

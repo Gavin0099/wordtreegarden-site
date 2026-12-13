@@ -75,6 +75,7 @@ jobs:
           SITE="$RUNNER_TEMP/hub"
           if [ "$TARGET" = family ]; then SITE="$RUNNER_TEMP/family"; fi
           python tests/r11_acceptance.py --directory "$SITE" --channel chromium --receipt "$RUNNER_TEMP/browser.json"
+          python tests/ux300_pdf.py "$SITE" chromium
           python tests/r11p_curriculum.py --directory "$SITE" --channel chromium --receipt "$RUNNER_TEMP/curriculum.json"
           python tests/r11p_lesson_flow.py --directory "$SITE" --channel chromium --receipt "$RUNNER_TEMP/lesson-flow.json"
           python tests/cat300_receipt_contract.py
