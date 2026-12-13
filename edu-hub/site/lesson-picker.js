@@ -43,6 +43,7 @@ function readOwnLessons() {
 export function mountLessonPicker(container, { onApply, management = false }) {
   container.innerHTML = `<section class="lesson-picker" aria-label="依課本選課">
     <h3>依課本選課</h3><p>選擇教材和課次，查看習寫字與認讀字，再帶入練習。</p>
+    <p data-term-note hidden>115 上・一至六年級，生字依字碼排列。資料來源為<a href="https://ball.ling.sinica.edu.tw/brain/edu/radical.html" target="_blank" rel="noopener noreferrer">中央研究院大腦與語言實驗室</a>（2026-07-23），僅列比對一致的課次。</p>
     <div class="lp-filters" data-filters><label>出版社<select data-field="publisher"></select></label><label>學年度<select data-field="year"></select></label><label>年級<select data-field="grade"></select></label><label>學期<select data-field="semester"></select></label><label class="lp-edition">教材版本<select data-field="edition"></select></label></div>
     <details data-quick-start hidden><summary>使用康軒、南一、翰林字表</summary>
       <p>115 學年度上學期，適用一到六年級。第一次選好檔案，下次就能直接選課。</p>
@@ -92,13 +93,15 @@ export function mountLessonPicker(container, { onApply, management = false }) {
     try { return Boolean(window.EduFamilyLearning?.active()) || sessionStorage.getItem('edu-family-scope-v1') !== null; }
     catch { return true; }
   };
-  let catalogReader = null, catalogAttempt = 0, catalogState = 'loading';
+  let included = [], catalogReader = null, catalogAttempt = 0, catalogState = 'loading';
   async function loadCatalog() {
     q('[data-catalog-status]').textContent = '正在讀取此瀏覽器的教材…';
     q('[data-catalog-retry]').hidden = true;
     try {
       const module = await import('/lesson-catalog.js' + (catalogAttempt ? `?retry=${catalogAttempt}` : ''));
       catalogReader = module.readImportedLessonCatalog;
+      try { included = module.includedCourses(); }
+      catch { included = null; }
       load();
       preferenceLoaded = false;
       applyPreference();
@@ -111,7 +114,9 @@ export function mountLessonPicker(container, { onApply, management = false }) {
   }
   q('[data-catalog-retry]').addEventListener('click', () => { catalogAttempt++; loadCatalog(); });
   function load() {
-    const catalog = catalogReader ? catalogReader(localStorage) : {courses: [], status: 'loading'};
+    const catalog = catalogReader ? catalogReader() : {courses: [], status: 'loading'};
+    if (included === null) catalog.status = 'error';
+    else if (included.length && catalog.status === 'empty') catalog.status = 'ready';
     catalogState = catalog.status;
     courses = mergeCourses(catalog.courses, transientJson);
     q('[data-catalog-status]').textContent = catalog.status === 'error' ?
@@ -132,7 +137,8 @@ export function mountLessonPicker(container, { onApply, management = false }) {
     try { hasWorkbook = localStorage.getItem(WORKBOOK) !== null; }
     catch { /* The catalog reader already reports unavailable storage. */ }
     q('[data-workbook-remove]').hidden = !hasWorkbook;
-    if (!management) q('[data-quick-start]').hidden = hasWorkbook;
+    q('[data-term-note]').hidden = !included?.length;
+    if (!management) q('[data-quick-start]').hidden = hasWorkbook || Boolean(included?.length);
     if (error) q('[data-own-status]').textContent = error;
   }
   function sources() {
@@ -160,7 +166,11 @@ export function mountLessonPicker(container, { onApply, management = false }) {
         ],
       });
     }
-    return [...imported, ...groups.values()];
+    // Never accept a provenance flag from user-provided JSON or local storage.
+    const builtIn = (included || []).map(course => ({
+      ...course, id: 'included:' + courseKey(course), label: '內建教材・' + course.versionLabel, safe: true,
+    }));
+    return [...builtIn, ...imported, ...groups.values()];
   }
   let available = [], chosen;
   function build() {
@@ -233,6 +243,7 @@ export function mountLessonPicker(container, { onApply, management = false }) {
     else if (pendingField) status.textContent = '請選擇' + pendingField + '。';
     else if (!chosen) status.textContent = available.length ? '請選擇教材版本。' : '目前選擇尚無可用教材。';
     else if (!lessons.length) status.textContent = '這個版本沒有可用課次，請確認資料。';
+    else if (chosen.id.startsWith('included:')) status.textContent = chosen.label;
     else status.textContent = chosen.safe ? '僅顯示匯入資料中比對一致的課次。' :
       '家長自行提供的內容，未經官方核對。';
     q('[data-filters]').hidden = !management && !hasSources;

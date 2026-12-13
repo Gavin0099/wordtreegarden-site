@@ -77,6 +77,8 @@ jobs:
           python tests/r11_acceptance.py --directory "$SITE" --channel chromium --receipt "$RUNNER_TEMP/browser.json"
           python tests/r11p_curriculum.py --directory "$SITE" --channel chromium --receipt "$RUNNER_TEMP/curriculum.json"
           python tests/r11p_lesson_flow.py --directory "$SITE" --channel chromium --receipt "$RUNNER_TEMP/lesson-flow.json"
+          python tests/cat300_receipt_contract.py
+          python tests/cat300_synthetic.py "$SITE" chromium
           python tools/check_feature_parity.py "$SITE" "$RUNNER_TEMP/browser.json" \
             --base-ref "${PR_BASE_SHA:-HEAD^1}" --report "$RUNNER_TEMP/feature-parity.json"
       - name: Check family public feature parity in PR
@@ -130,6 +132,8 @@ jobs:
         if: github.event_name == 'pull_request'
         run: |
           node tests/dsr_catalog.mjs
+          node tests/phonetic_fallback.mjs
+          python tests/phonetic_fallback_browser.py "$RUNNER_TEMP/hub" chromium
           python tests/r11ux_navigation.py --directory "$RUNNER_TEMP/hub" --channel chromium --receipt "$RUNNER_TEMP/unified-navigation.json"
           python tests/r11ux_learning.py --directory "$RUNNER_TEMP/hub" --channel chromium --receipt "$RUNNER_TEMP/unified-learning.json"
           python tests/r11ux_brand.py --directory "$RUNNER_TEMP/hub" --channel chromium --evidence "$RUNNER_TEMP/brand"
@@ -137,7 +141,7 @@ jobs:
           python tests/r11ux_recovery.py --directory "$RUNNER_TEMP/hub" --channel chromium --evidence "$RUNNER_TEMP/recovery"
           python tests/r11ux_family_browser.py --directory "$RUNNER_TEMP/hub" --channel chromium --receipt "$RUNNER_TEMP/family-browser.json"
           python tests/r11ux_family_legacy.py --directory "$RUNNER_TEMP/hub" --channel chromium --receipt "$RUNNER_TEMP/family-legacy.json"
-      - name: Smoke test actual family artifact
+      - name: Smoke test family account and import baseline
         if: github.event_name == 'pull_request' || inputs.target == 'family'
         run: python tests/r11ux_family_browser.py --directory "$RUNNER_TEMP/family" --built-family --channel chromium --receipt "$RUNNER_TEMP/family-production.json"
       - name: Preserve family production receipt
@@ -158,6 +162,12 @@ jobs:
             ${{ runner.temp }}/recovery/receipt.json
             ${{ runner.temp }}/family-browser.json
             ${{ runner.temp }}/family-legacy.json
+      - name: Check 194 included lessons and both outputs on the final family artifact
+        if: github.event_name == 'pull_request' || inputs.target == 'family'
+        run: |
+          python tools/include_115_catalog.py "$RUNNER_TEMP/family"
+          python tests/r11ux_family_production.py "$RUNNER_TEMP/hub" "$RUNNER_TEMP/family"
+          python tests/cat300_release.py --directory "$RUNNER_TEMP/family" --channel chromium
       - name: Preserve the PR build for HTTPS preview checks
         if: github.event_name == 'pull_request'
         uses: actions/upload-pages-artifact@v4

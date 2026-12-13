@@ -95,13 +95,21 @@ async function applyReadings(readings, label, expectedScope = getScope(), expect
   }
   if (before !== editRevision || original !== $('words').value || expectedSource !== sourceRevision || !sameScope(expectedScope, getScope())) return false;
   const resolved = readings.map(item => {
-    const data = db?.[item.char]?.zhuyin;
-    const candidates = Array.isArray(data) ? data : [data];
-    // Keep the Taiwan reading before the alternate-region note, as in photoOcrText.
-    const primary = candidates.filter(value => typeof value === 'string')
-      .map(value => value.split('<br>')[0].trim().replace(/ˉ$/u, '')).find(validReading);
+    const raw = db?.[item.char]?.zhuyin;
+    const primary = (Array.isArray(raw) ? raw : [raw]).filter(v => typeof v === 'string')
+      .map(v => v.split('<br>')[0].trim().replace(/ˉ$/u, '')).find(validReading);
     return {char:item.char, zhuyin:item.zhuyin || primary || ''};
   });
+  if (resolved.some(item => !item.zhuyin)) {
+    try {
+      const { loadFallback, resolveReading } = await import('/phonetic-fallback.js');
+      const fallback = await loadFallback();
+      for (const item of resolved) {
+        if (!item.zhuyin) item.zhuyin = resolveReading(item.char, '', db, fallback);
+      }
+    } catch (_) { failed = true; }
+    if (before !== editRevision || original !== $('words').value || expectedSource !== sourceRevision || !sameScope(expectedScope, getScope())) return false;
+  }
   photoEntries = null; photoToWorksheet.hidden = true; if (typeof photoToClass !== 'undefined') photoToClass.hidden = true;
   $('words').value = resolved.map(item => `${item.char}${item.zhuyin ? ' ' + item.zhuyin : ''}`).join('\n');
   editRevision++; invalidate();

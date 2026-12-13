@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+const source = await readFile(new URL('../edu-hub/site/phonetic-fallback.js', import.meta.url), 'utf8');
+const { resolveReading, validReading } = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
+const fallback = JSON.parse(await readFile(new URL('../edu-hub/site/phonetic-fallback-data.json', import.meta.url)));
+assert.ok(Object.values(fallback).every(validReading));
+assert.equal(resolveReading('吔', '', {}, fallback), '˙ㄧㄝ');
+assert.equal(resolveReading('踮', '', {}, fallback), 'ㄉㄧㄢˋ');
+assert.equal(resolveReading('吔', 'ㄧㄝˋ', {}, fallback), 'ㄧㄝˋ');
+assert.equal(resolveReading('吔', '', {吔:{zhuyin:['ㄧㄝˊ<br>alternate']}}, fallback), 'ㄧㄝˊ');
+assert.equal(resolveReading('吔', '', {吔:{zhuyin:['invalid']}}, fallback), '˙ㄧㄝ');
+assert.equal(resolveReading('龘', '', {}, {}), '');
+console.log('phonetic fallback tests passed');
