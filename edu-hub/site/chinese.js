@@ -278,7 +278,7 @@ window.EduChinese = {
             localOnly = true; host.dispatchEvent(new Event("edu-local-only-source"));
             input.value = text; input.dispatchEvent(new Event("input", {bubbles:true}));
             appliedLesson = input.value;
-            sourceStatus.textContent = metadata.kind === "extension" ? "已帶入所選詞語，請核對每個字的讀音。僅限本機使用。" : "已帶入課本生字，這份內容僅限本機使用。";
+            sourceStatus.textContent = metadata.kind === "extension" ? "已帶入所選詞語，請核對每個字的讀音。僅限本機使用。" : metadata.original ? "已帶入字樹主題練習字，請核對字音。" : "已帶入課本生字，這份內容僅限本機使用。";
             input.focus({preventScroll:true}); input.scrollIntoView({block:"nearest"});
             return true;
           }}); pickerMounted = true;

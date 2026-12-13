@@ -24,7 +24,7 @@ EXCLUDED = {('南一', 1, None), ('康軒', 1, None), ('康軒', 3, 2), ('康軒
 def download():
     for attempt in range(3):
         try:
-            with urlopen(SOURCE, timeout=30) as response:
+            with urlopen(SOURCE, timeout=15) as response:
                 return response.read(2_000_001)
         except OSError:
             if attempt == 2:
@@ -76,13 +76,54 @@ def make_catalog(raw):
                 editions=editions)
 
 
-def include(site, raw):
+
+# Digest of the complete normalized 115-1 catalog previously released at ea094de.
+PUBLISHED_115 = '82fe2f748e14cf55bf1fa2bfe91675c7928286200cfbf3615dd716343e1d7683'
+
+
+def recover_115(script):
+    # Parse data only, never execute any part of the downloaded JS or copy its other fields.
+    marker = 'const INCLUDED = '
+    line, = [line for line in script.splitlines() if line.startswith(marker)]
+    data = json.loads(line[len(marker):].removesuffix(';'))
+    editions = []
+    for course in data['editions']:
+        if (course.get('year', 115), course.get('semester', 1)) != (115, 1):
+            continue
+        lessons = [{k: r[k] for k in ('number', 'writing', 'recognition')} for r in course['lessons']]
+        editions.append(dict(publisher=course['publisher'], grade=course['grade'], lessons=lessons))
+    normalized = dict(version=data['version'], attribution=data['attribution'], editions=editions)
+    if sha256(compact(normalized).encode()).hexdigest() != PUBLISHED_115:
+        raise ValueError('Published 115 fallback differs from the independently verified release')
+    return normalized
+
+
+def release_catalog():
+    try:
+        raw = download()
+    except OSError:
+        from requests import get
+        print('Workbook unavailable. Checking the pinned 115-1 release for exact equality.')
+        url = 'https://wordtreegarden.com/lesson-catalog.js'
+        response = get(url, timeout=25, allow_redirects=False)
+        if response.status_code != 200 or len(response.content) > 500_000:
+            raise ValueError('Unavailable 115 fallback')
+        return recover_115(response.content.decode('utf8'))
+    # A changed source is not a temporary transport failure.
+    return make_catalog(raw)
+
+
+def include(site, raw, *, practice=False):
     target = site / 'lesson-catalog.js'
     marker = 'const INCLUDED = null;'
     source = target.read_text('utf8')
     if source.count(marker) != 1:
         raise ValueError('Expected exactly one unpopulated lesson catalog')
-    payload = compact(make_catalog(raw))
+    catalog = make_catalog(raw) if raw is not None else release_catalog()
+    if practice:
+        from lesson_references import extend_catalog
+        catalog = extend_catalog(catalog)
+    payload = compact(catalog)
     target.write_text(source.replace(marker, 'const INCLUDED = ' + payload + ';'),
                       encoding='utf8', newline='\n')
     print('115-1: 18 editions, 194 verified lessons, 8 exclusions. Asset SHA-256:',
@@ -90,4 +131,4 @@ def include(site, raw):
 
 
 if __name__ == '__main__':
-    include(Path(sys.argv[1]), download())
+    include(Path(sys.argv[1]), None, practice='--practice' in sys.argv[2:])

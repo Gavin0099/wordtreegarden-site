@@ -88,7 +88,7 @@ function loadReadings() {
 function applyLesson(text, meta) {
   const words = meta.kind === 'extension' ? text.split('\n') : null;
   const readings = Array.from(words ? words.join('') : text, char => ({char, zhuyin: ''}));
-  return applyReadings(readings, words ? '所選詞語' : '課本生字', getScope(), sourceRevision, words, meta.current);
+  return applyReadings(readings, words ? '所選詞語' : meta.original ? '主題練習字' : '課本生字', getScope(), sourceRevision, words, meta.current);
 }
 
 async function applyReadings(readings, label, expectedScope = getScope(), expectedSource = sourceRevision,

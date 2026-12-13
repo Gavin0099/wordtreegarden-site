@@ -143,6 +143,12 @@ jobs:
         run: |
           python -m pip install -r requirements-test.txt
           python -m playwright install --with-deps chromium
+      - name: Prepare checked lesson index outside the sites before browser checks
+        if: github.event_name == 'pull_request' || contains(fromJSON('["family","family-beta","family-beta-paused"]'), inputs.target)
+        run: |
+          mkdir "$RUNNER_TEMP/checked-lessons"
+          cp "$RUNNER_TEMP/family/lesson-catalog.js" "$RUNNER_TEMP/checked-lessons/"
+          python tools/include_115_catalog.py "$RUNNER_TEMP/checked-lessons" --practice
       - name: Check public feature parity
         if: github.event_name == 'pull_request' || inputs.target != 'legacy'
         env:
@@ -241,13 +247,13 @@ jobs:
             ${{ runner.temp }}/recovery/receipt.json
             ${{ runner.temp }}/family-browser.json
             ${{ runner.temp }}/family-legacy.json
-      - name: Check 194 included lessons and both outputs on the final family artifacts
+      - name: Check 194 existing lessons and 195 original practice sets on the final family artifacts
         if: github.event_name == 'pull_request' || contains(fromJSON('["family","family-beta","family-beta-paused"]'), inputs.target)
         run: |
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             cmp "$RUNNER_TEMP/family/lesson-catalog.js" "$RUNNER_TEMP/paused-family/lesson-catalog.js"
           fi
-          python tools/include_115_catalog.py "$RUNNER_TEMP/family"
+          cp "$RUNNER_TEMP/checked-lessons/lesson-catalog.js" "$RUNNER_TEMP/family/lesson-catalog.js"
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             cp "$RUNNER_TEMP/family/lesson-catalog.js" "$RUNNER_TEMP/paused-family/lesson-catalog.js"
             diff -qr --exclude=english-trial "$RUNNER_TEMP/family" "$RUNNER_TEMP/paused-family"
