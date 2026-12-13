@@ -4,8 +4,8 @@ import { mergeCourses } from '/zh-worksheet/learningData.js';
 const KEYS = ['edu-r11p-curricula-v1', 'edu-r11p-workbook-1151-v1'];
 const PUBLISHERS = new Set(['康軒', '南一', '翰林']);
 
-// No public lesson mapping until the specific source and downstream rights are cleared.
-// Only site-owned, build-time data can populate this channel. Browser imports stay separate.
+// The base site supports local imports. The family build supplies the checked 115-1
+// catalog here before the final browser checks. Imports never set this value.
 const INCLUDED = null;
 
 export function includedCourses() {

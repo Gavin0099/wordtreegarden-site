@@ -43,6 +43,7 @@ function readOwnLessons() {
 export function mountLessonPicker(container, { onApply, management = false }) {
   container.innerHTML = `<section class="lesson-picker" aria-label="依課本選課">
     <h3>依課本選課</h3><p>選擇教材和課次，查看習寫字與認讀字，再帶入練習。</p>
+    <p data-term-note hidden>115 上・一至六年級，生字依字碼排列。資料來源為<a href="https://ball.ling.sinica.edu.tw/brain/edu/radical.html" target="_blank" rel="noopener noreferrer">中央研究院大腦與語言實驗室</a>（2026-07-23），僅列比對一致的課次。</p>
     <div class="lp-filters" data-filters><label>出版社<select data-field="publisher"></select></label><label>學年度<select data-field="year"></select></label><label>年級<select data-field="grade"></select></label><label>學期<select data-field="semester"></select></label><label class="lp-edition">教材版本<select data-field="edition"></select></label></div>
     <details data-quick-start hidden><summary>使用康軒、南一、翰林字表</summary>
       <p>115 學年度上學期，適用一到六年級。第一次選好檔案，下次就能直接選課。</p>
@@ -136,6 +137,7 @@ export function mountLessonPicker(container, { onApply, management = false }) {
     try { hasWorkbook = localStorage.getItem(WORKBOOK) !== null; }
     catch { /* The catalog reader already reports unavailable storage. */ }
     q('[data-workbook-remove]').hidden = !hasWorkbook;
+    q('[data-term-note]').hidden = !included?.length;
     if (!management) q('[data-quick-start]').hidden = hasWorkbook || Boolean(included?.length);
     if (error) q('[data-own-status]').textContent = error;
   }
