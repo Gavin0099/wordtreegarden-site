@@ -242,8 +242,9 @@ def run(base, channel):
         result['home_tool_links'] = True
         result['sitemap_entries']=len(locations)
         page.goto(base+'/tools/chinese-worksheet/')
-        expect(page.locator('#zh-generate')).to_be_enabled(timeout=30000)
+        expect(page.locator('#zh-generate')).to_be_disabled()
         page.locator('#zh-input').fill('山、木、行')
+        expect(page.locator('#zh-generate')).to_be_enabled(timeout=30000)
         page.locator('.zh-reading-list input').nth(2).fill('ㄏㄤˊ')
         page.locator('#zh-generate').click()
         try:

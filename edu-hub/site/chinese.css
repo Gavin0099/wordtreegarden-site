@@ -178,3 +178,28 @@
 .zh-sources button { display:flex; align-items:center; justify-content:center; gap:.35rem; min-height:44px; }
 .zh-sources .source-icon { font-size:1.05em; line-height:1; }
 @media screen and (min-width:701px) { .zh-sources { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+
+/* Reserve the worksheet controls while their modules load. */
+@media screen {
+  html[data-tool="zh"] #app { min-height: 100vh; }
+  html[data-tool="zh"] .zh-startup { min-height: 32rem; }
+}
+.zh-editor .zh-picker:not([hidden]) { min-height: 19rem; }
+.zh-editor .zh-photo:not([hidden]) { min-height: 20rem; }
+.zh-editor .zh-sources { min-height: 44px; }
+.zh-editor .zh-draft-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; margin-top: .4rem; }
+.zh-editor .zh-draft-actions button { margin: 0; padding-inline: .65rem; }
+.zh-editor .zh-fallback { display: block; margin-top: .75rem; }
+.zh-draft-actions #zh-count { color: #465c50; font-size: .9rem; margin-inline-end: auto; }
+.zh-editor #zh-problem { color: #913a1b; overflow-wrap: anywhere; font-weight: 650; }
+.zh-editor [aria-invalid="true"] { border-color: #aa4822; }
+.zh-editor p:empty { margin: 0; }
+.zh-editor .zh-status { min-height: 1.6em; }
+.zh-editor .zh-data-note, .zh-editor .zh-print-help { font-size: .875rem; line-height: 1.6; }
+.zh-work [hidden] { display: none !important; }
+@media screen and (max-width: 700px) {
+  .zh-editor .zh-sources { min-height: 96px; }
+  .zh-editor .zh-reading-list { max-height: 11rem; }
+  .zh-editor textarea { font-size: 16px; }
+  .zh-work { grid-template-columns: minmax(0, 1fr); }
+}
