@@ -427,7 +427,7 @@ def exercise(browser, base, evidence):
             content_type='text/javascript', body='export async function readLessonWorkbook() { return ' +
             json.dumps(fixture, ensure_ascii=False) + '; }'))
         before_workbook = json.dumps(payload[CHILD_A], sort_keys=True, ensure_ascii=False)
-        first.goto(base + '/workbench/#curriculum-management')
+        first.goto(base + '/workbench/?materials=1#curriculum-management')
         wait(first, "s.phase === 'ready' && s.activeChild === " + json.dumps(CHILD_A))
         manager = first.locator('#curriculum-manager')
         manager.locator('[data-workbook-consent]').check()

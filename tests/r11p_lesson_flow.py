@@ -148,6 +148,7 @@ def run(browser, base):
         assert abs(float(pdf_page.mediabox.width) - 595.28) < 2
         assert abs(float(pdf_page.mediabox.height) - 841.89) < 2
         # Rejecting replacement preserves the input and generated artifact.
+        page.get_by_role('button', name='修改選課').click()
         choose(picker, "南一")
         picker.locator('[data-list] input').first.check()
         page.once('dialog', lambda dialog: dialog.dismiss())
@@ -170,10 +171,11 @@ def run(browser, base):
         page.locator('#answers').click()
         expect(page.locator('#pages .character')).to_have_text('林')
         page.reload()
-        expect(page.locator('#words')).to_have_value('')
+        expect(page.locator('#words')).to_have_value('林 ㄌㄧㄣˊ')
+        assert page.evaluate("sessionStorage.getItem('edu-zh-exam-transfer')") is None
         page.locator('.exam-sources [data-source=review]').click()
         expect(page.locator('#status')).to_contain_text('沒有勾選')
-        expect(page.locator('#words')).to_have_value('')
+        expect(page.locator('#words')).to_have_value('林 ㄌㄧㄣˊ')
         # New parent-provided lesson works with no JSON import in a fresh context below.
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
         assert not blocked and not errors, (blocked, errors)
@@ -181,9 +183,9 @@ def run(browser, base):
         context.route('**/*', route)
         page = context.new_page()
         page.on('pageerror', lambda error: errors.append(str(error)))
-        page.goto(base + '/workbench/#curriculum-management')
+        page.goto(base + '/workbench/?materials=1#curriculum-management')
         picker = page.locator('#curriculum-manager')
-        expect(picker.locator('.lp-advanced')).to_be_visible()
+        expect(picker.locator('[data-manual]')).to_be_visible()
         picker.locator('[data-manual] > summary').click()
         picker.locator('[data-own="year"]').fill('115')
         picker.locator('[data-own="lesson"]').fill('1')
@@ -194,13 +196,14 @@ def run(browser, base):
         choose(picker, '康軒', grade='1')
         picker.locator('[data-list] input').check()
         picker.locator('[data-kind]').select_option('recognition')
-        picker.locator('[data-apply]').click()
+        picker.get_by_role('button', name='製作國字練習紙').click()
         expect(page).to_have_url(base + '/tools/chinese-worksheet/')
         expect(page.locator('#zh-input')).to_have_value('日')
         assert page.evaluate("sessionStorage.getItem('edu-lesson-tool-transfer-v1')") is None
         page.reload()
-        expect(page.locator('#zh-input')).to_have_value('')
-        page.goto(base + '/workbench/#curriculum-management')
+        expect(page.locator('#zh-input')).to_have_value('日')
+        expect(page.locator('.lesson-summary')).to_contain_text('自備教材')
+        page.goto(base + '/workbench/?materials=1#curriculum-management')
         picker = page.locator('#curriculum-manager')
         choose(picker, '康軒', grade='1')
         expect(picker.locator('[data-list] input')).to_have_count(1)
@@ -232,7 +235,7 @@ def workbook_flow(browser, base):
                 "return " + json.dumps([course], ensure_ascii=False) + "; }"))
         context.route("**/lesson-workbook.js", stub)
         page = context.new_page()
-        page.goto(base + '/workbench/#curriculum-management')
+        page.goto(base + '/workbench/?materials=1#curriculum-management')
         picker = page.locator('#curriculum-manager')
         picker.locator('[data-workbook-consent]').check()
         picker.locator('[data-workbook-file]').set_input_files({"name": "bad.xlsx", "mimeType": "application/octet-stream", "buffer": b"bad"})
@@ -242,7 +245,7 @@ def workbook_flow(browser, base):
         expect(picker.locator('[data-workbook-status]')).to_contain_text('已核對')
         expect(picker.locator('[data-list] input')).to_have_count(1)
         picker.locator('[data-list] input').check()
-        picker.locator('[data-apply]').click()
+        picker.get_by_role('button', name='製作國字練習紙').click()
         expect(page.locator('#zh-input')).to_have_value('木')
         page.goto(base + '/tools/chinese-exam/')
         page.locator('[data-source="textbook"]').click()
@@ -254,7 +257,7 @@ def workbook_flow(browser, base):
         older = context.new_page()
         older.goto(base + '/tools/chinese-worksheet/?source=textbook')
         expect(older.locator('.zh-picker [data-list] input')).to_have_count(1)
-        page.goto(base + '/workbench/#curriculum-management')
+        page.goto(base + '/workbench/?materials=1#curriculum-management')
         picker = page.locator('#curriculum-manager')
         page.once('dialog', lambda dialog: dialog.accept())
         picker.locator('[data-workbook-remove]').click()
@@ -307,9 +310,9 @@ def single_picker_mount(browser, base):
             expect(page.locator('#import-status')).to_contain_text('已匯入')
             def hold(route):
                 response = route.fetch()
-                source = response.text().replace(
-                    'export function mountLessonPicker(container, { onApply, management = false }) {',
-                    'export function mountLessonPicker(container, { onApply, management = false }) { window.__pickerMounts = (window.__pickerMounts || 0) + 1;')
+                source, count = re.subn(r'(export function mountLessonPicker\([^\n]+?\) \{)',
+                    r'\1 window.__pickerMounts = (window.__pickerMounts || 0) + 1;', response.text(), count=1)
+                assert count == 1
                 route.fulfill(response=response, body='await new Promise(resolve => window.__releasePicker = resolve);\n' + source)
             context.route('**/lesson-picker.js', hold)
             page.goto(base + route)
@@ -354,7 +357,7 @@ def repeated_fresh_entry(browser, base):
 def management_json_and_scope(browser, base):
     with browser.new_context(viewport={"width": 375, "height": 667}, locale="zh-TW") as context:
         page = context.new_page()
-        page.goto(base + '/workbench/#curriculum-management')
+        page.goto(base + '/workbench/?materials=1#curriculum-management')
         manager = page.locator('#curriculum-manager')
         manager.locator('[data-json] > summary').click()
         files = materials('康軒', 'a', '木')
@@ -367,7 +370,7 @@ def management_json_and_scope(browser, base):
         expect(page.locator('#exam-picker .lp-advanced')).to_have_count(0)
         choose(page.locator('#exam-picker'), '康軒')
         expect(page.locator('#exam-picker [data-list] input')).to_have_count(2)
-        page.goto(base + '/workbench/#curriculum-management')
+        page.goto(base + '/workbench/?materials=1#curriculum-management')
         page.evaluate("localStorage.setItem('edu-r11p-curricula-v1', '{corrupt')")
         page.reload()
         manager = page.locator('#curriculum-manager')
@@ -388,7 +391,7 @@ def management_json_and_scope(browser, base):
           window.EduFamilySync = {getState:() => ({authenticated: sessionStorage.getItem('test-verified') === 'yes', enabled:!!selection(), activeChild:selection()?.child})};
         })()""")
         page = context.new_page()
-        page.goto(base + '/workbench/')
+        page.goto(base + '/workbench/?materials=1#curriculum-management')
         page.evaluate("""() => { sessionStorage.setItem('test-verified','yes'); sessionStorage.setItem('edu-family-scope-v1',JSON.stringify({owner:'owner',session:'session',family:'family',child:'child-a',expires:Date.now()/1000+3600})); }""")
         page.reload()
         manager = page.locator('#curriculum-manager')
@@ -398,29 +401,29 @@ def management_json_and_scope(browser, base):
         manager.locator('[data-save]').click()
         expect(manager.locator('[data-result]')).to_contain_text('離開此頁')
         assert page.evaluate("localStorage.getItem('edu-r11p-parent-lessons-v1')") is None
-        manager.locator('[data-apply]').click()
+        manager.get_by_role('button', name='製作國字練習紙').click()
         expect(page).to_have_url(base + '/tools/chinese-worksheet/')
         expect(page.locator('#zh-input')).to_have_value('山水')
         assert page.evaluate("sessionStorage.getItem('edu-lesson-tool-transfer-v1')") is None
         page.reload()
-        expect(page.locator('#zh-input')).to_have_value('')
+        expect(page.locator('#zh-input')).to_have_value('山水')
+        expect(page.locator('.lesson-summary')).to_be_empty()
         # The child's temporary lesson is not persisted after navigation.
-        page.goto(base + '/workbench/')
+        page.goto(base + '/workbench/?materials=1#curriculum-management')
         expect(page.locator('#curriculum-manager [data-list] input')).to_have_count(0)
         manager = page.locator('#curriculum-manager')
         manager.locator('[data-manual] > summary').click()
         manager.locator('[data-own="lesson"]').fill('1')
         manager.locator('[data-own="writing"]').fill('山')
         manager.locator('[data-save]').click()
-        manager.locator('[data-target]').select_option('exam')
-        manager.locator('[data-apply]').click()
+        manager.get_by_role('button', name='製作國語考卷').click()
         expect(page).to_have_url(base + '/tools/chinese-exam/')
         expect(page.locator('#words')).to_have_value(re.compile('山'))
         assert page.evaluate("sessionStorage.getItem('edu-lesson-tool-transfer-v1')") is None
-        page.goto(base + '/workbench/')
+        page.goto(base + '/workbench/?materials=1#curriculum-management')
         scope = '["owner","session","family","child-a"]'
         def seed(target, timestamp='Date.now()'):
-            page.evaluate("""({target, scope, timestamp}) => sessionStorage.setItem('edu-lesson-tool-transfer-v1', JSON.stringify({version:1,text:'山',target,scope,createdAt:timestamp}))""", {'target':target, 'scope':scope, 'timestamp': 0 if timestamp == 'expired' else int(__import__('time').time()*1000)})
+            page.evaluate("""({target, scope, timestamp}) => sessionStorage.setItem('edu-lesson-tool-transfer-v1', JSON.stringify({version:1,text:'山',kind:'writing',target,scope,createdAt:timestamp}))""", {'target':target, 'scope':scope, 'timestamp': 0 if timestamp == 'expired' else int(__import__('time').time()*1000)})
         # Switched child, logout, wrong route and expired payload are consumed without use.
         for case in ('child', 'logout', 'route', 'expired'):
             page.evaluate("""() => {sessionStorage.setItem('test-verified','yes'); sessionStorage.setItem('edu-family-scope-v1',JSON.stringify({owner:'owner',session:'session',family:'family',child:'child-a',expires:Date.now()/1000+3600})); }""")
@@ -432,7 +435,7 @@ def management_json_and_scope(browser, base):
             page.goto(base + '/tools/chinese-worksheet/')
             expect(page.locator('#zh-input')).to_have_value('')
             assert page.evaluate("sessionStorage.getItem('edu-lesson-tool-transfer-v1')") is None
-            page.goto(base + '/workbench/')
+            page.goto(base + '/workbench/?materials=1#curriculum-management')
 
 def synthetic_workbook():
     """A bounded XLSX fixture made only from invented character rows."""
@@ -596,6 +599,7 @@ def quick_start_flow(browser, base, directory):
         picker.locator('[data-list] input[value="6"]').check()
         picker.locator("[data-apply]").click()
         expect(page.locator("#zh-input")).to_have_value("木")
+        page.get_by_role('button', name='修改選課').click()
         expect(picker.locator('[data-unavailable]')).to_contain_text('尚未收錄')
         assert picker.locator('[data-field=semester] option[value="2"]').evaluate('(e) => e.disabled')
         picker.locator('[data-field=year]').select_option('114')
@@ -612,6 +616,7 @@ def quick_start_flow(browser, base, directory):
         picker.locator('[data-apply]').click()
         expect(page.locator('#zh-input')).to_have_value('木頭')
         page.locator('#zh-input').fill('水')
+        page.get_by_role('button', name='修改選課').click()
         picker.locator('[data-field=year]').select_option('115')
         expect(page.locator('#zh-input')).to_have_value('水')
         expect(picker.locator('[data-extensions]')).to_be_hidden()

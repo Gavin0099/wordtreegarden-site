@@ -8,6 +8,7 @@ const design = allowed.includes(params.get("design"))
 const requestedTool =
   params.get("tool") || document.documentElement.dataset.tool;
 const isWorkbench = requestedTool === "workbench";
+const editMaterials = isWorkbench && params.get("materials") === "1";
 if (isWorkbench) {
   const forwardOldBackupLink = () => { if (location.hash === "#backup") location.replace("/account/#backup"); };
   forwardOldBackupLink();
@@ -272,14 +273,18 @@ function workbench() {
   <section aria-labelledby="dashboard-continue">
     <h2 id="dashboard-continue">接著練習</h2>
     <div class="dashboard-tasks">
-      <div class="dashboard-chinese"><a href="/tools/chinese-worksheet/?resume=1"><strong>國語</strong><span data-subject="chinese">查看保留教材</span><small>繼續練字 →</small></a><a class="dashboard-curriculum" href="/tools/chinese-curriculum/">國字課次查詢 <small>匯入手邊的教材</small></a></div>
-      <a href="/tools/english-dictation/?resume=1"><strong>英文</strong><span data-subject="english">查看保留教材</span><small>繼續聽寫 →</small></a>
+      <a href="/tools/chinese-worksheet/?resume=1"><strong>國語</strong><span data-subject="chinese">查看保留教材</span><small>接續國語練字 →</small></a>
+      <a href="/tools/english-dictation/?resume=1"><strong>英文</strong><span data-subject="english">查看保留教材</span><small>接續英文聽寫 →</small></a>
       <a href="/reading/library/"><strong>閱讀</strong><span data-subject="reading">查看保留進度</span><small>選擇文章 →</small></a>
     </div>
+    <details class="dashboard-details"><summary>重練標記與閱讀進度</summary><section class="week-home" id="week-home"></section></details>
   </section>
-  <section id="curriculum-management" aria-labelledby="curriculum-management-title"><h2 id="curriculum-management-title">教材管理</h2><p>管理國語課本教材，選擇課次後開啟練習工具。</p><div id="curriculum-manager"><p role="status">正在載入教材管理…</p></div></section>
-  <details class="dashboard-details"><summary>已保留教材與待重練項目</summary><section class="week-home" id="week-home"></section></details>
-  <nav class="dashboard-resources" aria-label="準備其他練習"><a href="/tools/chinese-exam/">製作國語考卷 →</a><a href="/resources/">瀏覽所有學習資源 →</a></nav>
+  <section id="curriculum-management" aria-labelledby="curriculum-management-title">
+    <h2 id="curriculum-management-title">${editMaterials ? '自備教材管理' : '教材管理'}</h2>
+    <a href="${editMaterials ? '/workbench/#curriculum-management' : '/workbench/?materials=1#curriculum-management'}">${editMaterials ? '返回教材選擇' : '管理自備教材'}</a>
+    <div id="curriculum-manager"><p role="status">正在載入教材…</p></div>
+  </section>
+  <nav class="dashboard-resources" aria-label="準備其他練習"><a href="/tools/chinese-curriculum/">國字課次查詢 →</a><a href="/resources/">瀏覽所有學習資源 →</a></nav>
   </main>`;
 }
 function toolPage() {
@@ -389,19 +394,6 @@ async function mountTool() {
     labelWorkspaceSections(host, tool === "zh");
     setupPreviewZoom(host, tool === "zh");
     if (tool !== "cards") setupWorkspaceNavigation(host, tool === "zh");
-    if (tool === "zh") {
-      try {
-        const {consumeLessonForTool} = await import('/lesson-transfer.js');
-        const transfer = await consumeLessonForTool('worksheet');
-        const text = transfer?.text;
-        const input = host.querySelector('#zh-input');
-        if (text && !input.value.trim()) {
-          input.value = text; input.dispatchEvent(new Event('input', {bubbles:true}));
-          host.dispatchEvent(new Event('edu-local-only-source'));
-          host.querySelector('.zh-source-status').textContent = transfer.kind === 'extension' ? '已帶入詞語，請核對各字讀音。' : '已從教材管理帶入生字，僅限本機使用。';
-        }
-      } catch { /* The normal editor remains available. */ }
-    }
     if (tool === "zh" && params.get("from") === "curriculum") {
       try {
         const key = "edu-zh-curriculum-draft";
@@ -536,9 +528,9 @@ if (isWorkbench) {
     try {
       if (window.EduFamilyLearning?.ready) await window.EduFamilyLearning.ready;
       const [{mountLessonPicker}, {sendLessonToTool}] = await Promise.all([import('/lesson-picker.js'), import('/lesson-transfer.js')]);
-      mountLessonPicker(manager, {management:true, async onApply(text, {target, kind, current}) {
-        try { await sendLessonToTool(text, target, kind, current); return true; }
-        catch { manager.querySelector('[data-result]').textContent = '無法確認孩子或開啟工具，請重新選擇。'; return false; }
+      mountLessonPicker(manager, {management: true, editMaterials, async onApply(text, selection) {
+        const result = await sendLessonToTool(selection, selection.target, selection.current);
+        return result.ok;
       }});
     } catch { manager.textContent = '教材管理無法載入，請重新整理後再試。'; }
   })();

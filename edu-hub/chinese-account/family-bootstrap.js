@@ -6,6 +6,12 @@
     catch { return null; }
   };
   function select(value) {
+    const previous = selection();
+    if (['owner', 'session', 'family', 'child'].some(key => previous?.[key] !== value?.[key])) {
+      for (const key of ['edu-lesson-return-v1', 'edu-lesson-draft-v1-worksheet', 'edu-lesson-draft-v1-exam']) {
+        sessionStorage.removeItem(key);
+      }
+    }
     if (value) sessionStorage.setItem(selectionKey, JSON.stringify(value));
     else sessionStorage.removeItem(selectionKey);
   }
