@@ -304,7 +304,7 @@ function how() {
 function workbench() {
   return `<main id="main" class="wrap r7-workbench dashboard">
   <header class="r7-workbench-intro dashboard-head">
-    <div><h1>我的練習桌</h1><p id="dashboard-intro">訪客資料保留在這個瀏覽器。</p></div>
+    <div><h1>我的練習桌</h1><p id="dashboard-intro">免登入即可在本裝置保存與接續練習。</p></div>
     <a class="dashboard-start wtg-action wtg-primary" href="/teacher/vocabulary.html">班級詞庫與歷史考卷 <span aria-hidden="true">→</span></a>
   </header>
   <section class="family-status" id="family-status" aria-live="polite"></section>

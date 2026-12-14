@@ -1,0 +1,63 @@
+﻿"""Wave E public discovery and local browser checks."""
+import json, re, sys, threading
+from functools import partial
+from html.parser import HTMLParser
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from xml.etree import ElementTree as ET
+from playwright.sync_api import sync_playwright
+
+class Page(HTMLParser):
+    def __init__(self):
+        super().__init__(); self.meta = {}; self.canonical = []; self.data = []; self.inside = False
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == 'meta' and 'property' in a: self.meta[a['property']] = a.get('content')
+        if tag == 'link' and a.get('rel') == 'canonical': self.canonical.append(a.get('href'))
+        if tag == 'script' and a.get('type') == 'application/ld+json': self.inside = True
+    def handle_data(self, data):
+        if self.inside: self.data.append(json.loads(data))
+    def handle_endtag(self, tag):
+        if tag == 'script': self.inside = False
+
+def main():
+    root=Path(sys.argv[1]).resolve(); channel=sys.argv[2]
+    raw={n:(root/n).read_text(encoding='utf8') for n in ('resources.json','llms.txt','sitemap.xml','robots.txt')}
+    items=json.loads(raw['resources.json']); urls={x['url'] for x in items}
+    sitemap={x.text for x in ET.fromstring(raw['sitemap.xml']).iter('{http://www.sitemaps.org/schemas/sitemap/0.9}loc')}
+    links=set(re.findall(r'\]\((https://wordtreegarden\.com/[^)]*)\)',raw['llms.txt']))
+    assert len(urls)==len(items) and urls==sitemap==links
+    fields={'id','title','url','path','category','summary','audience','free','loginRequired'}
+    for item in items:
+        assert set(item)==fields and item['url']=='https://wordtreegarden.com'+item['path']
+        p=Page(); p.feed((root/item['path'].strip('/')/'index.html').read_text(encoding='utf8'))
+        assert p.canonical==[item['url']], item['path']
+        assert all(p.meta.get('og:'+k) for k in ('title','description','url','image','type'))
+        assert p.meta['og:url']==item['url'] and p.data and p.data[0]['url']==item['url']
+    for text in (raw['resources.json'],raw['llms.txt'],raw['sitemap.xml']):
+        for forbidden in ('/account/','/workbench/','/teacher/','/english-trial/','english-trial-paused.html','passages','textbook','curriculum_data'):
+            assert forbidden not in text, forbidden
+    server=ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory=str(root)))
+    threading.Thread(target=server.serve_forever,daemon=True).start(); base=f'http://127.0.0.1:{server.server_port}'
+    try:
+      with sync_playwright() as pw:
+        browser=pw.chromium.launch(channel=channel); context=browser.new_context(); page=context.new_page(); errors=[]; external=[]
+        page.on('pageerror',lambda e: errors.append(str(e)))
+        page.on('request',lambda r: external.append(r.url) if not r.url.startswith(base) and not r.url.startswith(('data:','blob:')) else None)
+        context.add_init_script("Object.defineProperty(navigator, 'share', {value: undefined}); Object.defineProperty(navigator, 'clipboard', {value: {writeText: async value => {window.copiedLink = value}}});")
+        for route in ('/tools/chinese-worksheet/','/reading/'):
+          for width in (360,375,1440):
+            page.set_viewport_size({'width':width,'height':900}); page.goto(base+route); button=page.locator('.public-share button'); button.wait_for(); button.click()
+            assert page.evaluate('window.copiedLink')=='https://wordtreegarden.com'+route
+            assert '已複製' in page.locator('.public-share [role=status]').inner_text()
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+            page.emulate_media(media='print'); assert not button.is_visible(); page.emulate_media(media='screen')
+        page.goto(base+'/tools/chinese-worksheet/'); page.locator('#zh-input').fill('山、木'); page.locator('[data-save]').first.click()
+        page.goto(base+'/workbench/'); assert '免登入' in page.locator('body').inner_text()
+        page.get_by_role('link',name=re.compile('接續國語')).click(); assert '山' in page.locator('#zh-input').input_value()
+        assert page.evaluate('navigator.serviceWorker.getRegistrations().then(x=>x.length)')==0
+        assert not errors and not external, (errors,external)
+        browser.close()
+    finally: server.shutdown(); server.server_close()
+    print('PASS discovery, privacy, metadata, browser sharing and guest resume')
+if __name__=='__main__': main()
