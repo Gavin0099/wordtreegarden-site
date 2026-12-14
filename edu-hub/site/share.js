@@ -10,7 +10,7 @@
   const status = document.createElement('span');
   status.setAttribute('role', 'status');
   area.append(button, status);
-  main.prepend(area);
+  main.append(area);
   const style = document.createElement('style');
   style.textContent = '.public-share{padding:1rem;display:flex;flex-wrap:wrap;gap:.7rem;align-items:center}.public-share button{cursor:pointer;padding:.6rem 1rem;border:1px solid #326b54;border-radius:.5rem;background:white;color:#245b49;font:inherit}@media print{.public-share{display:none!important}}';
   document.head.append(style);
