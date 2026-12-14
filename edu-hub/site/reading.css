@@ -586,3 +586,19 @@ footer {
   .library-filters[aria-label="選擇年級"][hidden] { display:none; }
   .library-filters button { padding:7px; font-size:.82rem; line-height:1.3; }
 }
+
+/* Shared reading art and flexible controls. */
+.library-filters button { min-height:44px; }
+.lesson-cover { min-height:160px; width:100%; aspect-ratio:3/2; display:grid; place-content:center; text-align:center; font-weight:700; background:#e4eddd; color:#173c34; }
+.lesson-cover[data-genre="科學"] { background:#e4eee8; }
+.lesson-cover[data-genre="生活資訊"] { background:#f4ead4; }
+.hero .lesson-cover { width:300px; min-height:180px; height:auto; }
+@media (max-width:650px) { .hero .lesson-cover { width:100%; min-height:110px; font-size:.8rem; } }
+@media screen and (max-width:560px) { .library-filters[aria-label="選擇年級"] { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media print {
+  @page { size:A4; margin:12mm; }
+  .site-header, .site-footer, footer, nav, .bottom-tab-bar, .mobile-tab-bar, .print-toolbar, #reading-app { display:none !important; }
+  .sheet { width:auto; height:auto; min-height:0; padding:0; margin:0; box-shadow:none; }
+  .sheet-question, .answer { break-inside:avoid; page-break-inside:avoid; }
+  .sheet-story p { orphans:2; widows:2; }
+}

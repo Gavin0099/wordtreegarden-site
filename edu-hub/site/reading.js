@@ -8,14 +8,23 @@ if (params.has('print') || params.has('lesson')) {
   document.querySelector('meta[name=robots]')?.setAttribute('content', 'noindex, nofollow, noarchive');
 }
 const lesson = readingLessons.find(item => item.slug === slug);
+// Versioned Wave C lessons are outside the family sync catalog.
+const localProgressPrefix = 'edu-reading-local-v1:';
+function readReadingProgress(item) {
+  return item.contentVersion
+    ? localStorage.getItem(localProgressPrefix + item.slug)
+    : ReadingProgress.readSaved(item.slug);
+}
 if (lesson) {
   title = lesson.title;
   passages = lesson.passages;
   questions = lesson.questions;
   document.querySelector('.hero h1').textContent = title;
-  document.querySelector('.hero .eyebrow').textContent = `低年級閱讀 · ${lesson.genre}`;
+  document.querySelector('.hero .eyebrow').textContent = `${{low:'低年級', middle:'中年級', high:'高年級'}[lesson.gradeBand || 'low']}閱讀 · ${lesson.genre}`;
   document.querySelector('.hero div > p:not(.eyebrow)').textContent = lesson.intro;
-  document.querySelector('.hero-art').hidden = true;
+  const art = ReadingArt.visual(lesson);
+  art.classList.add('hero-art');
+  document.querySelector('.hero-art').replaceWith(art);
   document.querySelector('.hero .primary').firstChild.textContent = '開始讀文章 ';
   document.querySelector('.story-heading h2').textContent = '讀文章';
   document.querySelector('.print-card h2').textContent = '想用紙筆讀文章？';
@@ -25,6 +34,11 @@ if (lesson) {
   document.querySelector('.print-toolbar a').href = `/reading/${encodeURIComponent(slug)}/`;
 } else if (slug) {
   document.querySelector('.hero div > p:not(.eyebrow)').textContent = '找不到這篇文章，先為你顯示小書架的故事。也可以回閱讀圖書館挑選。';
+}
+if (!lesson) {
+  const art = ReadingArt.visual(bookshelfLesson);
+  art.classList.add('hero-art');
+  document.querySelector('.hero-art').replaceWith(art);
 }
 const labels = ['A', 'B', 'C'];
 const completed = new Set();
@@ -114,6 +128,22 @@ function checkAnswer() {
       <button type="button" data-reveal>看故事線索</button>`;
   }
   updateProgress();
+  updateRecommendation();
+}
+
+function updateRecommendation() {
+  let section = document.querySelector('#reading-recommendation');
+  if (completed.size !== questions.length) { if (section) section.remove(); return; }
+  const band = lesson?.gradeBand || 'low';
+  const next = readingLessons.find(candidate => {
+    if ((candidate.gradeBand || 'low') !== band || candidate.slug === (lesson?.slug || 'bookshelf')) return false;
+    try { return !readReadingProgress(candidate); } catch (_) { return false; }
+  });
+  if (!section) { section = document.createElement('section'); section.id = 'reading-recommendation'; section.className = 'print-card'; questionsEl.after(section); }
+  section.replaceChildren();
+  const heading = document.createElement('h2'); heading.textContent = '閱讀完成！推薦下一篇'; section.append(heading);
+  if (next) { const link = document.createElement('a'); link.className = 'primary'; link.href = `/reading/${encodeURIComponent(next.slug)}/`; link.textContent = `前往：${next.title} →`; section.append(link); }
+  else { const link = document.createElement('a'); link.href = '/reading/library/'; link.textContent = '回閱讀圖書館挑選'; section.append(link); }
 }
 
 function showEvidence() {
@@ -159,14 +189,22 @@ questionsEl.addEventListener('change', event => {
   option.closest('.question').querySelector('.feedback').hidden = true;
   completed.delete(active);
   updateProgress();
+  updateRecommendation();
 });
 renderQuestions();
 showStory(false);
 // Reading progress is deliberately saved only on request, separately from the
 // reusable week recipes. It contains no name or child profile.
 if (!params.has('print') && (!slug || lesson)) {
-  const progressKey = `edu-reading-progress-v1-${lesson ? lesson.slug : 'bookshelf'}`;
   const progressLesson = lesson || bookshelfLesson;
+  const localOnly = Boolean(progressLesson.contentVersion);
+  const progressKey = (localOnly ? localProgressPrefix : ReadingProgress.prefix) + progressLesson.slug;
+  const save = async (value, prior) => {
+    if (!localOnly) return ReadingProgress.saveStored(progressLesson.slug, value, prior);
+    if (value === null) localStorage.removeItem(progressKey);
+    else localStorage.setItem(progressKey, value);
+    window.dispatchEvent(new Event('edu-reading-changed'));
+  };
   const controls = document.createElement('section');
   controls.className = 'reading-local-progress';
   controls.id = 'reading-progress-controls';
@@ -176,13 +214,15 @@ if (!params.has('print') && (!slug || lesson)) {
   const privacy = app.querySelector(".privacy");
   const guidance = controls.querySelector("details > p");
   const read = () => {
-    const raw = ReadingProgress.readSaved(progressLesson.slug);
+    const raw = readReadingProgress(progressLesson);
     if (raw === null) return null;
     return ReadingProgress.parse(progressLesson.slug, raw).value;
   };
   const refresh = () => {
-    const family = window.EduFamilyLearning?.active();
-    privacy.textContent = family
+    const family = !localOnly && window.EduFamilyLearning?.active();
+    privacy.textContent = localOnly
+      ? "本篇進度僅保存於此裝置。"
+      : family
       ? "作答預設只留在這次閱讀。家長可以把進度保留到所選孩子的練習桌。"
       : "作答預設只留在這次閱讀；可選擇在這個瀏覽器保留進度，日後自行接續。";
     guidance.textContent = family
@@ -204,10 +244,10 @@ if (!params.has('print') && (!slug || lesson)) {
   };
   controls.querySelector('[data-save]').onclick = async () => {
     try {
-      const prior = ReadingProgress.readSaved(progressLesson.slug);
+      const prior = readReadingProgress(progressLesson);
       if (prior !== null && !confirm('要以目前進度取代這篇已保留的進度嗎？')) return;
       const answers = questions.map((_, i) => selectedAnswers.has(i) ? selectedAnswers.get(i) : null);
-      await ReadingProgress.saveStored(progressLesson.slug, JSON.stringify({version:1, contentId:ReadingProgress.identity(progressLesson), stage:app.dataset.stage === 'reading' ? 'reading' : 'questions', page:pageIndex, active, answers, completed:[...completed]}), prior);
+      await save(JSON.stringify({version:1, contentId:ReadingProgress.identity(progressLesson), stage:app.dataset.stage === 'reading' ? 'reading' : 'questions', page:pageIndex, active, answers, completed:[...completed]}), prior);
       refresh(); status.textContent = '已保留這篇的進度。';
     } catch (_) { status.textContent = '無法保留進度；仍可繼續閱讀，請檢查瀏覽器儲存設定。'; }
   };
@@ -218,6 +258,7 @@ if (!params.has('print') && (!slug || lesson)) {
       selectedAnswers.clear(); completed.clear();
       saved.answers.forEach((answer, i) => { if (answer !== null) selectedAnswers.set(i, answer); });
       saved.completed.forEach(i => completed.add(i));
+      updateRecommendation();
       pageIndex = saved.page; active = saved.active;
       if (saved.stage === 'questions') showQuestion(); else { renderQuestions(); showStory(true); }
       status.textContent = '已接續保留的進度。';
@@ -225,9 +266,9 @@ if (!params.has('print') && (!slug || lesson)) {
   };
   controls.querySelector('[data-clear]').onclick = async () => {
     try {
-      const prior = ReadingProgress.readSaved(progressLesson.slug);
+      const prior = readReadingProgress(progressLesson);
       if (!confirm('確定清除這篇已保留的進度？目前頁面的作答仍在。')) return;
-      await ReadingProgress.saveStored(progressLesson.slug, null, prior);
+      await save(null, prior);
       refresh(); status.textContent = '已清除保留的進度。';
     } catch (_) { status.textContent = '無法清除進度，資料可能已變更，請重新確認。'; }
   };
