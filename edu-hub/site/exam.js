@@ -377,6 +377,7 @@ $('print').addEventListener('click', () => { if (exam) window.print(); });
       setCustom:() => openSource('custom'), clearPicker:() => pickerApi?.clearSelection(),
       clearFamilyEditor, sourceRevision:() => sourceRevision, editRevision:() => editRevision,
       snapshot:() => ({words:$('words').value, type:$('type').value, photoEntries}),
+      legacyEdited:(content, baseline) => content.words !== baseline || content.type !== 'character',
       load(content, baseline) {
         if (content === null) content = {words:'', type:'character', photoEntries:null};
         if (typeof content.words !== 'string' || !['mixed','character','zhuyin'].includes(content.type)) return false;

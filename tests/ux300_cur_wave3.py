@@ -119,6 +119,88 @@ def tabs(context, base, target):
         page.close()
 
 
+def change_lesson(context, base, target):
+    page = context.new_page()
+    send(page, base, target, 'writing')
+    card = page.locator('.lesson-summary')
+    expect(card).to_contain_text('第 9 課｜大象')
+    editor = page.locator(EDITOR[target])
+    text = editor.input_value()
+    if target == 'worksheet':
+        reading = page.get_by_label('第 1 字 象 的注音')
+        reading.fill('ㄒㄧㄤˋ')
+    else:
+        page.locator('#type').select_option('mixed')
+
+    for keep in (True, False):
+        card.get_by_role('link', name='返回教材管理').click()
+        expect(page).to_have_url(base + MANAGER)
+        manager = page.locator('#curriculum-manager')
+        manager.locator('[data-list] input[value="9"]').uncheck()
+        manager.locator('[data-list] input[value="1"]').check()
+        manager.locator(f'[data-apply="{target}"]').click()
+        expect(page).to_have_url(base + f'/tools/chinese-{target}/')
+        expect(editor).to_have_value(text)
+        apply = card.get_by_role('button', name='套用新教材')
+        expect(apply).to_be_visible()
+        if keep:
+            card.get_by_role('button', name='保留目前草稿').click()
+            expect(editor).to_have_value(text)
+            expect(card).to_contain_text('第 9 課｜大象')
+            if target == 'worksheet':
+                expect(reading).to_have_value('ㄒㄧㄤˋ')
+                text = '鬱'
+                editor.fill(text)
+                page.locator('#zh-large-strokes').check()
+            else:
+                expect(page.locator('#type')).to_have_value('mixed')
+                text = '行 ㄏㄤˊ'
+                editor.fill(text)
+        else:
+            if target == 'worksheet':
+                expect(page.locator('#zh-large-strokes')).to_be_checked()
+            else:
+                expect(page.locator('#type')).to_have_value('mixed')
+            apply.click()
+            expect(card).to_contain_text('第 1 課｜樹木')
+            expect(editor).to_have_value('木' if target == 'worksheet' else '木 ㄇㄨˋ')
+    # The newly accepted lesson is clean, including the settings carried into it.
+    send(page, base, target, 'writing')
+    expect(card).to_contain_text('第 9 課｜大象')
+    expect(card.get_by_role('button', name='套用新教材')).to_have_count(0)
+    # Old tab drafts have no edit flag. Protect their settings even for a V1
+    # transfer of the same character, which carries no readings or settings.
+    if target == 'worksheet':
+        reading.fill('ㄒㄧㄤˋ')
+    else:
+        page.locator('#type').select_option('zhuyin')
+    for word in ('象', '水'):
+        card.get_by_role('link', name='返回教材管理').click()
+        page.evaluate("""([target, word]) => {
+            const key = 'edu-lesson-draft-v1-' + target;
+            const record = JSON.parse(sessionStorage.getItem(key));
+            delete record.data.edited;
+            sessionStorage.setItem(key, JSON.stringify(record));
+            sessionStorage.setItem('edu-lesson-tool-transfer-v1', JSON.stringify({version:1,
+                target, scope:record.scope, text:word, kind:'writing', createdAt:Date.now()}));
+        }""", [target, word])
+        page.goto(base + f'/tools/chinese-{target}/')
+        if word == '象':
+            card.get_by_role('button', name='保留目前草稿').click()
+            expect(card).to_contain_text('第 9 課｜大象')
+            if target == 'worksheet':
+                expect(reading).to_have_value('ㄒㄧㄤˋ')
+            else:
+                expect(page.locator('#type')).to_have_value('zhuyin')
+        else:
+            card.get_by_role('button', name='套用新教材').click()
+            expect(editor).to_have_value('水' if target == 'worksheet' else '水 ㄕㄨㄟˇ')
+            expect(page.locator(STATUS[target])).to_contain_text('舊版教材')
+            expect(page.locator(PICKER[target])).to_be_visible()
+            expect(page.locator(PICKER[target] + ' [data-list] input:checked')).to_have_count(0)
+    page.close()
+
+
 def double_send(context, base):
     page = context.new_page()
     page.goto(base + MANAGER)
@@ -208,6 +290,8 @@ def isolation(context, base, target):
             assert page.evaluate("sessionStorage.getItem('test-snapshot-written')") is None
         returned(page)
         page.locator(f'#curriculum-manager [data-apply="{target}"]').click()
+        expect(editor).to_have_value('祕密')
+        card.get_by_role('button', name='保留目前草稿').click()
         expect(card).to_contain_text('大象')
         editor.fill('祕密')
         page.evaluate('args => switchFamily(...args)', [next_scope, event])
@@ -318,6 +402,7 @@ def main():
             cleared_weekly(context, base)
             account_scope(context, base)
             for target in EDITOR:
+                change_lesson(context, base, target)
                 lifecycle(context, base, target)
                 tabs(context, base, target)
                 isolation(context, base, target)

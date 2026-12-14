@@ -45,17 +45,18 @@ function showSummary(card, picker, s, edited) {
 }
 
 export function lessonDraft(target, {picker, card, status, editor, openPicker, transferReason, getSource, setCustom,
-    clearPicker, clearFamilyEditor, snapshot, load, sourceRevision, editRevision}) {
+    clearPicker, clearFamilyEditor, snapshot, load, legacyEdited, sourceRevision, editRevision}) {
   const key = draftKey(target);
   let owner = checkedLessonScope()?.value, selection = null, baseline = '';
-  let initialized = false, paused = false, explicitlyCleared = false;
+  let initialized = false, paused = false, explicitlyCleared = false, edited = false;
   function reset() {
     selection = null;
     baseline = '';
+    edited = false;
     explicitlyCleared = false;
     card.replaceChildren();
   }
-  function save(cleared = false) {
+  function persist(cleared = false) {
     if (paused || owner === undefined || owner !== checkedLessonScope()?.value) return;
     if (!editor.value) {
       if (selection) {
@@ -68,19 +69,37 @@ export function lessonDraft(target, {picker, card, status, editor, openPicker, t
       return;
     }
     const marker = card.querySelector('[data-edited]');
-    if (marker) marker.hidden = editor.value === baseline;
+    if (marker) marker.hidden = !edited;
     explicitlyCleared = false;
-    writeLessonState(key, {selection, baseline, source:getSource(), content:snapshot()}, owner);
+    const source = getSource();
+    writeLessonState(key, {selection, baseline, source, content:snapshot(),
+      edited:edited || !baseline || editor.value !== baseline || (!!selection && source === 'custom')}, owner);
+  }
+  function save(cleared) {
+    edited = true;
+    persist(cleared);
   }
   function accepted(value) {
     selection = normalizeLessonSelection(value);
     baseline = editor.value;
+    edited = false;
     if (selection) showSummary(card, picker, selection, false);
-    save();
+    else {
+      clearPicker();
+      picker.hidden = getSource() !== 'textbook';
+    }
+    persist();
   }
-  async function restore() {
+  function hasEdits(saved) {
+    return saved.edited ?? (!saved.selection || saved.source === 'custom' || legacyEdited(saved.content, saved.baseline));
+  }
+  function editedRecord() {
     const saved = readLessonState(key);
-    if (!saved || performance.getEntriesByType('navigation')[0]?.type !== 'reload') return false;
+    return saved?.content && hasEdits(saved) ? saved : null;
+  }
+  async function restore(incomingDraft) {
+    const saved = incomingDraft || readLessonState(key);
+    if (!saved || (!incomingDraft && performance.getEntriesByType('navigation')[0]?.type !== 'reload')) return false;
     const edits = editRevision(), scope = owner;
     if (scope === undefined || scope !== checkedLessonScope()?.value) return false;
     paused = true;
@@ -102,10 +121,11 @@ export function lessonDraft(target, {picker, card, status, editor, openPicker, t
         if (!current()) return false;
       }
       if (!load(saved.content, result?.ok ? saved.baseline : null)) throw Error('invalid draft');
+      edited = hasEdits(saved);
+      baseline = saved.baseline;
       if (result?.ok) {
         selection = saved.selection;
-        baseline = saved.baseline;
-        showSummary(card, picker, selection, editor.value !== baseline);
+        showSummary(card, picker, selection, edited);
       }
       if (saved.source === 'custom' && (!saved.selection || result?.ok)) setCustom();
       status.textContent = saved.selection && !result?.ok ?
@@ -120,7 +140,7 @@ export function lessonDraft(target, {picker, card, status, editor, openPicker, t
   }
   window.addEventListener('pagehide', () => {
     // A foreign transfer deliberately leaves the current scope's draft unopened.
-    if (initialized && (transferReason !== 'scope_mismatch' || editor.value)) save();
+    if (initialized && (transferReason !== 'scope_mismatch' || editor.value)) persist();
   });
   onLessonScopeCheck(() => {
     const next = checkedLessonScope()?.value;
@@ -130,7 +150,8 @@ export function lessonDraft(target, {picker, card, status, editor, openPicker, t
       owner = next;
     }
   });
-  return {save, restore, accepted, reset, finishInitialization() { initialized = true; }};
+  return {save, editedRecord, restore, accepted, reset,
+    finishInitialization() { initialized = true; }};
 }
 
 export async function receiveLesson(transfer, {card, openPicker, status, editor, apply, sourceRevision, draft, restoreDraft = true}) {
@@ -144,12 +165,19 @@ export async function receiveLesson(transfer, {card, openPicker, status, editor,
     }
     return;
   }
-  let api, result;
-  if (transfer.selection) {
+  if (checkedLessonScope()?.value !== transfer.scope) return;
+  const saved = restoreDraft && draft.editedRecord();
+  if (saved && !await draft.restore(saved)) return;
+  let api, result, request = sourceRevision();
+  const current = () => request === sourceRevision() && checkedLessonScope()?.value === transfer.scope;
+  async function mountPicker() {
     const mounting = openPicker();
-    const request = sourceRevision();
+    request = sourceRevision();
     api = await mounting;
-    if (request !== sourceRevision()) return;
+  }
+  if (transfer.selection && !saved) {
+    await mountPicker();
+    if (!current()) return;
     result = api ? await api.restoreSelection(transfer.selection, {scope:transfer.scope})
       : {reason:'catalog_unavailable'};
     if (request !== sourceRevision()) return;
@@ -158,8 +186,6 @@ export async function receiveLesson(transfer, {card, openPicker, status, editor,
       return;
     }
   }
-  const request = sourceRevision();
-  const current = () => request === sourceRevision() && checkedLessonScope()?.value === transfer.scope;
   async function accept(confirming = false) {
     if (!current()) {
       card.replaceChildren();
@@ -168,6 +194,8 @@ export async function receiveLesson(transfer, {card, openPicker, status, editor,
     }
     card.replaceChildren();
     if (confirming && transfer.selection) {
+      if (saved) await mountPicker();
+      if (!current()) return;
       try {
         result = await api?.restoreSelection(transfer.selection, {scope:transfer.scope, refresh:true});
       } catch { result = {reason:'catalog_unavailable'}; }
@@ -183,17 +211,18 @@ export async function receiveLesson(transfer, {card, openPicker, status, editor,
     }
     if (!await apply(transfer, current) || !current()) return;
     const fallback = transfer.message || (result?.reason && reasons[result.reason] + '，只帶入文字，請重新選課。');
-    if (fallback) { status.textContent = fallback; return; }
-    draft.accepted(transfer.selection);
+    draft.accepted(fallback ? null : transfer.selection);
+    if (fallback) status.textContent = fallback;
   }
 
   if (!current()) return;
-  if (editor.value.trim() && editor.value !== transfer.text) {
+  if (saved || (editor.value.trim() && editor.value !== transfer.text)) {
+    const previousSummary = [...card.childNodes];
     const notice = document.createElement('p');
     const reason = transfer.version === 1 ? '舊版教材只提供文字。' : result?.reason ? reasons[result.reason] + '。' : '';
     notice.textContent = reason + '目前有其他草稿，請選擇要使用的內容。';
     card.replaceChildren(notice, button('套用新教材', () => accept(true)), button('保留目前草稿', () => {
-      card.replaceChildren();
+      card.replaceChildren(...previousSummary);
       status.textContent = '已保留目前草稿。';
     }));
   } else await accept();

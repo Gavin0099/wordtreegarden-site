@@ -601,6 +601,8 @@ window.EduChinese = {
           setCustom:() => selectSource('custom'), clearPicker:() => pickerApi?.clearSelection(),
           clearFamilyEditor, sourceRevision:() => sourceRevision, editRevision:() => revision,
           snapshot:() => ({recipe:adapter.getRecipe(), localOnly, photoEntries}),
+          legacyEdited:({recipe}, baseline) => recipe?.text !== baseline || recipe?.largeStrokes ||
+            recipe?.readings?.some(item => item?.zhuyin),
           load(content, baseline) {
             const recipe = content === null ? {text:'', readings:[]} : content.recipe;
             // Keep unfinished input on reload; validateDraft still gates generation.

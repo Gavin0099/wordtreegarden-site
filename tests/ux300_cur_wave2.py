@@ -199,6 +199,17 @@ def degraded_transfers(page, base, target):
           sessionStorage.setItem('edu-lesson-tool-transfer-v1', JSON.stringify(original));
         }""", dict(original=original, reason=reason))
         page.reload()
+        if reason == 'content':
+            expect(editor).to_have_value(draft)
+            page.get_by_role('button', name='套用新教材').click()
+            expect(status).to_contain_text('已保留目前草稿')
+            expect(editor).to_have_value(draft)
+            # The same mismatch can still fall back to text when the editor is empty.
+            editor.fill('')
+            page.evaluate("""original => sessionStorage.setItem('edu-lesson-tool-transfer-v1',
+                JSON.stringify({...original, selection:{...original.selection, text:'山'},
+                    transferId:crypto.randomUUID(), createdAt:Date.now()}))""", original)
+            page.reload()
         expect(status).to_contain_text(message)
         if reason not in ('scope', 'content'):
             expect(editor).to_have_value(draft)
@@ -262,11 +273,12 @@ def saved_draft_and_review(page, base):
 def run(directory, channel):
     with loopback(directory) as base, sync_playwright() as pw:
         browser = pw.chromium.launch(channel=channel)
-        page = browser.new_context(locale='zh-TW').new_page()
-        external = restrict_to_loopback(page.context, base)
-        page.add_init_script("window.incomingLesson = JSON.parse(sessionStorage.getItem('edu-lesson-tool-transfer-v1'))")
+        context = browser.new_context(locale='zh-TW')
+        external = restrict_to_loopback(context, base)
+        context.add_init_script("window.incomingLesson = JSON.parse(sessionStorage.getItem('edu-lesson-tool-transfer-v1'))")
         src = fixture_catalog(directory)
-        page.route('**/lesson-catalog.js', lambda r: r.fulfill(content_type='text/javascript', body=src))
+        context.route('**/lesson-catalog.js', lambda r: r.fulfill(content_type='text/javascript', body=src))
+        page = context.new_page()
         # Pause only delivery, allowing real editor operations before consumption.
         receiver = (directory / 'lesson-receiver.js').read_text(encoding='utf8')
         url = '**/lesson-receiver.js'
@@ -277,15 +289,22 @@ def run(directory, channel):
         conflicts(page, base, 'exam')
         for target in ['worksheet', 'exam']:
             deleted_while_confirming(page, base, target)
-        page.unroute(url)
+        page.close()
+        page = context.new_page()
         saved_url = save_exam(page, base)
         saved_exams = "JSON.parse(localStorage.getItem('wordtree.teacher.guest.v1:write_practice_vocabulary_v2')).exams"
         before = page.evaluate(saved_exams)
         exam(page, base)
         assert page.evaluate(saved_exams) == before
         for target in ['worksheet', 'exam']:
+            page.close()
+            page = context.new_page()
             degraded_transfers(page, base, target)
+            page.close()
+            page = context.new_page()
             interrupted_transfer(page, base, target, src)
+        page.close()
+        page = context.new_page()
         page.goto(saved_url)
         expect(page.locator('#examControls')).to_be_visible()
         saved_draft_and_review(page, base)
