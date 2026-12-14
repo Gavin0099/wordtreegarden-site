@@ -177,13 +177,24 @@ def exercise(browser, base, evidence):
             raise AssertionError((condition, snapshot, seen_errors, unexpected)) from error
     def api(page, call):
         return page.evaluate("() => window.EduFamilySync." + call)
+    lesson_keys = ["edu-lesson-return-v1", "edu-lesson-draft-v1-worksheet", "edu-lesson-draft-v1-exam"]
+    def seed_lesson_state(page):
+        page.evaluate("""async keys => {
+            const {writeLessonState} = await import('/lesson-session.js');
+            for (const key of keys) writeLessonState(key, {fixture:true}, EduWeek.readScope().value);
+        }""", lesson_keys)
+        assert page.evaluate("keys => keys.every(k => sessionStorage.getItem(k))", lesson_keys)
+    def expect_lesson_state_erased(page):
+        assert page.evaluate("keys => keys.every(k => sessionStorage.getItem(k) === null)", lesson_keys)
     def login(page, owner):
         result["next_owner"] = owner
         page.goto(base + "/account/")
         wait(page, "s.phase === 'guest'")
+        seed_lesson_state(page)
         page.get_by_role("button", name="使用 Google 帳號登入").click()
         wait(page, "s.phase === 'ready' && s.authenticated")
         assert page.url == auth_login
+        expect_lesson_state_erased(page)
         page.goto(base + desk)
         wait(page, "s.phase === 'ready'")
         assert not state(page)["enabled"]
@@ -427,7 +438,7 @@ def exercise(browser, base, evidence):
             content_type='text/javascript', body='export async function readLessonWorkbook() { return ' +
             json.dumps(fixture, ensure_ascii=False) + '; }'))
         before_workbook = json.dumps(payload[CHILD_A], sort_keys=True, ensure_ascii=False)
-        first.goto(base + '/workbench/#curriculum-management')
+        first.goto(base + '/workbench/?materials=1#curriculum-management')
         wait(first, "s.phase === 'ready' && s.activeChild === " + json.dumps(CHILD_A))
         manager = first.locator('#curriculum-manager')
         manager.locator('[data-workbook-consent]').check()
@@ -471,6 +482,18 @@ def exercise(browser, base, evidence):
         wait(second, "s.children.length === 2 && !s.pending")
         assert state(second)["activeChild"] == CHILD_A
         second_child = next(child["handle"] for child in state(second)["children"] if child["handle"] != CHILD_A)
+        seed_lesson_state(second)
+        second.goto(base + "/account/")
+        wait(second, "s.enabled && s.phase === 'ready'")
+        assert second.evaluate("keys => keys.every(k => sessionStorage.getItem(k))", lesson_keys)
+        second.locator("#account-actions select").select_option(second_child)
+        wait(second, "s.activeChild !== " + json.dumps(CHILD_A) + " && s.phase === 'ready'")
+        expect_lesson_state_erased(second)
+        second.locator("#account-actions select").select_option(CHILD_A)
+        wait(second, "s.activeChild === " + json.dumps(CHILD_A) + " && s.phase === 'ready'")
+        second.goto(base + desk)
+        wait(second, "s.enabled && s.phase === 'ready'")
+        expect_lesson_state_erased(second)
         second.locator("#family-status select").select_option(second_child)
         wait(second, "s.activeChild !== " + json.dumps(CHILD_A) + " && s.phase === 'ready'")
         locked_teacher_pages(second, exam_id)
@@ -528,6 +551,7 @@ def exercise(browser, base, evidence):
         sibling.add_init_script(f"sessionStorage.setItem('edu-family-scope-v1', {json.dumps(seed)})")
         sibling.goto(base + desk)
         wait(sibling, "s.phase === 'ready' && s.enabled")
+        seed_lesson_state(sibling)
         second.goto(base + "/resources/")
         expect(second.get_by_role("link", name="帳號（已登入）")).to_be_visible()
         second.goto(base + "/zh-worksheet/index.html")
@@ -568,10 +592,13 @@ def exercise(browser, base, evidence):
         assert second.locator(".family-pending").count() == 2
         second.get_by_role("button", name="取消登出").click()
         assert state(second)["authenticated"]
+        seed_lesson_state(second)
         second.get_by_role("button", name="登出", exact=True).click()
         second.get_by_role("button", name="確認捨棄待同步資料並登出").click()
         second.wait_for_url(base + "/account/")
         sibling.wait_for_url(base + "/account/")
+        expect_lesson_state_erased(second)
+        expect_lesson_state_erased(sibling)
         leftovers = second.evaluate("""() => new Promise((resolve,reject) => {
           const open=indexedDB.open("edu-family-learning-v1",1);
           open.onerror=()=>reject(open.error);
@@ -673,6 +700,7 @@ def main():
                   "both conflict resolution choices","idempotent lost ACK retry",
                   "child-scoped backup, missing-only restore preserving current and previous, foreign child rejected",
                   "anonymous child creation and existing selection preserved","cross-child/cross-owner isolation",
+                  "lesson return and both drafts retained for the same child, erased on account-page child switch, guest login and two-tab logout",
                   "curriculum preference metadata and unavailable local materials message","new worksheet picker preference and restricted curriculum block",
                   "resource signed-in label and legacy fallback account link",
                   "UI first-time opt-in creates primary child; child selection and addition, backup download and missing-only restore",

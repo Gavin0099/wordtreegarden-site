@@ -4,7 +4,7 @@ window.EduChinese = {
       <div class="zh-work">
         <div class="zh-editor">
           <div class="zh-sources" aria-label="選擇教材來源"><button type="button" data-source="textbook"><span aria-hidden="true" class="source-icon">▤</span><span>課本教材</span></button><button type="button" data-source="custom"><span aria-hidden="true" class="source-icon">✎</span><span>自訂生字</span></button><button type="button" data-source="review"><span aria-hidden="true" class="source-icon">↻</span><span>錯題複習</span></button></div>
-          <div class="zh-picker" hidden><p role="status">正在準備課次…</p></div><div class="zh-photo" hidden></div><p class="zh-source-status" role="status"></p>
+          <div class="lesson-summary"></div><div class="zh-picker" hidden><p role="status">正在準備課次…</p></div><div class="zh-photo" hidden></div><p class="zh-source-status" role="status"></p>
           <label for="zh-input">本次練習生字</label>
           <p id="zh-format">選課帶入或直接貼上。空格、換行、頓號、逗號和分號都可以分隔，重複字照原順序保留。</p>
           <textarea id="zh-input" rows="3" aria-describedby="zh-format zh-count zh-problem" placeholder="例如：蘋果、學校、朋友"></textarea>
@@ -148,6 +148,7 @@ window.EduChinese = {
           entry.zhuyin = field.value.trim();
           field.setAttribute("aria-invalid", String(!validReading(entry.zhuyin)));
           invalidate();
+          tabDraft?.save();
         });
         label.append(field); list.append(label);
       });
@@ -208,7 +209,8 @@ window.EduChinese = {
     }
 
     const sourceStatus = $(".zh-source-status"), picker = $(".zh-picker");
-    let appliedLesson = null;
+    const summary = $(".lesson-summary");
+    let appliedLesson = null, tabDraft = null;
     input.addEventListener("input", () => { appliedLesson = null; });
     picker.addEventListener("lesson-edition-change", () => {
       if (appliedLesson === null) return;
@@ -221,19 +223,26 @@ window.EduChinese = {
       sourceStatus.textContent = edited ? "已切換教材，保留剛才編輯的草稿。" : "請重新選課帶入。";
     });
     const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "/lesson-picker.css"; document.head.append(css);
-    let pickerMounted = false, localOnly = false, sourceRevision = 0, photoControl = null, photoEntries = null;
+    let pickerApi = null, localOnly = false, sourceRevision = 0, photoControl = null, photoEntries = null;
+    picker.addEventListener('change', () => { sourceRevision++; summary.replaceChildren(); });
     const photoHost = $(".zh-photo");
     const getScope = () => window.EduWeek?.readScope() ?? {ok:false, value:null};
     let currentScope = getScope();
+    function clearFamilyEditor() {
+      tabDraft?.reset();
+      photoControl?.destroy(); photoControl = null; photoEntries = null; photoHost.hidden = true;
+      summary.replaceChildren();
+      picker.hidden = $('[data-source=textbook]').getAttribute('aria-pressed') !== 'true';
+      currentScope = getScope(); sourceRevision++; cleared = null; composing = false;
+      largeStrokes.checked = false; localOnly = false;
+      input.value = ""; input.dispatchEvent(new Event("input", {bubbles:true}));
+      pages = []; page = 0; resizeObserver?.disconnect(); preview.replaceChildren(); preview.classList.remove("zh-stale");
+      $(".zh-page-number").textContent = ""; pagination.hidden = true; download.disabled = true;
+      sourceStatus.textContent = "孩子已切換，請重新選擇教材。";
+    }
     window.addEventListener("edu-family-sync-changed", () => {
       const next = getScope();
-      if ((next.ok && currentScope.ok && next.value !== currentScope.value) || next.ok !== currentScope.ok) {
-        photoControl?.destroy(); photoControl = null; photoEntries = null; photoHost.hidden = true;
-        currentScope = next; sourceRevision++; cleared = null; composing = false; input.value = ""; input.dispatchEvent(new Event("input", {bubbles:true}));
-        pages = []; page = 0; resizeObserver?.disconnect(); preview.replaceChildren(); preview.classList.remove("zh-stale");
-        $(".zh-page-number").textContent = ""; pagination.hidden = true; download.disabled = true;
-        sourceStatus.textContent = "孩子已切換，請重新選擇教材。";
-      }
+      if (!tabDraft && (next.ok !== currentScope.ok || next.value !== currentScope.value)) clearFamilyEditor();
     });
     const sourceButtons = [...host.querySelectorAll("[data-source]")];
     function markSource(source) { sourceButtons.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.source === source))); }
@@ -243,6 +252,7 @@ window.EduChinese = {
         invalidate();
         sourceStatus.textContent = "";
       }
+      summary.replaceChildren();
       const request = ++sourceRevision, scope = getScope(), before = input.value;
       photoControl?.destroy(); photoControl = null; photoHost.hidden = source !== "photo";
       markSource(source); picker.hidden = source !== "textbook";
@@ -269,19 +279,20 @@ window.EduChinese = {
         }
         return;
       }
-      if (source === "textbook" && !pickerMounted) {
+      if (source === "textbook" && !pickerApi) {
         try {
           const {mountLessonPicker} = await import('/lesson-picker.js');
-          if (pickerMounted) return;
-          mountLessonPicker(picker, {onApply(text, metadata) {
+          if (pickerApi) return pickerApi;
+          pickerApi = mountLessonPicker(picker, {onApply(text, metadata) {
             if (input.value.trim() && !confirm("套用課本教材會取代目前輸入，確定繼續嗎？")) return false;
             localOnly = true; host.dispatchEvent(new Event("edu-local-only-source"));
             input.value = text; input.dispatchEvent(new Event("input", {bubbles:true}));
             appliedLesson = input.value;
+            tabDraft?.accepted(metadata);
             sourceStatus.textContent = metadata.kind === "extension" ? "已帶入所選詞語，請核對每個字的讀音。僅限本機使用。" : metadata.original ? "已帶入字樹主題練習字，請核對字音。" : "已帶入課本生字，這份內容僅限本機使用。";
             input.focus({preventScroll:true}); input.scrollIntoView({block:"nearest"});
             return true;
-          }}); pickerMounted = true;
+          }});
 
         } catch (_) { picker.replaceChildren(); sourceStatus.textContent = "教材選擇器無法載入，仍可直接輸入生字。"; }
       } else if (source === "textbook") {
@@ -298,7 +309,11 @@ window.EduChinese = {
           adapter.loadRecipe(recipe); sourceStatus.textContent = "已載入勾選的重練項目。";
           input.focus({preventScroll:true}); input.scrollIntoView({block:"nearest"});
         } catch (_) { sourceStatus.textContent = "無法讀取重練項目，原有輸入未變更。"; }
-      } else if (source === "custom") input.focus();
+      } else if (source === "custom") {
+        if (input.value) sourceStatus.textContent = '已保留目前草稿，可繼續編輯。';
+        input.focus();
+      }
+      return pickerApi;
     }
     import('/photo-source.js').then(({photoAvailable}) => {
       if (!photoAvailable) return;
@@ -381,6 +396,7 @@ window.EduChinese = {
       const reset = syncEntries();
       invalidate();
       if (reset) status.textContent = "重複字的位置有歧義，相關注音已清除，請重新確認。";
+      tabDraft?.save(!input.value);
     }
     input.addEventListener("compositionstart", () => {
       composing = true;
@@ -400,6 +416,7 @@ window.EduChinese = {
       input.value = ""; entries = []; photoEntries = null;
       largeStrokes.checked = false;
       syncEntries(); invalidate();
+      tabDraft?.save(true);
       status.textContent = "已清空，可復原上一次的生字、注音和放大頁設定。";
     });
     $(".zh-undo").addEventListener("click", () => {
@@ -411,7 +428,7 @@ window.EduChinese = {
       status.textContent = "已復原，請重新產生練習紙。";
     });
     validateDraft();
-    largeStrokes.addEventListener("change", invalidate);
+    largeStrokes.addEventListener("change", () => { invalidate(); tabDraft?.save(); });
     $(".zh-sample").addEventListener("click", () => {
       input.value = "山水日月木林雨";
       edit();
@@ -531,22 +548,28 @@ window.EduChinese = {
         download.disabled = snapshot !== revision || generatedText === null;
       }
     });
+    function restoreEditor(recipe) {
+      cleared = null;
+      composing = false;
+      input.value = recipe.text;
+      largeStrokes.checked = recipe.largeStrokes ?? false;
+      entries = recipe.readings.map(({char, zhuyin}) => ({char, zhuyin}));
+      syncEntries(); invalidate();
+    }
     const adapter = {
       isLocalOnly() { return localOnly; },
       getRecipe() { return { text: input.value, readings: entries.map(({char, zhuyin}) => ({char, zhuyin})), largeStrokes: largeStrokes.checked }; },
-      loadRecipe(recipe) {
+      loadRecipe(recipe, provenance) {
         photoEntries = null;
         if (!recipe || typeof recipe.text !== "string" || !Array.isArray(recipe.readings)) throw new TypeError("無效的國語教材");
         if (recipe.largeStrokes !== undefined && typeof recipe.largeStrokes !== "boolean") throw new TypeError("無效的放大頁選項");
         const {chars, invalid, overflow} = parseDraft(recipe.text);
         if (chars.length !== recipe.readings.length || recipe.readings.some((item, i) => !item || item.char !== chars[i] || typeof item.zhuyin !== "string" || !validReading(item.zhuyin))) throw new TypeError("國語教材與注音不相符");
         if (invalid.size || overflow) throw new TypeError("無效的國語教材");
-        cleared = null;
-        composing = false;
-        input.value = recipe.text;
-        largeStrokes.checked = recipe.largeStrokes ?? false;
-        entries = recipe.readings.map(item => ({char: item.char, zhuyin: item.zhuyin}));
-        syncEntries(); invalidate();
+        tabDraft?.reset();
+        appliedLesson = null;
+        if (provenance) localOnly = provenance.localOnly;
+        restoreEditor(recipe);
       }
     };
     try {
@@ -562,6 +585,60 @@ window.EduChinese = {
         }
       }
     } catch (_) { sourceStatus.textContent = '無法帶入照片內容，請重新選擇。'; }
+    async function receive() {
+      const initial = sourceRevision;
+      let editing = false;
+      const noteInput = event => { if (event.isTrusted) editing = true; };
+      host.addEventListener('input', noteInput, true);
+      try {
+        const [{consumeLessonForTool}, {receiveLesson, lessonDraft}] = await Promise.all([
+          import('/lesson-transfer.js'), import('/lesson-receiver.js')]);
+        const transfer = await consumeLessonForTool('worksheet');
+        await window.EduFamilyLearning?.ready;
+        const openPicker = () => selectSource('textbook');
+        tabDraft = lessonDraft('worksheet', {picker, card:summary, status:sourceStatus, editor:input, openPicker, transferReason:transfer.reason,
+          getSource:() => sourceButtons.find(b => b.getAttribute('aria-pressed') === 'true')?.dataset.source,
+          setCustom:() => selectSource('custom'), clearPicker:() => pickerApi?.clearSelection(),
+          clearFamilyEditor, sourceRevision:() => sourceRevision, editRevision:() => revision,
+          snapshot:() => ({recipe:adapter.getRecipe(), localOnly, photoEntries}),
+          legacyEdited:({recipe}, baseline) => recipe?.text !== baseline || recipe?.largeStrokes ||
+            recipe?.readings?.some(item => item?.zhuyin),
+          load(content, baseline) {
+            const recipe = content === null ? {text:'', readings:[]} : content.recipe;
+            // Keep unfinished input on reload; validateDraft still gates generation.
+            if (typeof recipe?.text !== 'string' || !Array.isArray(recipe.readings) ||
+                !recipe.readings.every(item => typeof item?.char === 'string' && typeof item.zhuyin === 'string') ||
+                (recipe.largeStrokes !== undefined && typeof recipe.largeStrokes !== 'boolean')) return false;
+            restoreEditor(recipe);
+            appliedLesson = baseline === input.value ? baseline : null;
+            localOnly = content !== null && content.localOnly !== false;
+            if (localOnly) host.dispatchEvent(new Event('edu-local-only-source'));
+            photoEntries = content?.photoEntries ?? null;
+            return true;
+          }});
+        if (initial !== sourceRevision || ((editing || cleared) && transfer.reason === 'empty')) {
+          tabDraft.save(!input.value && (editing || !!cleared));
+          tabDraft.finishInitialization();
+          return;
+        }
+        await receiveLesson(transfer, {card:summary, openPicker, draft:tabDraft, restoreDraft:!editing && !cleared,
+          status:sourceStatus, editor:input, sourceRevision:() => sourceRevision,
+          apply(material) {
+            localOnly = true;
+            host.dispatchEvent(new Event('edu-local-only-source'));
+            if (input.value !== material.text) {
+              input.value = material.text;
+              input.dispatchEvent(new Event('input', {bubbles:true}));
+            }
+            appliedLesson = input.value;
+            sourceStatus.textContent = '教材已帶入本次練習，請核對字音。';
+            return true;
+          }});
+        tabDraft.finishInitialization();
+      } catch { sourceStatus.textContent = '無法讀取傳入教材，請重新選課。'; }
+      finally { host.removeEventListener('input', noteInput, true); }
+    }
+    void receive();
     return adapter;
   },
 };

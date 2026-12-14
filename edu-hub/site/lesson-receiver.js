@@ -1,0 +1,235 @@
+import {checkedLessonScope, normalizeLessonSelection} from '/lesson-transfer.js';
+import {draftKey, onLessonScopeCheck, readLessonState, writeLessonState} from '/lesson-session.js';
+
+const reasons = {
+  expired: '教材連結已過期', replayed: '這份教材連結已使用',
+  scope_mismatch: '目前家庭或孩子與傳入教材不符', target_mismatch: '教材目的工具不符',
+  invalid: '教材資料不完整', superseded: '選課已變更',
+  catalog_missing: '此裝置沒有這份教材', catalog_unavailable: '無法讀取教材目錄',
+  edition_mismatch: '教材版本已變更', missing_lessons: '部分課次已變更',
+  content_mismatch: '教材字詞或來源已變更'
+};
+
+function button(label, action) {
+  const node = document.createElement('button');
+  node.type = 'button';
+  node.textContent = label;
+  node.addEventListener('click', action, {once:true});
+  return node;
+}
+
+function showSummary(card, picker, s, edited) {
+  const origin = {textbook:'課本教材', 'original-practice':'字樹自編練習', 'user-imported':'自備教材'}[s.sourceType];
+  const kind = {writing:'習寫字', recognition:'認讀字', both:'習寫字與認讀字', extension:'所選詞語'}[s.contentKind];
+  const title = document.createElement('strong');
+  title.textContent = '選課來源｜' + s.publisher + ' · ' + s.academicYear + ' 學年度 · ' + s.grade + ' 年級' + (s.semester === 1 ? '上' : '下') + '學期';
+  const lessons = document.createElement('p');
+  lessons.textContent = s.lessons.map(l => '第 ' + l.number + ' 課｜' + (l.title || '課名待確認')).join('、');
+  const detail = document.createElement('p');
+  const count = [...s.text.replace(/\s/g, '')].length;
+  detail.textContent = origin + ' · ' + (s.sourceType === 'original-practice' && kind === '習寫字' ? '主題練習字' : kind)
+    + ' · ' + (s.contentKind === 'extension' ? s.extensions.length + ' 詞／' : '') + count + ' 字';
+  picker.hidden = true;
+  const change = document.createElement('strong');
+  change.dataset.edited = '';
+  change.textContent = '已編輯教材';
+  change.hidden = !edited;
+  const back = document.createElement('a');
+  back.href = '/workbench/#curriculum-management';
+  back.textContent = '返回教材管理';
+  card.replaceChildren(title, lessons, detail, change, button('修改選課', () => {
+    card.replaceChildren();
+    picker.hidden = false;
+    picker.querySelector('[data-field=publisher]')?.focus();
+  }), back);
+}
+
+export function lessonDraft(target, {picker, card, status, editor, openPicker, transferReason, getSource, setCustom,
+    clearPicker, clearFamilyEditor, snapshot, load, legacyEdited, sourceRevision, editRevision}) {
+  const key = draftKey(target);
+  let owner = checkedLessonScope()?.value, selection = null, baseline = '';
+  let initialized = false, paused = false, explicitlyCleared = false, edited = false;
+  function reset() {
+    selection = null;
+    baseline = '';
+    edited = false;
+    explicitlyCleared = false;
+    card.replaceChildren();
+  }
+  function persist(cleared = false) {
+    if (paused || owner === undefined || owner !== checkedLessonScope()?.value) return;
+    if (!editor.value) {
+      if (selection) {
+        reset();
+        clearPicker();
+        picker.hidden = getSource() !== 'textbook';
+      }
+      explicitlyCleared ||= cleared === true;
+      writeLessonState(key, explicitlyCleared ? {cleared:true} : null, owner);
+      return;
+    }
+    const marker = card.querySelector('[data-edited]');
+    if (marker) marker.hidden = !edited;
+    explicitlyCleared = false;
+    const source = getSource();
+    writeLessonState(key, {selection, baseline, source, content:snapshot(),
+      edited:edited || !baseline || editor.value !== baseline || (!!selection && source === 'custom')}, owner);
+  }
+  function save(cleared) {
+    edited = true;
+    persist(cleared);
+  }
+  function accepted(value) {
+    selection = normalizeLessonSelection(value);
+    baseline = editor.value;
+    edited = false;
+    if (selection) showSummary(card, picker, selection, false);
+    else {
+      clearPicker();
+      picker.hidden = getSource() !== 'textbook';
+    }
+    persist();
+  }
+  function hasEdits(saved) {
+    return saved.edited ?? (!saved.selection || saved.source === 'custom' || legacyEdited(saved.content, saved.baseline));
+  }
+  function editedRecord() {
+    const saved = readLessonState(key);
+    return saved?.content && hasEdits(saved) ? saved : null;
+  }
+  async function restore(incomingDraft) {
+    const saved = incomingDraft || readLessonState(key);
+    if (!saved || (!incomingDraft && performance.getEntriesByType('navigation')[0]?.type !== 'reload')) return false;
+    const edits = editRevision(), scope = owner;
+    if (scope === undefined || scope !== checkedLessonScope()?.value) return false;
+    paused = true;
+    try {
+      if (saved.cleared) {
+        load(null);
+        clearPicker();
+        explicitlyCleared = true;
+        status.textContent = '已清空本分頁的編輯草稿。';
+        return true;
+      }
+      let result;
+      if (saved.selection) {
+        const mounting = openPicker(), request = sourceRevision();
+        const api = await mounting;
+        const current = () => request === sourceRevision() && edits === editRevision() && scope === checkedLessonScope()?.value;
+        if (!current()) return false;
+        result = await api?.restoreSelection(saved.selection, {scope});
+        if (!current()) return false;
+      }
+      if (!load(saved.content, result?.ok ? saved.baseline : null)) throw Error('invalid draft');
+      edited = hasEdits(saved);
+      baseline = saved.baseline;
+      if (result?.ok) {
+        selection = saved.selection;
+        showSummary(card, picker, selection, edited);
+      }
+      if (saved.source === 'custom' && (!saved.selection || result?.ok)) setCustom();
+      status.textContent = saved.selection && !result?.ok ?
+        '已保留本次編輯文字，教材無法核對，請重新選課。' : '已還原本分頁的編輯草稿。';
+      return true;
+    } catch {
+      reset();
+      await openPicker();
+      status.textContent = '編輯草稿無法還原，請重新選課。';
+      return false;
+    } finally { paused = false; }
+  }
+  window.addEventListener('pagehide', () => {
+    // A foreign transfer deliberately leaves the current scope's draft unopened.
+    if (initialized && (transferReason !== 'scope_mismatch' || editor.value)) persist();
+  });
+  onLessonScopeCheck(() => {
+    const next = checkedLessonScope()?.value;
+    if (next !== owner) {
+      reset();
+      clearFamilyEditor();
+      owner = next;
+    }
+  });
+  return {save, editedRecord, restore, accepted, reset, editRevision,
+    finishInitialization() { initialized = true; }};
+}
+
+export async function receiveLesson(transfer, {card, openPicker, status, editor, apply, sourceRevision, draft, restoreDraft = true}) {
+  if (!transfer.ok) {
+    if (transfer.reason === 'empty') await draft.restore();
+    else {
+      const restored = transfer.reason !== 'scope_mismatch' && restoreDraft && await draft.restore();
+      if (!restored) await openPicker();
+      const draftStatus = restored ? status.textContent : '';
+      status.textContent = reasons[transfer.reason] + '，請回到教材管理重新選課。' + draftStatus;
+    }
+    return;
+  }
+  if (checkedLessonScope()?.value !== transfer.scope) return;
+  const saved = restoreDraft && draft.editedRecord();
+  if (saved && !await draft.restore(saved)) return;
+  let api, result, request = sourceRevision();
+  const current = () => request === sourceRevision() && checkedLessonScope()?.value === transfer.scope;
+  async function mountPicker() {
+    const mounting = openPicker();
+    request = sourceRevision();
+    api = await mounting;
+  }
+  if (transfer.selection && !saved) {
+    await mountPicker();
+    if (!current()) return;
+    result = api ? await api.restoreSelection(transfer.selection, {scope:transfer.scope})
+      : {reason:'catalog_unavailable'};
+    if (request !== sourceRevision()) return;
+    if (['superseded', 'scope_mismatch'].includes(result.reason)) {
+      status.textContent = reasons[result.reason] + '，請重新選課。';
+      return;
+    }
+  }
+  async function accept(confirming = false) {
+    if (!current()) {
+      card.replaceChildren();
+      status.textContent = '孩子或選課已變更，請重新選課。';
+      return;
+    }
+    card.replaceChildren();
+    if (confirming && transfer.selection) {
+      // Opening the textbook source can synchronously invalidate the worksheet.
+      const mounting = saved && mountPicker();
+      const edits = draft.editRevision();
+      function stillConfirmed() {
+        if (!current()) status.textContent = '孩子或選課已變更，請重新選課。';
+        else if (edits !== draft.editRevision()) status.textContent = '已保留最新編輯，套用新教材已取消。';
+        else return true;
+        return false;
+      }
+      if (mounting) await mounting;
+      if (!stillConfirmed()) return;
+      try {
+        result = await api?.restoreSelection(transfer.selection, {scope:transfer.scope, refresh:true});
+      } catch { result = {reason:'catalog_unavailable'}; }
+      if (!stillConfirmed()) return;
+      if (!result?.restored) {
+        const reason = reasons[result?.reason] || '教材無法核對';
+        status.textContent = reason + '，已保留目前草稿，請重新選課。';
+        return;
+      }
+    }
+    if (!await apply(transfer, current) || !current()) return;
+    const fallback = transfer.message || (result?.reason && reasons[result.reason] + '，只帶入文字，請重新選課。');
+    draft.accepted(fallback ? null : transfer.selection);
+    if (fallback) status.textContent = fallback;
+  }
+
+  if (!current()) return;
+  if (saved || (editor.value.trim() && editor.value !== transfer.text)) {
+    const previousSummary = [...card.childNodes];
+    const notice = document.createElement('p');
+    const reason = transfer.version === 1 ? '舊版教材只提供文字。' : result?.reason ? reasons[result.reason] + '。' : '';
+    notice.textContent = reason + '目前有其他草稿，請選擇要使用的內容。';
+    card.replaceChildren(notice, button('套用新教材', () => accept(true)), button('保留目前草稿', () => {
+      card.replaceChildren(...previousSummary);
+      status.textContent = '已保留目前草稿。';
+    }));
+  } else await accept();
+}

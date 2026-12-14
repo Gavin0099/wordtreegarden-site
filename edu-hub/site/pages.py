@@ -69,7 +69,7 @@ PAGES.update({f"reading/{slug}": Page("reading", lesson["title"], lesson["intro"
               for slug, lesson in READING_LESSONS.items()})
 PUBLIC_ROUTES = tuple(PAGES)
 
-SITE_FILES = {"phonetic-fallback.js", "phonetic-fallback-data.json", "PHONETIC-NOTICE.md", "lesson-import.js", "lesson-transfer.js", "lesson-catalog.js", "lesson-workbook.js", "lesson-picker.css", "lesson-picker.js", "curriculum.css", "curriculum.js", "unified.css", "site.css", "site.js", "week.js", "chinese.js", "chinese.css", "dictation.js", "dictation.css", "resource-account.css",
+SITE_FILES = {"phonetic-fallback.js", "phonetic-fallback-data.json", "PHONETIC-NOTICE.md", "lesson-import.js", "lesson-transfer.js", "lesson-receiver.js", "lesson-session.js", "lesson-catalog.js", "lesson-workbook.js", "lesson-picker.css", "lesson-picker.js", "curriculum.css", "curriculum.js", "unified.css", "site.css", "site.js", "week.js", "chinese.js", "chinese.css", "dictation.js", "dictation.css", "resource-account.css",
               "exam.css", "exam.js", "reading.css", "reading.js", "reading-library.js", "reading-lessons.js", "reading-progress.js",
               "print-system.css", "worksheet-print.css", "r9.css", "assets/brand-mark.svg", "assets/brand-180.png", "assets/brand-192.png", "assets/brand-512.png", "assets/brand-share.png", "assets/brand.webmanifest", "assets/study-desk.webp",
               "assets/garden-hero.webp", "assets/garden-reading.webp", "assets/story-bookshelf.png", "assets/share.png", "assets/app-share.png", "assets/r9-worksheet.webp", "assets/r9-dictation.webp",

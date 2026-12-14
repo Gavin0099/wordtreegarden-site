@@ -35,7 +35,7 @@ def check(browser, root, width, out, workbook, expected, baseline=False):
         p.on('dialog', lambda d: d.accept())
         before = baseline
         if not before:
-            p.goto(base + '/workbench/#curriculum-management')
+            p.goto(base + '/workbench/?materials=1#curriculum-management')
             p.locator('[data-workbook-consent]').check()
             p.locator('[data-workbook-file]').set_input_files(workbook)
             expect(p.locator('[data-workbook-status]')).to_contain_text('已核對', timeout=18000)

@@ -199,7 +199,7 @@
     }
     function apply(recipe, generate, provenance) {
       enteredSource = !curriculumTransfer && provenance === "personal-input" ? "personal-input" : "local-only";
-      adapter.loadRecipe(recipe);
+      adapter.loadRecipe(recipe, {localOnly:enteredSource === 'local-only'});
       if (family === "zh" && generate) {
         const button = host.querySelector("#zh-generate"), engine = host.querySelector(".zh-engine");
         const expected = input.value;
@@ -327,10 +327,12 @@
         const s = state();
         if (status.textContent === readError || status.textContent === readPending) status.textContent = "";
         for (const f of families) if (s[f]) {
-          const a = document.createElement("a"); a.className = "week-return";
-          a.href = (f === "zh" ? "/tools/chinese-worksheet/" : "/tools/english-dictation/") + "?resume=1";
-          a.textContent = `接續${f === "zh" ? "國語" : "英文"}・${description(f, s[f])} ↗`;
-          cards.append(a);
+          if (!options.workbench) {
+            const a = document.createElement("a"); a.className = "week-return";
+            a.href = (f === "zh" ? "/tools/chinese-worksheet/" : "/tools/english-dictation/") + "?resume=1";
+            a.textContent = `接續${f === "zh" ? "國語" : "英文"}・${description(f, s[f])} ↗`;
+            cards.append(a);
+          }
           if (options.workbench) {
             const entry = s[f], recipe = entry.recipe;
             const panel = document.createElement("section");

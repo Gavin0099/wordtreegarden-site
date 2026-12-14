@@ -143,6 +143,15 @@ jobs:
         run: |
           python -m pip install -r requirements-test.txt
           python -m playwright install --with-deps chromium
+      - name: Check curriculum transfers, drafts and family isolation
+        if: github.event_name == 'pull_request'
+        env:
+          CUR_BUILD_DIR: ${{ runner.temp }}/hub
+          CUR_BROWSER_CHANNEL: chromium
+        run: |
+          node --test tests/ux300_cur_wave1.mjs
+          python tests/ux300_cur_wave2.py "$RUNNER_TEMP/hub" chromium
+          python tests/ux300_cur_wave3.py "$RUNNER_TEMP/hub" chromium
       - name: Prepare checked lesson index outside the sites before browser checks
         if: github.event_name == 'pull_request' || contains(fromJSON('["family","family-beta","family-beta-paused"]'), inputs.target)
         run: |
@@ -260,6 +269,7 @@ jobs:
             python tests/r11ux_family_production.py "$RUNNER_TEMP/beta-hub" "$RUNNER_TEMP/family"
             python tests/r11ux_family_production.py "$RUNNER_TEMP/paused-hub" "$RUNNER_TEMP/paused-family"
             python tests/cat300_release.py --directory "$RUNNER_TEMP/paused-family" --channel chromium
+            python tests/ux300_cur01_repro.py "$RUNNER_TEMP/family" --channel chromium
           else
             python tests/r11ux_family_production.py "$RUNNER_TEMP/hub" "$RUNNER_TEMP/family"
           fi
