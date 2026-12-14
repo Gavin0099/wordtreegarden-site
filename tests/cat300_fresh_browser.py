@@ -73,6 +73,7 @@ def preview(page, picker, tool, box, expected=None):
         if (page.locator('#pages .character').all_text_contents() != list(text)
                 or page.locator('#pages .reading').all_text_contents() != [row[1] for row in rows]):
             raise ValueError('answer mismatch')
+    page.get_by_role('button', name='修改選課', exact=True).click()
     box.uncheck()
 
 

@@ -69,7 +69,8 @@ def check(browser, base, screenshot):
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.goto(base + "/workbench/")
-        page.get_by_role("link", name="國字課次查詢 匯入手邊的教材").click()
+        resources = page.get_by_role("navigation", name="準備其他練習")
+        resources.get_by_role("link", name="國字課次查詢 →", exact=True).click()
         assert page.url == base + ROUTE
         assert "noindex" in page.locator('meta[name="robots"]').get_attribute("content")
         expect(page.get_by_role("button", name="查詢", exact=True)).to_be_disabled()

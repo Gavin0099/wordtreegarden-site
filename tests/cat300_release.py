@@ -69,6 +69,7 @@ def check_practice(page, picker, tool, width, evidence):
                     page.locator('#'+part).click()
                     assert ''.join(page.locator('#pages .word .character').all_text_contents()) == ''.join(words)
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+            page.get_by_role('button', name='修改選課', exact=True).click()
     assert page.evaluate("localStorage.getItem('edu-r11p-workbook-1151-v1') === null")
     print(f'PASS 114-2 {tool} {width}: 195 linked topics, 975 original word exercises, no file import',flush=True)
 
