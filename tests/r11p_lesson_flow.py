@@ -27,7 +27,7 @@ def choose(picker, publisher, grade="2"):
 def empty_first_screen(browser, base):
     with browser.new_context(viewport={"width": 375, "height": 667}, locale="zh-TW") as context:
         page = context.new_page()
-        for route, selector in (("/tools/chinese-worksheet/", ".zh-picker"), ("/tools/chinese-exam/", "#exam-picker")):
+        for route, selector in (("/tools/chinese-worksheet/?source=textbook", ".zh-picker"), ("/tools/chinese-exam/", "#exam-picker")):
             page.goto(base + route)
             picker = page.locator(selector)
             expect(picker.locator('[data-empty-actions]')).to_be_visible()
@@ -43,7 +43,7 @@ def empty_first_screen(browser, base):
 def empty_read_failures(browser, base):
     with browser.new_context(locale='zh-TW') as context:
         page = context.new_page()
-        for route, selector in (('/tools/chinese-worksheet/', '.zh-picker'), ('/tools/chinese-exam/', '#exam-picker')):
+        for route, selector in (('/tools/chinese-worksheet/?source=textbook', '.zh-picker'), ('/tools/chinese-exam/', '#exam-picker')):
             page.goto(base + route)
             for key in ('edu-r11p-curricula-v1', 'edu-r11p-parent-lessons-v1'):
                 page.evaluate("key => {localStorage.clear(); localStorage.setItem(key, '{corrupt');}", key)
@@ -164,6 +164,8 @@ def run(browser, base):
         page.locator('.zh-to-exam').click()
         expect(page).to_have_url(base + '/tools/chinese-exam/')
         expect(page.locator('#words')).to_have_value('林 ㄌㄧㄣˊ')
+        draft = page.evaluate("JSON.parse(sessionStorage.getItem('edu-lesson-draft-v1-exam'))")
+        assert draft and draft['scope'] is None and draft['data']['content']['words'] == '林 ㄌㄧㄣˊ'
         page.locator('#generate').click()
         expect(page.locator('#child')).to_be_enabled()
         expect(page.locator('#pages .reading')).to_have_text('ㄌㄧㄣˊ')
@@ -284,6 +286,8 @@ def source_buttons(browser, base, evidence):
                     expect(button.locator('[aria-hidden="true"]')).to_have_count(1)
                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
                 page.screenshot(path=str(evidence / (('worksheet' if 'worksheet' in route else 'exam') + f'-{width}.png')))
+                if 'worksheet' in route:
+                    page.locator(group + ' [data-source="textbook"]').click()
                 page.locator(picker + ' [data-empty-photo]').click()
                 expect(page.get_by_text('測試照片來源')).to_be_visible()
                 page.locator(group + ' [data-source="textbook"]').click()
@@ -292,7 +296,7 @@ def source_buttons(browser, base, evidence):
             page.goto(base + '/tools/chinese-curriculum/')
             import_files(page, materials('康軒', 'a', '木'))
             expect(page.locator('#import-status')).to_contain_text('已匯入')
-            for route, picker in (('/tools/chinese-worksheet/', '.zh-picker'), ('/tools/chinese-exam/', '#exam-picker')):
+            for route, picker in (('/tools/chinese-worksheet/?source=textbook', '.zh-picker'), ('/tools/chinese-exam/', '#exam-picker')):
                 page.goto(base + route)
                 expect(page.locator(picker + ' [data-field="publisher"]')).to_be_visible()
                 for field in ('publisher', 'year', 'grade', 'semester'):
@@ -302,7 +306,7 @@ def source_buttons(browser, base, evidence):
 
 
 def single_picker_mount(browser, base):
-    for route, selector in (('/tools/chinese-worksheet/', '.zh-picker'), ('/tools/chinese-exam/', '#exam-picker')):
+    for route, selector in (('/tools/chinese-worksheet/?source=textbook', '.zh-picker'), ('/tools/chinese-exam/', '#exam-picker')):
         with browser.new_context(viewport={'width':375, 'height':667}, locale='zh-TW') as context:
             page = context.new_page()
             page.goto(base + '/tools/chinese-curriculum/')
@@ -343,8 +347,7 @@ def repeated_fresh_entry(browser, base):
                 page = context.new_page()
                 page.goto(base + '/')
                 page.evaluate("value => localStorage.setItem('edu-r11p-curricula-v1', value)", catalog)
-                home_link = '.garden-primary' if 'exam' in route else '.home-task-links a[href^="/tools/chinese-worksheet/"]'
-                page.locator(home_link).click()
+                page.locator(f'.home-tasks a[href^="{route}"]').click()
                 page.locator('[data-source="textbook"]').click()
                 picker = page.locator(selector)
                 expect(picker.locator('[data-list] input')).to_have_count(2)
@@ -590,7 +593,7 @@ def quick_start_flow(browser, base, directory):
         page.get_by_role("button",name="改用混合題型出卷").click()
         expect(page.locator("#type")).to_have_value("mixed")
         expect(page.locator("#child")).to_be_enabled()
-        page.goto(base + "/tools/chinese-worksheet/")
+        page.goto(base + "/tools/chinese-worksheet/?source=textbook")
         picker = page.locator(".zh-picker")
         expect(picker.locator("[data-filters]")).to_be_visible()
         expect(picker.locator("[data-quick-start]")).to_be_hidden()

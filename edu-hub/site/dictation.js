@@ -13,7 +13,7 @@
       <label><input type="checkbox" id="dictation-random"> 隨機排序</label>
       <details class="dictation-advanced">
         <summary>進階設定</summary>
-        <label>排序碼（舊教材相容） <input id="dictation-seed" type="number" min="0" max="4294967295" value="1"></label>
+        <label>重現出題順序的號碼 <input id="dictation-seed" type="number" min="0" max="4294967295" value="1"></label>
         <p>依輸入順序出題時，保留大小寫、連字號、空格及重複項目。最多 120 題，英文每項 48 字、提示 60 字。</p>
       </details>
       <button type="button" id="dictation-shuffle">重新抽題</button>
@@ -183,7 +183,7 @@
         shuffled=host.querySelector('#dictation-random').checked; seedValue(); order=shuffled?ordered(seedValue()):materials.map((_,i)=>i); applyOrder(); acceptSettings();
         results.hidden = false;
         render();
-        status.textContent = `${adjustment}已產生 ${items.length} 題。`;
+        status.textContent = `${adjustment}已產生 ${items.length} ${cards ? '張單字卡' : '題'}，請先核對預覽。`;
       } catch (error) {
         items = []; dirty=true;
         results.hidden = true;

@@ -375,7 +375,8 @@ def empty_catalog(context, base, width):
     page.route('**/lesson-catalog.js', lambda route: route.continue_())
     for path, selector in [(MANAGER, '#curriculum-manager')] + [
             (f'/tools/chinese-{target}/', picker) for target, picker in PICKER.items()]:
-        page.goto(base + path)
+        # Open the worksheet's textbook source explicitly now that direct visits start on custom input.
+        page.goto(base + path + ('?source=textbook' if selector == PICKER['worksheet'] else ''))
         picker = page.locator(selector)
         expect(picker.locator('[data-status]' if path == MANAGER else '[data-empty-message]')).to_contain_text(
             '尚無課本字表' if path == MANAGER else '沒有可使用的課本課次')

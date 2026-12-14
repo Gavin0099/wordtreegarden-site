@@ -220,12 +220,13 @@ import('/photo-source.js').then(({photoAvailable}) => {
 const initialSource = new URLSearchParams(location.search).get('source') || 'textbook';
 if (initialSource === 'textbook' || initialSource === 'review') void selectSource(sourceButtons.find(button => button.dataset.source === initialSource));
 else markSource('custom');
-try {
-  const raw = sessionStorage.getItem('edu-zh-exam-transfer');
-  sessionStorage.removeItem('edu-zh-exam-transfer');
-  if (raw) {
-    const transfer = JSON.parse(raw), scope = getScope();
-    if (scope.ok && transfer.scope === scope.value && Number.isFinite(transfer.createdAt) && transfer.createdAt <= Date.now() && Date.now() - transfer.createdAt <= 600000 && Array.isArray(transfer.readings) && transfer.readings.every(x => x && /^\p{Script=Han}$/u.test(x.char) && typeof x.zhuyin === 'string')) {
+async function receiveWorksheetTransfer(scope, current) {
+  try {
+    const raw = sessionStorage.getItem('edu-zh-exam-transfer');
+    sessionStorage.removeItem('edu-zh-exam-transfer');
+    if (!raw || !current()) return false;
+    const transfer = JSON.parse(raw);
+    if (transfer.scope === scope.value && Number.isFinite(transfer.createdAt) && transfer.createdAt <= Date.now() && Date.now() - transfer.createdAt <= 600000 && Array.isArray(transfer.readings) && transfer.readings.every(x => x && /^\p{Script=Han}$/u.test(x.char) && typeof x.zhuyin === 'string')) {
       if (Array.isArray(transfer.photoEntries) && transfer.photoEntries.length && transfer.photoEntries.length <= 60) {
         const checked = transfer.photoEntries.map((item, i) => makeWord({id:String(i), bookId:'custom', lesson:1, word:item.word, pronunciation:item.pronunciation.join(' '), blanks:item.blanks, confirmed:true}));
         const flat = checked.flatMap(item => [...item.word].map((char, i) => ({char, zhuyin:item.pronunciation[i]})));
@@ -233,10 +234,13 @@ try {
         photoEntries = checked; photoToWorksheet.hidden = false; photoToClass.hidden = !classTransferAvailable();
         $('words').value = checked.map(item => `${item.word} ${item.pronunciation.join(' ')}`).join('\n');
         editRevision++; invalidate(); $('status').textContent = '已帶入確認的詞語、注音與挖空；僅限本機使用。';
-      } else void applyReadings(transfer.readings, '練習紙', scope);
+        return true;
+      }
+      return await applyReadings(transfer.readings, '練習紙', scope, sourceRevision, null, current);
     }
-  }
-} catch (_) { $('status').textContent = '無法帶入練習紙，請自行輸入。'; }
+  } catch (_) { $('status').textContent = '無法帶入練習紙，請自行輸入。'; }
+  return false;
+}
 let sourceScope = getScope();
 function clearFamilyEditor() {
   photoControl?.destroy();
@@ -360,13 +364,13 @@ for (const id of ['child', 'answers']) $(id).addEventListener('click', () => { p
 $('print').addEventListener('click', () => { if (exam) window.print(); });
 
 (async () => {
-  const initial = sourceRevision;
+  const initial = sourceRevision, initialScope = getScope();
   let editing = false;
   const noteInput = event => { if (event.isTrusted) editing = true; };
   const form = document.querySelector('.editor');
   form.addEventListener('input', noteInput, true);
   try {
-    const [{consumeLessonForTool}, {receiveLesson, lessonDraft}] = await Promise.all([
+    const [{checkedLessonScope, consumeLessonForTool}, {receiveLesson, lessonDraft}] = await Promise.all([
       import('/lesson-transfer.js'), import('/lesson-receiver.js')]);
     const transfer = await consumeLessonForTool('exam');
     await window.EduFamilyLearning?.ready;
@@ -391,7 +395,10 @@ $('print').addEventListener('click', () => { if (exam) window.print(); });
         editRevision++; invalidate();
         return true;
       }});
-    if (initial !== sourceRevision || (editing && transfer.reason === 'empty')) {
+    const worksheetApplied = await receiveWorksheetTransfer(initialScope, () =>
+      !editing && sourceRevision === initial && initialScope.ok && checkedLessonScope()?.value === initialScope.value);
+    if (worksheetApplied) tabDraft.save();
+    if (initial !== sourceRevision || (transfer.reason === 'empty' && (editing || worksheetApplied))) {
       tabDraft.finishInitialization();
       return;
     }

@@ -17,3 +17,60 @@ body .sheet-page::before {
 body .large-stroke-page::before {
   content: "字樹花園 · 字樹學習園地 · wordtreegarden.com · 筆順放大圖";
 }
+
+/* The embedded tool uses these same sheet boxes in preview, capture and print. */
+.sheet-page[data-paper] {
+  --worksheet-width: 210mm;
+  --worksheet-height: 297mm;
+  --worksheet-margin: 10mm;
+  width: var(--worksheet-width) !important;
+  min-width: var(--worksheet-width) !important;
+  height: var(--worksheet-height) !important;
+  padding: var(--worksheet-margin) !important;
+}
+.sheet-page[data-paper="b5"] {
+  --worksheet-width: 176mm;
+  --worksheet-height: 250mm;
+  --worksheet-margin: 8.4mm;
+}
+.sheet-page[data-paper] .sheet-body {
+  flex: none !important;
+  height: calc(var(--worksheet-height) - 2 * var(--worksheet-margin)) !important;
+  min-height: 0 !important;
+}
+.sheet-page[data-paper] .content-area,
+.sheet-page[data-paper] .char-col {
+  height: 100% !important;
+}
+.sheet-page[data-paper] .sec-header { height: var(--h-header) !important; }
+.sheet-page[data-paper] .sec-meta { height: var(--h-meta) !important; }
+.sheet-page[data-paper] .sec-strokes { height: var(--h-strokes) !important; padding: 2px !important; }
+.sheet-page[data-paper] .sec-practice-group { height: var(--h-practice) !important; }
+.sheet-page[data-paper="b5"] .sidebar { width: 21mm !important; }
+.sheet-page[data-paper="b5"] .char-text,
+.sheet-page[data-paper="b5"] .char-trace { font-size: 2.5em; }
+.sheet-page[data-paper="b5"] .large-stroke-grid { grid-template-rows: repeat(6, 33mm); }
+.sheet-page[data-paper="b5"] .large-stroke-cell img { width: 23mm; height: 23mm; }
+
+.sheet-page[data-grid="square"] .tian-zi-ge::before,
+.sheet-page[data-grid="square"] .tian-zi-ge::after { content: none !important; }
+.sheet-page[data-grid="mi"] .tian-zi-ge {
+  background-image:
+    linear-gradient(to bottom right, transparent 49.3%, #777 49.3%, #777 50.7%, transparent 50.7%),
+    linear-gradient(to bottom left, transparent 49.3%, #777 49.3%, #777 50.7%, transparent 50.7%);
+}
+.sheet-page[data-zhuyin="off"] .zhuyin-box { display: none !important; }
+.sheet-page[data-zhuyin="off"] .big-char-box { width: 100%; }
+
+@page worksheet-b5 { size: 176mm 250mm; margin: 0; }
+@media print {
+  html[data-worksheet-paper] .hero-section :not(:has(.sheet-page), .sheet-page, .sheet-page *) {
+    display: none !important;
+  }
+  html[data-worksheet-paper] #sheets-container { display: block !important; }
+  html[data-worksheet-paper="b5"],
+  html[data-worksheet-paper="b5"] body { width: 176mm !important; }
+  /* Leave room for the print engine to round the physical page to device pixels. */
+  .sheet-page[data-paper] { height: calc(var(--worksheet-height) - 1px) !important; }
+  .sheet-page[data-paper="b5"] { page: worksheet-b5; }
+}

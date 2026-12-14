@@ -20,9 +20,10 @@ def check(base, channel):
         context = browser.new_context(viewport={'width': 375, 'height': 667})
         page = context.new_page()
         page.goto(base + '/')
-        for subject in ('國語', '英文', '閱讀'):
-            expect(page.locator('.home-subjects').get_by_role('link', name=subject)).to_be_visible()
-        checks.append('three subject jump links visible at 375x667')
+        for name in ('國語練習', '英文練習', '閱讀故事', '下載 App'):
+            task = page.locator('.home-tasks').get_by_role('region', name=name)
+            expect(task.get_by_role('link').first).to_be_visible()
+        checks.append('four primary task entries visible at 375x667')
         destinations = ['/tools/chinese-worksheet/', '/tools/chinese-exam/', '/tools/english-dictation/', '/tools/english-spelling/', '/tools/english-flashcards/', '/reading/library/']
         for path in destinations:
             page.goto(base + '/')
