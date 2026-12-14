@@ -150,7 +150,7 @@ export function lessonDraft(target, {picker, card, status, editor, openPicker, t
       owner = next;
     }
   });
-  return {save, editedRecord, restore, accepted, reset,
+  return {save, editedRecord, restore, accepted, reset, editRevision,
     finishInitialization() { initialized = true; }};
 }
 
@@ -194,15 +194,21 @@ export async function receiveLesson(transfer, {card, openPicker, status, editor,
     }
     card.replaceChildren();
     if (confirming && transfer.selection) {
-      if (saved) await mountPicker();
-      if (!current()) return;
+      // Opening the textbook source can synchronously invalidate the worksheet.
+      const mounting = saved && mountPicker();
+      const edits = draft.editRevision();
+      function stillConfirmed() {
+        if (!current()) status.textContent = '孩子或選課已變更，請重新選課。';
+        else if (edits !== draft.editRevision()) status.textContent = '已保留最新編輯，套用新教材已取消。';
+        else return true;
+        return false;
+      }
+      if (mounting) await mounting;
+      if (!stillConfirmed()) return;
       try {
         result = await api?.restoreSelection(transfer.selection, {scope:transfer.scope, refresh:true});
       } catch { result = {reason:'catalog_unavailable'}; }
-      if (!current()) {
-        status.textContent = '孩子或選課已變更，請重新選課。';
-        return;
-      }
+      if (!stillConfirmed()) return;
       if (!result?.restored) {
         const reason = reasons[result?.reason] || '教材無法核對';
         status.textContent = reason + '，已保留目前草稿，請重新選課。';

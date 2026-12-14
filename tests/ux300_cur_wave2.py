@@ -227,6 +227,40 @@ def degraded_transfers(page, base, target):
             expect(editor).to_have_value(draft)
 
 
+def edited_while_confirming(page, base, target, catalog):
+    editor = page.locator('#zh-input' if target == 'worksheet' else '#words')
+    status = page.locator('.zh-source-status' if target == 'worksheet' else '#status')
+    key = 'edu-lesson-draft-v1-' + target
+    send(page, base, target, 'writing')
+    expect(page.locator('.lesson-summary')).to_contain_text('第 9 課')
+    editor.fill('')
+    page.locator('[data-source="custom"]').click()
+    editor.fill('山')
+    def delay_destination(route):
+        if '/workbench/' in route.request.frame.url:
+            route.fallback()
+            return
+        route.fulfill(content_type='text/javascript', body=
+                      "document.documentElement.dataset.waitingCatalog = 'yes';\n"
+                      'await new Promise(resolve => window.releaseCatalog = resolve);\n' + catalog)
+    page.route('**/lesson-catalog.js', delay_destination)
+    send(page, base, target, 'writing')
+    apply = page.get_by_role('button', name='套用新教材')
+    expect(apply).to_be_visible()
+    expect(editor).to_have_value('山')
+    apply.click()
+    expect(page.locator('html')).to_have_attribute('data-waiting-catalog', 'yes')
+    editor.fill('山水')
+    saved = page.evaluate('key => JSON.parse(sessionStorage.getItem(key))', key)
+    content = saved['data']['content']
+    assert (content['recipe']['text'] if target == 'worksheet' else content['words']) == '山水'
+    page.evaluate('releaseCatalog()')
+    expect(status).to_have_text('已保留最新編輯，套用新教材已取消。')
+    expect(editor).to_have_value('山水')
+    expect(page.locator('.lesson-summary')).to_be_empty()
+    assert page.evaluate('key => JSON.parse(sessionStorage.getItem(key))', key) == saved
+
+
 def interrupted_transfer(page, base, target, catalog):
     send(page, base, target, 'writing')
     expect(page.locator('.lesson-summary')).to_contain_text('第 9 課')
@@ -297,6 +331,9 @@ def run(directory, channel):
         exam(page, base)
         assert page.evaluate(saved_exams) == before
         for target in ['worksheet', 'exam']:
+            page.close()
+            page = context.new_page()
+            edited_while_confirming(page, base, target, src)
             page.close()
             page = context.new_page()
             degraded_transfers(page, base, target)
