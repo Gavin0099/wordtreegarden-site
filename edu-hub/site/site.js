@@ -421,16 +421,24 @@ async function getAdapter(isChinese) {
   if (!window[name]) {
     // Only legacy query links can request a tool whose assets are absent in the route shell.
     const file = isChinese ? "/chinese" : "/dictation";
-    const stylesheet = document.createElement("link");
-    stylesheet.rel = "stylesheet";
-    stylesheet.href = file + ".css";
-    const script = document.createElement("script");
-    script.src = file + ".js";
-    await Promise.all([stylesheet, script].map(element => new Promise((resolve, reject) => {
+    const loadEl = element => new Promise((resolve, reject) => {
       element.onload = resolve;
       element.onerror = reject;
       document.head.append(element);
-    })));
+    });
+    const stylesheet = document.createElement("link");
+    stylesheet.rel = "stylesheet";
+    stylesheet.href = file + ".css";
+    const loads = [loadEl(stylesheet)];
+    if (!isChinese && !window.EnglishWordPacks) {
+      const packsScript = document.createElement("script");
+      packsScript.src = "/english-word-packs.js";
+      await loadEl(packsScript);
+    }
+    const script = document.createElement("script");
+    script.src = file + ".js";
+    loads.push(loadEl(script));
+    await Promise.all(loads);
   }
   return window[name];
 }

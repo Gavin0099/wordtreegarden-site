@@ -5,6 +5,7 @@
     const spelling = options.mode === "spelling", cards = options.mode === "cards";
     host.innerHTML = `<section class="dictation" aria-label="${spelling ? '英文拼字練習單' : '英文單字聽寫卷'}製作工具">
       <div class="dictation-editor">
+      <div class="english-pack-picker"><button type="button" id="english-example">一鍵使用範例</button><label for="english-pack">選擇現成字包</label><select id="english-pack"><option value="">請選擇年段與主題</option></select></div>
       <label for="dictation-input">輸入英文單字</label>
       <p id="dictation-help">每行一個單字或片語。中文提示選填，例如 <strong>cat | 貓</strong>。</p>
       <textarea id="dictation-input" rows="7" aria-describedby="dictation-help dictation-status" placeholder="cat | 貓&#10;sun | 太陽">
@@ -41,10 +42,30 @@
       <div data-dictation-preview>
       </div>
       </div>
+      <aside class="english-app-card"><strong>想讓孩子繼續練習英文？</strong><p>下載字樹花園 App，陪孩子一起學習。</p><a href="https://apps.apple.com/tw/app/id6797821317">下載字樹花園 App</a></aside>
       </div>
       </section>`;
     const input = host.querySelector('#dictation-input');
     const status = host.querySelector('#dictation-status');
+    const picker = host.querySelector('#english-pack');
+    const packs = window.EnglishWordPacks;
+    const packList = Array.isArray(packs?.packs) ? packs.packs : [];
+    packList.forEach(pack => picker.add(new Option(`${pack.gradeBand}・${pack.topic}`, pack.id)));
+    function applyPack(pack) {
+      if (!pack || !packs?.toText) return false;
+      if (input.value.trim() && !window.confirm('目前已有輸入內容，換成現成字包會取代這些文字。要繼續嗎？')) return false;
+      input.value = packs.toText(pack, cards ? 'cards' : spelling ? 'spelling' : 'dictation');
+      input.dispatchEvent(new Event('input', {bubbles:true}));
+      status.textContent = '已放入字包，按「產生預覽」即可查看。';
+      return true;
+    }
+    picker.addEventListener('change', () => {
+      const pack = packList.find(item => item.id === picker.value);
+      if (pack && !applyPack(pack)) picker.value = '';
+    });
+    host.querySelector('#english-example').addEventListener('click', () => {
+      if (packList[0] && applyPack(packList[0])) picker.value = packList[0].id;
+    });
     const results = host.querySelector('.dictation-results');
     const preview = host.querySelector('[data-dictation-preview]');
     let items=[], materials=[], order=[], shuffled=false, dirty=true;
@@ -116,14 +137,14 @@
         const line = lines[i].trim();
         if (!line) continue;
         const parts = line.split('|');
-        if(parts.length>2) throw Error(`第 ${i+1} 行有多個 |，請只用一個分隔英文與提示。`);
+        if(parts.length>2) throw Error(`第 ${i+1} 行的分隔符號太多了。請參考 cat | 貓，每行只留一個 |。`);
         const word = parts[0].trim();
         const hint = (parts[1] || '').trim();
         if(!word) throw Error(`第 ${i+1} 行缺少英文單字或詞組。`);
         if(word.length>MAX_WORD || hint.length>MAX_HINT) throw Error(`第 ${i+1} 行太長：英文最多 ${MAX_WORD} 字，提示最多 ${MAX_HINT} 字。`);
         rows.push({word,hint});
       }
-      if(!rows.length) throw Error('請至少輸入一個英文單字或詞組。');
+      if(!rows.length) throw Error('還沒有單字喔！可按「一鍵使用範例」，或每行輸入一個英文單字。');
       if(rows.length>MAX_WORDS) throw Error(`最多 ${MAX_WORDS} 項，目前有 ${rows.length} 項。`);
       return rows;
     }
@@ -209,7 +230,7 @@
     questionCount.addEventListener('input',()=>{countEdited=true; dirty=true; if(items.length){items=[];results.hidden=true;preview.replaceChildren();status.textContent='出題數已變更，請重新產生預覽。';}});
     host.querySelector('#dictation-random').addEventListener('change',()=>{dirty=true; if(items.length){items=[];results.hidden=true;preview.replaceChildren();status.textContent='排序設定已變更，請重新產生預覽。';}});
     seedInput.addEventListener('input',()=>{ dirty=true; if(items.length){items=[];results.hidden=true;preview.replaceChildren();status.textContent='設定已變更，請重新產生預覽。';} });
-    if(spelling || cards){host.querySelector('.dictation-toolbar fieldset').hidden=true; host.querySelector('.dictation-editor label').textContent=cards?'輸入單字卡內容':'輸入拼字練習單字';}
+    if(spelling || cards){host.querySelector('.dictation-toolbar fieldset').hidden=true; host.querySelector('label[for="dictation-input"]').textContent=cards?'輸入單字卡內容':'輸入拼字練習單字';}
     if(cards){host.querySelector('#dictation-help').textContent='每行一個英文單字或詞組，可用 | 加上中文提示。最多選 30 張；英文最多 48 字、提示最多 60 字。'; questionCount.max='30'; host.querySelector('.dictation-toolbar p').textContent='單面列印，沿線剪下；英文與提示在同一面。選 A4、實際大小，關閉頁首與頁尾。';}
     host.querySelector('#dictation-print').addEventListener('click', () => window.print());
     return {getRecipe,loadRecipe};

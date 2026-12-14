@@ -69,7 +69,7 @@ PAGES.update({f"reading/{slug}": Page("reading", lesson["title"], lesson["intro"
               for slug, lesson in READING_LESSONS.items()})
 PUBLIC_ROUTES = tuple(PAGES)
 
-SITE_FILES = {"phonetic-fallback.js", "phonetic-fallback-data.json", "PHONETIC-NOTICE.md", "lesson-import.js", "lesson-transfer.js", "lesson-receiver.js", "lesson-session.js", "lesson-catalog.js", "lesson-workbook.js", "lesson-picker.css", "lesson-picker.js", "curriculum.css", "curriculum.js", "unified.css", "site.css", "site.js", "week.js", "chinese.js", "chinese.css", "dictation.js", "dictation.css", "resource-account.css",
+SITE_FILES = {"phonetic-fallback.js", "phonetic-fallback-data.json", "PHONETIC-NOTICE.md", "lesson-import.js", "lesson-transfer.js", "lesson-receiver.js", "lesson-session.js", "lesson-catalog.js", "lesson-workbook.js", "lesson-picker.css", "lesson-picker.js", "curriculum.css", "curriculum.js", "unified.css", "site.css", "site.js", "week.js", "chinese.js", "chinese.css", "dictation.js", "dictation.css", "english-word-packs.js", "resource-account.css",
               "exam.css", "exam.js", "reading.css", "reading.js", "reading-library.js", "reading-lessons.js", "reading-progress.js", "reading-art.js",
               "print-system.css", "worksheet-print.css", "assets/brand-mark.svg", "assets/brand-180.png", "assets/brand-192.png", "assets/brand-512.png", "assets/brand-share.png", "assets/brand.webmanifest", "assets/study-desk.webp",
               "assets/garden-hero.webp", "assets/garden-reading.webp", "assets/story-bookshelf.png", "assets/share.png", "assets/app-share.png", "assets/r9-worksheet.webp", "assets/r9-dictation.webp",
@@ -208,6 +208,8 @@ def render_page(site, route, origin=None, *, static=False):
     tool_asset = "chinese" if page.subject == "zh" else "dictation" if page.subject in ("en", "spelling", "cards") else ""
     assets = (f'<link rel="stylesheet" href="/{tool_asset}.css">\n'
               f'<script defer src="/{tool_asset}.js"></script>\n') if tool_asset else ""
+    if page.subject in ("en", "spelling", "cards"):
+        assets = '<script defer src="/english-word-packs.js"></script>\n' + assets
     html = html.replace("<!-- tool assets -->", assets, 1)
     directions = ("請啟用 JavaScript 以讀取本機保留的教材。" if page.subject == "workbench" else page.directions)
     initial = (f'<main id="main" class="static-intro wrap"><h1>{escape(page.heading)}</h1>'
