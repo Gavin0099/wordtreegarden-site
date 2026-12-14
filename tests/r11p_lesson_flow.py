@@ -164,6 +164,8 @@ def run(browser, base):
         page.locator('.zh-to-exam').click()
         expect(page).to_have_url(base + '/tools/chinese-exam/')
         expect(page.locator('#words')).to_have_value('林 ㄌㄧㄣˊ')
+        draft = page.evaluate("JSON.parse(sessionStorage.getItem('edu-lesson-draft-v1-exam'))")
+        assert draft and draft['scope'] is None and draft['data']['content']['words'] == '林 ㄌㄧㄣˊ'
         page.locator('#generate').click()
         expect(page.locator('#child')).to_be_enabled()
         expect(page.locator('#pages .reading')).to_have_text('ㄌㄧㄣˊ')
