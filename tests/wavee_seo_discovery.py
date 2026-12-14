@@ -5,7 +5,7 @@ from html.parser import HTMLParser
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from xml.etree import ElementTree as ET
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 class Page(HTMLParser):
     def __init__(self):
@@ -54,7 +54,10 @@ def main():
             page.emulate_media(media='print'); assert not button.is_visible(); page.emulate_media(media='screen')
         page.goto(base+'/tools/chinese-worksheet/'); page.locator('#zh-input').fill('山、木'); page.locator('[data-save]').first.click()
         page.goto(base+'/workbench/'); assert '免登入' in page.locator('body').inner_text()
-        page.get_by_role('link',name=re.compile('接續國語')).click(); assert '山' in page.locator('#zh-input').input_value()
+        page.get_by_role('link',name=re.compile('接續國語')).click()
+        expect(page.locator('#zh-input')).to_have_value('山、木')
+        page.locator('#zh-generate').click()
+        expect(page.locator('#zh-download')).to_be_enabled(timeout=30000)
         assert page.evaluate('navigator.serviceWorker.getRegistrations().then(x=>x.length)')==0
         assert not errors and not external, (errors,external)
         browser.close()
