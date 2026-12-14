@@ -596,7 +596,7 @@ window.EduChinese = {
         const transfer = await consumeLessonForTool('worksheet');
         await window.EduFamilyLearning?.ready;
         const openPicker = () => selectSource('textbook');
-        tabDraft = lessonDraft('worksheet', {picker, card:summary, status:sourceStatus, editor:input, openPicker,
+        tabDraft = lessonDraft('worksheet', {picker, card:summary, status:sourceStatus, editor:input, openPicker, transferReason:transfer.reason,
           getSource:() => sourceButtons.find(b => b.getAttribute('aria-pressed') === 'true')?.dataset.source,
           setCustom:() => selectSource('custom'), clearPicker:() => pickerApi?.clearSelection(),
           clearFamilyEditor, sourceRevision:() => sourceRevision, editRevision:() => revision,
@@ -616,9 +616,10 @@ window.EduChinese = {
           }});
         if (initial !== sourceRevision || ((editing || cleared) && transfer.reason === 'empty')) {
           tabDraft.save(!input.value && (editing || !!cleared));
+          tabDraft.finishInitialization();
           return;
         }
-        await receiveLesson(transfer, {picker, card:summary, openPicker, draft:tabDraft,
+        await receiveLesson(transfer, {card:summary, openPicker, draft:tabDraft, restoreDraft:!editing && !cleared,
           status:sourceStatus, editor:input, sourceRevision:() => sourceRevision,
           apply(material) {
             localOnly = true;
@@ -631,6 +632,7 @@ window.EduChinese = {
             sourceStatus.textContent = '教材已帶入本次練習，請核對字音。';
             return true;
           }});
+        tabDraft.finishInitialization();
       } catch { sourceStatus.textContent = '無法讀取傳入教材，請重新選課。'; }
       finally { host.removeEventListener('input', noteInput, true); }
     }

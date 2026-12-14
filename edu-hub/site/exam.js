@@ -372,7 +372,7 @@ $('print').addEventListener('click', () => { if (exam) window.print(); });
     await window.EduFamilyLearning?.ready;
     const openSource = source => selectSource(sourceButtons.find(b => b.dataset.source === source));
     const openPicker = () => openSource('textbook');
-    tabDraft = lessonDraft('exam', {picker, card:summary, status:$('status'), editor:$('words'), openPicker,
+    tabDraft = lessonDraft('exam', {picker, card:summary, status:$('status'), editor:$('words'), openPicker, transferReason:transfer.reason,
       getSource:() => sourceButtons.find(b => b.getAttribute('aria-pressed') === 'true')?.dataset.source,
       setCustom:() => openSource('custom'), clearPicker:() => pickerApi?.clearSelection(),
       clearFamilyEditor, sourceRevision:() => sourceRevision, editRevision:() => editRevision,
@@ -390,14 +390,18 @@ $('print').addEventListener('click', () => { if (exam) window.print(); });
         editRevision++; invalidate();
         return true;
       }});
-    if (initial !== sourceRevision || (editing && transfer.reason === 'empty')) return;
-    await receiveLesson(transfer, {picker, card:summary, openPicker, draft:tabDraft,
+    if (initial !== sourceRevision || (editing && transfer.reason === 'empty')) {
+      tabDraft.finishInitialization();
+      return;
+    }
+    await receiveLesson(transfer, {card:summary, openPicker, draft:tabDraft, restoreDraft:!editing,
       status:$('status'), editor:$('words'), sourceRevision:() => sourceRevision,
       async apply(material, current) {
         const ok = await applyLesson(material.text, {...material, current}, true);
         if (ok) appliedLesson = $('words').value;
         return ok;
       }});
+    tabDraft.finishInitialization();
   } catch { $('status').textContent = '無法讀取傳入教材，請重新選課。'; }
   finally { form.removeEventListener('input', noteInput, true); }
 })();

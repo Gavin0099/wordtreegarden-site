@@ -1,7 +1,7 @@
 """Wave 1 browser checks. Run via node --test tests/ux300_cur_wave1.mjs after building."""
+import argparse
 import json
 from pathlib import Path
-import sys
 
 from playwright.sync_api import expect, sync_playwright
 from r11ux_curriculum_private_helper import loopback
@@ -21,9 +21,24 @@ def fixture_catalog(directory):
     return src
 
 
+def restrict_to_loopback(context, base):
+    external = []
+
+    def local(route):
+        if route.request.url.startswith(base + '/'):
+            route.continue_()
+        else:
+            external.append(route.request.url)
+            route.abort()
+
+    context.route('**/*', local)
+    return external
+
+
 def check(browser, base, directory):
     src = fixture_catalog(directory)
     with browser.new_context(viewport={"width": 375, "height": 667}) as ctx:
+        external = restrict_to_loopback(ctx, base)
         ctx.route('**/lesson-catalog.js', lambda r: r.fulfill(content_type='text/javascript',
             body="await window.catalogBarrier;\n" + src))
         ctx.route('**/picker-test', lambda r: r.fulfill(content_type='text/html',
@@ -123,12 +138,17 @@ def check(browser, base, directory):
         page.evaluate('s=>{window.latest=api.restoreSelection(s); releaseCatalog()}', practice)
         assert page.evaluate('api.ready')['reason'] == 'superseded'
         assert page.evaluate('latest')['restored'] and page.evaluate('api.getSelection()') == practice
+        assert not external, external
 
 
 if __name__ == '__main__':
-    build = Path(sys.argv[1])
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('directory', type=Path)
+    parser.add_argument('channel', nargs='?', default='chrome')
+    args = parser.parse_args()
+    build = args.directory.resolve()
     with loopback(build) as origin, sync_playwright() as pw:
-        chrome = pw.chromium.launch(channel='chrome')
+        chrome = pw.chromium.launch(channel=args.channel)
         try:
             check(chrome, origin, build)
         finally:

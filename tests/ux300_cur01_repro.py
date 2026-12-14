@@ -1,7 +1,6 @@
 """CUR-01 browser baseline. Pass a built hub directory containing the family catalog."""
 import argparse
 import hashlib
-import json
 from pathlib import Path
 import re
 import unicodedata
@@ -9,6 +8,7 @@ from urllib.request import urlopen
 
 from playwright.sync_api import expect, sync_playwright
 from r11ux_curriculum_private_helper import loopback
+from ux300_cur_picker import restrict_to_loopback
 
 
 FILTERS = dict(publisher='康軒', year='115', grade='2', semester='1')
@@ -72,7 +72,6 @@ def exercise(page, base, target, failures):
     assert payload and payload['selection']['text'] == writing and payload['target'] == target, payload
     filters = {key: picker.locator(f'[data-field="{key}"]').input_value() for key in FILTERS}
     checked = picker.locator('[data-list] input:checked').evaluate_all('(items) => items.map(i=>i.value)')
-    print(json.dumps(dict(target=target, payload=payload, filters=filters, checked=checked, editor=raw), ensure_ascii=False))
     expect(page.locator('.lesson-summary')).to_contain_text(title)
     snapshot(page, f'{target}-restored.png')
     expected = dict(publisher='康軒', academicYear=115, grade=2, semester=1,
@@ -95,6 +94,7 @@ def main():
     with loopback(options.directory.resolve()) as base, sync_playwright() as pw:
         browser = pw.chromium.launch(channel=options.channel)
         page = browser.new_page(locale='zh-TW', viewport={'width': 1280, 'height': 900})
+        external = restrict_to_loopback(page.context, base)
         if options.baseline_catalog:
             use_baseline_catalog(page, options.directory)
         page.goto(base + '/tools/chinese-curriculum/')
@@ -107,8 +107,10 @@ def main():
         }""")
         for target in ('worksheet', 'exam'):
             exercise(page, base, target, failures)
+        assert not external, external
         browser.close()
     assert not failures, '\n' + '\n'.join(failures)
+    print('PASS specified 115-1 lesson, V2 selection and editor content in both tools')
 
 
 if __name__ == '__main__':

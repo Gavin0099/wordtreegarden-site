@@ -93,8 +93,12 @@ test('child switch/logout, guest to child, and switch while sending or receiving
   const receiving = consumeLessonForTool('exam');
   child = null;
   assert.equal((await receiving).reason, 'scope_mismatch');
+  window.EduFamilySync.getState = () => ({configured:true, authenticated:false, enabled:false, phase:'unavailable'});
+  assert.equal((await sendLessonToTool(selection,'exam')).reason, 'scope_mismatch');
+  assert.equal(storage.has(KEY), false);
 });
 
-test('Chrome picker restoration, delayed catalog, provenance and management entry', () => {
-  execFileSync('python', ['tests/ux300_cur_picker.py', process.env.CUR_BUILD_DIR || '.cur-wave1-build'], {stdio:'inherit'});
+test('Browser picker restoration, delayed catalog, provenance and management entry', () => {
+  execFileSync('python', ['tests/ux300_cur_picker.py', process.env.CUR_BUILD_DIR || '.cur-wave1-build',
+    process.env.CUR_BROWSER_CHANNEL || 'chrome'], {stdio:'inherit'});
 });

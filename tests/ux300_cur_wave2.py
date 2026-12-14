@@ -1,11 +1,11 @@
 """Exercise the Wave 2 destinations using the shared Wave 1 catalog on loopback."""
+import argparse
 from pathlib import Path
 import re
-import sys
 
 from playwright.sync_api import expect, sync_playwright
 from pypdf import PdfReader
-from ux300_cur_picker import fixture_catalog
+from ux300_cur_picker import fixture_catalog, restrict_to_loopback
 from r11ux_curriculum_private_helper import loopback
 
 
@@ -77,6 +77,50 @@ def worksheet(page):
     assert len(PdfReader(event.value.path()).pages) == 1
 
 
+def deleted_while_confirming(page, base, target):
+    course = dict(publisher='翰林', academicYear=110, grade=4, semester=2)
+    if target == 'worksheet':
+        key = 'edu-r11p-parent-lessons-v1'
+        course.update(number=7, writing='魚', recognition='')
+    else:
+        key = 'edu-r11p-workbook-1151-v1'
+        course.update(sourceVersion='test-workbook', versionLabel='測試字表', expectedLessons=[7],
+                      lessons=[dict(number=7, status='verified', source='測試字表',
+                                    characters=[dict(character='魚', kind='writing')])])
+    other = page.context.new_page()
+    other.goto(base + '/')
+    other.evaluate("([key, course]) => localStorage.setItem(key, JSON.stringify([course]))", [key, course])
+    page.goto(base + '/workbench/#curriculum-management')
+    manager = page.locator('#curriculum-manager')
+    manager.locator('[data-field=publisher]').select_option('翰林')
+    manager.locator('[data-list] input[value="7"]').check()
+    manager.locator(f'[data-apply="{target}"]').click()
+    expect(page.locator('html')).to_have_attribute('data-await-transfer', 'yes')
+    editor = page.locator('#zh-input' if target == 'worksheet' else '#words')
+    draft = '山' if target == 'worksheet' else '山 ㄕㄢ'
+    editor.fill(draft)
+    page.evaluate('releaseTransfer()')
+    apply = page.get_by_role('button', name='套用新教材')
+    expect(apply).to_be_visible()
+    if target == 'exam':
+        # Also exercise confirmation before the picker receives the storage notification.
+        page.evaluate("""key => window.addEventListener('storage', event => {
+            if (event.key === key) event.stopImmediatePropagation();
+        }, {capture:true})""", key)
+    other.evaluate("key => localStorage.removeItem(key)", key)
+    other.close()
+    apply.click()
+    status = page.locator('.zh-source-status' if target == 'worksheet' else '#status')
+    expect(editor).to_have_value(draft)
+    expect(status).to_contain_text('已保留')
+    expect(status).to_contain_text('重新選課')
+    expect(page.locator('.lesson-summary')).to_be_empty()
+    page.reload()
+    expect(page.locator('html')).to_have_attribute('data-await-transfer', 'yes')
+    page.evaluate('releaseTransfer()')
+    expect(editor).to_have_value(draft)
+
+
 def save_exam(page, base):
     page.goto(base + '/teacher/vocabulary.html')
     page.locator('#bookForm [name=name]').fill('測試班')
@@ -141,21 +185,61 @@ def degraded_transfers(page, base, target):
     original = page.evaluate('window.incomingLesson')
     editor = page.locator('#zh-input' if target == 'worksheet' else '#words')
     status = page.locator('.zh-source-status' if target == 'worksheet' else '#status')
-    for reason, message in [('expired', '已過期'), ('scope', '孩子與傳入教材不符'), ('content', '只帶入文字')]:
+    draft = '水' if target == 'worksheet' else '水 ㄕㄨㄟˇ'
+    editor.fill(draft)
+    for reason, message in [('expired', '已過期'), ('replayed', '已使用'), ('invalid', '資料不完整'),
+                            ('target', '目的工具不符'), ('scope', '孩子與傳入教材不符'), ('content', '只帶入文字')]:
         page.evaluate("""({original, reason}) => {
-          original.transferId = crypto.randomUUID();
+          if (reason !== 'replayed') original.transferId = crypto.randomUUID();
           original.createdAt = Date.now() - (reason === 'expired' ? 310000 : 0);
+          if (reason === 'invalid') original.selection.lessons = [];
+          if (reason === 'target') original.target = original.target === 'exam' ? 'worksheet' : 'exam';
           if (reason === 'scope') original.scope = 'other-child';
           if (reason === 'content') original.selection.text = '山';
           sessionStorage.setItem('edu-lesson-tool-transfer-v1', JSON.stringify(original));
         }""", dict(original=original, reason=reason))
         page.reload()
         expect(status).to_contain_text(message)
-        expect(page.locator('.lesson-summary')).to_be_empty()
-        if reason == 'content':
+        if reason not in ('scope', 'content'):
+            expect(editor).to_have_value(draft)
+            expect(page.locator('.lesson-summary [data-edited]')).to_be_visible()
+            page.reload()
+            expect(editor).to_have_value(draft)
+        elif reason == 'content':
             expect(editor).to_have_value(re.compile('^山(?: ㄕㄢ)?$'))
+            expect(page.locator('.lesson-summary')).to_be_empty()
         else:
             expect(editor).to_have_value('')
+            expect(page.locator('.lesson-summary')).to_be_empty()
+            # A foreign transfer must leave the current owner's saved draft intact.
+            page.reload()
+            expect(editor).to_have_value(draft)
+
+
+def interrupted_transfer(page, base, target, catalog):
+    send(page, base, target, 'writing')
+    expect(page.locator('.lesson-summary')).to_contain_text('第 9 課')
+    editor = page.locator('#zh-input' if target == 'worksheet' else '#words')
+    draft = '火' if target == 'worksheet' else '火 ㄏㄨㄛˇ'
+    editor.fill(draft)
+    page.evaluate("""() => {
+        const next = {...window.incomingLesson, transferId:crypto.randomUUID(), createdAt:Date.now()};
+        sessionStorage.setItem('edu-lesson-tool-transfer-v1', JSON.stringify(next));
+    }""")
+    # Interrupt a valid incoming transfer while it waits for its catalog.
+    url = '**/lesson-catalog.js'
+    def delay(route):
+        route.fulfill(content_type='text/javascript', body=
+            "document.documentElement.dataset.waitingCatalog = 'yes'; await new Promise(() => {});\n" + catalog)
+    page.route(url, delay)
+    page.reload()
+    expect(page.locator('html')).to_have_attribute('data-waiting-catalog', 'yes')
+    page.wait_for_function("sessionStorage.getItem('edu-lesson-tool-transfer-v1') === null")
+    expect(editor).to_have_value('')
+    page.unroute(url, delay)
+    page.reload()
+    expect(editor).to_have_value(draft)
+    expect(page.locator('.lesson-summary [data-edited]')).to_be_visible()
 
 
 def saved_draft_and_review(page, base):
@@ -175,10 +259,11 @@ def saved_draft_and_review(page, base):
     expect(page.locator('#words')).to_have_value('行 ㄏㄤˊ')
 
 
-def run(directory):
+def run(directory, channel):
     with loopback(directory) as base, sync_playwright() as pw:
-        browser = pw.chromium.launch(channel='chrome')
-        page = browser.new_page(locale='zh-TW')
+        browser = pw.chromium.launch(channel=channel)
+        page = browser.new_context(locale='zh-TW').new_page()
+        external = restrict_to_loopback(page.context, base)
         page.add_init_script("window.incomingLesson = JSON.parse(sessionStorage.getItem('edu-lesson-tool-transfer-v1'))")
         src = fixture_catalog(directory)
         page.route('**/lesson-catalog.js', lambda r: r.fulfill(content_type='text/javascript', body=src))
@@ -190,6 +275,8 @@ def run(directory):
         conflicts(page, base, 'worksheet')
         worksheet(page)
         conflicts(page, base, 'exam')
+        for target in ['worksheet', 'exam']:
+            deleted_while_confirming(page, base, target)
         page.unroute(url)
         saved_url = save_exam(page, base)
         saved_exams = "JSON.parse(localStorage.getItem('wordtree.teacher.guest.v1:write_practice_vocabulary_v2')).exams"
@@ -198,12 +285,18 @@ def run(directory):
         assert page.evaluate(saved_exams) == before
         for target in ['worksheet', 'exam']:
             degraded_transfers(page, base, target)
+            interrupted_transfer(page, base, target, src)
         page.goto(saved_url)
         expect(page.locator('#examControls')).to_be_visible()
         saved_draft_and_review(page, base)
+        assert not external, external
         browser.close()
 
 
 if __name__ == '__main__':
-    run(Path(sys.argv[1]).resolve())
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('directory', type=Path)
+    parser.add_argument('channel', nargs='?', default='chrome')
+    args = parser.parse_args()
+    run(args.directory.resolve(), args.channel)
     print('PASS worksheet restoration, draft choice, settings, preview/PDF, exam words, types, answers and saved history')

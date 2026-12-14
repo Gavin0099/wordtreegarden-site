@@ -1,5 +1,5 @@
 import {checkedLessonScope, normalizeLessonSelection} from '/lesson-transfer.js';
-import {draftKey, readLessonState, writeLessonState} from '/lesson-session.js';
+import {draftKey, onLessonScopeCheck, readLessonState, writeLessonState} from '/lesson-session.js';
 
 const reasons = {
   expired: '教材連結已過期', replayed: '這份教材連結已使用',
@@ -44,11 +44,11 @@ function showSummary(card, picker, s, edited) {
   }), back);
 }
 
-export function lessonDraft(target, {picker, card, status, editor, openPicker, getSource, setCustom,
+export function lessonDraft(target, {picker, card, status, editor, openPicker, transferReason, getSource, setCustom,
     clearPicker, clearFamilyEditor, snapshot, load, sourceRevision, editRevision}) {
   const key = draftKey(target);
   let owner = checkedLessonScope()?.value, selection = null, baseline = '';
-  let paused = false, explicitlyCleared = false;
+  let initialized = false, paused = false, explicitlyCleared = false;
   function reset() {
     selection = null;
     baseline = '';
@@ -118,8 +118,11 @@ export function lessonDraft(target, {picker, card, status, editor, openPicker, g
       return false;
     } finally { paused = false; }
   }
-  window.addEventListener('pagehide', save);
-  window.addEventListener('edu-family-sync-changed', () => {
+  window.addEventListener('pagehide', () => {
+    // A foreign transfer deliberately leaves the current scope's draft unopened.
+    if (initialized && (transferReason !== 'scope_mismatch' || editor.value)) save();
+  });
+  onLessonScopeCheck(() => {
     const next = checkedLessonScope()?.value;
     if (next !== owner) {
       reset();
@@ -127,23 +130,25 @@ export function lessonDraft(target, {picker, card, status, editor, openPicker, g
       owner = next;
     }
   });
-  return {save, restore, accepted, reset};
+  return {save, restore, accepted, reset, finishInitialization() { initialized = true; }};
 }
 
-export async function receiveLesson(transfer, {picker, card, openPicker, status, editor, apply, sourceRevision, draft}) {
+export async function receiveLesson(transfer, {card, openPicker, status, editor, apply, sourceRevision, draft, restoreDraft = true}) {
   if (!transfer.ok) {
     if (transfer.reason === 'empty') await draft.restore();
     else {
-      await openPicker();
-      status.textContent = reasons[transfer.reason] + '，請回到教材管理重新選課。';
+      const restored = transfer.reason !== 'scope_mismatch' && restoreDraft && await draft.restore();
+      if (!restored) await openPicker();
+      const draftStatus = restored ? status.textContent : '';
+      status.textContent = reasons[transfer.reason] + '，請回到教材管理重新選課。' + draftStatus;
     }
     return;
   }
-  let result;
+  let api, result;
   if (transfer.selection) {
     const mounting = openPicker();
     const request = sourceRevision();
-    const api = await mounting;
+    api = await mounting;
     if (request !== sourceRevision()) return;
     result = api ? await api.restoreSelection(transfer.selection, {scope:transfer.scope})
       : {reason:'catalog_unavailable'};
@@ -155,16 +160,29 @@ export async function receiveLesson(transfer, {picker, card, openPicker, status,
   }
   const request = sourceRevision();
   const current = () => request === sourceRevision() && checkedLessonScope()?.value === transfer.scope;
-  const fallback = transfer.message || (result?.reason && reasons[result.reason] + '，只帶入文字，請重新選課。');
-
-  async function accept() {
+  async function accept(confirming = false) {
     if (!current()) {
       card.replaceChildren();
       status.textContent = '孩子或選課已變更，請重新選課。';
       return;
     }
     card.replaceChildren();
+    if (confirming && transfer.selection) {
+      try {
+        result = await api?.restoreSelection(transfer.selection, {scope:transfer.scope, refresh:true});
+      } catch { result = {reason:'catalog_unavailable'}; }
+      if (!current()) {
+        status.textContent = '孩子或選課已變更，請重新選課。';
+        return;
+      }
+      if (!result?.restored) {
+        const reason = reasons[result?.reason] || '教材無法核對';
+        status.textContent = reason + '，已保留目前草稿，請重新選課。';
+        return;
+      }
+    }
     if (!await apply(transfer, current) || !current()) return;
+    const fallback = transfer.message || (result?.reason && reasons[result.reason] + '，只帶入文字，請重新選課。');
     if (fallback) { status.textContent = fallback; return; }
     draft.accepted(transfer.selection);
   }
@@ -174,7 +192,7 @@ export async function receiveLesson(transfer, {picker, card, openPicker, status,
     const notice = document.createElement('p');
     const reason = transfer.version === 1 ? '舊版教材只提供文字。' : result?.reason ? reasons[result.reason] + '。' : '';
     notice.textContent = reason + '目前有其他草稿，請選擇要使用的內容。';
-    card.replaceChildren(notice, button('套用新教材', accept), button('保留目前草稿', () => {
+    card.replaceChildren(notice, button('套用新教材', () => accept(true)), button('保留目前草稿', () => {
       card.replaceChildren();
       status.textContent = '已保留目前草稿。';
     }));

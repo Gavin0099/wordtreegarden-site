@@ -5,7 +5,7 @@ from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
 from r11ux_curriculum_private_helper import loopback
-from ux300_cur_picker import fixture_catalog
+from ux300_cur_picker import fixture_catalog, restrict_to_loopback
 from ux300_cur_wave2 import send
 
 
@@ -129,6 +129,7 @@ def double_send(context, base):
     # Delay only identity readiness so duplicate activation is deterministic.
     page.evaluate("""() => {
         window.EduFamilyLearning = {active:() => false, ready:new Promise(resolve => window.finishSend = resolve)};
+        window.EduFamilySync = {getState:() => ({authenticated:false, enabled:false})};
         const button = document.querySelector('[data-apply=worksheet]');
         button.click();
         button.dispatchEvent(new MouseEvent('click', {bubbles:true}));
@@ -165,13 +166,13 @@ def cleared_weekly(context, base):
 FAMILY = """(() => {
   const selection = () => JSON.parse(sessionStorage.getItem('edu-family-scope-v1'));
   const owner = () => sessionStorage.getItem('test-owner');
-  window.switchFamily = ([account, child]) => {
+  window.switchFamily = ([account, child], event = 'edu-family-sync-changed') => {
     if (account) sessionStorage.setItem('test-owner', account);
     else sessionStorage.removeItem('test-owner');
     if (child) sessionStorage.setItem('edu-family-scope-v1', JSON.stringify({
       owner:account, child, family:'family-' + account, session:'session-' + account, expires:Date.now()/1000+3600}));
     else sessionStorage.removeItem('edu-family-scope-v1');
-    window.dispatchEvent(new Event('edu-family-sync-changed'));
+    window.dispatchEvent(new Event(event));
   };
   window.EduFamilySync = {getState:() => ({authenticated:!!owner(), enabled:!!selection(), activeChild:selection()?.child})};
   window.EduFamilyLearning = {active:() => !!selection(), selection, ready:Promise.resolve(), store:{
@@ -187,8 +188,12 @@ def isolation(context, base, target):
     page = context.new_page()
     page.add_init_script(FAMILY)
     page.goto(base + MANAGER)
-    for next_scope in (['one', 'B'], [None, None], ['two', 'A']):
-        page.evaluate('switchFamily(["one","A"])')
+    for previous, next_scope, event in (
+            (['one', 'A'], ['one', 'B'], 'edu-family-sync-changed'),
+            (['one', 'A'], [None, None], 'storage'),
+            (['one', 'A'], ['two', 'A'], 'pageshow'),
+            ([None, None], ['one', 'A'], 'edu-family-scope-change')):
+        page.evaluate('scope => switchFamily(scope)', previous)
         send(page, base, target, 'writing')
         card = page.locator('.lesson-summary')
         editor = page.locator(EDITOR[target])
@@ -197,7 +202,7 @@ def isolation(context, base, target):
         page.reload()
         expect(editor).to_have_value('祕密')
         expect(card.locator('[data-edited]')).to_be_visible()
-        if target == 'worksheet':
+        if target == 'worksheet' and previous[0]:
             page.locator('#week-panel [data-save]').click()
             expect(page.locator('.week-status')).to_contain_text('限於訪客本機')
             assert page.evaluate("sessionStorage.getItem('test-snapshot-written')") is None
@@ -205,7 +210,7 @@ def isolation(context, base, target):
         page.locator(f'#curriculum-manager [data-apply="{target}"]').click()
         expect(card).to_contain_text('大象')
         editor.fill('祕密')
-        page.evaluate('scope => switchFamily(scope)', next_scope)
+        page.evaluate('args => switchFamily(...args)', [next_scope, event])
         expect(editor).to_have_value('')
         expect(card).to_be_empty()
         assert page.evaluate("Object.keys(sessionStorage).filter(k => /^edu-lesson-(draft|return)/.test(k))") == []
@@ -218,6 +223,27 @@ def isolation(context, base, target):
         expect(manager.locator('[data-field=publisher]')).to_have_value('')
         expect(manager.locator('[data-list] input:checked')).to_have_count(0)
         assert '祕密' not in page.evaluate('JSON.stringify(localStorage)')
+    page.close()
+
+
+def account_scope(context, base):
+    page = context.new_page()
+    page.add_init_script(FAMILY)
+    page.goto(base + '/account/')
+    page.evaluate('switchFamily(["one","A"])')
+    keys = ['edu-lesson-return-v1', 'edu-lesson-draft-v1-worksheet', 'edu-lesson-draft-v1-exam']
+    page.evaluate("""keys => {
+        const scope = EduWeek.readScope().value;
+        for (const key of keys) sessionStorage.setItem(key, JSON.stringify({scope, data:'A'}));
+    }""", keys)
+    page.reload()
+    assert page.evaluate('keys => keys.every(k => sessionStorage.getItem(k))', keys)
+    # The tab still selects child A, but the bridge can no longer verify its owner.
+    page.evaluate("""() => {
+        sessionStorage.setItem('test-owner', 'two');
+        window.dispatchEvent(new Event('storage'));
+    }""")
+    assert page.evaluate('keys => keys.every(k => sessionStorage.getItem(k) === null)', keys)
     page.close()
 
 
@@ -283,19 +309,14 @@ def main():
     catalog = fixture_catalog(args.directory)
     with loopback(args.directory.resolve()) as base, sync_playwright() as pw:
         browser = pw.chromium.launch(channel=args.channel)
-        errors, external = [], []
+        errors = []
         with browser.new_context(locale='zh-TW', has_touch=True) as context:
-            def local(route):
-                if route.request.url.startswith(base + '/'):
-                    route.continue_()
-                else:
-                    external.append(route.request.url)
-                    route.abort()
-            context.route('**/*', local)
+            external = restrict_to_loopback(context, base)
             context.route('**/lesson-catalog.js', lambda r: r.fulfill(content_type='text/javascript', body=catalog))
             context.on('page', lambda page: page.on('pageerror', lambda e: errors.append(str(e))))
             double_send(context, base)
             cleared_weekly(context, base)
+            account_scope(context, base)
             for target in EDITOR:
                 lifecycle(context, base, target)
                 tabs(context, base, target)

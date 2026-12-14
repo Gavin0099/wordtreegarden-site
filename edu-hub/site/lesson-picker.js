@@ -1,5 +1,5 @@
 import { checkedLessonScope, normalizeLessonSelection } from '/lesson-transfer.js';
-import {readLessonState, writeLessonState, returnKey} from '/lesson-session.js';
+import {onLessonScopeCheck, readLessonState, writeLessonState, returnKey} from '/lesson-session.js';
 import { courseKey, isVerifiedLesson } from '/zh-worksheet/characterLookup.js';
 import { mergeCourses } from '/zh-worksheet/learningData.js';
 
@@ -125,7 +125,7 @@ export function mountLessonPicker(container, { onApply, management = false, edit
   }
   q('[data-catalog-retry]').addEventListener('click', () => { catalogAttempt++; catalogReady = loadCatalog(); });
   function load() {
-    const catalog = catalogReader ? catalogReader() : {courses: [], status: 'loading'};
+    const catalog = catalogReader ? catalogReader() : {courses: [], status: catalogState};
     if (included === null) catalog.status = 'error';
     else if (included.length && catalog.status === 'empty') catalog.status = 'ready';
     catalogState = catalog.status;
@@ -478,7 +478,7 @@ export function mountLessonPicker(container, { onApply, management = false, edit
     if (revision === userRevision && family === scopeToken) result.textContent = '先前選取的課次無法還原，請重新選課。';
   }
 
-  async function restoreSelection(value, {scope = checkedLessonScope()?.value} = {}) {
+  async function restoreSelection(value, {scope = checkedLessonScope()?.value, refresh = false} = {}) {
     const token = ++restoreToken, revision = userRevision, family = scopeToken;
     explicitSelection = true;
     await catalogReady;
@@ -491,6 +491,7 @@ export function mountLessonPicker(container, { onApply, management = false, edit
     if (token !== restoreToken || revision !== userRevision) return failure('superseded');
     const selection = normalizeLessonSelection(value);
     if (!selection) return failure('invalid', '選課資料不完整，請重新選課。');
+    if (refresh) load();
     const matches = sources().filter(course => course.publisher === selection.publisher &&
       course.academicYear === selection.academicYear && course.grade === selection.grade && course.semester === selection.semester);
     if (!matches.length && catalogState === 'error') return failure('catalog_unavailable', '教材目錄讀取失敗，請重試讀取教材。');
@@ -824,7 +825,7 @@ export function mountLessonPicker(container, { onApply, management = false, edit
     q('[data-preference]').hidden = !active();
     applyPreference();
   }
-  window.addEventListener('edu-family-sync-changed', familyChanged);
+  onLessonScopeCheck(familyChanged);
   window.addEventListener('storage', event => {
     if (event.key === KEY || event.key === WORKBOOK || (event.key === OWN && !active())) {
       load();
