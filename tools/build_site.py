@@ -211,9 +211,44 @@ def build_hub(photo_assets=None, english_trial_dir=None, english_app_url=None,
     brochure = brochure.replace('<body>', '<body>' + pages.shell_header('app'), 1)
     brochure = brochure.replace('</body>', pages.SHELL_FOOTER.replace(' id="contact"', '', 1) + '</body>', 1)
     files['app/index.html'] = brochure.encode('utf-8')
-    xml = Element('urlset', xmlns='http://www.sitemaps.org/schemas/sitemap/0.9')
+    # Only deliberately selected public page metadata is exported.
+    catalog = []
     for route in (*public, 'app'):
-        SubElement(SubElement(xml, 'url'), 'loc').text = ORIGIN + pages.route_url(route)
+        page = pages.PAGES[route] if route != 'app' else pages.Page('app', '字樹花園 App', '英文單字與拼字練習。')
+        category = 'article' if page.subject == 'reading' else 'tool' if route.startswith('tools/') else 'website'
+        path = pages.route_url(route)
+        catalog.append({'id': route or 'home', 'title': page.title, 'url': ORIGIN + path,
+                        'path': path, 'category': category, 'summary': page.description,
+                        'audience': '國小學生與家長', 'free': True, 'loginRequired': False})
+    files['resources.json'] = (json.dumps(catalog, ensure_ascii=False, indent=2) + '\n').encode('utf-8')
+    files['llms.txt'] = ('# 字樹花園\n\n> 免費國小國語、英文與閱讀公開工具及文章。\n\n' +
+                         ''.join(f"- [{item['title']}]({item['url']}): {item['summary']}\n" for item in catalog)).encode('utf-8')
+    for item in catalog:
+        name = (Path(item['path'].strip('/')) / 'index.html').as_posix()
+        html = files[name].decode('utf-8')
+        # App uses a legacy brochure; give it the same metadata contract.
+        if item['id'] == 'app':
+            html = re.sub(r'<meta property="og:[^"]+"[^>]*>\s*', '', html)
+            meta = pages.page_metadata(pages.Page('app', '字樹花園 App', '英文單字與拼字練習。'), 'app', ORIGIN, False)
+            meta = re.sub(r'<title>.*?</title>\s*', '', meta)
+            meta = re.sub(r'<meta name="(?:description|robots)"[^>]*>\s*', '', meta)
+            meta = re.sub(r'<link rel="canonical"[^>]*>\s*', '', meta)
+            html = html.replace('</head>', meta + '</head>', 1)
+        kind = {'article': 'Article', 'tool': 'WebApplication', 'website': 'WebSite'}[item['category']]
+        structured = {'@context': 'https://schema.org', '@type': kind, 'name': item['title'],
+                      'description': item['summary'], 'url': item['url']}
+        if kind == 'WebApplication':
+            structured.update({'applicationCategory': 'EducationalApplication', 'operatingSystem': 'Any',
+                               'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'TWD'}})
+        data = json.dumps(structured, ensure_ascii=False).replace('<', '\\u003c')
+        html = html.replace('</head>', '<script type="application/ld+json">' + data + '</script>\n</head>', 1)
+        if item['category'] in ('article', 'tool'):
+            html = html.replace('</head>', '<script defer src="/share.js"></script>\n</head>', 1)
+        files[name] = html.encode('utf-8')
+    files['share.js'] = (SITE / 'share.js').read_bytes()
+    xml = Element('urlset', xmlns='http://www.sitemaps.org/schemas/sitemap/0.9')
+    for item in catalog:
+        SubElement(SubElement(xml, 'url'), 'loc').text = item['url']
     indent(xml)
     files['sitemap.xml'] = tostring(xml, encoding='utf-8', xml_declaration=True) + b'\n'
     files['robots.txt'] = f'User-agent: *\nDisallow:\nSitemap: {ORIGIN}/sitemap.xml\n'.encode()
