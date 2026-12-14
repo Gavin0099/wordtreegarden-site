@@ -55,44 +55,82 @@ ${wire ? "觀看完整設計" : "查看線框"}
 const intro = `<div class="eyebrow">
 <span>
 </span> 給家長與老師的學習工具</div>`;
-function r9Home() {
+function gardenHome() {
   return `<main id="main" class="garden-home wrap">
-  <section class="garden-welcome" id="learning" aria-labelledby="home-title">
-    <div class="garden-welcome-copy"><h1 id="home-title">用手邊的詞語出卷，<br>陪孩子讀故事。</h1>
-      <p>使用課本或自備詞語製作練習；支援照片辨識的環境也可拍照匯入，確認後出卷。</p>
-      <div class="garden-actions"><a class="garden-primary" href="/tools/chinese-exam/">製作國語考卷 <span aria-hidden="true">→</span></a><a class="garden-secondary" href="/reading/library/">孩子讀故事 <span aria-hidden="true">→</span></a><!-- english-trial-home --></div>
-    </div>
+  <div class="garden-opening">
+    <section class="garden-welcome" id="learning" aria-labelledby="home-title">
+      <h1 id="home-title">每天一小步，<span>陪孩子慢慢學習。</span></h1>
+      <p>國小國語、英文與閱讀的免費學習資源。製作練習單、讀故事和作答都免登入。</p>
+      <div class="garden-actions">
+        <a class="wtg-action wtg-primary" href="#tools">開始製作練習單 <span aria-hidden="true">→</span></a>
+        <a class="wtg-action" href="#app-download">下載字樹花園 App</a>
+        <!-- english-trial-home -->
+      </div>
+    </section>
+    <section class="home-tasks" id="tools" aria-labelledby="home-tasks-title">
+      <h2 id="home-tasks-title">今天想做什麼？</h2>
+      <div class="home-task-grid">
+        <section class="wtg-card home-task home-task-chinese" aria-labelledby="home-chinese-title">
+          <h3 id="home-chinese-title">國語練習</h3>
+          <ul><li><a class="wtg-text" href="/tools/chinese-worksheet/?new=1">國字練習紙</a></li>
+            <li><a class="wtg-text" href="/tools/chinese-exam/">國語考卷</a></li>
+            <li><a class="wtg-text" href="/tools/chinese-curriculum/">國字課次查詢</a></li></ul>
+        </section>
+        <section class="wtg-card home-task home-task-english" aria-labelledby="home-english-title">
+          <h3 id="home-english-title">英文練習</h3>
+          <ul><li><a class="wtg-text" href="/tools/english-dictation/?new=1">英文聽寫卷</a></li>
+            <li><a class="wtg-text" href="/tools/english-spelling/?new=1">英文拼字練習單</a></li>
+            <li><a class="wtg-text" href="/tools/english-flashcards/?new=1">英文單字卡</a></li></ul>
+        </section>
+        <section class="wtg-card home-task home-task-reading" aria-labelledby="home-reading-title">
+          <h3 id="home-reading-title">閱讀故事</h3>
+          <ul><li><a class="wtg-text" href="/reading/library/">閱讀圖書館</a></li>
+            <li><a class="wtg-text" href="/reading/">開始讀一篇故事</a></li></ul>
+        </section>
+        <section class="wtg-card home-task home-task-app" aria-labelledby="home-app-task-title">
+          <h3 id="home-app-task-title">下載 App</h3>
+          <ul><li><a class="wtg-text" href="/app/">字樹花園 App 介紹</a></li></ul>
+          <p>在 iPhone 或 iPad 練習英文單字與拼字。</p>
+        </section>
+      </div>
+    </section>
     <div class="garden-illustration">
       <img src="/assets/garden-hero.webp" width="1056" height="792" alt="" fetchpriority="high" decoding="async">
     </div>
-  </section>
-  <section class="garden-paths" id="parents" aria-labelledby="paths-title">
-    <div class="garden-section-heading"><div><h2 id="paths-title">今天，從哪裡開始？</h2></div></div>
-    <div class="garden-path-grid">
-      <a class="garden-path garden-parent" href="/workbench/"><span class="garden-path-number">給家長</span><strong>我的練習桌</strong><small>準備教材、接續進度與管理備份。</small><span class="garden-path-link">開啟練習桌 →</span></a>
-      <a class="garden-path garden-child" href="/reading/library/"><span class="garden-path-number">給孩子</span><strong>一起讀故事</strong><small>選一篇喜歡的故事，邊讀邊找線索。</small><span class="garden-path-link">前往閱讀圖書館 →</span></a>
-      <a class="garden-path garden-resources" href="/resources/"><span class="garden-path-number">學習資源</span><strong>準備練習紙</strong><small>國語、英文與閱讀，選擇今天的練習。</small><span class="garden-path-link">探索學習資源 →</span></a>
-    </div>
-  </section>
-  <section class="garden-subjects" id="tools" aria-labelledby="subject-title"><h2 id="subject-title">選擇學習科目</h2><div class="home-subjects"><a class="home-subject home-zh" href="/resources/#chinese"><span aria-hidden="true">字</span><strong>國語</strong><small>寫字・詞語</small></a><a class="home-subject home-en" href="/resources/#english"><span aria-hidden="true">Aa</span><strong>英文</strong><small>聽寫・拼字</small></a><a class="home-subject home-read" href="/resources/#reading"><span aria-hidden="true">讀</span><strong>閱讀</strong><small>故事・理解</small></a></div></section>
-  <section class="garden-quick" aria-labelledby="quick-title"><div class="garden-section-heading"><div><h2 id="quick-title">常用練習</h2></div><a href="/resources/">查看所有學習資源 →</a></div>
-    <div class="home-task-links"><a href="/tools/chinese-worksheet/?new=1">寫國字 <span>國字練習紙 →</span></a><a href="/tools/english-dictation/?new=1">練英文 <span>英文聽寫卷 →</span></a><a href="/tools/english-spelling/?new=1">英文拼字 <span>拼字練習單 →</span></a><a href="/tools/chinese-exam/">拍照匯入詞語 <span>國語考卷（支援環境提供辨識） →</span></a><a href="/teacher/vocabulary.html">詞庫與錯題 <span>班級詞庫 →</span></a><a href="/tools/english-flashcards/?new=1">英文單字卡 <span>製作單字卡 →</span></a></div>
-  </section>
-  <section class="week-home" id="week-home"></section>
+  </div>
+  <div id="parents"><section class="week-home" id="week-home" hidden></section></div>
   <section class="home-examples" aria-labelledby="home-samples-title">
     <h2 id="home-samples-title">看看練習樣張</h2>
     <div class="home-example-grid">
-      <a href="/tools/chinese-worksheet/?new=1"><img src="/assets/r9-worksheet.webp" alt=""><strong>國字練習紙</strong></a>
-      <a href="/tools/english-dictation/?new=1"><img src="/assets/r9-dictation.webp" alt=""><strong>英文聽寫卷</strong></a>
-      <a href="/tools/chinese-exam/"><img src="/assets/r9-exam.webp" alt=""><strong>國語考卷</strong></a>
-      <a href="/reading/"><img src="/assets/r9-reading.webp" alt=""><strong>閱讀練習範例</strong></a>
+      ${[
+        ["worksheet", "國字練習紙", 1072],
+        ["dictation", "英文聽寫卷", 1071],
+        ["exam", "國語考卷", 1071],
+        ["reading", "閱讀練習單", 1071],
+      ].map(([asset, label, width]) => `<a class="wtg-card" href="/assets/r9-${asset}.webp" data-sample="${label}">
+        <img src="/assets/r9-${asset}.webp" width="${width}" height="1516" alt="" loading="lazy" decoding="async">
+        <span>${label}<small>放大樣張</small></span>
+      </a>`).join("")}
+    </div>
+    <dialog class="home-sample-dialog" aria-labelledby="home-sample-caption">
+      <div><h3 id="home-sample-caption"></h3><form method="dialog"><button class="wtg-action" autofocus>關閉</button></form></div>
+      <img alt="">
+    </dialog>
+  </section>
+  <section class="home-app wtg-card" id="app-download" aria-labelledby="home-app-title">
+    <div><h2 id="home-app-title">字樹花園 App</h2>
+      <p>在 iPhone 或 iPad 練習英文單字、聽音與拼字。每日任務會安排新字和複習，進度可在 App 內查看。</p>
+      <a class="home-app-store" href="https://apps.apple.com/tw/app/id6797821317"><img src="/assets/app-store-zh-tw.svg" width="131" height="48" alt="在 App Store 下載"></a>
+    </div>
+    <div class="home-app-shots">
+      <img src="/assets/app-iphone-garden.webp" width="459" height="998" alt="iPhone 上的字樹花園學習首頁" loading="lazy" decoding="async">
+      <img src="/assets/app-iphone-spelling.webp" width="459" height="998" alt="iPhone 上的獨立拼字練習" loading="lazy" decoding="async">
     </div>
   </section>
-  <section class="home-app"><h2>字樹花園</h2><p>讓孩子隨時複習英文單字與拼字。</p><a href="/app/">認識字樹花園 →</a> · <a href="https://apps.apple.com/tw/app/id6797821317">在 App Store 下載</a></section>
   </main>`;
 }
 function home() {
-  if (design === "desk") return r9Home();
+  if (design === "desk") return gardenHome();
   if (design === "garden")
     return `<main id="main">
 <section class="garden-hero wrap">
@@ -267,7 +305,7 @@ function workbench() {
   return `<main id="main" class="wrap r7-workbench dashboard">
   <header class="r7-workbench-intro dashboard-head">
     <div><h1>我的練習桌</h1><p id="dashboard-intro">訪客資料保留在這個瀏覽器。</p></div>
-    <a class="dashboard-start" href="/teacher/vocabulary.html">班級詞庫與歷史考卷 <span aria-hidden="true">→</span></a>
+    <a class="dashboard-start wtg-action wtg-primary" href="/teacher/vocabulary.html">班級詞庫與歷史考卷 <span aria-hidden="true">→</span></a>
   </header>
   <section class="family-status" id="family-status" aria-live="polite"></section>
   <section aria-labelledby="dashboard-continue">
@@ -281,7 +319,7 @@ function workbench() {
   </section>
   <section id="curriculum-management" aria-labelledby="curriculum-management-title">
     <h2 id="curriculum-management-title">${editMaterials ? '自備教材管理' : '教材管理'}</h2>
-    <a href="${editMaterials ? '/workbench/#curriculum-management' : '/workbench/?materials=1#curriculum-management'}">${editMaterials ? '返回教材選擇' : '管理自備教材'}</a>
+    <a class="wtg-text" href="${editMaterials ? '/workbench/#curriculum-management' : '/workbench/?materials=1#curriculum-management'}">${editMaterials ? '返回教材選擇' : '管理自備教材'}</a>
     <div id="curriculum-manager"><p role="status">正在載入教材…</p></div>
   </section>
   <nav class="dashboard-resources" aria-label="準備其他練習"><a href="/tools/chinese-curriculum/">國字課次查詢 →</a><a href="/resources/">瀏覽所有學習資源 →</a></nav>
@@ -338,7 +376,7 @@ ${!zh ? `<details class="other-formats" ${tool === "cards" ? "open" : ""}>
 </details>` : ""}
 <ol class="tool-steps" aria-label="製作流程"><li>1 教材</li><li>2 設定</li><li>3 預覽</li><li>4 ${zh ? "下載 PDF" : "列印 / PDF"}</li></ol>
 <div class="workspace">
-<div id="${tool}-tool">${zh ? '<p class="zh-startup" role="status">正在準備選課和生字編輯區…</p>' : ""}
+<div id="${tool}-tool"><p class="${zh ? "zh-startup" : ""}" role="status">${zh ? "正在準備國字練習紙…" : "正在準備英文練習工具…"}</p>
 </div>
 </div>
 <div id="week-panel"></div>
@@ -356,9 +394,23 @@ document.title = tool
   : isWorkbench
     ? "我的練習桌｜字樹花園"
     : "字樹花園｜國語、英文與閱讀練習";
-document.body.className = `theme-${design}${design === "desk" ? " r9-product" : ""}${wire ? " wireframe" : ""}`;
+document.body.className = `theme-${design}${wire ? " wireframe" : ""}`;
 document.getElementById("app").innerHTML =
   (tool ? toolPage() : isWorkbench ? workbench() : home()) + (params.get("review") === "1" ? switcher : "");
+const sampleDialog = document.querySelector(".home-sample-dialog");
+if (sampleDialog?.showModal) {
+  const caption = sampleDialog.querySelector("h3");
+  const image = sampleDialog.querySelector("img");
+  document.querySelector(".home-example-grid").addEventListener("click", (event) => {
+    const sample = event.target.closest("[data-sample]");
+    if (!sample || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    caption.textContent = sample.dataset.sample;
+    image.alt = `${sample.dataset.sample}的完整 A4 頁面`;
+    image.src = sample.href;
+    sampleDialog.showModal();
+  });
+}
 if (tool && !document.querySelector('.unified-header [aria-current="page"][href="/resources/"]')) {
   document.querySelector('.unified-header [aria-current="page"]')?.removeAttribute("aria-current");
   document.querySelector('.unified-header a[href="/resources/"]')?.setAttribute("aria-current", "page");
@@ -417,7 +469,7 @@ async function mountTool() {
     }
   }
   else
-    host.innerHTML = `<p class="adapter-missing">工具模組尚未載入。${tool === "zh" ? '<a href="/zh-worksheet/index.html?local=1">開啟國字練習工具 ↗</a>' : "請確認英文工具模組已放入原型目錄。"}
+    host.innerHTML = `<p class="adapter-missing" role="status">練習工具暫時無法開啟。${tool === "zh" ? '<a class="wtg-text" href="/zh-worksheet/index.html?local=1">開啟國字練習工具 ↗</a>' : "請重新整理，或到學習資源選擇其他練習。"}
 </p>`;
 }
 
@@ -477,7 +529,7 @@ function setupWorkspaceNavigation(host, isChinese) {
   toPreview.className = "workspace-jump";
   toPreview.textContent = "查看這份預覽 ↓";
   toPreview.hidden = true;
-  generate.insertAdjacentElement("afterend", toPreview);
+  (isChinese ? generate.closest(".zh-actions") : generate).insertAdjacentElement("afterend", toPreview);
 
   const toEditor = document.createElement("button");
   toEditor.type = "button";

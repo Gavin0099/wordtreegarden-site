@@ -65,7 +65,9 @@ export function lessonDraft(target, {picker, card, status, editor, openPicker, t
         picker.hidden = getSource() !== 'textbook';
       }
       explicitlyCleared ||= cleared === true;
-      writeLessonState(key, explicitlyCleared ? {cleared:true} : null, owner);
+      writeLessonState(key, explicitlyCleared ? {
+        cleared:true, ...(target === 'worksheet' && getSource() !== 'textbook' ? {source:getSource()} : {})
+      } : null, owner);
       return;
     }
     const marker = card.querySelector('[data-edited]');
@@ -99,26 +101,33 @@ export function lessonDraft(target, {picker, card, status, editor, openPicker, t
   }
   async function restore(incomingDraft) {
     const saved = incomingDraft || readLessonState(key);
-    if (!saved || (!incomingDraft && performance.getEntriesByType('navigation')[0]?.type !== 'reload')) return false;
-    const edits = editRevision(), scope = owner;
+    const navigation = performance.getEntriesByType('navigation')[0]?.type;
+    if (!saved || (!incomingDraft && navigation !== 'reload' &&
+        !(target === 'worksheet' && navigation === 'back_forward'))) return false;
+    const scope = owner;
     if (scope === undefined || scope !== checkedLessonScope()?.value) return false;
     paused = true;
     try {
-      if (saved.cleared) {
-        load(null);
-        clearPicker();
-        explicitlyCleared = true;
-        status.textContent = '已清空本分頁的編輯草稿。';
-        return true;
-      }
       let result;
-      if (saved.selection) {
-        const mounting = openPicker(), request = sourceRevision();
+      const textbookDraft = target === 'worksheet' && (saved.source === 'textbook' ||
+        saved.source === 'lesson' || (saved.cleared && !saved.source));
+      if (saved.selection || textbookDraft) {
+        const mounting = openPicker(), request = sourceRevision(), edits = editRevision();
         const api = await mounting;
         const current = () => request === sourceRevision() && edits === editRevision() && scope === checkedLessonScope()?.value;
         if (!current()) return false;
-        result = await api?.restoreSelection(saved.selection, {scope});
-        if (!current()) return false;
+        if (saved.selection) {
+          result = await api?.restoreSelection(saved.selection, {scope});
+          if (!current()) return false;
+        }
+      }
+      if (saved.cleared) {
+        load(null);
+        clearPicker();
+        if (saved.source === 'custom' && getSource() !== 'custom') setCustom();
+        explicitlyCleared = true;
+        status.textContent = '已清空本分頁的編輯草稿。';
+        return true;
       }
       if (!load(saved.content, result?.ok ? saved.baseline : null)) throw Error('invalid draft');
       edited = hasEdits(saved);
@@ -127,7 +136,7 @@ export function lessonDraft(target, {picker, card, status, editor, openPicker, t
         selection = saved.selection;
         showSummary(card, picker, selection, edited);
       }
-      if (saved.source === 'custom' && (!saved.selection || result?.ok)) setCustom();
+      if (saved.source === 'custom' && getSource() !== 'custom' && (!saved.selection || result?.ok)) setCustom();
       status.textContent = saved.selection && !result?.ok ?
         '已保留本次編輯文字，教材無法核對，請重新選課。' : '已還原本分頁的編輯草稿。';
       return true;
@@ -154,7 +163,8 @@ export function lessonDraft(target, {picker, card, status, editor, openPicker, t
     finishInitialization() { initialized = true; }};
 }
 
-export async function receiveLesson(transfer, {card, openPicker, status, editor, apply, sourceRevision, draft, restoreDraft = true}) {
+export async function receiveLesson(transfer, {card, openPicker, status, editor, apply, sourceRevision, draft,
+    restoreDraft = true, openLegacyPicker = false}) {
   if (!transfer.ok) {
     if (transfer.reason === 'empty') await draft.restore();
     else {
@@ -175,9 +185,12 @@ export async function receiveLesson(transfer, {card, openPicker, status, editor,
     request = sourceRevision();
     api = await mounting;
   }
-  if (transfer.selection && !saved) {
+  const needsPicker = transfer.selection || (openLegacyPicker && transfer.version === 1);
+  if (needsPicker && !saved) {
     await mountPicker();
     if (!current()) return;
+  }
+  if (transfer.selection && !saved) {
     result = api ? await api.restoreSelection(transfer.selection, {scope:transfer.scope})
       : {reason:'catalog_unavailable'};
     if (request !== sourceRevision()) return;
@@ -193,7 +206,7 @@ export async function receiveLesson(transfer, {card, openPicker, status, editor,
       return;
     }
     card.replaceChildren();
-    if (confirming && transfer.selection) {
+    if (confirming && needsPicker) {
       // Opening the textbook source can synchronously invalidate the worksheet.
       const mounting = saved && mountPicker();
       const edits = draft.editRevision();
@@ -205,14 +218,16 @@ export async function receiveLesson(transfer, {card, openPicker, status, editor,
       }
       if (mounting) await mounting;
       if (!stillConfirmed()) return;
-      try {
-        result = await api?.restoreSelection(transfer.selection, {scope:transfer.scope, refresh:true});
-      } catch { result = {reason:'catalog_unavailable'}; }
-      if (!stillConfirmed()) return;
-      if (!result?.restored) {
-        const reason = reasons[result?.reason] || '教材無法核對';
-        status.textContent = reason + '，已保留目前草稿，請重新選課。';
-        return;
+      if (transfer.selection) {
+        try {
+          result = await api?.restoreSelection(transfer.selection, {scope:transfer.scope, refresh:true});
+        } catch { result = {reason:'catalog_unavailable'}; }
+        if (!stillConfirmed()) return;
+        if (!result?.restored) {
+          const reason = reasons[result?.reason] || '教材無法核對';
+          status.textContent = reason + '，已保留目前草稿，請重新選課。';
+          return;
+        }
       }
     }
     if (!await apply(transfer, current) || !current()) return;

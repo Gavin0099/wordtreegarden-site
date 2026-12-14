@@ -24,8 +24,8 @@ class Page:
 
 
 PAGES = {
-    "": Page("", "字樹花園", "用課本或自備詞語製作國語考卷、英文練習紙，也能陪孩子閱讀故事、練習找線索。",
-             "先選擇今天要練習的項目。每項工具都能先看預覽，再列印或存成 PDF。"),
+    "": Page("", "每天一小步，陪孩子慢慢學習。", "國小國語、英文與閱讀的免費學習資源。製作練習單、讀故事和作答都免登入。",
+             "選擇要練習的項目，帶入自己的教材，預覽後再列印或下載 PDF。"),
     "tools/chinese-worksheet": Page("zh", "國字練習紙", "依課本挑選自備生字、貼上文字或重練錯字，校正注音後製作練習紙。",
                                     "可貼上本週生字。需要時逐字調整讀音，確認預覽後再下載 PDF。"),
     "tools/english-dictation": Page("en", "英文單字聽寫卷", "一次輸入英文單字，製作孩子的聽寫卷和題號一致的家長朗讀表。",
@@ -71,9 +71,10 @@ PUBLIC_ROUTES = tuple(PAGES)
 
 SITE_FILES = {"phonetic-fallback.js", "phonetic-fallback-data.json", "PHONETIC-NOTICE.md", "lesson-import.js", "lesson-transfer.js", "lesson-receiver.js", "lesson-session.js", "lesson-catalog.js", "lesson-workbook.js", "lesson-picker.css", "lesson-picker.js", "curriculum.css", "curriculum.js", "unified.css", "site.css", "site.js", "week.js", "chinese.js", "chinese.css", "dictation.js", "dictation.css", "resource-account.css",
               "exam.css", "exam.js", "reading.css", "reading.js", "reading-library.js", "reading-lessons.js", "reading-progress.js",
-              "print-system.css", "worksheet-print.css", "r9.css", "assets/brand-mark.svg", "assets/brand-180.png", "assets/brand-192.png", "assets/brand-512.png", "assets/brand-share.png", "assets/brand.webmanifest", "assets/study-desk.webp",
+              "print-system.css", "worksheet-print.css", "assets/brand-mark.svg", "assets/brand-180.png", "assets/brand-192.png", "assets/brand-512.png", "assets/brand-share.png", "assets/brand.webmanifest", "assets/study-desk.webp",
               "assets/garden-hero.webp", "assets/garden-reading.webp", "assets/story-bookshelf.png", "assets/share.png", "assets/app-share.png", "assets/r9-worksheet.webp", "assets/r9-dictation.webp",
-              "assets/r9-exam.webp", "assets/r9-reading.webp"}
+              "assets/r9-exam.webp", "assets/r9-reading.webp", "assets/app-store-zh-tw.svg",
+              "assets/app-iphone-garden.webp", "assets/app-iphone-spelling.webp"}
 CHINESE_FILES = set("""
 index.html styles.css attribution.css task-layout.css tokens.css db_core.js script.js
 storageManager.js recommendationEngine.js worksheetHome.mjs characterLookup.mjs cloudStorage.mjs
@@ -136,9 +137,15 @@ def shell_header(route):
         current_attr = ' aria-current="page"' if key == current else ''
         links.append(f'<a href="{href}"{current_attr}>{label}</a>')
     links = "".join(links)
+    mobile_current = ("home" if not route else "reading" if route.startswith("reading") else
+                      "desk" if route == "workbench" else "tools" if route.startswith(("tools/", "resources", "zh-worksheet")) else "")
+    mobile_entries = (("home", "/", "首頁"), ("tools", "/resources/", "工具"),
+                      ("reading", "/reading/library/", "閱讀"), ("desk", "/workbench/", "練習桌"))
+    mobile_links = "".join(f'<a href="{href}"' + (' aria-current="page"' if key == mobile_current else '') + f'>{label}</a>'
+                           for key, href, label in mobile_entries)
     return ('<a class="unified-skip" href="#main">跳至主要內容</a><header class="unified-header">'
             '<a class="unified-brand" href="/" aria-label="字樹花園"><img src="/assets/brand-mark.svg" alt=""><span class="brand-parent">字樹花園</span></a>'
-            f'<nav aria-label="主要導覽">{links}</nav></header>')
+            f'<nav aria-label="主要導覽">{links}</nav></header><nav class="mobile-tabbar" aria-label="手機主要導覽">{mobile_links}</nav>')
 
 SHELL_FOOTER = ('<footer id="contact" class="unified-footer"><a class="unified-brand" href="/">'
                 '<img src="/assets/brand-mark.svg" alt="">字樹花園</a>'
@@ -209,7 +216,13 @@ def render_page(site, route, origin=None, *, static=False):
         html = html.replace("</head>", '<link rel="stylesheet" href="/lesson-picker.css">\n</head>', 1)
         initial = initial.replace('</main>', '<p><a href="/teacher/vocabulary.html">班級詞庫、歷史考卷與錯題複習 →</a></p></main>')
     if not route:
-        initial = initial.replace('<nav id="tools"', '<p id="learning">選擇國語、英文或閱讀練習。</p><p id="parents">家長與老師可依自己的教材準備練習。</p><section class="home-app"><h2>字樹花園</h2><p>讓孩子隨時複習英文單字與拼字。</p><a href="/app/">認識字樹花園 →</a> · <a href="https://apps.apple.com/tw/app/id6797821317">在 App Store 下載</a></section><p><a href="mailto:hello@wordtreegarden.com">聯絡我們</a> · <a href="https://gavin0099.github.io/english-vocab-trainer/privacy.html">隱私權政策</a> · <a href="https://gavin0099.github.io/english-vocab-trainer/support.html">使用支援</a></p><nav id="tools"')
+        actions = ('<p class="garden-actions" id="learning"><a class="wtg-action wtg-primary" href="#tools">開始製作練習單</a>'
+                   '<a class="wtg-action" href="#app-download">下載字樹花園 App</a></p>')
+        app = ('<section class="home-app" id="app-download"><h2>字樹花園 App</h2>'
+               '<p>在 iPhone 或 iPad 練習英文單字、聽音與拼字。</p><a class="wtg-text" href="/app/">字樹花園 App 介紹</a> '
+               '<a class="wtg-text" href="https://apps.apple.com/tw/app/id6797821317">在 App Store 下載</a></section>')
+        initial = initial.replace('<nav id="tools"', actions + '<nav id="tools"', 1)
+        initial = initial.replace('</main>', app + '</main>', 1)
     return html.replace("<!-- shared header -->", shell_header(route), 1).replace("<!-- shared footer -->", SHELL_FOOTER, 1).replace("<!-- page content -->", initial, 1)
 
 

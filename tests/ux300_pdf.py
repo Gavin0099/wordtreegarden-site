@@ -32,7 +32,7 @@ def exercise(browser, base):
     # First request fails before the inner toolbar changes state.
     page.route('**/vendor/jspdf.umd.min.js', lambda route: route.abort())
     button.click()
-    expect(status).to_contain_text('失敗')
+    expect(status).to_contain_text('這次沒能下載 PDF')
     expect(button).to_be_enabled()
     expect(text).to_have_value('蘋果學校朋友')
     assert not downloads
@@ -41,7 +41,7 @@ def exercise(browser, base):
     with page.expect_download(timeout=45000) as event:
         button.evaluate('e=>{e.click();e.click()}')
     expect(status).to_contain_text('PDF 已產生')
-    assert not any('未開始' in m or '失敗' in m for m in page.evaluate('messages'))
+    assert not any('未開始' in m or '失敗' in m or '沒能下載' in m for m in page.evaluate('messages'))
     pdf = PdfReader(BytesIO(event.value.path().read_bytes()))
     assert len(pdf.pages) == 1
     first = pdf.pages[0]

@@ -25,13 +25,19 @@ downloadBtn.addEventListener('click', () => {
     exportWorksheet().catch(() => alert('PDF 產生失敗，請再試一次。'));
 });
 window.exportWorksheet = exportWorksheet;
-async function exportWorksheet(signal = new AbortController().signal) {
+async function exportWorksheet(signal = new AbortController().signal, action = 'download') {
     function checkCurrent() {
         if (signal.aborted || !pages[0]?.isConnected) {
             throw new DOMException('Worksheet changed', 'AbortError');
         }
     }""")
     patch("        alert('請先產生練習簿');\n        return;", "        throw new Error('empty');")
+    patch("""    const isMobile = isIOS() || /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+
+    // v1.1 Mobile Strategy (v1.4 Updated to Native Print for all mobile)
+    if (isMobile) {
+        console.log('[Main] Mobile detected, triggering window.print()');""",
+          """    if (action === 'print') {""")
     patch("""        if (pages[0].isConnected) {
             recordWorksheetOutput(outputLesson);
             window.print();
@@ -42,6 +48,18 @@ async function exportWorksheet(signal = new AbortController().signal) {
     checkCurrent();""")
     patch('        alert("PDF 函式庫尚未載入，請稍候再試。");\n        return;',
           "        throw new Error('Missing PDF libraries');")
+    patch("new jsPDF('p', 'mm', 'a4'); // Portrait, Millimeters, A4",
+          "new jsPDF({orientation:'portrait', unit:'mm', format:pages[0].dataset.paper});")
+    patch("""                sheet.style.width = 'var(--a4-width)';
+                sheet.style.minWidth = 'var(--a4-width)';""",
+          """                sheet.style.width = 'var(--worksheet-width)';
+                sheet.style.minWidth = 'var(--worksheet-width)';""")
+    patch("""        if (isMobile) {
+            // Mobile Strategy: Handled by window.print() at start
+            return;
+        }
+
+""", "")
     patch('        if (!pages[0].isConnected) return;\n        const totalPages',
           '        checkCurrent();\n        const totalPages')
     patch('            const canvas = await captureWorksheetPage(page, useSystemFont);',
@@ -58,6 +76,14 @@ async function exportWorksheet(signal = new AbortController().signal) {
         return 'download';
 """ + end + tail.split(end, 1)[1]
     patch('\n});\n\nfunction renderSheets(', '\n}\n\nfunction renderSheets(')
+    patch("    renderedWorksheetLesson = metadata ? { ...metadata, text: cleanText } : null;", """    const paper = options.paper === 'b5' ? 'b5' : 'a4';
+    document.documentElement.dataset.worksheetPaper = paper;
+    for (const sheet of container.querySelectorAll('.sheet-page')) {
+        sheet.dataset.paper = paper;
+        sheet.dataset.grid = options.grid || 'tian';
+        sheet.dataset.zhuyin = options.showZhuyin !== false ? 'on' : 'off';
+    }
+    renderedWorksheetLesson = metadata ? { ...metadata, text: cleanText } : null;""")
     loader = b'''\nfunction printEmbeddedWorksheet(signal) {
     return new Promise((resolve, reject) => {
         const cleanup = () => {

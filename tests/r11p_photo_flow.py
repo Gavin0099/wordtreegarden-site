@@ -57,7 +57,8 @@ def run(b,base):
         def shot(name): pass
         def pause(ms=800): pass
         for file,tag in [('chinese-worksheet','練習紙'),('chinese-exam','考卷')]:
-            response=page.goto(base+'/tools/'+file+'/',wait_until='domcontentloaded')
+            suffix='?source=textbook' if file=='chinese-worksheet' else ''
+            response=page.goto(base+'/tools/'+file+'/'+suffix,wait_until='domcontentloaded')
             assert response.ok
             expect(page.locator('button[data-source=textbook]')).to_have_attribute('aria-pressed','true')
             picker=page.locator('.lesson-picker')

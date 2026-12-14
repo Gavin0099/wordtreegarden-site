@@ -35,10 +35,10 @@ def save_print(page, path):
 def check_site(page, base, evidence):
     page.goto(base + '/')
     app = page.locator('.home-app')
-    expect(app.locator('h2')).to_have_text('字樹花園')
-    expect(app.locator('p')).to_have_text('讓孩子隨時複習英文單字與拼字。')
-    expect(app.locator('a').first).to_have_text('認識字樹花園 →')
-    expect(app.locator('a').last).to_have_text('在 App Store 下載')
+    expect(app.get_by_role('heading')).to_have_text('字樹花園 App')
+    expect(app.locator('p')).to_contain_text('練習英文單字、聽音與拼字')
+    expect(page.locator('.home-task-app').get_by_role('link', name='字樹花園 App 介紹')).to_have_attribute('href', '/app/')
+    expect(app.get_by_role('link', name='在 App Store 下載')).to_have_attribute('href', 'https://apps.apple.com/tw/app/id6797821317')
     page.screenshot(path=str(evidence / 'home.png'), full_page=True)
     for route in ('/', '/app/', '/account/', '/reading/library/', '/zh-worksheet/index.html?local=1'):
         page.goto(base + route)

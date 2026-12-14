@@ -2,7 +2,8 @@ import {checkedLessonScope} from '/lesson-transfer.js';
 
 export const returnKey = 'edu-lesson-return-v1';
 export const draftKey = target => 'edu-lesson-draft-v1-' + target;
-const keys = [returnKey, draftKey('worksheet'), draftKey('exam')];
+export const worksheetSettingsKey = 'edu-worksheet-settings-v1';
+const keys = [returnKey, draftKey('worksheet'), draftKey('exam'), worksheetSettingsKey];
 
 function readScoped(key, scope) {
   try {
