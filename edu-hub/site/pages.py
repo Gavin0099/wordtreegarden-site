@@ -70,7 +70,7 @@ PAGES.update({f"reading/{slug}": Page("reading", lesson["title"], lesson["intro"
 PUBLIC_ROUTES = tuple(PAGES)
 
 SITE_FILES = {"phonetic-fallback.js", "phonetic-fallback-data.json", "PHONETIC-NOTICE.md", "lesson-import.js", "lesson-transfer.js", "lesson-receiver.js", "lesson-session.js", "lesson-catalog.js", "lesson-workbook.js", "lesson-picker.css", "lesson-picker.js", "curriculum.css", "curriculum.js", "unified.css", "site.css", "site.js", "week.js", "chinese.js", "chinese.css", "dictation.js", "dictation.css", "resource-account.css",
-              "exam.css", "exam.js", "reading.css", "reading.js", "reading-library.js", "reading-lessons.js", "reading-progress.js",
+              "exam.css", "exam.js", "reading.css", "reading.js", "reading-library.js", "reading-lessons.js", "reading-progress.js", "reading-art.js",
               "print-system.css", "worksheet-print.css", "assets/brand-mark.svg", "assets/brand-180.png", "assets/brand-192.png", "assets/brand-512.png", "assets/brand-share.png", "assets/brand.webmanifest", "assets/study-desk.webp",
               "assets/garden-hero.webp", "assets/garden-reading.webp", "assets/story-bookshelf.png", "assets/share.png", "assets/app-share.png", "assets/r9-worksheet.webp", "assets/r9-dictation.webp",
               "assets/r9-exam.webp", "assets/r9-reading.webp", "assets/app-store-zh-tw.svg",
@@ -198,7 +198,8 @@ def render_page(site, route, origin=None, *, static=False):
             html = html.replace('<img class="hero-art"', '<img hidden class="hero-art"')
         return html
     if page.subject == "reading-library":
-        cards = "".join(f'<article class="lesson-card text-card" data-grade="low" data-genre="{escape(item["genre"], quote=True)}"><div><p class="eyebrow">低年級 · {escape(item["genre"])}</p><h2>{escape(item["title"])}</h2><p>{escape(item["intro"])}</p><a class="primary" href="/reading/{slug}/">開始閱讀 →</a></div></article>' for slug, item in READING_LESSONS.items())
+        bands = {"low": "低年級", "middle": "中年級", "high": "高年級"}
+        cards = "".join(f'<article class="lesson-card text-card" data-grade="{escape(item.get("gradeBand", "low"), quote=True)}" data-genre="{escape(item["genre"], quote=True)}" data-slug="{slug}"><div><p class="eyebrow">{bands[item.get("gradeBand", "low")]} · {escape(item["genre"])}</p><h2>{escape(item["title"])}</h2><p>{escape(item["intro"])}</p><a class="primary" href="/reading/{slug}/">開始閱讀 →</a></div></article>' for slug, item in READING_LESSONS.items())
         return html.replace('      <div class="library-empty" hidden>', cards + '\n      <div class="library-empty" hidden>', 1)
     if page.subject == "exam":
         html = html.replace('<div class="layout">', '<ol class="tool-steps" aria-label="製作流程"><li>1 教材</li><li>2 設定</li><li>3 預覽</li><li>4 列印 / PDF</li></ol><div class="layout">', 1)
