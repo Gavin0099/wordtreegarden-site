@@ -230,6 +230,7 @@ def build_hub(photo_assets=None, english_trial_dir=None, english_app_url=None,
         if item['id'] == 'app':
             html = re.sub(r'<meta property="og:[^"]+"[^>]*>\s*', '', html)
             meta = pages.page_metadata(pages.Page('app', '字樹花園 App', '英文單字與拼字練習。'), 'app', ORIGIN, False)
+            meta = meta.replace('brand-share.png', 'app-share.png')
             meta = re.sub(r'<title>.*?</title>\s*', '', meta)
             meta = re.sub(r'<meta name="(?:description|robots)"[^>]*>\s*', '', meta)
             meta = re.sub(r'<link rel="canonical"[^>]*>\s*', '', meta)
