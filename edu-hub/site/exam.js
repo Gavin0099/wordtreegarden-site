@@ -288,7 +288,10 @@ function render() {
       });
       row.append(word); list.append(row);
     }
-    page.append(list, el('div', 'sheet-footer', `共 ${exam.count} 題　・　第 ${offset / perPage + 1} 頁，共 ${Math.ceil(exam.count / perPage)} 頁`)); pages.append(page);
+    page.append(list, el('div', 'sheet-footer', `共 ${exam.count} 題　・　第 ${offset / perPage + 1} 頁，共 ${Math.ceil(exam.count / perPage)} 頁`)); const footer = el('div', 'print-brand-footer');
+    const qr = document.createElement('img'); qr.src = '/assets/qr-wordtreegarden.svg'; qr.alt = '';
+    footer.append(qr, el('span', '', '字樹花園 wordtreegarden.com · 免費國小國語、英文與閱讀練習單'));
+    page.append(footer); pages.append(page);
   }
 }
 // The upstream pool keys character prompts. Here the key must follow the

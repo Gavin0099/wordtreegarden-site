@@ -1,0 +1,135 @@
+"""Offline discovery and print audit: python tests/funnel01_discovery_audit.py HUB CHANNEL."""
+import hashlib, json, re, sys, threading
+from io import BytesIO
+from pypdf import PdfReader
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import urlparse
+from xml.etree import ElementTree as ET
+from playwright.sync_api import sync_playwright
+from wavee_seo_discovery import Page
+
+def check_robots(text):
+    directives = []
+    for line in text.splitlines():
+        line = line.split('#', 1)[0].strip()
+        if ':' in line:
+            key, value = line.split(':', 1)
+            directives.append((key.strip().lower(), value.strip()))
+    assert ('user-agent', '*') in directives
+    assert not any(k == 'disallow' and v == '/' for k, v in directives)
+    assert ('sitemap', 'https://wordtreegarden.com/sitemap.xml') in directives
+
+
+try:
+    check_robots('User-agent: *\nDisallow: /\nSitemap: https://wordtreegarden.com/sitemap.xml')
+except AssertionError:
+    pass
+else:
+    raise AssertionError('robots global-block counterexample was accepted')
+check_robots('User-agent: *\nDisallow: /private\nSitemap: https://wordtreegarden.com/sitemap.xml')
+
+root = Path(sys.argv[1]).resolve()
+origin = 'https://wordtreegarden.com'
+raw = {name: (root / name).read_text(encoding='utf-8') for name in ('robots.txt', 'sitemap.xml', 'llms.txt', 'resources.json')}
+items = json.loads(raw['resources.json'])
+urls = {item['url'] for item in items}
+sitemap = {x.text for x in ET.fromstring(raw['sitemap.xml']).iter('{http://www.sitemaps.org/schemas/sitemap/0.9}loc')}
+links = {angle or plain for angle, plain in re.findall(r'\]\(\s*(?:<([^>]*)>|([^\s)]*))(?:\s+[^)]*)?\)', raw['llms.txt'])}
+assert len(items) == len(urls) == 30 and urls == sitemap == links
+assert set(re.findall(r'https?://[^\s)>"]+', raw['llms.txt'])) == urls
+check_robots(raw['robots.txt'])
+for item in items:
+    assert item['url'] == origin + item['path'], item
+for url in urls:
+    path = urlparse(url).path
+    assert url == origin + path and not any(path.rstrip('/') == x or path.startswith(x + '/') for x in ('/account', '/workbench', '/sync', '/teacher', '/english-trial', '/beta'))
+    page = Page(); page.feed((root / path.strip('/') / 'index.html').read_text(encoding='utf-8'))
+    assert page.canonical == [url] and all(page.meta.get('og:' + x) for x in ('title', 'description', 'url', 'image', 'type'))
+    assert page.meta['og:url'] == url and page.data and page.data[0]['url'] == url
+for name in ('sitemap.xml', 'llms.txt', 'resources.json'):
+    for forbidden in ('/account', '/workbench', '/sync', '/teacher', '/english-trial', '/beta'):
+        assert forbidden not in raw[name], (name, forbidden)
+svg = (root / 'assets/qr-wordtreegarden.svg').read_text(encoding='utf-8')
+node = ET.fromstring(svg); ns = '{http://www.w3.org/2000/svg}'
+assert node.tag == ns + 'svg' and not re.search(r'(?:href|url\s*\(|<script|<image|<!DOCTYPE)', svg, re.I)
+assert node.attrib['viewBox'] == '0 0 33 33'
+background, group = list(node)
+assert background.attrib == {'width':'33', 'height':'33', 'fill':'#ffffff'} and group.attrib == {'fill':'#000000'}
+black = set()
+for rect in group:
+    assert rect.tag == ns + 'rect' and rect.attrib['width'] == rect.attrib['height'] == '1'
+    x, y = int(rect.attrib['x']), int(rect.attrib['y']); assert 4 <= x < 29 and 4 <= y < 29 and (x,y) not in black
+    black.add((x,y))
+for ox, oy in ((4,4),(22,4),(4,22)):
+    for y in range(7):
+        for x in range(7):
+            assert ((ox+x,oy+y) in black) == (x in (0,6) or y in (0,6) or (2 <= x <= 4 and 2 <= y <= 4))
+# Exact matrix fingerprint is pinned to the independently decoded standard symbol,
+# covering format, data, mask and Reed-Solomon error correction bits.
+matrix = ''.join('1' if (x,y) in black else '0' for y in range(33) for x in range(33))
+assert hashlib.sha256(matrix.encode()).hexdigest() == '31848a9f6fd955cb06a5d6161f3cca4f65056d22dfde3133caf061b48e8ce41f'
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self, *args): pass
+server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(root)))
+threading.Thread(target=server.serve_forever, daemon=True).start(); base = f'http://127.0.0.1:{server.server_port}'
+try:
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(**({'channel': sys.argv[2]} if sys.argv[2] != 'chromium' else {})); page = browser.new_page(service_workers='block', viewport={'width':375,'height':900})
+        external = []
+        def local_only(route):
+            url = route.request.url
+            if url.startswith((base + '/', 'data:', 'blob:')):
+                route.continue_()
+            else:
+                external.append(url); route.abort()
+        page.route('**/*', local_only)
+        for route in ('chinese-exam','english-dictation','english-spelling','english-flashcards','reading'):
+            url = base + ('/reading/middle-science/?print=student' if route == 'reading' else '/tools/' + route + '/')
+            page.goto(url, wait_until='load')
+            if route == 'chinese-exam':
+                page.locator('#words').fill('山 ㄕㄢ'); page.locator('#generate').click()
+            elif route.startswith('english-'):
+                page.locator('#english-example').click(); page.locator('#dictation-generate').click()
+            footer = page.locator('.print-brand-footer').first
+            assert footer.count() and not footer.is_visible(), route
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), route
+            page.emulate_media(media='print'); assert footer.is_visible(), route
+            image = footer.locator('img'); assert image.is_visible() and image.evaluate('(e) => e.complete && e.naturalWidth > 0')
+            page.emulate_media(media='screen')
+        # Inspect each actual A4 print layout and its PDF, including all questions.
+        page.set_viewport_size({'width': 794, 'height': 1123})
+        for route, contents in (
+            ('chinese-exam', '.question, .sheet-footer'),
+            ('english-dictation', '.dictation-rows li, .dictation-page-foot'),
+            ('reading', '.sheet-story p, .sheet-question, .provenance'),
+        ):
+            page.emulate_media(media='screen')
+            page.goto(base + ('/reading/low-story/?print=student' if route == 'reading' else '/tools/' + route + '/'), wait_until='load')
+            if route == 'chinese-exam':
+                page.locator('#words').fill('\u5c71 \u3115\u3122\n\u6c34 \u3115\u3128\u02c7\n\u5929 \u310a\u3127\u3122\n\u5730 \u3109\u3127\u02cb\n\u65e5 \u3116\u02cb\n\u6708 \u3129\u311d\u02cb\n\u4eba \u3116\u3123\u02ca\n\u53e3 \u310e\u3121\u02c7')
+                page.locator('#generate').click()
+                assert page.locator('.question').count() == 8, page.locator('#status').inner_text()
+            elif route == 'english-dictation':
+                page.locator('#english-example').click()
+                page.locator('#dictation-generate').click()
+                assert page.locator('.dictation-rows li').count() == 8
+            page.emulate_media(media='print')
+            footer = page.locator('.print-brand-footer').first
+            box = footer.bounding_box()
+            assert box and box['x'] >= 0 and box['y'] >= 0 and box['x'] + box['width'] <= 794 + 1 and box['y'] + box['height'] <= 1123 + 1, (route, box)
+            for element in page.locator(contents).all():
+                other = element.bounding_box()
+                if other:
+                    assert not (box['x'] < other['x'] + other['width'] and other['x'] < box['x'] + box['width'] and box['y'] < other['y'] + other['height'] and other['y'] < box['y'] + box['height']), (route, box, other)
+            pdf = PdfReader(BytesIO(page.pdf(format='A4', print_background=True)))
+            assert len(pdf.pages) == 1, (route, len(pdf.pages), [p.extract_text()[-180:] for p in pdf.pages])
+            assert pdf.pages[0].extract_text().strip(), route
+            print('PASS A4 footer and PDF:', route, len(pdf.pages), 'page')
+        assert not external, external
+        browser.close()
+finally:
+    server.shutdown(); server.server_close()
+print('PASS: discovery consistency, QR matrix, offline requests, print and mobile')
+
