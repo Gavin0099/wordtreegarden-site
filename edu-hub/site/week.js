@@ -103,12 +103,18 @@
     }
   }
   const familyAccess = () => window.EduFamilyLearning?.active() ? window.EduFamilyLearning : null;
+  const localOnly = () => {
+    const s = window.EduFamilySync?.getState?.();
+    return s?.authenticated === true && !s.enabled && !window.EduFamilyLearning?.active?.();
+  };
+  const localNote = "目前為已登入本機練習；如需保留本週教材，請至 /account/ 啟用家庭同步並選擇孩子。";
   function state() {
     const scope = familyAccess();
     if (scope) return parseBundle({version:2, subjects:scope.store.subjects()});
     return guestState();
   }
   function guestState() {
+    if (localOnly()) return {zh:null, en:null};
     const raw = localStorage.getItem(bundleKey);
     if (raw !== null) return parseBundle(JSON.parse(raw));
     const result = {};
@@ -128,8 +134,10 @@
         current[f] = validated[f];
       }
     }, inputSubject);
+    if (localOnly()) throw Error(localNote);
     if (!navigator.locks) throw Error("此瀏覽器無法安全更新教材，請使用支援的瀏覽器。");
     return navigator.locks.request("edu-week-v2", () => {
+      if (localOnly() || familyAccess()) throw Error(localNote);
       const current = state();
       change(current);
       localStorage.setItem(bundleKey, JSON.stringify({version: 2, subjects: current}));
@@ -191,10 +199,14 @@
     host.addEventListener("edu-local-only-source", () => { enteredSource = "local-only"; });
     function refresh(message) {
       try {
+        const isolated = localOnly();
+        panel.querySelector('[data-save]').disabled = isolated;
+        panel.querySelector('[data-forget]').disabled = isolated;
+        auto.disabled = isolated;
         const saved = state()[family];
         load.disabled = !saved;
         auto.checked = !!saved?.auto;
-        status.textContent = message || (saved ? `已保留：${description(family, saved)}。` : "尚未保留教材。");
+        status.textContent = isolated ? localNote : message || (saved ? `已保留：${description(family, saved)}。` : "尚未保留教材。");
       } catch (_) { load.disabled = true; status.textContent = "無法讀取保留教材；仍可繼續製作。請檢查資料或瀏覽器儲存設定。"; }
     }
     function apply(recipe, generate, provenance) {
@@ -236,7 +248,7 @@
         refresh("已清除保留的教材，目前輸入仍在。");
       } catch (_) { status.textContent = "無法清除教材，請檢查瀏覽器儲存設定。"; }
     };
-    if (familyAccess()) window.addEventListener("edu-family-sync-changed", () => refresh());
+    window.addEventListener("edu-family-sync-changed", () => refresh());
     refresh();
     try {
       const saved = state()[family];
@@ -305,7 +317,7 @@
     function refresh() {
       if (options.backupOnly) {
         const panel = el.querySelector(".week-backup");
-        if (panel) panel.hidden = Boolean(familyAccess());
+        if (panel) panel.hidden = Boolean(familyAccess()) || localOnly();
         const guidance = "先停用同步，即可管理訪客如何備份與還原這台裝置的現有資料。";
         if (familyAccess()) status.textContent = guidance;
         else if (status.textContent === guidance) status.textContent = "";
@@ -320,7 +332,7 @@
         statusScope = scopeId;
       }
       const source = el.querySelector("[data-source]");
-      if (source) source.textContent = scope
+      if (source) source.textContent = localOnly() ? localNote : scope
         ? "從這個孩子已保留的教材接著練習。"
         : "選擇已保留在這個瀏覽器的教材，繼續製作。";
       try {
@@ -457,7 +469,7 @@
     if (!showBackup) return;
     void loadReadingHelpers().catch(() => {});
     el.querySelector("[data-export]").onclick = () => {
-      if (familyAccess()) return;
+      if (familyAccess() || localOnly()) return;
       try {
         const s = state(), subjects = {};
         for (const f of families) if (s[f]) subjects[f] = s[f].recipe;
@@ -468,7 +480,7 @@
       } catch (_) { status.textContent = "無法讀取教材，未下載備份。"; }
     };
     el.querySelector("[data-family-export]").onclick = () => {
-      if (familyAccess()) return;
+      if (familyAccess() || localOnly()) return;
       try {
         if (typeof ReadingProgress === "undefined") throw Error("閱讀資料尚未載入");
         const subjects = state(), reading = {};
@@ -492,14 +504,14 @@
       } catch (e) { status.textContent = `無法下載家庭備份：${e.message}；資料未變更。`; }
     };
     file.onchange = async () => {
-      if (familyAccess()) return;
+      if (familyAccess() || localOnly()) return;
       pending = null; preview.hidden = true;
       const currentSelection = ++selection;
       try {
         const chosen = file.files[0]; if (!chosen) return;
         if (chosen.size > maxBytes) throw Error("檔案過大，請選擇 200 KB 以內的教材備份。");
         const data = JSON.parse(await chosen.text());
-        if (currentSelection !== selection) return;
+        if (currentSelection !== selection || localOnly() || familyAccess()) return;
         if (data?.format === "edu-family-local-backup") {
           if (data.version !== 1 || !data.reading || typeof data.reading !== "object" || Array.isArray(data.reading) || typeof ReadingProgress === "undefined") throw Error("家庭備份格式不正確");
           const only = (object, allowed) => object && typeof object === "object" && !Array.isArray(object) && Object.keys(object).every(k => allowed.includes(k));
@@ -546,13 +558,14 @@
     };
     el.querySelector("[data-cancel]").onclick = () => { selection++; pending = null; preview.hidden = true; status.textContent = "已取消匯入，教材未變更。"; };
     el.querySelector("[data-confirm]").onclick = async () => {
-      if (familyAccess()) return;
+      if (familyAccess() || localOnly()) return;
       if (!pending) return;
       const incoming = pending;
       if (incoming.familyBackup) {
         try {
           if (!navigator.locks) throw Error("此瀏覽器無法安全更新資料");
           await navigator.locks.request("edu-week-v2", () => {
+            if (localOnly() || familyAccess()) throw Error(localNote);
             for (const [k, value] of Object.entries(baseline)) if (localStorage.getItem(k) !== value) throw Error("資料已在其他分頁變更，請重新選檔");
             const current = state();
             for (const f of families) if (incoming.subjects[f]) current[f] = incoming.subjects[f];
@@ -581,6 +594,7 @@
     };
   }
   function readChineseForExam() {
+    if (localOnly()) return null;
     if (familyAccess()) return state().zh?.recipe ?? null;
     const raw = localStorage.getItem(bundleKey);
     if (raw !== null) {

@@ -1,4 +1,4 @@
-import {checkedLessonScope, normalizeLessonSelection} from '/lesson-transfer.js';
+import {checkedLessonScope, normalizeLessonSelection, localPracticeNote} from '/lesson-transfer.js';
 import {draftKey, onLessonScopeCheck, readLessonState, writeLessonState} from '/lesson-session.js';
 
 const reasons = {
@@ -48,7 +48,7 @@ export function lessonDraft(target, {picker, card, status, editor, openPicker, t
     clearPicker, clearFamilyEditor, snapshot, load, legacyEdited, sourceRevision, editRevision}) {
   const key = draftKey(target);
   let owner = checkedLessonScope()?.value, selection = null, baseline = '';
-  let initialized = false, paused = false, explicitlyCleared = false, edited = false;
+  let initialized = false, paused = false, explicitlyCleared = false, edited = false, allowSave = true;
   function reset() {
     selection = null;
     baseline = '';
@@ -57,7 +57,7 @@ export function lessonDraft(target, {picker, card, status, editor, openPicker, t
     card.replaceChildren();
   }
   function persist(cleared = false) {
-    if (paused || owner === undefined || owner !== checkedLessonScope()?.value) return;
+    if (paused || !allowSave || owner === undefined || owner !== checkedLessonScope()?.value) return;
     if (!editor.value) {
       if (selection) {
         reset();
@@ -78,10 +78,12 @@ export function lessonDraft(target, {picker, card, status, editor, openPicker, t
       edited:edited || !baseline || editor.value !== baseline || (!!selection && source === 'custom')}, owner);
   }
   function save(cleared) {
+    allowSave = true;
     edited = true;
     persist(cleared);
   }
   function accepted(value) {
+    allowSave = true;
     selection = normalizeLessonSelection(value);
     baseline = editor.value;
     edited = false;
@@ -157,6 +159,7 @@ export function lessonDraft(target, {picker, card, status, editor, openPicker, t
       reset();
       clearFamilyEditor();
       owner = next;
+      allowSave = false;
     }
   });
   return {save, editedRecord, restore, accepted, reset, editRevision,
@@ -234,6 +237,7 @@ export async function receiveLesson(transfer, {card, openPicker, status, editor,
     const fallback = transfer.message || (result?.reason && reasons[result.reason] + '，只帶入文字，請重新選課。');
     draft.accepted(fallback ? null : transfer.selection);
     if (fallback) status.textContent = fallback;
+    if (checkedLessonScope()?.mode === 'signed-in-local') status.textContent += ' ' + localPracticeNote;
   }
 
   if (!current()) return;

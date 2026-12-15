@@ -1,5 +1,6 @@
 import { makeExam } from '/zh-worksheet/examData.mjs';
 import { makeWord } from '/zh-worksheet/vocabularyData.mjs';
+import { checkedLessonScope } from '/lesson-transfer.js';
 
 const $ = id => document.getElementById(id);
 let exam = null, part = 'child', editRevision = 0, sourceRevision = 0, photoControl = null, photoEntries = null, photoScope = null;
@@ -28,8 +29,8 @@ const photoToWorksheet = el('button', '', '用這批詞語製作生字練習紙'
 photoToWorksheet.id = 'photo-to-worksheet'; photoToWorksheet.type = 'button'; photoToWorksheet.hidden = true;
 $('words').after(photoToWorksheet);
 photoToWorksheet.addEventListener('click', () => {
-  const scope = getScope();
-  if (!scope.ok || !photoEntries?.length) return;
+  const scope = checkedLessonScope();
+  if (!scope || !photoEntries?.length) return;
   try {
     sessionStorage.setItem('edu-zh-worksheet-photo-transfer', JSON.stringify({photoEntries, scope:scope.value, createdAt:Date.now()}));
     location.href = '/tools/chinese-worksheet/';
@@ -202,6 +203,7 @@ async function selectSource(button) {
       if (ok && meta.current()) {
         appliedLesson = $('words').value;
         tabDraft?.accepted(meta);
+        if (meta.localPracticeNote) $('status').textContent += ' ' + meta.localPracticeNote;
       }
       return ok;
     }});
@@ -367,7 +369,7 @@ for (const id of ['child', 'answers']) $(id).addEventListener('click', () => { p
 $('print').addEventListener('click', () => { if (exam) window.print(); });
 
 (async () => {
-  const initial = sourceRevision, initialScope = getScope();
+  const initial = sourceRevision;
   let editing = false;
   const noteInput = event => { if (event.isTrusted) editing = true; };
   const form = document.querySelector('.editor');
@@ -377,6 +379,7 @@ $('print').addEventListener('click', () => { if (exam) window.print(); });
       import('/lesson-transfer.js'), import('/lesson-receiver.js')]);
     const transfer = await consumeLessonForTool('exam');
     await window.EduFamilyLearning?.ready;
+    const initialScope = checkedLessonScope() ?? {ok:false};
     const openSource = source => selectSource(sourceButtons.find(b => b.dataset.source === source));
     const openPicker = () => openSource('textbook');
     tabDraft = lessonDraft('exam', {picker, card:summary, status:$('status'), editor:$('words'), openPicker, transferReason:transfer.reason,

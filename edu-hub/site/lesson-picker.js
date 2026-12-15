@@ -1,4 +1,4 @@
-import { checkedLessonScope, normalizeLessonSelection } from '/lesson-transfer.js';
+import { checkedLessonScope, normalizeLessonSelection, localPracticeNote } from '/lesson-transfer.js';
 import {onLessonScopeCheck, readLessonState, writeLessonState, returnKey} from '/lesson-session.js';
 import { courseKey, isVerifiedLesson } from '/zh-worksheet/characterLookup.js';
 import { mergeCourses } from '/zh-worksheet/learningData.js';
@@ -340,7 +340,7 @@ export function mountLessonPicker(container, { onApply, management = false, edit
         hasSources ? '所選版本沒有可用的課次。可改選其他版本，或使用自備教材。' :
         '目前沒有可使用的課本課次。本站未預載出版社字表，請使用有權使用的原檔。';
     }
-    q('[data-preference]').hidden = !active();
+    q('[data-preference]').hidden = !active() || checkedLessonScope()?.mode === 'signed-in-local';
 
     preview();
   }
@@ -528,7 +528,7 @@ export function mountLessonPicker(container, { onApply, management = false, edit
       result.textContent = '這份選課已送出，如需更換教材請重新選課。';
       return;
     }
-    if (bridgePending) {
+    if (bridgePending || window.EduFamilySync?.getState?.()?.pending) {
       result.textContent = '帳號與孩子資料正在確認，請稍候再試。';
       return;
     }
@@ -552,10 +552,11 @@ export function mountLessonPicker(container, { onApply, management = false, edit
       }
       const ok = await onApply(selection.text, {...selection, year: selection.academicYear,
         kind: selection.contentKind, original: selection.sourceType === 'original-practice',
-        titles: selection.lessons.map(l => l.title), current, target: button.dataset.apply});
+        titles: selection.lessons.map(l => l.title), current, target: button.dataset.apply,
+        localPracticeNote: checkedLessonScope()?.mode === 'signed-in-local' ? localPracticeNote : ''});
       if (ok && current()) appliedTerm = [fields.year.value, fields.semester.value];
       if (!ok) sending = false;
-      if (current()) result.textContent = ok ? (selection.contentKind === 'extension' ? '已帶入所選詞語。' : '已帶入所選生字。') : '無法帶入，請重新確認孩子與教材。';
+      if (current()) result.textContent = ok ? (selection.contentKind === 'extension' ? '已帶入所選詞語。' : '已帶入所選生字。') + (checkedLessonScope()?.mode === 'signed-in-local' ? localPracticeNote : '') : '無法帶入，請重新確認孩子與教材。';
     } catch {
       sending = false;
       if (current()) result.textContent = '無法帶入，請再試一次。';
@@ -763,7 +764,7 @@ export function mountLessonPicker(container, { onApply, management = false, edit
   });
 
   q('[data-preference]').addEventListener('click', async () => {
-    if (!checkedLessonScope()?.value || scopeIdentity !== currentScopeIdentity() || !chosen || selected.size !== 1) return;
+    if (!checkedLessonScope()?.value || checkedLessonScope()?.mode === 'signed-in-local' || scopeIdentity !== currentScopeIdentity() || !chosen || selected.size !== 1) return;
     const publisher = [...publishers].find(([, value]) => value === chosen.publisher)?.[0];
     try {
       await window.EduFamilyLearning.store.saveCurriculumPreference({
@@ -777,7 +778,7 @@ export function mountLessonPicker(container, { onApply, management = false, edit
   });
 
   function applyPreference() {
-    if (!active() || preferenceLoaded || explicitSelection || userRevision !== scopeStartRevision) return;
+    if (!active() || checkedLessonScope()?.mode === 'signed-in-local' || preferenceLoaded || explicitSelection || userRevision !== scopeStartRevision) return;
     try {
       const preference = window.EduFamilyLearning.store.curriculumPreference();
       preferenceLoaded = true;
@@ -848,7 +849,7 @@ export function mountLessonPicker(container, { onApply, management = false, edit
       load();
     }
     rawScope = raw;
-    q('[data-preference]').hidden = !active();
+    q('[data-preference]').hidden = !active() || checkedLessonScope()?.mode === 'signed-in-local';
     applyPreference();
   }
   onLessonScopeCheck(familyChanged);

@@ -350,6 +350,7 @@ window.EduChinese = {
             appliedLesson = input.value;
             tabDraft?.accepted(metadata);
             sourceStatus.textContent = metadata.kind === "extension" ? "已帶入所選詞語，請核對每個字的讀音。僅限本機使用。" : metadata.original ? "已帶入字樹主題練習字，請核對字音。" : "已帶入課本生字，這份內容僅限本機使用。";
+            if (metadata.localPracticeNote) sourceStatus.textContent += ' ' + metadata.localPracticeNote;
             input.focus({preventScroll:true}); input.scrollIntoView({block:"nearest"});
             return true;
           }});
@@ -384,12 +385,13 @@ window.EduChinese = {
     host.querySelectorAll("[data-source]").forEach(button => button.addEventListener("click", () => selectSource(button.dataset.source)));
     const initialSource = new URLSearchParams(location.search).get("source");
     if (initialSource === "textbook" || initialSource === "review") selectSource(initialSource, {interactive:false});
-    $(".zh-to-exam").addEventListener("click", () => {
+    $(".zh-to-exam").addEventListener("click", async () => {
       if (!entries.length || entries.some(entry => !validReading(entry.zhuyin))) { sourceStatus.textContent = "請先輸入國字並確認注音格式。"; return; }
       try {
         const readings = entries.map(({char, zhuyin}) => ({char, zhuyin}));
-        const scope = getScope();
-        if (!scope.ok) throw Error("無法確認孩子");
+        const {checkedLessonScope} = await import('/lesson-transfer.js');
+        const scope = checkedLessonScope();
+        if (!scope) throw Error("無法確認孩子");
         const photoReadings = photoEntries?.flatMap(item => [...item.word].map((char, i) => ({char, zhuyin:item.pronunciation[i]})));
         const intactPhoto = photoReadings && JSON.stringify(photoReadings) === JSON.stringify(readings);
         sessionStorage.setItem("edu-zh-exam-transfer", JSON.stringify({readings, ...(intactPhoto ? {photoEntries} : {}), scope: scope.value, createdAt: Date.now()}));
@@ -648,12 +650,13 @@ window.EduChinese = {
         tabDraft?.save();
       }
     };
+    async function receivePhotoTransfer(checkedLessonScope) {
     try {
       const raw = sessionStorage.getItem('edu-zh-worksheet-photo-transfer');
       sessionStorage.removeItem('edu-zh-worksheet-photo-transfer');
       if (raw) {
-        const transfer = JSON.parse(raw), scope = getScope(), items = transfer.photoEntries;
-        if (scope.ok && transfer.scope === scope.value && Number.isFinite(transfer.createdAt) && transfer.createdAt <= Date.now() && Date.now() - transfer.createdAt <= 600000 && Array.isArray(items) && items.length > 0 && items.length <= 60 && items.every(item => item && typeof item.word === 'string' && /^\p{Script=Han}{1,10}$/u.test(item.word) && Array.isArray(item.pronunciation) && item.pronunciation.length === [...item.word].length && item.pronunciation.every(value => typeof value === 'string' && validReading(value) && value) && Array.isArray(item.blanks) && item.blanks.length > 0 && item.blanks.every(n => Number.isInteger(n) && n > 0 && n <= [...item.word].length))) {
+        const transfer = JSON.parse(raw), scope = checkedLessonScope(), items = transfer.photoEntries;
+        if (scope && transfer.scope === scope.value && Number.isFinite(transfer.createdAt) && transfer.createdAt <= Date.now() && Date.now() - transfer.createdAt <= 600000 && Array.isArray(items) && items.length > 0 && items.length <= 60 && items.every(item => item && typeof item.word === 'string' && /^\p{Script=Han}{1,10}$/u.test(item.word) && Array.isArray(item.pronunciation) && item.pronunciation.length === [...item.word].length && item.pronunciation.every(value => typeof value === 'string' && validReading(value) && value) && Array.isArray(item.blanks) && item.blanks.length > 0 && item.blanks.every(n => Number.isInteger(n) && n > 0 && n <= [...item.word].length))) {
           const readings = items.flatMap(item => [...item.word].map((char, i) => ({char, zhuyin:item.pronunciation[i]})));
           adapter.loadRecipe({text:readings.map(item => item.char).join(''), readings});
           photoEntries = items; localOnly = true; host.dispatchEvent(new Event('edu-local-only-source'));
@@ -661,6 +664,7 @@ window.EduChinese = {
         }
       }
     } catch (_) { sourceStatus.textContent = '無法帶入照片內容，請重新選擇。'; }
+    }
     async function receive() {
       const initial = sourceRevision;
       let editing = false;
@@ -672,6 +676,7 @@ window.EduChinese = {
           import('/lesson-transfer.js'), import('/lesson-receiver.js'), import('/lesson-session.js')]);
         const transfer = await consumeLessonForTool('worksheet');
         await window.EduFamilyLearning?.ready;
+        await receivePhotoTransfer(checkedLessonScope);
         persistSettings = (resumeTextbook = false) => writeLessonState(worksheetSettingsKey,
           {...options(), ...(resumeTextbook ? {resumeTextbook:true} : {})}, checkedLessonScope()?.value);
         const savedSettings = readLessonState(worksheetSettingsKey);

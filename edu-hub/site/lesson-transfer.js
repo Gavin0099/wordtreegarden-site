@@ -1,5 +1,8 @@
 const KEY = 'edu-lesson-tool-transfer-v1';
 const USED = 'edu-lesson-transfer-consumed-v2';
+const LOCAL_SCOPE = 'edu-signed-in-local-scope-v1';
+const bridges = new WeakMap();
+export const localPracticeNote = '目前為已登入本機練習模式；若要同步孩子紀錄，請至帳號頁啟用家庭同步並選擇孩子。';
 const TTL = 5 * 60 * 1000;
 const ROUTES = {worksheet: '/tools/chinese-worksheet/', exam: '/tools/chinese-exam/'};
 const kinds = ['writing', 'recognition', 'both', 'extension'];
@@ -10,20 +13,43 @@ const reject = reason => ({ok: false, reason});
 export function checkedLessonScope() {
   try {
     const scope = window.EduWeek?.readScope();
-    if (!scope?.ok) return null;
     const bridge = window.EduFamilyLearning;
     const state = window.EduFamilySync?.getState?.();
+    if ((state?.authenticated === false && !state.pending && state.phase !== 'loading') || state?.enabled || bridge?.active() || (scope?.ok && scope.value !== null)) {
+      const previous = sessionStorage.getItem(LOCAL_SCOPE);
+      if (previous) for (const key of ['edu-lesson-return-v1', 'edu-lesson-draft-v1-worksheet', 'edu-lesson-draft-v1-exam', 'edu-worksheet-settings-v1'])
+        sessionStorage.removeItem(key + ':' + previous);
+      sessionStorage.removeItem(LOCAL_SCOPE);
+    }
+    if (!scope?.ok) return null;
+    if (state?.pending) return null;
     if (scope.value !== null) {
+      if (['unavailable', 'disabled', 'conflict', 'loading'].includes(state?.phase)) return null;
       const identity = bridge?.selection?.();
       if (!bridge?.active() || !state?.authenticated || !state.enabled || state.activeChild !== identity?.child ||
           scope.value !== JSON.stringify([identity.owner, identity.session, identity.family, identity.child])) return null;
       bridge.store.curriculumPreference(); // The store verifies ownership of the active session.
     } else {
+      if (state?.authenticated === true && !state.enabled && !bridge?.active() && state.phase === 'ready') {
+        if (bridge?.ready) {
+          if (!bridges.has(bridge)) {
+            bridges.set(bridge, false);
+            Promise.resolve(bridge.ready).then(() => bridges.set(bridge, true), () => bridges.set(bridge, false));
+          }
+          if (!bridges.get(bridge)) return null;
+        }
+        let value = sessionStorage.getItem(LOCAL_SCOPE);
+        if (!value) {
+          value = JSON.stringify(['signed-in-local', crypto.randomUUID()]);
+          sessionStorage.setItem(LOCAL_SCOPE, value);
+        }
+        return {ok:true, value, mode:'signed-in-local'};
+      }
       if (bridge?.active() || state?.enabled || state?.authenticated ||
           (bridge && state?.authenticated !== false) || (state?.configured && state.phase !== 'guest')) return null;
       for (let i = 0; i < localStorage.length; i++) {
         const key = localStorage.key(i);
-        if (/^sb-.*-auth-token$/.test(key) && localStorage.getItem(key)) return null;
+        if ((/^sb-.*-auth-token$/.test(key) || /^write-practice-auth:.+$/.test(key)) && localStorage.getItem(key)) return null;
       }
     }
     return scope;
@@ -85,6 +111,8 @@ function markConsumed(transferId, createdAt) {
 
 export async function consumeLessonForTool(target) {
   try {
+    checkedLessonScope(); // Observe readiness even when no transfer exists.
+    await window.EduFamilyLearning?.ready;
     const raw = sessionStorage.getItem(KEY);
     sessionStorage.removeItem(KEY);
     if (raw === null) return reject('empty');
@@ -93,10 +121,13 @@ export async function consumeLessonForTool(target) {
         !(value.scope === null || id(value.scope))) return reject('invalid');
     if (!Object.hasOwn(ROUTES, target) || location.pathname !== ROUTES[target] || value.target !== target)
       return reject('target_mismatch');
-    const before = window.EduWeek?.readScope();
+    const rawBefore = window.EduWeek?.readScope();
+    const localBefore = sessionStorage.getItem(LOCAL_SCOPE);
+    checkedLessonScope(); // Start observing bridge readiness before awaiting it.
     await window.EduFamilyLearning?.ready;
     const scope = checkedLessonScope();
-    if (!before?.ok || !scope || value.scope !== before.value || value.scope !== scope.value) return reject('scope_mismatch');
+    if (!rawBefore?.ok || !scope || value.scope !== scope.value ||
+        (scope.mode === 'signed-in-local' ? rawBefore.value !== null || value.scope !== localBefore : value.scope !== rawBefore.value)) return reject('scope_mismatch');
     const age = Date.now() - value.createdAt;
     if (age < 0) return reject('invalid');
     if (age > TTL) return reject('expired');
