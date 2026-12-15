@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- page metadata -->
+    <link rel="stylesheet" href="/resource-account.css" />
+  </head>
+  <body>
+    <!-- shared header -->
+    <main id="main" class="account-page">
+      <section class="intro">
+        <h1>字樹花園網站隱私權政策</h1>
+        <p>版本日期：2026-12-15</p>
+        <p>這份政策說明由字樹花園站方營運的網站如何處理使用資料。網站可供家長和孩子免登入使用；家庭同步是選用功能，是否可用依網站設定而定。</p>
+      </section>
+      <section class="editor account-section">
+        <h2>網站與 iOS App</h2>
+        <p>本頁適用於字樹花園網站。iOS App 有獨立的政策，請參閱 <a href="https://gavin0099.github.io/english-vocab-trainer/privacy.html">iOS App 隱私權政策</a>。</p>
+      </section>
+      <section class="editor account-section">
+        <h2>訪客使用與瀏覽器資料</h2>
+        <p>訪客的練習草稿、練習紙設定、閱讀進度及自訂或匯入的課文，可儲存在此瀏覽器的 localStorage 或 sessionStorage；部分暫存資料會在工作階段結束後消失。新閱讀功能的本機進度和匯入的自訂課文不屬於家庭同步內容。清除瀏覽器資料可能使本機資料無法復原，請先備份需要保留的內容。</p>
+      </section>
+      <section class="editor account-section">
+        <h2>選用 Google 登入與 Supabase 家庭同步</h2>
+        <p>選擇 Google 登入時，Google 與 Supabase 會處理登入及帳號資訊。啟用家庭同步後，所選孩子的國語、英文個人輸入練習內容與複習資料、支援同步的原創閱讀進度，以及課次偏好等資料可傳送至 Supabase 儲存；離線待同步資料、下載的雲端快照及衝突版本也可能儲存在此瀏覽器的 IndexedDB。訪客資料需要經由功能中的選擇才會複製到家庭資料。</p>
+        <p>新閱讀功能的本機進度和匯入的使用者課文仍保存在瀏覽器，不包含在上述同步中。登入與同步功能的提供依部署設定而定。</p>
+      </section>
+      <section class="editor account-section">
+        <h2>照片文字辨識</h2>
+        <p>使用照片辨識時，網站下載本網站提供的 WASM 與模型資源，在瀏覽器內處理照片；辨識過程不會將照片上傳至辨識伺服器。請在分享或備份自行輸出的資料時留意其中內容。</p>
+      </section>
+      <section class="editor account-section">
+        <h2>離線使用與網站連線</h2>
+        <p>PWA Service Worker（/sw.js）只快取允許清單中的公開靜態資源；帳號、練習桌及同步等私人資料不由它快取。網站可能提供課文目錄檔案，但基於資料使用限制，這些檔案不納入 Service Worker 離線快取。瀏覽器本身的儲存與家庭同步的離線佇列另行運作。</p>
+        <p>網站託管與網域服務（例如 GitHub Pages 及 DNS 服務）可能產生基本連線紀錄，例如 IP 位址、請求時間和請求資源，依各服務提供者的做法處理。網站程式未加入第三方廣告追蹤器；使用 Google 登入等外部服務時，也會與該服務連線。</p>
+      </section>
+      <section class="editor account-section" id="support">
+        <h2>資料選擇與使用支援</h2>
+        <p>瀏覽器本機資料會留在裝置上，直到家長或使用者清除；部分工作階段暫存資料可能更早消失。您可以清除本機網站資料或在帳號頁面登出，但這不代表雲端資料已刪除。裝置上的本機副本須在每台裝置分別清除。</p>
+        <p>選用的雲端同步家庭資料會在帳號使用期間保留。家長如需查詢或刪除雲端資料，或需要網站使用支援，請聯絡 <a href="mailto:hello@wordtreegarden.com">hello@wordtreegarden.com</a>。處理雲端資料查詢或刪除前，字樹花園站方會驗證請求者身分，例如核對登入的 Google 帳號電子郵件或家庭紀錄。</p>
+        <p>經身分驗證的刪除請求完成後，資料會從主要資料庫移除；託管及資料庫備份則依基礎設施的一般備份輪替時程逐步移除。</p>
+      </section>
+    </main>
+    <!-- shared footer -->
+  </body>
+</html>

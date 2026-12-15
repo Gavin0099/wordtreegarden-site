@@ -37,7 +37,7 @@ items = json.loads(raw['resources.json'])
 urls = {item['url'] for item in items}
 sitemap = {x.text for x in ET.fromstring(raw['sitemap.xml']).iter('{http://www.sitemaps.org/schemas/sitemap/0.9}loc')}
 links = {angle or plain for angle, plain in re.findall(r'\]\(\s*(?:<([^>]*)>|([^\s)]*))(?:\s+[^)]*)?\)', raw['llms.txt'])}
-assert len(items) == len(urls) == 30 and urls == sitemap == links
+assert len(items) == len(urls) == 31 and urls == sitemap == links
 assert set(re.findall(r'https?://[^\s)>"]+', raw['llms.txt'])) == urls
 check_robots(raw['robots.txt'])
 for item in items:

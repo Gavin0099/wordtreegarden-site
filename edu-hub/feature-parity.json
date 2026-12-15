@@ -1667,11 +1667,11 @@
       "links": [
         [
           "/",
-          "https://gavin0099.github.io/english-vocab-trainer/support.html"
+          "/account/#support"
         ],
         [
           "/",
-          "https://gavin0099.github.io/english-vocab-trainer/privacy.html"
+          "/privacy/"
         ],
         [
           "/app/",
@@ -1681,6 +1681,18 @@
           "/app/",
           "https://gavin0099.github.io/english-vocab-trainer/privacy.html"
         ]
+      ],
+      "link_replacements": [
+        {
+          "from": ["/", "https://gavin0099.github.io/english-vocab-trainer/support.html"],
+          "to": ["/", "/account/#support"],
+          "reason": "首頁支援改為網站帳號與資料支援；App 支援連結保留於 /app/。"
+        },
+        {
+          "from": ["/", "https://gavin0099.github.io/english-vocab-trainer/privacy.html"],
+          "to": ["/", "/privacy/"],
+          "reason": "首頁改連網站隱私權政策；App 隱私權政策連結保留於 /app/。"
+        }
       ],
       "checks": [
         "preserved_app_hrefs"

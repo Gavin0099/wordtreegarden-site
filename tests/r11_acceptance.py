@@ -223,8 +223,7 @@ def run(base, channel):
         page.goto(base+'/')
         hrefs=set(page.locator('a[href]').evaluate_all('(es)=>es.map(e=>e.getAttribute("href"))'))
         result['external_hrefs']=sorted(h for h in hrefs if h.startswith(('http:','https:','mailto:')))
-        assert {'https://gavin0099.github.io/english-vocab-trainer/support.html',
-                'https://gavin0099.github.io/english-vocab-trainer/privacy.html',
+        assert {'/account/#support', '/privacy/',
                 'https://apps.apple.com/tw/app/id6797821317'} <= hrefs, 'Home must keep its support, privacy and App Store links'
         page.goto(base+'/app/')
         app_hrefs=set(page.locator('a[href]').evaluate_all('(es)=>es.map(e=>e.getAttribute("href"))'))
@@ -289,8 +288,10 @@ def run(base, channel):
         result['dictation_replay'] = True
         page.goto(base+'/tools/chinese-exam/')
         page.locator('#words').fill('晴天 ㄑㄧㄥˊ ㄊㄧㄢ\n學校 ㄒㄩㄝˊ ㄒㄧㄠˋ')
+        # Exercise the button where the mobile bar appears when the textarea loses focus.
+        page.locator('#generate').evaluate('el => window.scrollTo({top: window.scrollY + el.getBoundingClientRect().top + el.offsetHeight / 2 - (window.innerHeight - 25), behavior: "instant"})')
         page.locator('#generate').click()
-        assert page.locator('.question').count()==2
+        expect(page.locator('.question')).to_have_count(2)
         assert all(not s.strip() for s in page.locator('.character').all_text_contents())
         for role in ('child','answers'):
             page.locator('#'+role).click()
