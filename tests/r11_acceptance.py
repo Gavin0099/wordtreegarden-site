@@ -368,8 +368,13 @@ def run(base, channel):
         page.get_by_role('link', name=re.compile('接續英文')).click()
         expect(page.locator('#dictation-input')).to_have_value('cat | 貓\nsun | 太陽')
         result['workbench_roundtrip'] = True
-        assert page.evaluate('navigator.serviceWorker.getRegistrations().then(r=>r.length)')==0
-        result['service_worker_registrations']=0
+        page.goto(base+'/')
+        page.evaluate("Promise.race([navigator.serviceWorker.ready, new Promise((_, reject) => setTimeout(() => reject(new Error('SW timeout')), 10000))])")
+        registrations = page.evaluate("navigator.serviceWorker.getRegistrations().then(rs => rs.map(r => r.active && r.active.scriptURL))")
+        assert registrations == [base + '/sw.js'], registrations
+        cached = page.evaluate("caches.keys().then(async names => (await Promise.all(names.map(async n => (await (await caches.open(n)).keys()).map(r => new URL(r.url).pathname)))).flat())")
+        assert not [p for p in cached if p.startswith(('/account', '/workbench', '/english-trial', '/beta', '/api/')) or p == '/sync.html']
+        result['service_worker_registrations']=registrations
         result['browser']={'channel':channel,'version':browser.version,'viewport':'375x812 emulated, not hardware'}
         result['errors']=errors; result['external_requests']=outbound
         assert not errors and not outbound, (errors,outbound)
@@ -392,8 +397,8 @@ def main():
         directory=args.directory.resolve(); receipt=args.receipt.resolve()
         if receipt.is_relative_to(directory): parser.error('receipt must be outside public directory')
         with socket.socket() as sock: sock.bind(('127.0.0.1',0)); port=sock.getsockname()[1]
-        forbidden={'cloudConfig.local.mjs','firebaseConfig.js','service-worker.js','sw.js', 'week.json'}
-        found=[str(p.relative_to(directory)) for p in directory.rglob('*') if p.is_file() and (p.name in forbidden or '.git' in p.parts or 'evidence' in p.parts)]
+        forbidden={'cloudConfig.local.mjs','firebaseConfig.js','service-worker.js','sw.js','week.json'}
+        found=[str(p.relative_to(directory)) for p in directory.rglob('*') if p.is_file() and ((p.name in forbidden and p.relative_to(directory).as_posix() != 'sw.js') or '.git' in p.parts or 'evidence' in p.parts)]
         if found: raise AssertionError(f'Private or service-worker files exposed: {found}')
         base=f'http://127.0.0.1:{port}'
         server=subprocess.Popen([sys.executable,'-m','http.server',str(port),'--bind','127.0.0.1','--directory',str(directory)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)

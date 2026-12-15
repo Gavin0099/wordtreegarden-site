@@ -245,7 +245,9 @@ def build_hub(photo_assets=None, english_trial_dir=None, english_app_url=None,
         html = html.replace('</head>', '<script type="application/ld+json">' + data + '</script>\n</head>', 1)
         if item['category'] in ('article', 'tool'):
             html = html.replace('</head>', '<script defer src="/share.js"></script>\n</head>', 1)
+        html = html.replace('</head>', '<script defer src="/pwa-install.js"></script>\n</head>', 1)
         files[name] = html.encode('utf-8')
+    files['pwa-install.js'] = (SITE / 'pwa-install.js').read_bytes()
     files['share.js'] = (SITE / 'share.js').read_bytes()
     xml = Element('urlset', xmlns='http://www.sitemaps.org/schemas/sitemap/0.9')
     for item in catalog:
@@ -274,6 +276,23 @@ def build_hub(photo_assets=None, english_trial_dir=None, english_app_url=None,
                           link_from_site=english_trial_presentation == 'linked')
     elif english_trial_presentation == 'paused':
         files[verify_english_trial.TRIAL_PATH] = verify_english_trial.PAUSED_PAGE.read_bytes()
+    public_paths = [pages.route_url(route) for route in public] + ['/app/']
+    assets = ['/' + name for name in files if (name in pages.SITE_FILES or name in ('pwa-install.js', 'share.js', 'styles.css', 'photo-source.js', 'photo-capability.js') or name.startswith(('zh-worksheet/', 'vendor/'))) and name != 'zh-worksheet/stroke-data/verified-tw.js']
+    allowed = sorted(set(public_paths + assets))
+    core = {'unified.css', 'site.css', 'site.js', 'pwa-install.js', 'share.js', 'assets/brand.webmanifest',
+            'chinese.css', 'chinese.js', 'dictation.css', 'dictation.js', 'english-word-packs.js',
+            'print-system.css', 'worksheet-print.css', 'lesson-import.js', 'lesson-transfer.js',
+            'lesson-receiver.js', 'lesson-session.js', 'lesson-catalog.js', 'lesson-workbook.js',
+            'lesson-picker.css', 'lesson-picker.js', 'curriculum.css', 'curriculum.js'}
+    core.update(name for name in pages.SITE_FILES if name.endswith(('.js', '.css')) and name in files)
+    core.update(name for name in files if name.startswith('zh-worksheet/') and
+                ((name.endswith(('.html', '.css', '.js')) and not name.endswith('verified-tw.js')) or
+                 name.startswith('zh-worksheet/stroke-data/catalog-starter-')))
+    core.update(name for name in files if name.startswith('vendor/') and name.endswith(('.js', '.css')))
+    precache = sorted(set(public_paths + ['/' + name for name in core if name in files]))
+    revision = hashlib.sha256(b''.join(files[(path.strip('/') + '/index.html') if path.endswith('/') and path != '/' else ('index.html' if path == '/' else path[1:])] for path in precache)).hexdigest()[:16]
+    worker = (SITE / 'sw.js').read_text(encoding='utf-8').replace('__PRECACHE__', json.dumps(precache)).replace('__ALLOWED__', json.dumps(allowed)).replace('__REVISION__', revision)
+    files['sw.js'] = worker.encode('utf-8')
     return files
 
 

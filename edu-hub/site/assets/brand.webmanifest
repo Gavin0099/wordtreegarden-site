@@ -1,1 +1,1 @@
-{"name":"字樹花園","short_name":"字樹花園","start_url":"/","display":"browser","background_color":"#f8f3e7","theme_color":"#173c34","icons":[{"src":"/assets/brand-192.png","sizes":"192x192","type":"image/png"},{"src":"/assets/brand-512.png","sizes":"512x512","type":"image/png"}]}
+{"name":"字樹花園","short_name":"字樹花園","start_url":"/","display":"standalone","background_color":"#f8f3e7","theme_color":"#173c34","icons":[{"src":"/assets/brand-192.png","sizes":"192x192","type":"image/png"},{"src":"/assets/brand-512.png","sizes":"512x512","type":"image/png"}]}
