@@ -13,6 +13,16 @@ const ReadingArt = (() => {
     'high-science': {src: '/assets/reading-high-science.webp', alt: '雨後開闊的校園草地中央，木架上直立擺放著一個無刻度透明圓筒雨量器'},
     'high-life': {src: '/assets/reading-high-life.webp', alt: '溫馨社區圖書館角落裡有木頭書架、空白記事本與放著兩張素色空白傳單的立架'},
     'seed-cup': {src: '/assets/reading-seed-cup.webp', alt: '推開的教室木窗台上，一個裝著濕潤泥土的小紙杯沐浴在晨光中，窗外綠意盎然'},
+    'lost-glove': {src: '/assets/reading-lost-glove.webp', alt: '陽光灑落的校園走廊上，一位背著書包的小女孩停下腳步望向綠意盎然的中庭'},
+    'rainy-game': {src: '/assets/reading-rainy-game.webp', alt: '下雨天的教室窗邊木桌旁，一男一女兩位孩子微笑聊天，桌上放著空白紙與兩枝木鉛筆'},
+    shadow: {src: '/assets/reading-shadow.webp', alt: '晴朗的無人校園操場上，一根旗桿在陽光下投出細長影子，後方是綠樹與校舍'},
+    magnet: {src: '/assets/reading-magnet.webp', alt: '教室木桌白紙上擺放著一枚紅綠雙色長條磁鐵，右側分開放置迴紋針、小木塊與橡皮擦'},
+    'water-drops': {src: '/assets/reading-water-drops.webp', alt: '窗邊陽光灑落的木桌上放著一只透明水杯、一張空白紙與一枝木鉛筆'},
+    'seeds-travel': {src: '/assets/reading-seeds-travel.webp', alt: '校園紅磚花圃裡長滿黃色小花、絨球狀花朵與翠綠草葉，花圃磚緣放著一個綠色小澆水壺'},
+    'library-sign': {src: '/assets/reading-library-sign.webp', alt: '陽光灑落的無人校園閱讀角落，矮木桌上有打開的空白書與鉛筆，後方是整齊的木頭書架與盆栽'},
+    'rain-preparation': {src: '/assets/reading-rain-preparation.webp', alt: '窗外飄雨的家中玄關，木長椅上放著淺綠色雨衣、黃色摺疊傘與深綠色書包，長椅下放著一雙雨鞋'},
+    'plant-care': {src: '/assets/reading-plant-care.webp', alt: '教室木窗台上擺放著一盆紅陶盆綠葉植物，旁邊立著一張空白對折小卡'},
+    crosswalk: {src: '/assets/reading-crosswalk.webp', alt: '清晨綠蔭校園圍牆外的街口，背著書包的兩位孩子牽著手準備過馬路'},
   };
   function visual(lesson) {
     const art = assets[lesson.slug];

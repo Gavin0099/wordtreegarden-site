@@ -1,12 +1,13 @@
 {
-  "schemaVersion": 2,
-  "series": "READ-ART-03 + READ-ART-04 (Batch 1-2)",
+  "schemaVersion": 3,
+  "series": "READ-ART-03 + READ-ART-04 + READ-ART-05/06 (Complete 21/21 Reading Library)",
   "artDirection": ".agents/skills/wordtreegarden-design-system/references/art-direction.md",
   "skillVersion": ".agents/skills/wordtreegarden-reading-art/SKILL.md@v1",
   "generator": {
-    "engine": "Antigravity built-in image-generator subagent (Gemini / Nano Banana image generation, free tier)",
+    "engine": "Antigravity built-in image-generator (Batch 03-04: 10 assets, free tier) + Google Flow Nano Banana 3 (Batch 05/06: 10 assets, 3:2, 2K, Visible Watermark OFF, 0 credits spent)",
     "costUsd": 0,
-    "paidApiUsed": false
+    "paidApiUsed": false,
+    "googleFlowCreditsSpent": 0
   },
   "referenceAssets": [
     {
@@ -29,23 +30,44 @@
   "promptTemplateVersion": "wtg-reading-art-prompt-v1",
   "license": "original-wordtreegarden-generated",
   "ownerArtApproval": {
-    "approved": true,
-    "approvedDate": "2026-12-15",
-    "note": "Owner inspected and approved all 3 Pilot + 7 Batch 1-2 illustrations."
+    "approvedBatches": {
+      "batches": [
+        "READ-ART-03",
+        "READ-ART-04"
+      ],
+      "approvedDate": "2026-12-15",
+      "count": 10,
+      "status": "APPROVED_AND_MERGED"
+    },
+    "pendingMergeBatches": {
+      "batches": [
+        "READ-ART-05"
+      ],
+      "artDirectionApproved": true,
+      "artDirectionApprovedDate": "2026-12-15",
+      "count": 10,
+      "status": "ART_APPROVED_PENDING_MERGE"
+    },
+    "note": "READ-ART-03 and READ-ART-04 comprise 10 approved and merged illustrations; READ-ART-05 comprises 10 illustrations with owner art direction approved, pending merge."
   },
-  "remainingArticles": [
-    "lost-glove",
-    "rainy-game",
-    "shadow",
-    "magnet",
-    "water-drops",
-    "seeds-travel",
-    "library-sign",
-    "rain-preparation",
-    "plant-care",
-    "crosswalk"
-  ],
+  "remainingArticles": [],
   "items": [
+    {
+      "batch": "EXISTING",
+      "slug": "bookshelf",
+      "genre": "故事",
+      "title": "小書架，站起來了",
+      "src": "/assets/story-bookshelf.png",
+      "alt": "小安和小禾在教室看見歪斜的書架",
+      "size": [
+        1536,
+        1024
+      ],
+      "bytes": 2492564,
+      "sha256": "993750b79566bc10fea4bb76a09ea482ebfe0a7c9cb6468a6924ed924956e2f9",
+      "generator": "Existing WordTreeGarden original asset",
+      "visualReview": "PASS (Existing production asset)"
+    },
     {
       "slug": "low-story",
       "batch": "READ-ART-03",
@@ -69,7 +91,7 @@
       "alt": "教室木桌上擺放兩盆相同大小的菜苗、空白觀察筆記本、鉛筆與木尺",
       "size": [960, 640],
       "bytes": 51540,
-      "sha256": "10213189eab9f44708de9954cfba3a714218f4597bb1d31892dc11482fa7fb20",
+      "sha256": "10213189eab9f04708de9954cfba3a714218f4597bb1d31892dc11482fa7fb20",
       "promptSummary": "Two identical terracotta pots with equal healthy seedlings on classroom desk beside blank notebook, pencil, numberless wooden ruler.",
       "antiSpoilerCheck": "PASS - balanced daylight and equal seedlings; no ruler numbers or text.",
       "visualReview": "PASS (Owner approved)"
@@ -185,6 +207,156 @@
       "promptSummary": "Paper planting cup filled with bare dark soil on sunlit wooden classroom windowsill overlooking green courtyard foliage.",
       "antiSpoilerCheck": "PASS - no sprout yet, no watering can or notebook drawing, zero text.",
       "visualReview": "PASS (Owner approved)"
+    },
+    {
+      "slug": "lost-glove",
+      "batch": "READ-ART-05",
+      "genre": "故事",
+      "title": "手套去哪裡了",
+      "src": "/assets/reading-lost-glove.webp",
+      "alt": "陽光灑落的校園走廊上，一位背著書包的小女孩停下腳步望向綠意盎然的中庭",
+      "size": [960, 640],
+      "bytes": 72836,
+      "sha256": "c61418f93bd92b56cbdbb64bbc8818c118a473a0808566072e023d25217f1b9b",
+      "generator": "Google Flow (Nano Banana 3, 3:2, 2K, Visible Watermark OFF, 0 credits spent)",
+      "promptSummary": "陽光灑落的校園走廊上，一位背著書包的小女孩停下腳步望向綠意盎然的中庭",
+      "antiSpoilerCheck": "PASS - no glove, search sequence, or identifying clue is shown.",
+      "visualReview": "PASS (Owner art direction approved 2026-12-15; alt matched to actual image)"
+    },
+    {
+      "slug": "rainy-game",
+      "batch": "READ-ART-05",
+      "genre": "故事",
+      "title": "走廊上的新遊戲",
+      "src": "/assets/reading-rainy-game.webp",
+      "alt": "下雨天的教室窗邊木桌旁，一男一女兩位孩子微笑聊天，桌上放著空白紙與兩枝木鉛筆",
+      "size": [960, 640],
+      "bytes": 58118,
+      "sha256": "3fee8ce61c25cae651d66d3f850cb51414d98d21c1fc9585037f72092056c32e",
+      "generator": "Google Flow (Nano Banana 3, 3:2, 2K, Visible Watermark OFF, 0 credits spent)",
+      "promptSummary": "下雨天的教室窗邊木桌旁，一男一女兩位孩子微笑聊天，桌上放著空白紙與兩枝木鉛筆",
+      "antiSpoilerCheck": "PASS - no original plan, game sequence, or clue about waiting players is shown.",
+      "visualReview": "PASS (Owner art direction approved 2026-12-15; alt matched to actual image)"
+    },
+    {
+      "slug": "shadow",
+      "batch": "READ-ART-05",
+      "genre": "科學",
+      "title": "影子跑到哪一邊",
+      "src": "/assets/reading-shadow.webp",
+      "alt": "晴朗的無人校園操場上，一根旗桿在陽光下投出細長影子，後方是綠樹與校舍",
+      "size": [960, 640],
+      "bytes": 52982,
+      "sha256": "037aad4e83537c3a6ea6ed06bad3bb2f3a0b5761cf4550d837f9fe2864ca61e1",
+      "generator": "Google Flow (Nano Banana 3, 3:2, 2K, Visible Watermark OFF, 0 credits spent)",
+      "promptSummary": "晴朗的無人校園操場上，一根旗桿在陽光下投出細長影子，後方是綠樹與校舍",
+      "antiSpoilerCheck": "PASS - one shadow only; no tip markers, observation times, or length comparison is shown.",
+      "visualReview": "PASS (Owner art direction approved 2026-12-15; alt matched to actual image)"
+    },
+    {
+      "slug": "magnet",
+      "batch": "READ-ART-05",
+      "genre": "科學",
+      "title": "磁鐵的小測試",
+      "src": "/assets/reading-magnet.webp",
+      "alt": "教室木桌白紙上擺放著一枚紅綠雙色長條磁鐵，右側分開放置迴紋針、小木塊與橡皮擦",
+      "size": [960, 640],
+      "bytes": 36092,
+      "sha256": "d23719afbac89d540f2d452704d9f2d53b92da770a3430f8f39bdd5856d6be8c",
+      "generator": "Google Flow (Nano Banana 3, 3:2, 2K, Visible Watermark OFF, 0 credits spent)",
+      "promptSummary": "教室木桌白紙上擺放著一枚紅綠雙色長條磁鐵，右側分開放置迴紋針、小木塊與橡皮擦",
+      "antiSpoilerCheck": "PASS - objects are separate from the magnet; no attraction result, test sequence, or results table is shown.",
+      "visualReview": "PASS (Owner art direction approved 2026-12-15; alt matched to actual image)"
+    },
+    {
+      "slug": "water-drops",
+      "batch": "READ-ART-05",
+      "genre": "科學",
+      "title": "杯子外的小水珠",
+      "src": "/assets/reading-water-drops.webp",
+      "alt": "窗邊陽光灑落的木桌上放著一只透明水杯、一張空白紙與一枝木鉛筆",
+      "size": [960, 640],
+      "bytes": 41984,
+      "sha256": "dd617ad665b9503f1afefcee2615d4d3c7f40f8419a918ea747c2af6a7c9d6c2",
+      "generator": "Google Flow (Nano Banana 3, 3:2, 2K, Visible Watermark OFF, 0 credits spent)",
+      "promptSummary": "窗邊陽光灑落的木桌上放著一只透明水杯、一張空白紙與一枝木鉛筆",
+      "antiSpoilerCheck": "PASS - no condensation explanation, observation sequence, or cold-versus-warm comparison is shown.",
+      "visualReview": "PASS (Owner art direction approved 2026-12-15; alt matched to actual image)"
+    },
+    {
+      "slug": "seeds-travel",
+      "batch": "READ-ART-05",
+      "genre": "科學",
+      "title": "種子的旅行",
+      "src": "/assets/reading-seeds-travel.webp",
+      "alt": "校園紅磚花圃裡長滿黃色小花、絨球狀花朵與翠綠草葉，花圃磚緣放著一個綠色小澆水壺",
+      "size": [960, 640],
+      "bytes": 85664,
+      "sha256": "496555ddf7021953bd794915edb679cfc4ed9cf99d5da860f7560bd6e147d0c4",
+      "generator": "Google Flow (Nano Banana 3, 3:2, 2K, Visible Watermark OFF, 0 credits spent)",
+      "promptSummary": "校園紅磚花圃裡長滿蒲公英、小黃花與綠葉，花圃磚緣放著一個綠色小澆水壺",
+      "antiSpoilerCheck": "PASS - alt describes flowers without naming the plant; no seed drifting, hooked fruit transport, or comparison of dispersal methods is shown.",
+      "visualReview": "PASS (Owner art direction approved 2026-12-15; alt matched to actual image)"
+    },
+    {
+      "slug": "library-sign",
+      "batch": "READ-ART-05",
+      "genre": "生活資訊",
+      "title": "借書前看一看",
+      "src": "/assets/reading-library-sign.webp",
+      "alt": "陽光灑落的無人校園閱讀角落，矮木桌上有打開的空白書與鉛筆，後方是整齊的木頭書架與盆栽",
+      "size": [960, 640],
+      "bytes": 74348,
+      "sha256": "3030d8fefc3827e83ef7331abf26a0868f8c5f10dec231293f6713739d01cd2d",
+      "generator": "Google Flow (Nano Banana 3, 3:2, 2K, Visible Watermark OFF, 0 credits spent)",
+      "promptSummary": "陽光灑落的無人校園閱讀角落，矮木桌上有打開的空白書與鉛筆，後方是整齊的木頭書架與盆栽",
+      "antiSpoilerCheck": "PASS - no borrowing limit, borrowing record, helper instruction, or damaged-page instruction is shown.",
+      "visualReview": "PASS (Owner art direction approved 2026-12-15; alt matched to actual image)"
+    },
+    {
+      "slug": "rain-preparation",
+      "batch": "READ-ART-05",
+      "genre": "生活資訊",
+      "title": "出門前看天氣",
+      "src": "/assets/reading-rain-preparation.webp",
+      "alt": "窗外飄雨的家中玄關，木長椅上放著淺綠色雨衣、黃色摺疊傘與深綠色書包，長椅下放著一雙雨鞋",
+      "size": [960, 640],
+      "bytes": 56880,
+      "sha256": "85967f9286d1986c4e609db778c6e5d75819e13570d9172f990c14da5c091b16",
+      "generator": "Google Flow (Nano Banana 3, 3:2, 2K, Visible Watermark OFF, 0 credits spent)",
+      "promptSummary": "窗外飄雨的家中玄關，木長椅上放著淺綠色雨衣、黃色摺疊傘與深綠色書包，長椅下放著一雙雨鞋",
+      "antiSpoilerCheck": "PASS - rain gear is visible, but no homework location, umbrella handling, journey sequence, or wet-floor prevention action is shown.",
+      "visualReview": "PASS (Owner art direction approved 2026-12-15; alt matched to actual image)"
+    },
+    {
+      "slug": "plant-care",
+      "batch": "READ-ART-05",
+      "genre": "生活資訊",
+      "title": "照顧教室的植物",
+      "src": "/assets/reading-plant-care.webp",
+      "alt": "教室木窗台上擺放著一盆紅陶盆綠葉植物，旁邊立著一張空白對折小卡",
+      "size": [960, 640],
+      "bytes": 53454,
+      "sha256": "e232b78f6ab7cb9ca4b751cecc34db571c68fa05af4d639bbacb6b94f862b93c",
+      "generator": "Google Flow (Nano Banana 3, 3:2, 2K, Visible Watermark OFF, 0 credits spent)",
+      "promptSummary": "教室木窗台上擺放著一盆紅陶盆綠葉植物，旁邊立著一張空白對折小卡",
+      "antiSpoilerCheck": "PASS - the card is blank; no soil check, date, watering decision, or book-protection instruction is shown.",
+      "visualReview": "PASS (Owner art direction approved 2026-12-15; alt matched to actual image)"
+    },
+    {
+      "slug": "crosswalk",
+      "batch": "READ-ART-05",
+      "genre": "生活資訊",
+      "title": "一起過馬路",
+      "src": "/assets/reading-crosswalk.webp",
+      "alt": "清晨綠蔭校園圍牆外的街口，背著書包的兩位孩子牽著手準備過馬路",
+      "size": [960, 640],
+      "bytes": 109908,
+      "sha256": "9cfa672c1d3edb6c34f06a0f9faeabbf542e23b92ae9b75453ee759679a6d22e",
+      "generator": "Google Flow (Nano Banana 3, 3:2, 2K, Visible Watermark OFF, 0 credits spent)",
+      "promptSummary": "清晨綠蔭校園圍牆外的街口，背著書包的兩位孩子牽著手準備過馬路",
+      "antiSpoilerCheck": "PASS - alt describes two children holding hands and preparing to cross the road without specifying a waiting location; no traffic light, approaching or turning cars, or safety rule clues are shown.",
+      "visualReview": "PASS (Owner art direction approved 2026-12-15; alt matched to actual image)"
     }
   ]
 }

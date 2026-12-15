@@ -77,6 +77,10 @@ SITE_FILES = {"phonetic-fallback.js", "phonetic-fallback-data.json", "PHONETIC-N
               "assets/reading-middle-story.webp", "assets/reading-middle-science.webp", "assets/reading-middle-life.webp",
               "assets/reading-high-story.webp", "assets/reading-high-science.webp", "assets/reading-high-life.webp",
               "assets/reading-seed-cup.webp",
+              "assets/reading-lost-glove.webp", "assets/reading-rainy-game.webp", "assets/reading-shadow.webp",
+              "assets/reading-magnet.webp", "assets/reading-water-drops.webp", "assets/reading-seeds-travel.webp",
+              "assets/reading-library-sign.webp", "assets/reading-rain-preparation.webp", "assets/reading-plant-care.webp",
+              "assets/reading-crosswalk.webp",
               "assets/share.png", "assets/app-share.png", "assets/r9-worksheet.webp", "assets/r9-dictation.webp",
               "assets/r9-exam.webp", "assets/r9-reading.webp", "assets/app-store-zh-tw.svg",
               "assets/app-iphone-garden.webp", "assets/app-iphone-spelling.webp"}
