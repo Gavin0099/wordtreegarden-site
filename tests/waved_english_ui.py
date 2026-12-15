@@ -2,7 +2,7 @@
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self, *args): pass
@@ -40,11 +40,13 @@ with sync_playwright() as p:
             page.once('dialog', lambda dialog: dialog.dismiss())
             old = page.locator('#dictation-input').input_value()
             page.locator('#english-pack').select_option('school')
+            expect(page.locator('#english-pack')).to_have_value('')
             assert page.locator('#dictation-input').input_value() == old
             page.locator('#dictation-input').fill('')
             page.locator('#english-pack').select_option('school')
+            expect(page.locator('#dictation-input')).not_to_have_value('')
             page.locator('#dictation-generate').click()
-            assert page.locator('[data-dictation-preview] article').count() > 0
+            expect(page.locator('[data-dictation-preview] article').first).to_be_visible()
     assert not errors, errors
     assert not external, external
     browser.close()
