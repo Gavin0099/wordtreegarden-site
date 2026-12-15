@@ -50,8 +50,17 @@ def check_continuity(features, base_ref):
         if current["state"] in WAITING:
             assert current.get("decision") != previous.get("decision"), f"{feature_id}: a new disposition needs a decision"
             continue
+        replacements = current.get("link_replacements", [])
+        for replacement in replacements:
+            assert replacement.get("reason", "").strip(), f"{feature_id}: link replacement needs a reason"
+            assert replacement["to"] in current.get("links", []), f"{feature_id}: replacement link missing"
         for field in ("routes", "links", "checks"):
             removed = [value for value in previous.get(field, []) if value not in current.get(field, [])]
+            if field == "links":
+                removed = [value for value in removed if not any(
+                    replacement["from"] == value and replacement["to"][0] == value[0]
+                    for replacement in replacements
+                )]
             assert not removed, f"{feature_id}: {field} removed without a recorded disposition: {removed}"
 
 
