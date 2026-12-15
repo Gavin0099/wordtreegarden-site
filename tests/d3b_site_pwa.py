@@ -1,5 +1,5 @@
 """Public PWA installation, offline and privacy checks."""
-import json, struct, sys, threading
+import hashlib, json, struct, sys, threading
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -7,6 +7,10 @@ from playwright.sync_api import sync_playwright
 
 root = Path(sys.argv[1]).resolve()
 channel = sys.argv[2]
+family = (root / "account/family-bootstrap.js").is_file()
+if family:
+    guard = (root / "account/family-bootstrap.js").read_bytes()
+    assert hashlib.sha256(guard).hexdigest() == "a318a827111931a418aef3c13d07d4aa1a2f5dac1a81a8faec0742b269b16eef"
 class Handler(SimpleHTTPRequestHandler):
     upgraded = False
     def do_GET(self):
@@ -20,7 +24,7 @@ class Handler(SimpleHTTPRequestHandler):
             return
         super().do_GET()
     def end_headers(self):
-        if self.path.startswith(('/account/', '/workbench/', '/english-trial/')):
+        if self.path != '/account/family-bootstrap.js' and self.path.startswith(('/account/', '/workbench/', '/english-trial/')):
             self.send_header('Cache-Control', 'no-store')
         super().end_headers()
 
@@ -60,17 +64,28 @@ try:
                 names.some(n => n.startsWith('wtg-public-upgraded-'));
         }""", arg=old_cache, timeout=15000)
         assert page.evaluate("caches.open('other-app-cache').then(c => c.match('/other')).then(r => r.text())") == 'other'
-        for path in ('/account/', '/workbench/', '/english-trial/'):
+        for path in ('/account/', '/account/index.html', '/sync.html', '/workbench/', '/english-trial/'):
             page.goto(base + path)
         cached = page.evaluate("caches.keys().then(async names => (await Promise.all(names.map(async n => (await (await caches.open(n)).keys()).map(r => new URL(r.url).pathname)))).flat())")
-        assert not [x for x in cached if x.startswith(('/account', '/workbench', '/english-trial'))]
+        assert not [x for x in cached if x.startswith(('/account', '/workbench', '/english-trial')) and not (family and x == '/account/family-bootstrap.js')]
+        assert '/lesson-catalog.js' not in cached
+        if family: assert '/account/family-bootstrap.js' in cached
         console_errors = []
         page.on('console', lambda msg: console_errors.append(msg.text) if msg.type == 'error' else None)
         # Warm on-demand assets, including the selected stroke packs, before disconnecting.
         for path in ('/tools/chinese-worksheet/', '/tools/english-dictation/', '/tools/english-flashcards/'):
             page.goto(base + path, wait_until='networkidle')
         assert not console_errors, console_errors
+        guest_week = json.dumps({'version': 2, 'subjects': {'zh': {'auto': True, 'recipe': {'text': '日、月', 'readings': []}}, 'en': None}}, ensure_ascii=False)
+        if family:
+            page.goto(base + '/reading/', wait_until='networkidle')
+            page.evaluate("""gw => {
+                sessionStorage.setItem('edu-family-scope-v1', JSON.stringify({familyId:'synthetic-family', childId:'synthetic-child'}));
+                localStorage.setItem('edu-week-v2', gw);
+                localStorage.setItem(ReadingProgress.prefix + 'synthetic', 'guest-reading-sentinel');
+            }""", guest_week)
         context.set_offline(True)
+        assert page.evaluate("fetch('/lesson-catalog.js', {cache:'no-store'}).then(() => false, () => true)")
         assert page.evaluate("fetch('/english-word-packs.js?token=synthetic', {cache: 'no-store'}).then(() => false, () => true)")
         assert page.evaluate("fetch('/english-word-packs.js', {headers: {Authorization: 'Bearer synthetic'}, cache: 'no-store'}).then(() => false, () => true)")
         for path in ('/tools/chinese-worksheet/', '/tools/english-dictation/', '/tools/english-flashcards/'):
@@ -89,7 +104,26 @@ try:
                 assert page.locator('#dictation-input').input_value().strip()
                 page.locator('#dictation-generate').click()
                 assert page.locator('[data-dictation-preview]').inner_text().strip()
-        for path in ('/account/', '/workbench/', '/english-trial/'):
+        page.goto(base + '/zh-worksheet/index.html?local=1', wait_until='load')
+        assert page.locator('#characters').count()
+        if family:
+            page.goto(base + '/tools/chinese-worksheet/', wait_until='load')
+            assert page.evaluate("window.EduFamilyLearning && EduFamilyLearning.active()")
+            page.evaluate("EduFamilyLearning.ready")
+            assert page.locator('[data-load]').is_disabled()
+            page.locator('#zh-input').fill('山、木')
+            page.locator('[data-save]').click()
+            page.wait_for_timeout(250)
+            assert page.evaluate("localStorage.getItem('edu-week-v2')") == guest_week
+            page.goto(base + '/reading/', wait_until='load')
+            assert page.evaluate("window.EduFamilyLearning && EduFamilyLearning.active()")
+            page.evaluate("EduFamilyLearning.ready")
+            assert page.evaluate("""async () => {
+                try { ReadingProgress.readSaved('synthetic'); return false; } catch (_) {}
+                try { await ReadingProgress.saveStored('synthetic', null); return false; } catch (_) {}
+                return localStorage.getItem(ReadingProgress.prefix + 'synthetic') === 'guest-reading-sentinel';
+            }""" )
+        for path in ('/account/', '/account/index.html', '/sync.html', '/workbench/', '/english-trial/'):
             try:
                 page.goto(base + path, timeout=10000)
             except Exception as exc:

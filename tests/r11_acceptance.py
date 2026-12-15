@@ -1,5 +1,6 @@
 """Local-only R11 browser smoke. Requires playwright and pypdf; --receipt is outside the served tree."""
 import argparse
+import hashlib
 import json
 import re
 import socket
@@ -373,7 +374,9 @@ def run(base, channel):
         registrations = page.evaluate("navigator.serviceWorker.getRegistrations().then(rs => rs.map(r => r.active && r.active.scriptURL))")
         assert registrations == [base + '/sw.js'], registrations
         cached = page.evaluate("caches.keys().then(async names => (await Promise.all(names.map(async n => (await (await caches.open(n)).keys()).map(r => new URL(r.url).pathname)))).flat())")
-        assert not [p for p in cached if p.startswith(('/account', '/workbench', '/english-trial', '/beta', '/api/')) or p == '/sync.html']
+        family_guard = page.evaluate("!!document.querySelector('script[src=\"/account/family-bootstrap.js\"]')")
+        assert not [p for p in cached if (p.startswith(('/account', '/workbench', '/english-trial', '/beta', '/api/')) or p in ('/sync.html', '/lesson-catalog.js')) and not (family_guard and p == '/account/family-bootstrap.js')]
+        if family_guard: assert '/account/family-bootstrap.js' in cached
         result['service_worker_registrations']=registrations
         result['browser']={'channel':channel,'version':browser.version,'viewport':'375x812 emulated, not hardware'}
         result['errors']=errors; result['external_requests']=outbound
@@ -395,6 +398,10 @@ def main():
     args=parser.parse_args(); server=None
     if args.directory:
         directory=args.directory.resolve(); receipt=args.receipt.resolve()
+        guard = directory / 'account/family-bootstrap.js'
+        if guard.is_file():
+            assert hashlib.sha256(guard.read_bytes()).hexdigest() == 'a318a827111931a418aef3c13d07d4aa1a2f5dac1a81a8faec0742b269b16eef'
+            assert '/account/family-bootstrap.js' in (directory / 'sw.js').read_text(encoding='utf-8')
         if receipt.is_relative_to(directory): parser.error('receipt must be outside public directory')
         with socket.socket() as sock: sock.bind(('127.0.0.1',0)); port=sock.getsockname()[1]
         forbidden={'cloudConfig.local.mjs','firebaseConfig.js','service-worker.js','sw.js','week.json'}

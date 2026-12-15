@@ -285,6 +285,7 @@ jobs:
           else
             python tests/r11ux_family_production.py "$RUNNER_TEMP/hub" "$RUNNER_TEMP/family"
           fi
+          python tests/d3b_site_pwa.py "$RUNNER_TEMP/family" chromium
           python tests/cat300_release.py --directory "$RUNNER_TEMP/family" --channel chromium
       - name: Preserve the PR build for HTTPS preview checks
         if: github.event_name == 'pull_request'

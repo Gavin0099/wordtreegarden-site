@@ -29,9 +29,11 @@ self.addEventListener('message', event => {
 self.addEventListener('fetch', event => {
   const request = event.request, url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin || request.headers.has('authorization') || request.headers.has('proxy-authorization')) return;
-  if (/^\/(?:account|workbench|english-trial|beta|api|teacher|photo)(?:\/|$)/i.test(url.pathname) || url.pathname === '/sync.html') return;
+  if (url.pathname === '/lesson-catalog.js') return;
+  if (url.pathname !== '/account/family-bootstrap.js' && /^\/(?:account|workbench|english-trial|beta|api|teacher|photo)(?:\/|$)/i.test(url.pathname) || url.pathname === '/sync.html') return;
   if (!allowed.has(url.pathname)) return;
-  const knownQuery = (url.pathname === '/zh-worksheet/embedded.html' && url.search === '?local=1') ||
+  const knownQuery = (url.pathname === '/zh-worksheet/index.html' && url.search === '?local=1') ||
+    (url.pathname === '/zh-worksheet/embedded.html' && url.search === '?local=1') ||
     (url.pathname === '/zh-worksheet/script.js' && url.search === '?mode=public-manual') ||
     (url.pathname === '/zh-worksheet/embedded-script.js' && url.search === '?mode=public-manual') ||
     (url.pathname === '/zh-worksheet/worksheetHome.js' && url.search === '?mode=public-manual');
