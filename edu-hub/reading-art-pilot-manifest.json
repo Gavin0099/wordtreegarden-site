@@ -46,12 +46,28 @@
       "artDirectionApproved": true,
       "artDirectionApprovedDate": "2026-12-15",
       "count": 10,
-      "status": "ART_APPROVED_PENDING_ALT_FIX_AND_MERGE"
+      "status": "ART_APPROVED_PENDING_MERGE"
     },
-    "note": "READ-ART-03 and READ-ART-04 comprise 10 approved and merged illustrations; READ-ART-05 comprises 10 illustrations with owner art direction approved, pending alt correction and merge."
+    "note": "READ-ART-03 and READ-ART-04 comprise 10 approved and merged illustrations; READ-ART-05 comprises 10 illustrations with owner art direction approved, pending merge."
   },
   "remainingArticles": [],
   "items": [
+    {
+      "batch": "EXISTING",
+      "slug": "bookshelf",
+      "genre": "故事",
+      "title": "小書架，站起來了",
+      "src": "/assets/story-bookshelf.png",
+      "alt": "小安和小禾在教室看見歪斜的書架",
+      "size": [
+        1536,
+        1024
+      ],
+      "bytes": 2492564,
+      "sha256": "993750b79566bc10fea4bb76a09ea482ebfe0a7c9cb6468a6924ed924956e2f9",
+      "generator": "Existing WordTreeGarden original asset",
+      "visualReview": "PASS (Existing production asset)"
+    },
     {
       "slug": "low-story",
       "batch": "READ-ART-03",
@@ -75,7 +91,7 @@
       "alt": "教室木桌上擺放兩盆相同大小的菜苗、空白觀察筆記本、鉛筆與木尺",
       "size": [960, 640],
       "bytes": 51540,
-      "sha256": "10213189eab9f44708de9954cfba3a714218f4597bb1d31892dc11482fa7fb20",
+      "sha256": "10213189eab9f04708de9954cfba3a714218f4597bb1d31892dc11482fa7fb20",
       "promptSummary": "Two identical terracotta pots with equal healthy seedlings on classroom desk beside blank notebook, pencil, numberless wooden ruler.",
       "antiSpoilerCheck": "PASS - balanced daylight and equal seedlings; no ruler numbers or text.",
       "visualReview": "PASS (Owner approved)"
@@ -273,13 +289,13 @@
       "genre": "科學",
       "title": "種子的旅行",
       "src": "/assets/reading-seeds-travel.webp",
-      "alt": "校園紅磚花圃裡長滿蒲公英、小黃花與綠葉，花圃磚緣放著一個綠色小澆水壺",
+      "alt": "校園紅磚花圃裡長滿黃色小花、絨球狀花朵與翠綠草葉，花圃磚緣放著一個綠色小澆水壺",
       "size": [960, 640],
       "bytes": 85664,
       "sha256": "496555ddf7021953bd794915edb679cfc4ed9cf99d5da860f7560bd6e147d0c4",
       "generator": "Google Flow (Nano Banana 3, 3:2, 2K, Visible Watermark OFF, 0 credits spent)",
       "promptSummary": "校園紅磚花圃裡長滿蒲公英、小黃花與綠葉，花圃磚緣放著一個綠色小澆水壺",
-      "antiSpoilerCheck": "PASS - dandelions are visible, but no seed drifting, hooked fruit transport, or comparison of dispersal methods is shown.",
+      "antiSpoilerCheck": "PASS - alt describes flowers without naming the plant; no seed drifting, hooked fruit transport, or comparison of dispersal methods is shown.",
       "visualReview": "PASS (Owner art direction approved 2026-12-15; alt matched to actual image)"
     },
     {
@@ -333,13 +349,13 @@
       "genre": "生活資訊",
       "title": "一起過馬路",
       "src": "/assets/reading-crosswalk.webp",
-      "alt": "清晨綠蔭校園圍牆外的街口，背著書包的姊弟倆牽著手站在斑馬線旁的人行道上等候過馬路",
+      "alt": "清晨綠蔭校園圍牆外的街口，背著書包的兩位孩子牽著手停在斑馬線前",
       "size": [960, 640],
       "bytes": 109908,
       "sha256": "9cfa672c1d3edb6c34f06a0f9faeabbf542e23b92ae9b75453ee759679a6d22e",
       "generator": "Google Flow (Nano Banana 3, 3:2, 2K, Visible Watermark OFF, 0 credits spent)",
       "promptSummary": "清晨綠蔭校園圍牆外的街口，背著書包的姊弟倆牽著手站在斑馬線旁的人行道上等候過馬路",
-      "antiSpoilerCheck": "PASS - two siblings wait safely on the sidewalk beside a crosswalk; no traffic light, approaching or turning cars, or safety rule clues are shown.",
+      "antiSpoilerCheck": "PASS - alt describes two children stopped before a crosswalk without specifying the waiting location; no traffic light, approaching or turning cars, or safety rule clues are shown.",
       "visualReview": "PASS (Owner art direction approved 2026-12-15; alt matched to actual image)"
     }
   ]

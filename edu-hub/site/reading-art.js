@@ -18,11 +18,11 @@ const ReadingArt = (() => {
     shadow: {src: '/assets/reading-shadow.webp', alt: '晴朗的無人校園操場上，一根旗桿在陽光下投出細長影子，後方是綠樹與校舍'},
     magnet: {src: '/assets/reading-magnet.webp', alt: '教室木桌白紙上擺放著一枚紅綠雙色長條磁鐵，右側分開放置迴紋針、小木塊與橡皮擦'},
     'water-drops': {src: '/assets/reading-water-drops.webp', alt: '窗邊陽光灑落的木桌上放著一只透明水杯、一張空白紙與一枝木鉛筆'},
-    'seeds-travel': {src: '/assets/reading-seeds-travel.webp', alt: '校園紅磚花圃裡長滿蒲公英、小黃花與綠葉，花圃磚緣放著一個綠色小澆水壺'},
+    'seeds-travel': {src: '/assets/reading-seeds-travel.webp', alt: '校園紅磚花圃裡長滿黃色小花、絨球狀花朵與翠綠草葉，花圃磚緣放著一個綠色小澆水壺'},
     'library-sign': {src: '/assets/reading-library-sign.webp', alt: '陽光灑落的無人校園閱讀角落，矮木桌上有打開的空白書與鉛筆，後方是整齊的木頭書架與盆栽'},
     'rain-preparation': {src: '/assets/reading-rain-preparation.webp', alt: '窗外飄雨的家中玄關，木長椅上放著淺綠色雨衣、黃色摺疊傘與深綠色書包，長椅下放著一雙雨鞋'},
     'plant-care': {src: '/assets/reading-plant-care.webp', alt: '教室木窗台上擺放著一盆紅陶盆綠葉植物，旁邊立著一張空白對折小卡'},
-    crosswalk: {src: '/assets/reading-crosswalk.webp', alt: '清晨綠蔭校園圍牆外的街口，背著書包的姊弟倆牽著手站在斑馬線旁的人行道上等候過馬路'},
+    crosswalk: {src: '/assets/reading-crosswalk.webp', alt: '清晨綠蔭校園圍牆外的街口，背著書包的兩位孩子牽著手停在斑馬線前'},
   };
   function visual(lesson) {
     const art = assets[lesson.slug];
