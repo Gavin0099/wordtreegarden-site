@@ -32,7 +32,7 @@ class EnglishTrialPackagingTests(unittest.TestCase):
             'site.js': b'<!-- english-trial-home --><!-- english-trial-tool -->',
             'resources/index.html': b'<!-- english-trial-resources -->',
             'app/index.html': (b'<!-- english-trial-app -->'
-                               b'<a href="https://gavin0099.github.io/english-vocab-trainer/">Return</a>'),
+                               b'<a href="https://gavin0099.github.io/english-vocab-trainer/">App introduction</a>'),
             'index.html': b'<nav id="tools"></nav>',
         }
 
@@ -46,6 +46,7 @@ class EnglishTrialPackagingTests(unittest.TestCase):
                 self.assertIn(b'/english-trial/try-one.html', files[name])
             self.assertIn(b'https://localhost:43132/english-vocab-trainer/', files['resources/index.html'])
             self.assertIn(b'https://localhost:43132/english-vocab-trainer/', files['app/index.html'])
+            self.assertIn(b'<a href="https://gavin0099.github.io/english-vocab-trainer/">App introduction</a>', files['app/index.html'])
             self.assertEqual(files['english-trial/assets/cat.m4a'], b'audio')
 
     def test_direct_trial_preserves_public_pages_and_pinned_assets(self):

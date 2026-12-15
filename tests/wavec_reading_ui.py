@@ -48,6 +48,30 @@ try:
                 page.goto(base + path)
                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), (width, path)
                 assert page.locator('img').evaluate_all('(es) => es.every(e => !e.complete || e.naturalWidth > 0)')
+        for width, minimum in ((390, 300), (1440, 500)):
+            page.set_viewport_size({'width': width, 'height': 900})
+            page.goto(base + '/reading/low-story/')
+            return_link = page.locator('.reading-return a')
+            expect(return_link).to_be_visible()
+            layout = page.evaluate('''() => {
+              const rect = selector => document.querySelector(selector).getBoundingClientRect();
+              const image = document.querySelector('.hero-art');
+              const r = image.getBoundingClientRect();
+              return {positions: ['.reading-return a', '.hero h1', '.hero-art', '#story-passages'].map(s => rect(s).top),
+                width: r.width, ratio: r.width / r.height,
+                naturalRatio: image.naturalWidth / image.naturalHeight,
+                fit: getComputedStyle(image).objectFit,
+                overflow: document.documentElement.scrollWidth > innerWidth};
+            }''')
+            assert layout['positions'] == sorted(layout['positions']), layout
+            assert layout['width'] >= minimum and abs(layout['ratio'] - 1.5) < .02, layout
+            assert abs(layout['naturalRatio'] - 1.5) < .02 and layout['fit'] == 'contain', layout
+            assert not layout['overflow'], layout
+            while page.locator('#story-next').is_visible(): page.locator('#story-next').click()
+            page.locator('#story-questions').click()
+            visible_heights = page.locator('.choice:visible').evaluate_all('(es) => es.map(e => e.getBoundingClientRect().height)')
+            assert len(visible_heights) >= 1
+            assert all(height >= 44 for height in visible_heights), visible_heights
         page.goto(base + '/reading/middle-science/')
         data = page.evaluate('() => ({questions, pageCount})')
         while page.locator('#story-next').is_visible(): page.locator('#story-next').click()
