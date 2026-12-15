@@ -126,11 +126,13 @@ def page_metadata(page, route, origin, static):
           '<meta property="og:image:alt" content="字樹花園的國語、英文與閱讀學習單">\n'
           '<meta property="og:site_name" content="字樹花園">\n<meta property="og:locale" content="zh_TW">\n') if origin else ""
     # Headers can enforce additional rules, but this policy also works on plain file hosting.
+    verification = '<meta name="google-site-verification" content="Lh2o4K4UU-0QdsAYDrKFcJOTK_nnp_TlcvjgS2XaSfw">\n' if not route and origin else ""
     policy = f'<meta http-equiv="Content-Security-Policy" content="{escape(CSP, quote=True)}">\n' if static else ""
     referrer = '<meta name="referrer" content="no-referrer">\n' if static else ""
     return (f'<title>{escape(page.title)}</title>\n'
             f'<meta name="description" content="{escape("字樹花園。" + page.description, quote=True)}">\n'
             f'<meta name="robots" content="{robots}">\n'
+            f'{verification}'
             '<link rel="icon" href="/assets/brand-mark.svg" type="image/svg+xml">\n'
             '<link rel="apple-touch-icon" href="/assets/brand-180.png">\n'
             '<link rel="manifest" href="/assets/brand.webmanifest">\n'

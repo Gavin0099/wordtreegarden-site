@@ -1,10 +1,11 @@
 import { makeExam } from '/zh-worksheet/examData.mjs';
 import { makeWord } from '/zh-worksheet/vocabularyData.mjs';
+import { checkedLessonScope } from '/lesson-transfer.js';
 
 const $ = id => document.getElementById(id);
 let exam = null, part = 'child', editRevision = 0, sourceRevision = 0, photoControl = null, photoEntries = null, photoScope = null;
 const getScope = () => window.EduWeek?.readScope() ?? {ok:false, value:null};
-const sameScope = (a, b) => a.ok && b.ok && a.value === b.value;
+const sameScope = (a, b) => a?.ok && b?.ok && a.value === b.value;
 const el = (tag, cls, value) => { const n = document.createElement(tag); if (cls) n.className = cls; if (value !== undefined) n.textContent = value; return n; };
 const tryMixed = el('button', '', '改用混合題型出卷');
 tryMixed.type = 'button';
@@ -28,8 +29,8 @@ const photoToWorksheet = el('button', '', '用這批詞語製作生字練習紙'
 photoToWorksheet.id = 'photo-to-worksheet'; photoToWorksheet.type = 'button'; photoToWorksheet.hidden = true;
 $('words').after(photoToWorksheet);
 photoToWorksheet.addEventListener('click', () => {
-  const scope = getScope();
-  if (!scope.ok || !photoEntries?.length) return;
+  const scope = checkedLessonScope();
+  if (!scope || !photoEntries?.length) return;
   try {
     sessionStorage.setItem('edu-zh-worksheet-photo-transfer', JSON.stringify({photoEntries, scope:scope.value, createdAt:Date.now()}));
     location.href = '/tools/chinese-worksheet/';
@@ -90,19 +91,19 @@ function loadReadings() {
 function applyLesson(text, meta, confirmed = false) {
   const words = meta.kind === 'extension' ? text.split('\n') : null;
   const readings = Array.from(words ? words.join('') : text, char => ({char, zhuyin: ''}));
-  return applyReadings(readings, words ? '所選詞語' : meta.original ? '自編練習字' : meta.kind === 'recognition' ? '認讀字' : meta.kind === 'both' ? '習寫字與認讀字' : '習寫字', getScope(), sourceRevision, words, meta.current, confirmed);
+  return applyReadings(readings, words ? '所選詞語' : meta.original ? '自編練習字' : meta.kind === 'recognition' ? '認讀字' : meta.kind === 'both' ? '習寫字與認讀字' : '習寫字', checkedLessonScope(), sourceRevision, words, meta.current, confirmed);
 }
 
-async function applyReadings(readings, label, expectedScope = getScope(), expectedSource = sourceRevision,
+async function applyReadings(readings, label, expectedScope = checkedLessonScope(), expectedSource = sourceRevision,
     words = null, current = () => true, confirmed = false) {
-  if (!expectedScope.ok) { $('status').textContent = '無法確認目前孩子，請自行輸入詞語。'; return false; }
+  if (!expectedScope?.ok) { $('status').textContent = '無法確認目前孩子，請自行輸入詞語。'; return false; }
   if (!confirmed && $('words').value.trim() && !window.confirm('帶入教材會取代目前輸入，確定繼續嗎？')) return false;
   const before = editRevision, original = $('words').value;
   let db, failed = false;
   if (readings.some(item => !item.zhuyin)) {
     try { db = await loadReadings(); } catch (_) { failed = true; }
   }
-  if (!current() || before !== editRevision || original !== $('words').value || expectedSource !== sourceRevision || !sameScope(expectedScope, getScope())) return false;
+  if (!current() || before !== editRevision || original !== $('words').value || expectedSource !== sourceRevision || !sameScope(expectedScope, checkedLessonScope())) return false;
   const resolved = readings.map(item => {
     const raw = db?.[item.char]?.zhuyin;
     const primary = (Array.isArray(raw) ? raw : [raw]).filter(v => typeof v === 'string')
@@ -117,7 +118,7 @@ async function applyReadings(readings, label, expectedScope = getScope(), expect
         if (!item.zhuyin) item.zhuyin = resolveReading(item.char, '', db, fallback);
       }
     } catch (_) { failed = true; }
-    if (!current() || before !== editRevision || original !== $('words').value || expectedSource !== sourceRevision || !sameScope(expectedScope, getScope())) return false;
+    if (!current() || before !== editRevision || original !== $('words').value || expectedSource !== sourceRevision || !sameScope(expectedScope, checkedLessonScope())) return false;
   }
   photoEntries = null; photoToWorksheet.hidden = true; if (typeof photoToClass !== 'undefined') photoToClass.hidden = true;
   let offset = 0;
@@ -189,7 +190,7 @@ async function selectSource(button) {
       if (request !== sourceRevision || before !== editRevision || !sameScope(scope, getScope())) return;
       const recipe = window.EduWeek.readChineseReview();
       if (!recipe) { $('status').textContent = '目前沒有勾選的國語重練項目。'; return; }
-      await applyReadings(recipe.readings, '重練項目', scope, request);
+      await applyReadings(recipe.readings, '重練項目', checkedLessonScope(), request);
     } catch (_) { $('status').textContent = '無法讀取重練項目，原有輸入未變更。'; }
     return;
   }
@@ -202,6 +203,7 @@ async function selectSource(button) {
       if (ok && meta.current()) {
         appliedLesson = $('words').value;
         tabDraft?.accepted(meta);
+        if (meta.localPracticeNote) $('status').textContent += ' ' + meta.localPracticeNote;
       }
       return ok;
     }});
@@ -367,7 +369,7 @@ for (const id of ['child', 'answers']) $(id).addEventListener('click', () => { p
 $('print').addEventListener('click', () => { if (exam) window.print(); });
 
 (async () => {
-  const initial = sourceRevision, initialScope = getScope();
+  const initial = sourceRevision;
   let editing = false;
   const noteInput = event => { if (event.isTrusted) editing = true; };
   const form = document.querySelector('.editor');
@@ -377,6 +379,7 @@ $('print').addEventListener('click', () => { if (exam) window.print(); });
       import('/lesson-transfer.js'), import('/lesson-receiver.js')]);
     const transfer = await consumeLessonForTool('exam');
     await window.EduFamilyLearning?.ready;
+    const initialScope = checkedLessonScope() ?? {ok:false};
     const openSource = source => selectSource(sourceButtons.find(b => b.dataset.source === source));
     const openPicker = () => openSource('textbook');
     tabDraft = lessonDraft('exam', {picker, card:summary, status:$('status'), editor:$('words'), openPicker, transferReason:transfer.reason,

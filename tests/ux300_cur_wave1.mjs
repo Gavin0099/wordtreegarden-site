@@ -27,6 +27,59 @@ test('cached authentication token fails closed for guest scope', () => {
   assert.deepEqual(checkedLessonScope(), {ok:true, value:null});
   localStorage.setItem('sb-test-auth-token', 'cached-token');
   assert.equal(checkedLessonScope(), null);
+  localStorage.clear();
+  localStorage.setItem('write-practice-auth:test', 'cached-token');
+  assert.equal(checkedLessonScope(), null);
+});
+
+test('unavailable cached child fails closed', () => {
+  setup();
+  const identity = {owner:'o', session:'s', family:'f', child:'c'};
+  window.EduWeek.readScope = () => ({ok:true, value:JSON.stringify(Object.values(identity))});
+  window.EduFamilyLearning = {active:() => true, selection:() => identity, store:{curriculumPreference:() => null}};
+  window.EduFamilySync = {getState:() => ({authenticated:true, enabled:true, activeChild:'c', phase:'unavailable'})};
+  assert.equal(checkedLessonScope(), null);
+});
+
+test('empty transfer waits for bridge readiness before draft initialization', async () => {
+  setup();
+  let release;
+  window.EduFamilyLearning = {active:() => false, ready:new Promise(resolve => { release = resolve; })};
+  window.EduFamilySync = {getState:() => ({authenticated:true, enabled:false, phase:'ready'})};
+  let finished = false;
+  const receiving = consumeLessonForTool('worksheet').then(result => { finished = true; return result; });
+  await Promise.resolve();
+  assert.equal(finished, false);
+  release();
+  assert.equal((await receiving).reason, 'empty');
+  assert.equal(checkedLessonScope()?.mode, 'signed-in-local');
+});
+
+test('signed-in local scope is stable, isolated, and revoked on logout or child activation', async () => {
+  const storage = setup();
+  let state = {authenticated:true, enabled:false, phase:'ready', pending:false};
+  let active = false;
+  window.EduFamilySync = {getState:() => state};
+  window.EduFamilyLearning = {active:() => active, ready:Promise.resolve()};
+  assert.equal(checkedLessonScope(), null);
+  await window.EduFamilyLearning.ready;
+  const local = checkedLessonScope();
+  assert.equal(local.mode, 'signed-in-local');
+  assert.notEqual(local.value, null);
+  assert.equal(checkedLessonScope().value, local.value);
+  assert.equal((await sendLessonToTool(selection, 'worksheet')).ok, true);
+  assert.equal((await consumeLessonForTool('worksheet')).scope, local.value);
+  state.pending = true;
+  assert.equal(checkedLessonScope(), null);
+  state.pending = false;
+  state = {authenticated:false, enabled:false, phase:'guest'};
+  assert.equal(checkedLessonScope().value, null);
+  assert.equal(storage.has('edu-signed-in-local-scope-v1'), false);
+  state = {authenticated:true, enabled:false, phase:'ready'};
+  assert.notEqual(checkedLessonScope().value, local.value);
+  active = true;
+  assert.equal(checkedLessonScope(), null);
+  assert.equal(storage.has('edu-signed-in-local-scope-v1'), false);
 });
 
 test('V2 round-trips all four kinds, single/multiple lessons and intact words', async () => {

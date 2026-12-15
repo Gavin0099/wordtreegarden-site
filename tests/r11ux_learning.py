@@ -107,13 +107,13 @@ def check_storage_boundaries(browser, base):
 def check_family_loading(browser, base, zh, en):
     context = browser.new_context()
     context.add_init_script("""(() => {
-      window.fakeFamily = {phase:'loading', selected:true, broken:true, child:'child-a'};
+      window.fakeFamily = {phase:'loading', selected:true, authenticated:true, broken:true, child:'child-a'};
       window.EduFamilyLearning = {active:() => fakeFamily.selected,
         store:{subjects:() => {
           if (fakeFamily.broken) throw Error('temporarily unavailable');
           return {zh:{recipe:ZH,auto:false},en:{recipe:EN,auto:false}};
         }, readings:() => ({})}};
-      window.EduFamilySync = {getState:() => ({configured:true, authenticated:true,
+      window.EduFamilySync = {getState:() => ({configured:true, authenticated:fakeFamily.authenticated,
         enabled:fakeFamily.selected, phase:fakeFamily.phase, activeChild:fakeFamily.child,
         counts:{chinese:2,english:2,reading:0,review:0}, children:[]})};
     })();""".replace('ZH', json.dumps(zh, ensure_ascii=False)).replace('EN', json.dumps(en, ensure_ascii=False)))
@@ -135,6 +135,8 @@ def check_family_loading(browser, base, zh, en):
     page.evaluate("""() => {fakeFamily.child='child-b'; window.dispatchEvent(new Event('edu-week-changed'));}""")
     expect(status).to_have_text('')
     page.evaluate("""() => {fakeFamily.selected=false; window.dispatchEvent(new Event('edu-week-changed'));}""")
+    expect(page.locator('#week-home [data-source]')).to_have_text('目前為已登入本機練習；如需保留本週教材，請至 /account/ 啟用家庭同步並選擇孩子。')
+    page.evaluate("""() => {fakeFamily.authenticated=false; window.dispatchEvent(new Event('edu-week-changed'));}""")
     expect(page.locator('#week-home [data-source]')).to_have_text('選擇已保留在這個瀏覽器的教材，繼續製作。')
     page.goto(base + '/reading/')
     expect(page.locator('.privacy')).to_contain_text('所選孩子')

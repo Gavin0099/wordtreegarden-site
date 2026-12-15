@@ -7,29 +7,33 @@ const keys = [returnKey, draftKey('worksheet'), draftKey('exam'), worksheetSetti
 
 function readScoped(key, scope) {
   try {
-    const raw = sessionStorage.getItem(key);
+    const storageKey = scope?.mode === 'signed-in-local' ? key + ':' + scope.value : key;
+    const raw = sessionStorage.getItem(storageKey);
     if (raw === null) return null;
     let stored;
     try { stored = JSON.parse(raw); } catch { /* Remove malformed records below. */ }
     if (scope?.ok && stored?.scope === scope.value && Object.hasOwn(stored, 'data')) return stored.data;
-    sessionStorage.removeItem(key);
+    // A temporarily unverifiable account must not erase the guest's draft.
+    if (scope || stored?.scope !== null) sessionStorage.removeItem(storageKey);
   } catch { /* Storage can be unavailable in a public tool. */ }
   return null;
 }
 
 export function readLessonState(key) {
-  return readScoped(key, checkedLessonScope());
+  const scope = checkedLessonScope();
+  return scope ? readScoped(key, scope) : null;
 }
 
 export function writeLessonState(key, data, owner) {
   try {
     const scope = checkedLessonScope();
     if (!scope || scope.value !== owner) {
-      readScoped(key, scope); // Preserve any newer record owned by the current child.
+      if (scope) readScoped(key, scope); // Preserve any newer record owned by the current child.
       return;
     }
-    if (data === null) sessionStorage.removeItem(key);
-    else sessionStorage.setItem(key, JSON.stringify({scope:owner, data}));
+    const storageKey = scope.mode === 'signed-in-local' ? key + ':' + scope.value : key;
+    if (data === null) sessionStorage.removeItem(storageKey);
+    else sessionStorage.setItem(storageKey, JSON.stringify({scope:owner, data}));
   } catch { /* Editing remains available when browser storage is full. */ }
 }
 
@@ -39,11 +43,24 @@ export function onLessonScopeCheck(handler) {
   }
 }
 
+export function clearGuestLessonState() {
+  if (checkedLessonScope()?.value !== null) return;
+  for (const key of keys) {
+    try {
+      const record = JSON.parse(sessionStorage.getItem(key));
+      if (record?.scope === null) sessionStorage.removeItem(key);
+    } catch { /* Storage can be unavailable. */ }
+  }
+}
+
 // Before the bridge finishes reopening this tab, discard mismatched selections
 // without treating a matching child's pending authentication as a logout.
 let ready = !window.EduFamilyLearning?.ready;
 function prune() {
-  const scope = ready ? checkedLessonScope() : window.EduWeek?.readScope();
+  if (!ready) return;
+  const scope = checkedLessonScope();
+  const raw = window.EduWeek?.readScope();
+  if (!scope && raw?.ok && raw.value === null) return;
   for (const key of keys) readScoped(key, scope);
 }
 onLessonScopeCheck(prune);

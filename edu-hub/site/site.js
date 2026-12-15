@@ -774,7 +774,15 @@ function mountFamilyControls(host, options = {}) {
     if (!state.authenticated) {
       host.append(node("p", "登入後選擇孩子並確認啟用同步，才會讀取該孩子的雲端資料；所選孩子保留的自編教材與閱讀進度會同步到雲端。訪客資料不會自動帶入，課次來源不匯入。"));
       host.append(
-        action("使用 Google 帳號登入", () => api.signIn(), state.pending),
+        action("使用 Google 帳號登入", () => {
+          for (const key of ["edu-lesson-return-v1", "edu-lesson-draft-v1-worksheet", "edu-lesson-draft-v1-exam", "edu-worksheet-settings-v1"]) {
+            try {
+              const record = JSON.parse(sessionStorage.getItem(key));
+              if (record?.scope === null) sessionStorage.removeItem(key);
+            } catch { /* Storage can be unavailable. */ }
+          }
+          return api.signIn();
+        }, state.pending),
       );
       return;
     }
