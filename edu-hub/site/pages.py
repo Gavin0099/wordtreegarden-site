@@ -72,7 +72,9 @@ PUBLIC_ROUTES = tuple(PAGES)
 SITE_FILES = {"phonetic-fallback.js", "phonetic-fallback-data.json", "PHONETIC-NOTICE.md", "lesson-import.js", "lesson-transfer.js", "lesson-receiver.js", "lesson-session.js", "lesson-catalog.js", "lesson-workbook.js", "lesson-picker.css", "lesson-picker.js", "curriculum.css", "curriculum.js", "unified.css", "site.css", "site.js", "week.js", "chinese.js", "chinese.css", "dictation.js", "dictation.css", "english-word-packs.js", "resource-account.css",
               "exam.css", "exam.js", "reading.css", "reading.js", "reading-library.js", "reading-lessons.js", "reading-progress.js", "reading-art.js",
               "print-system.css", "worksheet-print.css", "assets/brand-mark.svg", "assets/brand-180.png", "assets/brand-192.png", "assets/brand-512.png", "assets/brand-share.png", "assets/brand.webmanifest", "assets/study-desk.webp",
-              "assets/garden-hero.webp", "assets/garden-reading.webp", "assets/story-bookshelf.png", "assets/share.png", "assets/app-share.png", "assets/r9-worksheet.webp", "assets/r9-dictation.webp",
+              "assets/garden-hero.webp", "assets/garden-reading.webp", "assets/story-bookshelf.png",
+              "assets/reading-low-story.webp", "assets/reading-middle-science.webp", "assets/reading-low-life.webp",
+              "assets/share.png", "assets/app-share.png", "assets/r9-worksheet.webp", "assets/r9-dictation.webp",
               "assets/r9-exam.webp", "assets/r9-reading.webp", "assets/app-store-zh-tw.svg",
               "assets/app-iphone-garden.webp", "assets/app-iphone-spelling.webp"}
 CHINESE_FILES = set("""

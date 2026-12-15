@@ -1,0 +1,41 @@
+{
+  "pilot": "READ-ART-03",
+  "artDirection": ".agents/skills/wordtreegarden-design-system/references/art-direction.md",
+  "style": "layered paper-cut and soft dry pastel Taiwanese children's picture-book, 3:2 landscape, 960x640 WebP (quality=82)",
+  "license": "original-wordtreegarden-generated",
+  "items": [
+    {
+      "slug": "low-story",
+      "genre": "故事",
+      "title": "留給下一個人的傘",
+      "src": "/assets/reading-low-story.webp",
+      "alt": "下雨的放學時刻，小女孩站在校園木屋簷與空傘架旁看著細雨",
+      "size": [960, 640],
+      "bytes": 73390,
+      "sha256": "9313569fffe8712da19bf7c41f44db6ca2fd183c6e0bfa6b355c3132a5663e39",
+      "antiSpoilerCheck": "No yellow umbrella, no yellow/blue tags, no text or numbers; depicts pre-reading rainy corridor atmosphere only."
+    },
+    {
+      "slug": "middle-science",
+      "genre": "科學",
+      "title": "兩盆菜苗的觀察",
+      "src": "/assets/reading-middle-science.webp",
+      "alt": "教室木桌上擺放兩盆相同大小的菜苗、空白觀察筆記本、鉛筆與木尺",
+      "size": [960, 640],
+      "bytes": 51540,
+      "sha256": "10213189eab9f44708de9954cfba3a714218f4597bb1d31892dc11482fa7fb20",
+      "antiSpoilerCheck": "Two identical pots and equal healthy seedlings under balanced daylight; no exaggerated light/dark outcome, no ruler numbers or text."
+    },
+    {
+      "slug": "low-life",
+      "genre": "生活資訊",
+      "title": "排隊洗手的小提醒",
+      "src": "/assets/reading-low-life.webp",
+      "alt": "校園走廊洗手台前，一位孩子專心搓洗泡泡，另一位同學在後方有禮貌地排隊等候",
+      "size": [960, 640],
+      "bytes": 54762,
+      "sha256": "0cef6c9b9ca6691b80f8910ab31d123ec0617545aef539f71e469fdffdfb709c",
+      "antiSpoilerCheck": "Calm orderly handwashing with soap bubbles and dry floor; no puddles, no pushing, no reminder posters or text."
+    }
+  ]
+}
