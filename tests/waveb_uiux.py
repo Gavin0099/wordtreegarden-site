@@ -82,9 +82,10 @@ def mobile_navigation(browser, base):
         field.blur()
         expect(page.locator('.zh-actions')).to_have_css('position', 'fixed')
     fit_action_bar(page)
-    page.evaluate('window.scrollTo(0, document.documentElement.scrollHeight)')
+    page.evaluate("window.scrollTo({top: document.documentElement.scrollHeight, behavior: 'instant'})")
     footer = page.locator('.unified-footer').bounding_box()
-    assert footer['y'] + footer['height'] <= page.locator('.zh-actions').bounding_box()['y']
+    actions = page.locator('.zh-actions').bounding_box()
+    assert footer['y'] + footer['height'] <= actions['y'], (footer, actions)
     page.emulate_media(media='print')
     expect(page.locator('.mobile-tabbar')).to_be_hidden()
     expect(page.locator('.zh-actions')).to_be_hidden()
