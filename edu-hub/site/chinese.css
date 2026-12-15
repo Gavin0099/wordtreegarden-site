@@ -27,7 +27,7 @@
 .zh-zhuyin-option input { width: 18px; height: 18px; }
 @media screen and (max-width: 768px) {
   html:has(.zh-actions) {
-    --zh-action-height: 61px;
+    --zh-action-height: 84px;
     scroll-padding-bottom: calc(var(--mobile-tabbar-height) + var(--zh-action-height) + env(safe-area-inset-bottom, 0px));
   }
   html:not(.embedded-worksheet):has(.zh-actions) body {
