@@ -194,22 +194,11 @@ def build_hub(photo_assets=None, english_trial_dir=None, english_app_url=None,
         if name in files and files[name] != old[name]:
             raise ValueError(f'Legacy asset conflicts with hub: {name}')
         files[name] = old[name]
-    brochure = old['index.html'].decode('utf-8')
-    brochure = brochure.replace('https://wordtreegarden.com/"', 'https://wordtreegarden.com/app/"')
-    brochure = brochure.replace('每天一小步，讓英文慢慢長大。">', '字樹花園 App｜每天一小步，讓英文慢慢長大。">', 1)
-    brochure = brochure.replace('iOS App 的測試與使用資訊，請透過下方聯絡方式詢問。', '字樹花園 App 提供英文單字與拼字練習。網站提供國語、英文與閱讀學習單。App 進度請回 App 查看。')
-    brochure = brochure.replace('    <link rel="icon"', f'    <meta property="og:image" content="{ORIGIN}/assets/app-share.png">\n    <link rel="icon"', 1)
-    brochure = brochure.replace('href="assets/', 'href="/assets/').replace('src="assets/', 'src="/assets/')
-    brochure = brochure.replace('href="styles.css"', 'href="/styles.css"')
-    brochure = brochure.replace('class="brand" href="#"', 'class="brand" href="/"')
-    if english_trial_dir is not None and english_trial_presentation == 'linked':
-        brochure = brochure.replace('<div class="hero-actions">', '<div class="hero-actions"><!-- english-trial-app -->', 1)
-    brochure = brochure.replace('開啟網頁練習 <span aria-hidden="true">↗</span></a>', '開啟網頁練習 <span aria-hidden="true">↗</span></a>\n            <a class="button" href="https://apps.apple.com/tw/app/id6797821317">下載 iOS App</a>', 1)
-    brochure = brochure.replace('</head>', '<link rel="stylesheet" href="/unified.css">\n</head>', 1)
-    brochure = brochure.replace('<a class="skip-link" href="#main">跳到主要內容</a>', '', 1)
-    brochure = brochure.replace('<header class="header wrap">', '<div class="header wrap">', 1).replace('</header>', '</div>', 1)
-    brochure = brochure.replace('<body>', '<body>' + pages.shell_header('app'), 1)
-    brochure = brochure.replace('</body>', pages.SHELL_FOOTER.replace(' id="contact"', '', 1) + '</body>', 1)
+    brochure = (SITE / 'app.html').read_text(encoding='utf-8')
+    brochure = brochure.replace('<!-- shared header -->', pages.shell_header('app'), 1)
+    brochure = brochure.replace('<!-- shared footer -->', pages.SHELL_FOOTER, 1)
+    if english_trial_dir is None or english_trial_presentation != 'linked':
+        brochure = brochure.replace('<!-- english-trial-app -->', '', 1)
     files['app/index.html'] = brochure.encode('utf-8')
     # Only deliberately selected public page metadata is exported.
     catalog = []
@@ -226,7 +215,7 @@ def build_hub(photo_assets=None, english_trial_dir=None, english_app_url=None,
     for item in catalog:
         name = (Path(item['path'].strip('/')) / 'index.html').as_posix()
         html = files[name].decode('utf-8')
-        # App uses a legacy brochure; give it the same metadata contract.
+        # Give the App page the same metadata contract.
         if item['id'] == 'app':
             html = re.sub(r'<meta property="og:[^"]+"[^>]*>\s*', '', html)
             meta = pages.page_metadata(pages.Page('app', '字樹花園 App', '英文單字與拼字練習。'), 'app', ORIGIN, False)
@@ -365,7 +354,8 @@ def add_english_trial(files, directory, app_url, *, link_from_site=True):
                         f'<a href="{trial_href}"><strong>英文線上試一題</strong><small>免登入，聽一聽再作答</small></a>'
                         f'<a href="{app_href}"><strong>繼續英文學習</strong><small>回到這個瀏覽器的學習進度</small></a>'),
             'app/index.html': ('<!-- english-trial-app -->',
-                        f'<a class="button" href="{trial_href}">免登入試一題 <span aria-hidden="true">→</span></a>'),
+                        f'<a class="button" href="{trial_href}">免登入試一題 <span aria-hidden="true">→</span></a>'
+                        f'<a class="button" href="{app_href}">繼續英文學習 <span aria-hidden="true">→</span></a>'),
         }
         for name, (marker, markup) in replacements.items():
             page = files[name].decode('utf-8')
@@ -378,12 +368,6 @@ def add_english_trial(files, directory, app_url, *, link_from_site=True):
             raise ValueError('English trial tool entry changed')
         script = script.replace(marker, f'<p><a href="{trial_href}">英文免登入試一題 →</a></p>', 1)
         files['site.js'] = script.encode('utf-8')
-        brochure = files['app/index.html'].decode('utf-8')
-        if brochure.count('href="https://gavin0099.github.io/english-vocab-trainer/"') != 1:
-            raise ValueError('English learning return entry changed')
-        brochure = brochure.replace('href="https://gavin0099.github.io/english-vocab-trainer/"',
-                                    f'href="{app_href}"', 1)
-        files['app/index.html'] = brochure.encode('utf-8')
         homepage = files['index.html'].decode('utf-8')
         marker = '<nav id="tools"'
         if homepage.count(marker) != 1:
