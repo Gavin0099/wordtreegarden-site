@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-import {sendLessonToTool, consumeLessonForTool} from '../edu-hub/site/lesson-transfer.js';
+import {checkedLessonScope, sendLessonToTool, consumeLessonForTool} from '../edu-hub/site/lesson-transfer.js';
 
 const KEY = 'edu-lesson-tool-transfer-v1';
 const selection = {publisher: '康軒', academicYear: 115, grade: 2, semester: 1,
@@ -11,12 +11,23 @@ const selection = {publisher: '康軒', academicYear: 115, grade: 2, semester: 1
 
 function setup() {
   const storage = new Map();
+  const local = new Map();
   globalThis.sessionStorage = {getItem: k => storage.get(k) ?? null, setItem: (k,v) => storage.set(k,v),
     removeItem: k => storage.delete(k)};
+  globalThis.localStorage = {get length() { return local.size; }, key: i => [...local.keys()][i] ?? null,
+    getItem: k => local.get(k) ?? null, setItem: (k,v) => local.set(k,v),
+    removeItem: k => local.delete(k), clear: () => local.clear()};
   globalThis.location = {assign(path) { this.pathname = path; }};
   globalThis.window = {EduWeek: {readScope: () => ({ok: true, value: null})}};
   return storage;
 }
+
+test('cached authentication token fails closed for guest scope', () => {
+  setup();
+  assert.deepEqual(checkedLessonScope(), {ok:true, value:null});
+  localStorage.setItem('sb-test-auth-token', 'cached-token');
+  assert.equal(checkedLessonScope(), null);
+});
 
 test('V2 round-trips all four kinds, single/multiple lessons and intact words', async () => {
   const storage = setup(), ids = new Set();

@@ -152,6 +152,7 @@ jobs:
           node --test tests/ux300_cur_wave1.mjs
           python tests/ux300_cur_wave2.py "$RUNNER_TEMP/hub" chromium
           python tests/ux300_cur_wave3.py "$RUNNER_TEMP/hub" chromium
+          python tests/cat_ux09_prod_bring.py "$RUNNER_TEMP/hub" chromium
       - name: Check Wave B-E UI, reading, English packs and SEO discovery
         if: github.event_name == 'pull_request' || inputs.target != 'legacy'
         env:
