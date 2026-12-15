@@ -12,7 +12,7 @@ const lesson = readingLessons.find(item => item.slug === slug);
 const localProgressPrefix = 'edu-reading-local-v1:';
 function readReadingProgress(item) {
   return item.contentVersion
-    ? localStorage.getItem(localProgressPrefix + item.slug)
+    ? ReadingLocalProgress.read(item.slug)
     : ReadingProgress.readSaved(item.slug);
 }
 if (lesson) {
@@ -195,14 +195,14 @@ renderQuestions();
 showStory(false);
 // Reading progress is deliberately saved only on request, separately from the
 // reusable week recipes. It contains no name or child profile.
-if (!params.has('print') && (!slug || lesson)) {
+if (!['student', 'parent'].includes(params.get('print')) && (!slug || lesson)) {
   const progressLesson = lesson || bookshelfLesson;
   const localOnly = Boolean(progressLesson.contentVersion);
-  const progressKey = (localOnly ? localProgressPrefix : ReadingProgress.prefix) + progressLesson.slug;
+  const progressKey = ReadingProgress.prefix + progressLesson.slug;
+  let currentScope = localOnly ? ReadingLocalProgress.scope() : null;
   const save = async (value, prior) => {
     if (!localOnly) return ReadingProgress.saveStored(progressLesson.slug, value, prior);
-    if (value === null) localStorage.removeItem(progressKey);
-    else localStorage.setItem(progressKey, value);
+    ReadingLocalProgress.write(progressLesson.slug, value);
     window.dispatchEvent(new Event('edu-reading-changed'));
   };
   const controls = document.createElement('section');
@@ -273,7 +273,15 @@ if (!params.has('print') && (!slug || lesson)) {
     } catch (_) { status.textContent = '無法清除進度，資料可能已變更，請重新確認。'; }
   };
   refresh();
-  window.addEventListener('storage', event => { if (event.key === progressKey || event.key === null) refresh(); });
+  window.addEventListener('storage', event => { if (localOnly || event.key === progressKey || event.key === null) refresh(); });
+  if (localOnly) ReadingLocalProgress.onChange(() => {
+    const nextScope = ReadingLocalProgress.scope();
+    if (currentScope !== nextScope) {
+      currentScope = nextScope; completed.clear(); selectedAnswers.clear();
+      active = 0; pageIndex = 0; renderQuestions(); showStory(false); updateRecommendation();
+    }
+    refresh();
+  });
   window.addEventListener('edu-reading-changed', refresh);
 }
 const student=`<article class="sheet student-sheet"><div class="print-brand">字樹花園 · 字樹學習園地 · wordtreegarden.com</div><h1>${title}</h1><p class="sheet-meta">閱讀練習單　　姓名：____________　　日期：____________</p><div class="sheet-story">${passages.map(p=>`<p>${p}</p>`).join('')}</div><h2>讀一讀，圈出一個答案</h2>${questions.map((q,i)=>`<div class="sheet-question"><strong>${i+1}．${q.q}</strong><div class="sheet-options">${q.options.map((o,j)=>`<div class="sheet-option"><span class="option-mark">（${labels[j]}）</span><span>${o}</span></div>`).join('')}</div></div>`).join('')}<p class="provenance">原創文章與題目</p></article>`;
