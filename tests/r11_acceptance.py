@@ -31,7 +31,7 @@ def pdf_check(data):
     return len(pdf.pages)
 
 def check_public_worksheet_fallback(browser, base):
-    with browser.new_context(locale='zh-TW', accept_downloads=True, viewport={'width':390,'height':844}) as ctx:
+    with browser.new_context(service_workers='block', locale='zh-TW', accept_downloads=True, viewport={'width':390,'height':844}) as ctx:
         ctx.route(STARTER_ASSET, lambda route: route.abort())
         page = ctx.new_page()
         for suffix in ('', '?local=1'):
@@ -59,7 +59,7 @@ def check_public_worksheet_fallback(browser, base):
 
 
 def check_stroke_catalog_retry(browser, base):
-    with browser.new_context(locale='zh-TW') as ctx:
+    with browser.new_context(service_workers='block', locale='zh-TW') as ctx:
         ctx.route(STARTER_ASSET, lambda route: route.abort())
         shell = ctx.new_page()
         shell.goto(base + '/tools/chinese-worksheet/')
@@ -103,7 +103,7 @@ def check_stroke_catalog_retry(browser, base):
 
 
 def check_indexed_stroke_packs(browser, base):
-    with browser.new_context(locale='zh-TW') as ctx:
+    with browser.new_context(service_workers='block', locale='zh-TW') as ctx:
         page = ctx.new_page()
         requests = []
         page.on('request', lambda request: requests.append(request.url)

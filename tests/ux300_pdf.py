@@ -9,7 +9,7 @@ from r11ux_curriculum_private_helper import loopback
 
 
 def exercise(browser, base):
-    page = browser.new_page(locale='zh-TW', viewport={'width': 1366, 'height': 900})
+    page = browser.new_page(service_workers='block', locale='zh-TW', viewport={'width': 1366, 'height': 900})
     downloads, errors = [], []
     page.on('download', lambda item: downloads.append(item))
     page.on('pageerror', lambda e: errors.append(str(e)))

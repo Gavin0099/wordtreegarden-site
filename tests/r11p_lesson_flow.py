@@ -102,7 +102,7 @@ def photo_transfer(browser, base):
 
 def run(browser, base):
     blocked, errors = [], []
-    with browser.new_context(viewport={"width": 390, "height": 844}, locale="zh-TW", accept_downloads=True) as context:
+    with browser.new_context(service_workers='block', viewport={"width": 390, "height": 844}, locale="zh-TW", accept_downloads=True) as context:
         def route(request):
             if request.request.url.startswith(base + "/"):
                 request.continue_()
@@ -181,7 +181,7 @@ def run(browser, base):
         # New parent-provided lesson works with no JSON import in a fresh context below.
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
         assert not blocked and not errors, (blocked, errors)
-    with browser.new_context(viewport={"width": 390, "height": 844}, locale="zh-TW") as context:
+    with browser.new_context(service_workers='block', viewport={"width": 390, "height": 844}, locale="zh-TW") as context:
         context.route('**/*', route)
         page = context.new_page()
         page.on('pageerror', lambda error: errors.append(str(error)))
@@ -229,7 +229,7 @@ def workbook_flow(browser, base):
               "expectedLessons": [1], "lessons": [{"number": 1, "title": "合成課次",
               "status": "verified", "source": "https://example.invalid/synthetic",
               "characters": [{"character": "木", "kind": "writing"}]}]}
-    with browser.new_context(locale="zh-TW") as context:
+    with browser.new_context(service_workers='block', locale="zh-TW") as context:
         def stub(route):
             route.fulfill(content_type="text/javascript", body=(
                 "export async function readLessonWorkbook(file) { "
@@ -273,7 +273,7 @@ def workbook_flow(browser, base):
 
 def source_buttons(browser, base, evidence):
     for width in (375, 390):
-        with browser.new_context(viewport={"width":width,"height":667}, locale='zh-TW') as context:
+        with browser.new_context(service_workers='block', viewport={"width":width,"height":667}, locale='zh-TW') as context:
             context.route('**/photo-source.js', lambda route: route.fulfill(content_type='text/javascript', body="export const photoAvailable=true; export async function mountPhotoSource(host) { host.textContent='測試照片來源'; return {destroy(){}}; }"))
             page = context.new_page()
             for route, group, picker in (('/tools/chinese-worksheet/', '.zh-sources', '.zh-picker'), ('/tools/chinese-exam/', '.exam-sources', '#exam-picker')):
@@ -307,7 +307,7 @@ def source_buttons(browser, base, evidence):
 
 def single_picker_mount(browser, base):
     for route, selector in (('/tools/chinese-worksheet/?source=textbook', '.zh-picker'), ('/tools/chinese-exam/', '#exam-picker')):
-        with browser.new_context(viewport={'width':375, 'height':667}, locale='zh-TW') as context:
+        with browser.new_context(service_workers='block', viewport={'width':375, 'height':667}, locale='zh-TW') as context:
             page = context.new_page()
             page.goto(base + '/tools/chinese-curriculum/')
             import_files(page, materials('康軒', 'a', '木'))
@@ -384,7 +384,7 @@ def management_json_and_scope(browser, base):
         assert page.evaluate("localStorage.getItem('edu-r11p-curricula-v1')") == '{corrupt'
 
     # Synthetic bridge exercises the existing verified-child contract without an account.
-    with browser.new_context(viewport={"width": 390, "height": 844}, locale="zh-TW") as context:
+    with browser.new_context(service_workers='block', viewport={"width": 390, "height": 844}, locale="zh-TW") as context:
         # Only this synthetic bridge test substitutes the family bootstrap.
         context.route('**/account/family-bootstrap.js', lambda route: route.fulfill(content_type='text/javascript', body=''))
         context.add_init_script("""(() => {
@@ -495,7 +495,7 @@ def real_parser_flow(browser, base, directory):
     assert hash_match and hash_match.group(1) != fixture_hash
     patched = original.replace(hash_match.group(1), fixture_hash, 1)
     assert patched != original
-    with browser.new_context() as context:
+    with browser.new_context(service_workers='block') as context:
         def local_only(route):
             if route.request.url.startswith(base + '/'):
                 route.continue_()
@@ -549,7 +549,7 @@ def quick_start_flow(browser, base, directory):
     script = (directory / "lesson-workbook.js").read_text(encoding="utf-8")
     digest = hashlib.sha256(fixture).hexdigest()
     script = re.sub(r"const HASH = '[0-9a-f]{64}';", f"const HASH = '{digest}';", script, count=1)
-    with browser.new_context(viewport={"width":375, "height":667}) as context:
+    with browser.new_context(service_workers='block', viewport={"width":375, "height":667}) as context:
         external = []
         def internal_only(route):
             if route.request.url.startswith(base + "/"):

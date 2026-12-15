@@ -307,7 +307,7 @@ def saved_draft_and_review(page, base):
 def run(directory, channel):
     with loopback(directory) as base, sync_playwright() as pw:
         browser = pw.chromium.launch(channel=channel)
-        context = browser.new_context(locale='zh-TW')
+        context = browser.new_context(service_workers='block', locale='zh-TW')
         external = restrict_to_loopback(context, base)
         context.add_init_script("window.incomingLesson = JSON.parse(sessionStorage.getItem('edu-lesson-tool-transfer-v1'))")
         src = fixture_catalog(directory)

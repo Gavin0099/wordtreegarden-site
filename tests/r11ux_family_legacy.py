@@ -109,7 +109,7 @@ def exercise(browser, base):
             route.abort()
 
     def open_profile():
-        context = browser.new_context(accept_downloads=True)
+        context = browser.new_context(service_workers='block', accept_downloads=True)
         context.route("**/*", intercept)
         page = context.new_page()
         page.set_default_timeout(9000)

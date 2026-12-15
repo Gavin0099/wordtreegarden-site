@@ -6,7 +6,7 @@ from r11ux_curriculum_private_helper import loopback
 
 with loopback(Path(sys.argv[1])) as url, sync_playwright() as pw:
     browser = pw.chromium.launch(channel=sys.argv[2] if len(sys.argv) > 2 else 'chrome', headless=True)
-    page = browser.new_page(locale='zh-TW')
+    page = browser.new_page(service_workers='block', locale='zh-TW')
     blocked = []
     def guard(route):
         if route.request.url.startswith(url + '/') or route.request.url.startswith('about:'):

@@ -94,7 +94,7 @@ def exercise(browser, base):
             outbound.append(url)
             route.abort()
 
-    context = browser.new_context(viewport={"width": 390, "height": 844}, locale="zh-TW")
+    context = browser.new_context(service_workers='block', viewport={"width": 390, "height": 844}, locale="zh-TW")
     with context:
         context.route("**/*", respond)
         page = context.new_page()
