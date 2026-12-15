@@ -30,9 +30,25 @@
   "promptTemplateVersion": "wtg-reading-art-prompt-v1",
   "license": "original-wordtreegarden-generated",
   "ownerArtApproval": {
-    "approved": true,
-    "approvedDate": "2026-12-15",
-    "note": "Owner inspected and approved all 3 Pilot + 7 Batch 1-2 illustrations; final 10 READ-ART-05/06 illustrations passed controller visual QC and await Owner sign-off in PR #37."
+    "approvedBatches": {
+      "batches": [
+        "READ-ART-03",
+        "READ-ART-04"
+      ],
+      "approvedDate": "2026-12-15",
+      "count": 10,
+      "status": "APPROVED_AND_MERGED"
+    },
+    "pendingMergeBatches": {
+      "batches": [
+        "READ-ART-05"
+      ],
+      "artDirectionApproved": true,
+      "artDirectionApprovedDate": "2026-12-15",
+      "count": 10,
+      "status": "ART_APPROVED_PENDING_ALT_FIX_AND_MERGE"
+    },
+    "note": "READ-ART-03 and READ-ART-04 comprise 10 approved and merged illustrations; READ-ART-05 comprises 10 illustrations with owner art direction approved, pending alt correction and merge."
   },
   "remainingArticles": [],
   "items": [
@@ -182,14 +198,14 @@
       "genre": "故事",
       "title": "手套去哪裡了",
       "src": "/assets/reading-lost-glove.webp",
-      "alt": "冬日傍晚的校園走廊木長椅與書包旁，孩子在溫柔斜陽中停下腳步張望",
+      "alt": "陽光灑落的校園走廊上，一位背著書包的小女孩停下腳步望向綠意盎然的中庭",
       "size": [960, 640],
       "bytes": 72836,
       "sha256": "c61418f93bd92b56cbdbb64bbc8818c118a473a0808566072e023d25217f1b9b",
       "generator": "Google Flow (Nano Banana 3, 3:2, 2K, Visible Watermark OFF, 0 credits spent)",
-      "promptSummary": "Pre-reading winter afternoon school corridor with wooden bench, schoolbag, and a child pausing to look around in warm golden sunlight; no glove revealed.",
-      "antiSpoilerCheck": "PASS - no glove location revealed, zero text or watermark.",
-      "visualReview": "PASS (Controller QC; pending Owner sign-off)"
+      "promptSummary": "陽光灑落的校園走廊上，一位背著書包的小女孩停下腳步望向綠意盎然的中庭",
+      "antiSpoilerCheck": "PASS - no glove, search sequence, or identifying clue is shown.",
+      "visualReview": "PASS (Owner art direction approved 2026-12-15; alt matched to actual image)"
     },
     {
       "slug": "rainy-game",
@@ -197,14 +213,14 @@
       "genre": "故事",
       "title": "走廊上的新遊戲",
       "src": "/assets/reading-rainy-game.webp",
-      "alt": "下雨天的教室木頭走廊上，兩位小朋友坐在乾燥的地板上笑著交流互動，窗外細雨綿綿",
+      "alt": "下雨天的教室窗邊木桌旁，一男一女兩位孩子微笑聊天，桌上放著空白紙與兩枝木鉛筆",
       "size": [960, 640],
       "bytes": 58118,
       "sha256": "3fee8ce61c25cae651d66d3f850cb51414d98d21c1fc9585037f72092056c32e",
       "generator": "Google Flow (Nano Banana 3, 3:2, 2K, Visible Watermark OFF, 0 credits spent)",
-      "promptSummary": "Rainy day wooden school corridor with two smiling children sitting on the dry floor chatting while gentle rain falls outside; no game rules or scores shown.",
-      "antiSpoilerCheck": "PASS - no game outcome or rule clues, zero text or watermark.",
-      "visualReview": "PASS (Controller QC; pending Owner sign-off)"
+      "promptSummary": "下雨天的教室窗邊木桌旁，一男一女兩位孩子微笑聊天，桌上放著空白紙與兩枝木鉛筆",
+      "antiSpoilerCheck": "PASS - no original plan, game sequence, or clue about waiting players is shown.",
+      "visualReview": "PASS (Owner art direction approved 2026-12-15; alt matched to actual image)"
     },
     {
       "slug": "shadow",
@@ -212,14 +228,14 @@
       "genre": "科學",
       "title": "影子跑到哪一邊",
       "src": "/assets/reading-shadow.webp",
-      "alt": "晴朗早晨的校園草地與小樹旁，一位孩子好奇地低頭觀察陽光下的光影變化",
+      "alt": "晴朗的無人校園操場上，一根旗桿在陽光下投出細長影子，後方是綠樹與校舍",
       "size": [960, 640],
       "bytes": 52982,
       "sha256": "037aad4e83537c3a6ea6ed06bad3bb2f3a0b5761cf4550d837f9fe2864ca61e1",
       "generator": "Google Flow (Nano Banana 3, 3:2, 2K, Visible Watermark OFF, 0 credits spent)",
-      "promptSummary": "Sunny morning grassy schoolyard with a small tree and a curious child looking down at natural sunlight and shade; no compass, arrows, or sun-angle diagrams.",
-      "antiSpoilerCheck": "PASS - no directional diagram, clock, or labeled shadow comparison, zero text or watermark.",
-      "visualReview": "PASS (Controller QC; pending Owner sign-off)"
+      "promptSummary": "晴朗的無人校園操場上，一根旗桿在陽光下投出細長影子，後方是綠樹與校舍",
+      "antiSpoilerCheck": "PASS - one shadow only; no tip markers, observation times, or length comparison is shown.",
+      "visualReview": "PASS (Owner art direction approved 2026-12-15; alt matched to actual image)"
     },
     {
       "slug": "magnet",
@@ -227,14 +243,14 @@
       "genre": "科學",
       "title": "磁鐵的小測試",
       "src": "/assets/reading-magnet.webp",
-      "alt": "自然教室木桌上擺放著一枚馬蹄形紅藍磁鐵，旁邊放著幾樣日常小物件與空白觀察本",
+      "alt": "教室木桌白紙上擺放著一枚紅綠雙色長條磁鐵，右側分開放置迴紋針、小木塊與橡皮擦",
       "size": [960, 640],
       "bytes": 36092,
       "sha256": "d23719afbac89d540f2d452704d9f2d53b92da770a3430f8f39bdd5856d6be8c",
       "generator": "Google Flow (Nano Banana 3, 3:2, 2K, Visible Watermark OFF, 0 credits spent)",
-      "promptSummary": "Wooden science desk holding a red-and-blue horseshoe magnet separated from everyday small classroom items and a blank notebook; no items stuck to the magnet.",
-      "antiSpoilerCheck": "PASS - objects placed separately without revealing attraction results, zero text or watermark.",
-      "visualReview": "PASS (Controller QC; pending Owner sign-off)"
+      "promptSummary": "教室木桌白紙上擺放著一枚紅綠雙色長條磁鐵，右側分開放置迴紋針、小木塊與橡皮擦",
+      "antiSpoilerCheck": "PASS - objects are separate from the magnet; no attraction result, test sequence, or results table is shown.",
+      "visualReview": "PASS (Owner art direction approved 2026-12-15; alt matched to actual image)"
     },
     {
       "slug": "water-drops",
@@ -242,14 +258,14 @@
       "genre": "科學",
       "title": "杯子外的小水珠",
       "src": "/assets/reading-water-drops.webp",
-      "alt": "夏日陽光灑落的木桌上放著一只盛著清涼白開水的透明玻璃杯與空白記事本",
+      "alt": "窗邊陽光灑落的木桌上放著一只透明水杯、一張空白紙與一枝木鉛筆",
       "size": [960, 640],
       "bytes": 41984,
       "sha256": "dd617ad665b9503f1afefcee2615d4d3c7f40f8419a918ea747c2af6a7c9d6c2",
       "generator": "Google Flow (Nano Banana 3, 3:2, 2K, Visible Watermark OFF, 0 credits spent)",
-      "promptSummary": "Clear glass of cool water beside a blank notebook on a sunlit wooden table; clean pre-observation scene without condensation diagram arrows or labels.",
-      "antiSpoilerCheck": "PASS - no explanation arrows, thermometer, or side-by-side comparison, zero text or watermark.",
-      "visualReview": "PASS (Controller QC; pending Owner sign-off)"
+      "promptSummary": "窗邊陽光灑落的木桌上放著一只透明水杯、一張空白紙與一枝木鉛筆",
+      "antiSpoilerCheck": "PASS - no condensation explanation, observation sequence, or cold-versus-warm comparison is shown.",
+      "visualReview": "PASS (Owner art direction approved 2026-12-15; alt matched to actual image)"
     },
     {
       "slug": "seeds-travel",
@@ -257,14 +273,14 @@
       "genre": "科學",
       "title": "種子的旅行",
       "src": "/assets/reading-seeds-travel.webp",
-      "alt": "微風吹拂的春日野地草原上，蒲公英絨毛隨風飄揚，展現自然界的生命力",
+      "alt": "校園紅磚花圃裡長滿蒲公英、小黃花與綠葉，花圃磚緣放著一個綠色小澆水壺",
       "size": [960, 640],
       "bytes": 85664,
       "sha256": "496555ddf7021953bd794915edb679cfc4ed9cf99d5da860f7560bd6e147d0c4",
       "generator": "Google Flow (Nano Banana 3, 3:2, 2K, Visible Watermark OFF, 0 credits spent)",
-      "promptSummary": "Gentle spring meadow with dandelion puffs drifting softly in the breeze; warm editorial nature scene without dispersal charts or labels.",
-      "antiSpoilerCheck": "PASS - no classification chart or labeled dispersal methods, zero text or watermark.",
-      "visualReview": "PASS (Controller QC; pending Owner sign-off)"
+      "promptSummary": "校園紅磚花圃裡長滿蒲公英、小黃花與綠葉，花圃磚緣放著一個綠色小澆水壺",
+      "antiSpoilerCheck": "PASS - dandelions are visible, but no seed drifting, hooked fruit transport, or comparison of dispersal methods is shown.",
+      "visualReview": "PASS (Owner art direction approved 2026-12-15; alt matched to actual image)"
     },
     {
       "slug": "library-sign",
@@ -272,14 +288,14 @@
       "genre": "生活資訊",
       "title": "借書前看一看",
       "src": "/assets/reading-library-sign.webp",
-      "alt": "安靜整潔的校園圖書館櫃檯前，擺著整齊繪本與素色木質立牌，孩子帶著笑容準備借書",
+      "alt": "陽光灑落的無人校園閱讀角落，矮木桌上有打開的空白書與鉛筆，後方是整齊的木頭書架與盆栽",
       "size": [960, 640],
       "bytes": 74348,
       "sha256": "3030d8fefc3827e83ef7331abf26a0868f8c5f10dec231293f6713739d01cd2d",
       "generator": "Google Flow (Nano Banana 3, 3:2, 2K, Visible Watermark OFF, 0 credits spent)",
-      "promptSummary": "Calm school library counter with neatly stacked picture books, a completely blank wooden table sign, and a smiling child ready to borrow a book.",
-      "antiSpoilerCheck": "PASS - blank wooden sign with no rules, borrowing limits, or dates, zero text or watermark.",
-      "visualReview": "PASS (Controller QC; pending Owner sign-off)"
+      "promptSummary": "陽光灑落的無人校園閱讀角落，矮木桌上有打開的空白書與鉛筆，後方是整齊的木頭書架與盆栽",
+      "antiSpoilerCheck": "PASS - no borrowing limit, borrowing record, helper instruction, or damaged-page instruction is shown.",
+      "visualReview": "PASS (Owner art direction approved 2026-12-15; alt matched to actual image)"
     },
     {
       "slug": "rain-preparation",
@@ -287,14 +303,14 @@
       "genre": "生活資訊",
       "title": "出門前看天氣",
       "src": "/assets/reading-rain-preparation.webp",
-      "alt": "清晨微陰的家門口玄關，木鞋櫃旁放著書包與摺疊雨傘，窗外飄著淡淡灰雲",
+      "alt": "窗外飄雨的家中玄關，木長椅上放著淺綠色雨衣、黃色摺疊傘與深綠色書包，長椅下放著一雙雨鞋",
       "size": [960, 640],
       "bytes": 56880,
       "sha256": "85967f9286d1986c4e609db778c6e5d75819e13570d9172f990c14da5c091b16",
       "generator": "Google Flow (Nano Banana 3, 3:2, 2K, Visible Watermark OFF, 0 credits spent)",
-      "promptSummary": "Cozy home entryway in soft cloudy morning light with wooden shoe cabinet, schoolbag, and neatly folded umbrella beside a window showing gentle clouds.",
-      "antiSpoilerCheck": "PASS - no weather forecast chart, percentage, or checklist text, zero text or watermark.",
-      "visualReview": "PASS (Controller QC; pending Owner sign-off)"
+      "promptSummary": "窗外飄雨的家中玄關，木長椅上放著淺綠色雨衣、黃色摺疊傘與深綠色書包，長椅下放著一雙雨鞋",
+      "antiSpoilerCheck": "PASS - rain gear is visible, but no homework location, umbrella handling, journey sequence, or wet-floor prevention action is shown.",
+      "visualReview": "PASS (Owner art direction approved 2026-12-15; alt matched to actual image)"
     },
     {
       "slug": "plant-care",
@@ -302,14 +318,14 @@
       "genre": "生活資訊",
       "title": "照顧教室的植物",
       "src": "/assets/reading-plant-care.webp",
-      "alt": "教室靠窗的木架上排著幾盆翠綠的小盆栽，旁邊靜靜放著小灑水壺與木鉛筆",
+      "alt": "教室木窗台上擺放著一盆紅陶盆綠葉植物，旁邊立著一張空白對折小卡",
       "size": [960, 640],
       "bytes": 53454,
       "sha256": "e232b78f6ab7cb9ca4b751cecc34db571c68fa05af4d639bbacb6b94f862b93c",
       "generator": "Google Flow (Nano Banana 3, 3:2, 2K, Visible Watermark OFF, 0 credits spent)",
-      "promptSummary": "Sunlit classroom window shelf lined with healthy small green potted plants alongside a small watering can and wooden pencil; no duty roster or labels.",
-      "antiSpoilerCheck": "PASS - no schedule chart, watering instructions, or plant tags, zero text or watermark.",
-      "visualReview": "PASS (Controller QC; pending Owner sign-off)"
+      "promptSummary": "教室木窗台上擺放著一盆紅陶盆綠葉植物，旁邊立著一張空白對折小卡",
+      "antiSpoilerCheck": "PASS - the card is blank; no soil check, date, watering decision, or book-protection instruction is shown.",
+      "visualReview": "PASS (Owner art direction approved 2026-12-15; alt matched to actual image)"
     },
     {
       "slug": "crosswalk",
@@ -317,14 +333,14 @@
       "genre": "生活資訊",
       "title": "一起過馬路",
       "src": "/assets/reading-crosswalk.webp",
-      "alt": "清晨上學時刻的社區街口，大人牽著孩子站在整齊的斑馬線人行道旁安全等候過馬路",
+      "alt": "清晨綠蔭校園圍牆外的街口，背著書包的姊弟倆牽著手站在斑馬線旁的人行道上等候過馬路",
       "size": [960, 640],
       "bytes": 109908,
       "sha256": "9cfa672c1d3edb6c34f06a0f9faeabbf542e23b92ae9b75453ee759679a6d22e",
       "generator": "Google Flow (Nano Banana 3, 3:2, 2K, Visible Watermark OFF, 0 credits spent)",
-      "promptSummary": "Morning neighborhood street corner with a parent holding a child's hand while waiting safely on the sidewalk beside a clean zebra crosswalk.",
-      "antiSpoilerCheck": "PASS - safe waiting posture, no traffic safety slogan or numbered rules, zero text or watermark.",
-      "visualReview": "PASS (Controller QC; pending Owner sign-off)"
+      "promptSummary": "清晨綠蔭校園圍牆外的街口，背著書包的姊弟倆牽著手站在斑馬線旁的人行道上等候過馬路",
+      "antiSpoilerCheck": "PASS - two siblings wait safely on the sidewalk beside a crosswalk; no traffic light, approaching or turning cars, or safety rule clues are shown.",
+      "visualReview": "PASS (Owner art direction approved 2026-12-15; alt matched to actual image)"
     }
   ]
 }
