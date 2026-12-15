@@ -5,7 +5,8 @@ import re
 import sys
 import xml.etree.ElementTree as ET
 
-hub, legacy = map(Path, sys.argv[1:])
+hub = Path(sys.argv[1])
+legacy = Path(sys.argv[2]) if len(sys.argv) > 2 else None
 assert (hub / 'index.html').is_file()
 assert (hub / 'workbench/index.html').read_text(encoding='utf-8').find('noindex') >= 0
 assert (hub / 'zh-worksheet/curriculum_data.js').read_bytes() == b'window.CURRICULUM_DATA = {};\n'
@@ -15,14 +16,18 @@ allowed_mjs = {hub / 'photo/photo-ocr-assets/ort.wasm.min.mjs',
 assert set(hub.rglob('*.mjs')) <= allowed_mjs
 for name in ('cloudConfig', 'backupData', 'offlineFamilySync', 'indexedDbQueueStorage', 'offlineQueue'):
     assert not list(hub.rglob(name + '.*'))
-for name in ('apple.svg', 'sprout.svg', 'tree.svg', 'favicon.png'):
-    assert (hub / 'assets' / name).read_bytes() == (legacy / 'assets' / name).read_bytes()
+if legacy is not None:
+    for name in ('apple.svg', 'sprout.svg', 'tree.svg', 'favicon.png'):
+        assert (hub / 'assets' / name).read_bytes() == (legacy / 'assets' / name).read_bytes()
 app = (hub / 'app/index.html').read_text(encoding='utf-8')
+home = (hub / 'index.html').read_text(encoding='utf-8')
+for link in ('/privacy/', '/account/#support'):
+    assert f'href="{link}"' in home
 assert 'https://wordtreegarden.com/app/' in app
 assert 'https://apps.apple.com/tw/app/id6797821317' in app
 for name in ('privacy', 'support'):
     link = f'https://gavin0099.github.io/english-vocab-trainer/{name}.html'
-    assert link in app and link in (hub / 'index.html').read_text(encoding='utf-8')
+    assert f'href="{link}"' in app
 assert (hub / 'assets/share.png').is_file()
 urls = [x.text for x in ET.parse(hub / 'sitemap.xml').getroot().iter('{http://www.sitemaps.org/schemas/sitemap/0.9}loc')]
 assert 'https://wordtreegarden.com/app/' in urls

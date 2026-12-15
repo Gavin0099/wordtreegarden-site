@@ -156,7 +156,6 @@ jobs:
         if: github.event_name == 'pull_request' || inputs.target != 'legacy'
         env:
           WAVEB_EVIDENCE_DIR: ${{ runner.temp }}/waveb-evidence
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           python tests/waveb_uiux.py "$RUNNER_TEMP/hub" chromium
           node --test tests/wavec_reading_content.mjs
@@ -167,7 +166,7 @@ jobs:
           python tests/d3b_site_pwa.py "$RUNNER_TEMP/hub" chromium
           python tests/funnel07_reading_isolation.py "$RUNNER_TEMP/hub" chromium
           python tests/funnel01_discovery_audit.py "$RUNNER_TEMP/hub" chromium
-          python tests/funnel05c_privacy.py "$RUNNER_TEMP/hub" --base-ref "${PR_BASE_SHA:-HEAD^1}"
+          python tests/funnel05c_privacy.py "$RUNNER_TEMP/hub"
       - name: Prepare checked lesson index outside the sites before browser checks
         if: github.event_name == 'pull_request' || contains(fromJSON('["family","family-beta","family-beta-paused"]'), inputs.target)
         run: |

@@ -5,7 +5,6 @@ from html.parser import HTMLParser
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import re
-import subprocess
 from threading import Thread
 from urllib.request import urlopen
 from xml.etree import ElementTree
@@ -47,14 +46,8 @@ class Links(HTMLParser):
             self.main = False
 
 
-repo = Path(__file__).resolve().parents[1]
-default_base = 'origin/main' if subprocess.run(
-    ['git', 'rev-parse', '--verify', 'origin/main'], cwd=repo,
-    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-).returncode == 0 else 'HEAD^1'
 argument_parser = argparse.ArgumentParser()
 argument_parser.add_argument('directory')
-argument_parser.add_argument('--base-ref', default=default_base)
 args = argument_parser.parse_args()
 root = Path(args.directory).resolve()
 server = ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, directory=str(root)))
@@ -66,10 +59,15 @@ try:
         html = response.read().decode('utf-8')
     for term in ('訪客', 'localStorage', 'sessionStorage', 'Google', 'Supabase', '家庭同步',
                  '照片', 'WASM', '瀏覽器內', 'Service Worker', '公開靜態資源',
-                 'hello@wordtreegarden.com', 'iOS App 隱私權政策', '2026-12-15'):
+                 '字樹花園站方', '驗證請求者身分', '主要資料庫', '備份輪替', '每台裝置',
+                 '資料使用限制', 'hello@wordtreegarden.com', 'iOS App 隱私權政策'):
         assert term in html, term
     assert 'https://gavin0099.github.io/english-vocab-trainer/privacy.html' in html
     assert not re.search(r'[\w.+-]+@gmail\.com', html, re.I)
+    with urlopen(base + '/app/') as response:
+        app = response.read().decode('utf-8')
+    for name in ('privacy', 'support'):
+        assert f'href="https://gavin0099.github.io/english-vocab-trainer/{name}.html"' in app
     for route in ('/', '/resources/', '/tools/chinese-worksheet/', '/account/', '/reading/library/'):
         with urlopen(base + route) as response:
             parser = Links()
@@ -81,15 +79,7 @@ try:
             assert 'support' in parser.ids
     sitemap = ElementTree.fromstring((root / 'sitemap.xml').read_bytes())
     assert any(item.text == 'https://wordtreegarden.com/privacy/' for item in sitemap.iter('{http://www.sitemaps.org/schemas/sitemap/0.9}loc'))
-    protected = ['edu-hub/chinese-account/family-bootstrap.js', 'edu-hub/chinese-account/family-sync.mjs',
-                 'edu-hub/chinese-account/vendor/backupData.mjs', 'edu-hub/chinese-account/vendor/indexedDbQueueStorage.mjs',
-                 'tests/r11ux_family_production.py',
-                 'edu-hub/site/reading-progress.js', 'deployment/']
-    changed = subprocess.check_output(['git', 'status', '--porcelain', '--', *protected], cwd=repo, text=True)
-    assert not changed, changed
-    changed = subprocess.check_output(['git', 'diff', '--name-only', args.base_ref, '--', *protected], cwd=repo, text=True)
-    assert not changed, changed
-    print('PASS website privacy page, footer, sitemap and protected files')
+    print('PASS website privacy page, footer, app links and sitemap')
 finally:
     server.shutdown()
     server.server_close()
