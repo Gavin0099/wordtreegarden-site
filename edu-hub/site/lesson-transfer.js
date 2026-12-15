@@ -18,8 +18,14 @@ export function checkedLessonScope() {
       if (!bridge?.active() || !state?.authenticated || !state.enabled || state.activeChild !== identity?.child ||
           scope.value !== JSON.stringify([identity.owner, identity.session, identity.family, identity.child])) return null;
       bridge.store.curriculumPreference(); // The store verifies ownership of the active session.
-    } else if (bridge?.active() || state?.enabled || state?.authenticated ||
-        (bridge && state?.authenticated !== false) || (state?.configured && state.phase !== 'guest')) return null;
+    } else {
+      if (bridge?.active() || state?.enabled || state?.authenticated ||
+          (bridge && state?.authenticated !== false) || (state?.configured && state.phase !== 'guest')) return null;
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (/^sb-.*-auth-token$/.test(key) && localStorage.getItem(key)) return null;
+      }
+    }
     return scope;
   } catch { return null; }
 }

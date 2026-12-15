@@ -98,6 +98,15 @@ export function mountLessonPicker(container, { onApply, management = false, edit
     return checkedLessonScope()?.value;
   }
   let scopeIdentity = currentScopeIdentity();
+  let rawScope = window.EduWeek?.readScope();
+  let bridgePending = Boolean(window.EduFamilyLearning?.ready);
+  Promise.resolve(window.EduFamilyLearning?.ready).then(() => {
+    bridgePending = false;
+    familyChanged();
+  }, () => {
+    bridgePending = false;
+    familyChanged();
+  });
   let preferenceLoaded = false, explicitSelection = false, userRevision = 0, scopeStartRevision = 0, restoreToken = 0;
   container.addEventListener('change', () => { userRevision++; }, true);
   const active = () => {
@@ -519,6 +528,15 @@ export function mountLessonPicker(container, { onApply, management = false, edit
       result.textContent = '這份選課已送出，如需更換教材請重新選課。';
       return;
     }
+    if (bridgePending) {
+      result.textContent = '帳號與孩子資料正在確認，請稍候再試。';
+      return;
+    }
+    familyChanged();
+    if (!checkedLessonScope() || scopeIdentity !== currentScopeIdentity()) {
+      result.textContent = '無法確認目前的帳號或孩子，請重新登入並選擇孩子後再選課。';
+      return;
+    }
     const selection = getSelection();
     if (!selection?.text) {
       result.textContent = selection?.contentKind === 'extension' ? '請先勾選要使用的詞語。' : '請確認目前孩子與所選課次的生字。';
@@ -789,7 +807,14 @@ export function mountLessonPicker(container, { onApply, management = false, edit
 
   function familyChanged() {
     const next = currentScopeIdentity();
-    if (next !== scopeIdentity) {
+    const raw = window.EduWeek?.readScope();
+    const rawChanged = !rawScope?.ok || !raw?.ok || rawScope.value !== raw.value;
+    // A bridge can become verified without a change event. Adopt only the same
+    // raw scope that was present at mount; never carry a selection to another child.
+    if (!rawChanged && scopeIdentity === undefined && next !== undefined) {
+      scopeIdentity = next;
+    }
+    if (rawChanged || next !== scopeIdentity) {
       scopeIdentity = next;
       scopeToken++;
       sending = false;
@@ -822,6 +847,7 @@ export function mountLessonPicker(container, { onApply, management = false, edit
       transientJson = [];
       load();
     }
+    rawScope = raw;
     q('[data-preference]').hidden = !active();
     applyPreference();
   }
