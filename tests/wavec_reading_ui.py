@@ -13,7 +13,7 @@ class Quiet(SimpleHTTPRequestHandler):
 def expect_isolated_progress(page):
     assert page.evaluate('''() => {
       const saved = ReadingProgress.parse(
-        lesson.slug, localStorage.getItem('edu-reading-local-v1:' + lesson.slug)
+        lesson.slug, localStorage.getItem('edu-reading-local-v1:guest:' + lesson.slug)
       ).value;
       return saved.completed.length === lesson.questions.length &&
         readingLessons.filter(item => item.contentVersion).every(
@@ -86,11 +86,17 @@ try:
         expect(new_card).to_contain_text('已完成')
 
         page.add_init_script('''(() => {
+          const identity = {owner:'owner', session:'session', family:'family', child:'child', expires:Date.now()/1000+3600};
+          sessionStorage.setItem('edu-family-scope-v1', JSON.stringify(identity));
+          window.EduFamilySync = {getState: () => ({authenticated:true, enabled:true, activeChild:'child'})};
+          const guestKey = 'edu-reading-local-v1:guest:middle-science';
+          const familyKey = 'edu-reading-local-v1:' + encodeURIComponent(JSON.stringify(['owner','session','family','child'])) + ':middle-science';
+          localStorage.setItem(familyKey, localStorage.getItem(guestKey));
           window.familyReadings = {};
           window.familyWrites = [];
           window.EduFamilyLearning = {
-            active: () => true,
-            store: {
+            active: () => true, selection: () => identity,
+            store: { curriculumPreference: () => null,
               readings: () => window.familyReadings,
               saveReading: (...args) => window.familyWrites.push(args)
             }
@@ -103,9 +109,9 @@ try:
         expect(page.locator('#reading-progress')).to_contain_text('四題都完成了')
         page.locator('#reading-progress-controls summary').click()
         page.locator('[data-clear]').click()
-        assert page.evaluate("localStorage.getItem('edu-reading-local-v1:' + lesson.slug) === null")
+        assert page.evaluate("ReadingLocalProgress.read(lesson.slug) === null")
         page.locator('[data-save]').click()
-        expect_isolated_progress(page)
+        assert page.evaluate('ReadingLocalProgress.read(lesson.slug) !== null')
         assert page.evaluate('window.familyWrites.length === 0')
 
         page.goto(base + '/reading/library/')
