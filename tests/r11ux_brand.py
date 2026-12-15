@@ -54,8 +54,15 @@ def check_site(page, base, evidence):
     assert '字樹花園' in page.locator('meta[name="description"]').get_attribute('content')
     page.goto(base + '/app/')
     assert 'app-share.png' in page.locator('meta[property="og:image"]').get_attribute('content')
-    expect(page.locator('#faq')).to_contain_text('App 進度請回 App 查看')
-    expect(page.locator('.footer')).to_contain_text('Word Tree Garden')
+    expect(page.locator('header')).to_have_count(1)
+    expect(page.locator('header.unified-header')).to_have_count(1)
+    expect(page.locator('footer')).to_have_count(1)
+    expect(page.locator('footer.unified-footer')).to_have_count(1)
+    for href in ('https://apps.apple.com/tw/app/id6797821317',
+                 'https://gavin0099.github.io/english-vocab-trainer/',
+                 'https://gavin0099.github.io/english-vocab-trainer/privacy.html',
+                 'https://gavin0099.github.io/english-vocab-trainer/support.html'):
+        assert page.locator(f'a[href="{href}"]').count() >= 1, href
 
 
 def check_prints(page, base, evidence):
