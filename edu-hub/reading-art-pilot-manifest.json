@@ -1,11 +1,54 @@
 {
-  "pilot": "READ-ART-03",
+  "schemaVersion": 2,
+  "series": "READ-ART-03 + READ-ART-04 (Batch 1-2)",
   "artDirection": ".agents/skills/wordtreegarden-design-system/references/art-direction.md",
-  "style": "layered paper-cut and soft dry pastel Taiwanese children's picture-book, 3:2 landscape, 960x640 WebP (quality=82)",
+  "skillVersion": ".agents/skills/wordtreegarden-reading-art/SKILL.md@v1",
+  "generator": {
+    "engine": "Antigravity built-in image-generator subagent (Gemini / Nano Banana image generation, free tier)",
+    "costUsd": 0,
+    "paidApiUsed": false
+  },
+  "referenceAssets": [
+    {
+      "path": "edu-hub/site/assets/garden-hero.webp",
+      "bytes": 61612,
+      "sha256": "549867129b2afe2ed967d9a5f060576c2b4843e24152cbbfa59c39423f0599a1"
+    },
+    {
+      "path": "edu-hub/site/assets/garden-reading.webp",
+      "bytes": 50688,
+      "sha256": "e50dcda75348322699f54535ffe43d60ea4be1b69c3101495eda042b38b57ac5"
+    },
+    {
+      "path": "edu-hub/site/assets/story-bookshelf.png",
+      "bytes": 2492564,
+      "sha256": "993750b79566bc10fea4bb76a09ea482ebfe0a7c9cb6468a6924ed924956e2f9"
+    }
+  ],
+  "style": "layered paper-cut and soft dry pastel Taiwanese children's picture-book, 3:2 landscape, 960x640 WebP (quality=82, method=6), central 75% safe area, creamy ivory margin, zero text/watermark",
+  "promptTemplateVersion": "wtg-reading-art-prompt-v1",
   "license": "original-wordtreegarden-generated",
+  "ownerArtApproval": {
+    "approved": true,
+    "approvedDate": "2026-12-15",
+    "note": "Owner inspected and approved all 3 Pilot + 7 Batch 1-2 illustrations."
+  },
+  "remainingArticles": [
+    "lost-glove",
+    "rainy-game",
+    "shadow",
+    "magnet",
+    "water-drops",
+    "seeds-travel",
+    "library-sign",
+    "rain-preparation",
+    "plant-care",
+    "crosswalk"
+  ],
   "items": [
     {
       "slug": "low-story",
+      "batch": "READ-ART-03",
       "genre": "故事",
       "title": "留給下一個人的傘",
       "src": "/assets/reading-low-story.webp",
@@ -13,10 +56,13 @@
       "size": [960, 640],
       "bytes": 73390,
       "sha256": "9313569fffe8712da19bf7c41f44db6ca2fd183c6e0bfa6b355c3132a5663e39",
-      "antiSpoilerCheck": "No yellow umbrella, no yellow/blue tags, no text or numbers; depicts pre-reading rainy corridor atmosphere only."
+      "promptSummary": "Pre-reading rainy school wooden awning, girl watching raindrop ripples beside empty wooden umbrella stand; no yellow umbrella, no tags, no text.",
+      "antiSpoilerCheck": "PASS - no yellow umbrella, no yellow/blue tags, zero text.",
+      "visualReview": "PASS (Owner approved)"
     },
     {
       "slug": "middle-science",
+      "batch": "READ-ART-03",
       "genre": "科學",
       "title": "兩盆菜苗的觀察",
       "src": "/assets/reading-middle-science.webp",
@@ -24,10 +70,13 @@
       "size": [960, 640],
       "bytes": 51540,
       "sha256": "10213189eab9f44708de9954cfba3a714218f4597bb1d31892dc11482fa7fb20",
-      "antiSpoilerCheck": "Two identical pots and equal healthy seedlings under balanced daylight; no exaggerated light/dark outcome, no ruler numbers or text."
+      "promptSummary": "Two identical terracotta pots with equal healthy seedlings on classroom desk beside blank notebook, pencil, numberless wooden ruler.",
+      "antiSpoilerCheck": "PASS - balanced daylight and equal seedlings; no ruler numbers or text.",
+      "visualReview": "PASS (Owner approved)"
     },
     {
       "slug": "low-life",
+      "batch": "READ-ART-03",
       "genre": "生活資訊",
       "title": "排隊洗手的小提醒",
       "src": "/assets/reading-low-life.webp",
@@ -35,7 +84,107 @@
       "size": [960, 640],
       "bytes": 54762,
       "sha256": "0cef6c9b9ca6691b80f8910ab31d123ec0617545aef539f71e469fdffdfb709c",
-      "antiSpoilerCheck": "Calm orderly handwashing with soap bubbles and dry floor; no puddles, no pushing, no reminder posters or text."
+      "promptSummary": "School corridor sink next to greenery, one child washing hands with soap bubbles while another waits politely behind on dry floor.",
+      "antiSpoilerCheck": "PASS - dry floor, no puddles, no pushing, no signs or text.",
+      "visualReview": "PASS (Owner approved)"
+    },
+    {
+      "slug": "low-science",
+      "batch": "READ-ART-04-B1",
+      "genre": "科學",
+      "title": "冰塊慢慢變小",
+      "src": "/assets/reading-low-science.webp",
+      "alt": "自然教室窗邊木桌上，白色小碟盛著一塊透明冰塊，旁邊放著空白畫紙與木鉛筆",
+      "size": [960, 640],
+      "bytes": 44234,
+      "sha256": "a7e1eb5547ebdc590c9cbc45e268ff23493e851565c9b4725985f427408fb628",
+      "promptSummary": "Single translucent ice cube on white ceramic saucer beside blank sheet and wooden pencil on sunlit classroom table.",
+      "antiSpoilerCheck": "PASS - no large melted puddle, no comparison drawings or clock, zero text.",
+      "visualReview": "PASS (Owner approved)"
+    },
+    {
+      "slug": "middle-story",
+      "batch": "READ-ART-04-B1",
+      "genre": "故事",
+      "title": "走失的演出牌",
+      "src": "/assets/reading-middle-story.webp",
+      "alt": "教室木桌旁，一男一女兩位同學一起檢查裝著空白手工道具與畫筆的紙箱",
+      "size": [960, 640],
+      "bytes": 51520,
+      "sha256": "53658216f20b2bd15ba996f339e03727293e3b9ab7fdae910d2823f21aa7bacf",
+      "promptSummary": "Boy and girl checking cardboard craft box with blank geometric props and paintbrushes before rehearsal, empty window sills.",
+      "antiSpoilerCheck": "PASS - no forest sign, no window shelf prop, no wet board, zero text.",
+      "visualReview": "PASS (Owner approved)"
+    },
+    {
+      "slug": "middle-life",
+      "batch": "READ-ART-04-B1",
+      "genre": "生活資訊",
+      "title": "借用教室平板",
+      "src": "/assets/reading-middle-life.webp",
+      "alt": "整齊明亮的教室木桌上平放著一台平板電腦、綠色筆記本與木鉛筆",
+      "size": [960, 640],
+      "bytes": 47668,
+      "sha256": "89e78a0cadd2a1452a57a232d22a2566a63fe82f9252bf33d28cfa07c0f7c91b",
+      "promptSummary": "Sleek tablet with abstract soft-green wave wallpaper flat on tidy wooden classroom desk beside closed green notebook and pencil.",
+      "antiSpoilerCheck": "PASS - no water cup, no login screen or device number, zero text.",
+      "visualReview": "PASS (Owner approved)"
+    },
+    {
+      "slug": "high-story",
+      "batch": "READ-ART-04-B1",
+      "genre": "故事",
+      "title": "公告欄上的空白",
+      "src": "/assets/reading-high-story.webp",
+      "alt": "寧靜教室角落的木框軟木公告欄貼著幾張空白便條紙，下方是整齊的低矮書架與小盆栽",
+      "size": [960, 640],
+      "bytes": 39304,
+      "sha256": "6f65b7f25255f8960d513dba12c10e8cd2cab8a30cdeab4fe5484b008d402af2",
+      "promptSummary": "Quiet classroom corner cork bulletin board with blank pastel notes above low wooden bookshelf with blank-spine books and potted plant.",
+      "antiSpoilerCheck": "PASS - blank notes, no voting or curtain clue, zero text.",
+      "visualReview": "PASS (Owner approved)"
+    },
+    {
+      "slug": "high-science",
+      "batch": "READ-ART-04-B2",
+      "genre": "科學",
+      "title": "雨量紀錄能告訴我們什麼",
+      "src": "/assets/reading-high-science.webp",
+      "alt": "雨後開闊的校園草地中央，木架上直立擺放著一個無刻度透明圓筒雨量器",
+      "size": [960, 640],
+      "bytes": 45492,
+      "sha256": "193e4eef3cb1ec185bbce93b74bc5198c32b670ebb4aee2ed5d143040293d6b4",
+      "promptSummary": "Open grassy school garden after rain, upright unmarked clear cylindrical rain gauge on wooden holder, low school building in background.",
+      "antiSpoilerCheck": "PASS - strictly upright, no scale numbers or chart, zero text.",
+      "visualReview": "PASS (Owner approved)"
+    },
+    {
+      "slug": "high-life",
+      "batch": "READ-ART-04-B2",
+      "genre": "生活資訊",
+      "title": "看懂活動通知的變更",
+      "src": "/assets/reading-high-life.webp",
+      "alt": "溫馨社區圖書館角落裡有木頭書架、空白記事本與放著兩張素色空白傳單的立架",
+      "size": [960, 640],
+      "bytes": 40676,
+      "sha256": "097205410eaaba956d5b967a0862f63eba44242782511f906a9d83a84da66c46",
+      "promptSummary": "Cozy community library corner with wooden bookshelves, blank open notebook, and wooden stand holding two blank pastel flyers.",
+      "antiSpoilerCheck": "PASS - no floor numbers, dates, repair signs, or text.",
+      "visualReview": "PASS (Owner approved)"
+    },
+    {
+      "slug": "seed-cup",
+      "batch": "READ-ART-04-B2",
+      "genre": "故事",
+      "title": "窗邊的小杯子",
+      "src": "/assets/reading-seed-cup.webp",
+      "alt": "推開的教室木窗台上，一個裝著濕潤泥土的小紙杯沐浴在晨光中，窗外綠意盎然",
+      "size": [960, 640],
+      "bytes": 58906,
+      "sha256": "dc4cbff5c1cf7da141af07c3516a92444e49bfbc65c958844129da35518d6c64",
+      "promptSummary": "Paper planting cup filled with bare dark soil on sunlit wooden classroom windowsill overlooking green courtyard foliage.",
+      "antiSpoilerCheck": "PASS - no sprout yet, no watering can or notebook drawing, zero text.",
+      "visualReview": "PASS (Owner approved)"
     }
   ]
 }

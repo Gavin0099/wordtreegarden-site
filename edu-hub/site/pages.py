@@ -73,7 +73,10 @@ SITE_FILES = {"phonetic-fallback.js", "phonetic-fallback-data.json", "PHONETIC-N
               "exam.css", "exam.js", "reading.css", "reading.js", "reading-library.js", "reading-lessons.js", "reading-progress.js", "reading-art.js",
               "print-system.css", "worksheet-print.css", "assets/brand-mark.svg", "assets/brand-180.png", "assets/brand-192.png", "assets/brand-512.png", "assets/brand-share.png", "assets/brand.webmanifest", "assets/study-desk.webp",
               "assets/garden-hero.webp", "assets/garden-reading.webp", "assets/story-bookshelf.png",
-              "assets/reading-low-story.webp", "assets/reading-middle-science.webp", "assets/reading-low-life.webp",
+              "assets/reading-low-story.webp", "assets/reading-low-science.webp", "assets/reading-low-life.webp",
+              "assets/reading-middle-story.webp", "assets/reading-middle-science.webp", "assets/reading-middle-life.webp",
+              "assets/reading-high-story.webp", "assets/reading-high-science.webp", "assets/reading-high-life.webp",
+              "assets/reading-seed-cup.webp",
               "assets/share.png", "assets/app-share.png", "assets/r9-worksheet.webp", "assets/r9-dictation.webp",
               "assets/r9-exam.webp", "assets/r9-reading.webp", "assets/app-store-zh-tw.svg",
               "assets/app-iphone-garden.webp", "assets/app-iphone-spelling.webp"}
