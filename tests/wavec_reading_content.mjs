@@ -1,21 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { runInNewContext } from 'node:vm';
 
 const parse = source => JSON.parse(source.split('const readingLessons = ')[1].trim().slice(0, -1));
 const lessons = parse(readFileSync('edu-hub/site/reading-lessons.js', 'utf8'));
-const old = parse(execFileSync('git', ['show', 'origin/main:edu-hub/site/reading-lessons.js'], {encoding:'utf8'}));
 const progressSource = readFileSync('edu-hub/site/reading-progress.js', 'utf8');
 const bookshelf = runInNewContext(progressSource.split('const ReadingProgress =')[0] + '\nbookshelfLesson');
 const text = x => typeof x === 'string' && x.trim().length > 0;
 
-test('original lessons remain byte-equivalent as parsed data, preserving progress identity', () => {
-  assert.equal(old.length, 11);
-  assert.deepEqual(lessons.slice(0, 11), old);
-  const originalProgress = execFileSync('git', ['show', 'origin/main:edu-hub/site/reading-progress.js'], {encoding:'utf8'});
-  assert.equal(progressSource.replace(/\r\n/g, '\n'), originalProgress.replace(/\r\n/g, '\n'));
+// SHA-256 of JSON.stringify(parsed historical lessons) and LF-normalized progress
+// from 660fc16; no Git history is required at test runtime.
+const sha256 = value => createHash('sha256').update(value, 'utf8').digest('hex');
+test('original lessons and progress retain their historical identity', () => {
+  assert.equal(sha256(JSON.stringify(lessons.slice(0, 11))), 'ab6e54a54d0b55177ec7b1d21bb75670be82c7d5ab42577a470fe15c880b051e');
+  assert.equal(sha256(progressSource.replace(/\r\n/g, '\n')), '7f06d71982cf65d3cc1dd4d1db0b8549c49aac58e5e3a27cdf142389c3b0d728');
 });
 test('all lessons satisfy the existing reader contract', () => {
   assert.equal(lessons.length, 20); // The twelfth original is bookshelf in reading-progress.js.
@@ -45,6 +45,11 @@ test('all lessons satisfy the existing reader contract', () => {
 });
 test('new articles cover bands, genres, PIRLS and length targets', () => {
   const fresh = lessons.slice(11);
+  assert.equal(fresh.length, 9);
+  const answers = fresh.flatMap(l => l.questions.map(q => q.correct));
+  assert.equal(answers.length, 36);
+  assert.deepEqual([0, 1, 2].map(n => answers.filter(a => a === n).length), [12, 12, 12]);
+  assert.ok(answers.some((a, i) => i > 0 && a === answers[i - 1]), 'answers must not follow a simple cycle');
   assert.equal(new Set(fresh.map(l => `${l.gradeBand}/${l.genre}`)).size, 9);
   for (const l of fresh) {
     assert.ok(['low','middle','high'].includes(l.gradeBand));

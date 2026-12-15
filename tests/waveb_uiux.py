@@ -2,6 +2,7 @@
 
 from io import BytesIO
 from pathlib import Path
+import os
 import sys
 from unicodedata import normalize
 
@@ -16,7 +17,7 @@ from ux300_cur_wave3 import FAMILY
 
 
 WORKSHEET = '/tools/chinese-worksheet/'
-EVIDENCE = Path(__file__).resolve().parents[1] / 'artifacts/waveb-uiux/b3-b4'
+EVIDENCE = Path(os.environ.get('WAVEB_EVIDENCE_DIR', Path(__file__).resolve().parents[1] / 'artifacts/waveb-uiux/b3-b4'))
 PAPER = {'a4': (595.28, 841.89, 210, 297), 'b5': (498.90, 708.66, 176, 250)}
 
 
