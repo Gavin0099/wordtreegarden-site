@@ -248,9 +248,16 @@
         refresh("已清除保留的教材，目前輸入仍在。");
       } catch (_) { status.textContent = "無法清除教材，請檢查瀏覽器儲存設定。"; }
     };
-    window.addEventListener("edu-family-sync-changed", () => refresh());
-    refresh();
-    try {
+    let initialLoadDone = false, inputEdited = false;
+    input.addEventListener("input", () => { inputEdited = true; });
+    function initialLoad() {
+      if (initialLoadDone) return;
+      const sync = window.EduFamilySync?.getState?.();
+      if (!familyAccess() && (sync?.pending || ["loading", "syncing", "unavailable", "conflict"].includes(sync?.phase) ||
+          sync?.authenticated || sync?.enabled || ((sync || window.EduFamilyLearning) && sync?.authenticated !== false))) return;
+      initialLoadDone = true;
+      if (inputEdited || input.value.trim()) return;
+      try {
       const saved = state()[family];
       const params = new URLSearchParams(location.search);
       if (saved && params.get("practice") === "review") {
@@ -261,7 +268,11 @@
         if (saved.previous) { apply(saved.previous, true, familyAccess() ? saved.source : saved.previousSource); status.textContent = "已載入上一份教材；原教材未變更。"; }
         else status.textContent = "找不到上一份教材，請回練習桌確認。";
       } else if (saved && params.get("new") !== "1" && (saved.auto || params.get("resume") === "1") && !input.value.trim()) apply(saved.recipe, true, saved.source);
-    } catch (_) { /* Keep ordinary editing available. */ }
+      } catch (_) { /* Keep ordinary editing available. */ }
+    }
+    window.addEventListener("edu-family-sync-changed", () => { refresh(); initialLoad(); });
+    refresh();
+    initialLoad();
   }
   let readingHelpers;
   function loadReadingHelpers() {

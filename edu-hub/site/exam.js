@@ -5,7 +5,7 @@ import { checkedLessonScope } from '/lesson-transfer.js';
 const $ = id => document.getElementById(id);
 let exam = null, part = 'child', editRevision = 0, sourceRevision = 0, photoControl = null, photoEntries = null, photoScope = null;
 const getScope = () => window.EduWeek?.readScope() ?? {ok:false, value:null};
-const sameScope = (a, b) => a.ok && b.ok && a.value === b.value;
+const sameScope = (a, b) => a?.ok && b?.ok && a.value === b.value;
 const el = (tag, cls, value) => { const n = document.createElement(tag); if (cls) n.className = cls; if (value !== undefined) n.textContent = value; return n; };
 const tryMixed = el('button', '', '改用混合題型出卷');
 tryMixed.type = 'button';
@@ -91,19 +91,19 @@ function loadReadings() {
 function applyLesson(text, meta, confirmed = false) {
   const words = meta.kind === 'extension' ? text.split('\n') : null;
   const readings = Array.from(words ? words.join('') : text, char => ({char, zhuyin: ''}));
-  return applyReadings(readings, words ? '所選詞語' : meta.original ? '自編練習字' : meta.kind === 'recognition' ? '認讀字' : meta.kind === 'both' ? '習寫字與認讀字' : '習寫字', getScope(), sourceRevision, words, meta.current, confirmed);
+  return applyReadings(readings, words ? '所選詞語' : meta.original ? '自編練習字' : meta.kind === 'recognition' ? '認讀字' : meta.kind === 'both' ? '習寫字與認讀字' : '習寫字', checkedLessonScope(), sourceRevision, words, meta.current, confirmed);
 }
 
-async function applyReadings(readings, label, expectedScope = getScope(), expectedSource = sourceRevision,
+async function applyReadings(readings, label, expectedScope = checkedLessonScope(), expectedSource = sourceRevision,
     words = null, current = () => true, confirmed = false) {
-  if (!expectedScope.ok) { $('status').textContent = '無法確認目前孩子，請自行輸入詞語。'; return false; }
+  if (!expectedScope?.ok) { $('status').textContent = '無法確認目前孩子，請自行輸入詞語。'; return false; }
   if (!confirmed && $('words').value.trim() && !window.confirm('帶入教材會取代目前輸入，確定繼續嗎？')) return false;
   const before = editRevision, original = $('words').value;
   let db, failed = false;
   if (readings.some(item => !item.zhuyin)) {
     try { db = await loadReadings(); } catch (_) { failed = true; }
   }
-  if (!current() || before !== editRevision || original !== $('words').value || expectedSource !== sourceRevision || !sameScope(expectedScope, getScope())) return false;
+  if (!current() || before !== editRevision || original !== $('words').value || expectedSource !== sourceRevision || !sameScope(expectedScope, checkedLessonScope())) return false;
   const resolved = readings.map(item => {
     const raw = db?.[item.char]?.zhuyin;
     const primary = (Array.isArray(raw) ? raw : [raw]).filter(v => typeof v === 'string')
@@ -118,7 +118,7 @@ async function applyReadings(readings, label, expectedScope = getScope(), expect
         if (!item.zhuyin) item.zhuyin = resolveReading(item.char, '', db, fallback);
       }
     } catch (_) { failed = true; }
-    if (!current() || before !== editRevision || original !== $('words').value || expectedSource !== sourceRevision || !sameScope(expectedScope, getScope())) return false;
+    if (!current() || before !== editRevision || original !== $('words').value || expectedSource !== sourceRevision || !sameScope(expectedScope, checkedLessonScope())) return false;
   }
   photoEntries = null; photoToWorksheet.hidden = true; if (typeof photoToClass !== 'undefined') photoToClass.hidden = true;
   let offset = 0;
@@ -190,7 +190,7 @@ async function selectSource(button) {
       if (request !== sourceRevision || before !== editRevision || !sameScope(scope, getScope())) return;
       const recipe = window.EduWeek.readChineseReview();
       if (!recipe) { $('status').textContent = '目前沒有勾選的國語重練項目。'; return; }
-      await applyReadings(recipe.readings, '重練項目', scope, request);
+      await applyReadings(recipe.readings, '重練項目', checkedLessonScope(), request);
     } catch (_) { $('status').textContent = '無法讀取重練項目，原有輸入未變更。'; }
     return;
   }
