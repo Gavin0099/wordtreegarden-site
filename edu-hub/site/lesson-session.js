@@ -43,6 +43,16 @@ export function onLessonScopeCheck(handler) {
   }
 }
 
+export function clearGuestLessonState() {
+  if (checkedLessonScope()?.value !== null) return;
+  for (const key of keys) {
+    try {
+      const record = JSON.parse(sessionStorage.getItem(key));
+      if (record?.scope === null) sessionStorage.removeItem(key);
+    } catch { /* Storage can be unavailable. */ }
+  }
+}
+
 // Before the bridge finishes reopening this tab, discard mismatched selections
 // without treating a matching child's pending authentication as a logout.
 let ready = !window.EduFamilyLearning?.ready;
