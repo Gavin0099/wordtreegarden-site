@@ -1,2 +1,13 @@
 .print-brand { color:#333; font:700 9pt/1.3 Arial,"Microsoft JhengHei",sans-serif; letter-spacing:.04em; border-bottom:1px solid #777; padding-bottom:2mm; margin-bottom:4mm; }
 @media print { .print-brand { color:#000; border-color:#555; } }
+
+.print-brand-footer { display:none; }
+@media print {
+  .print-brand-footer { display:flex; align-items:center; gap:2mm; color:#000; font:8pt/1.2 Arial,"Microsoft JhengHei",sans-serif; break-inside:avoid; }
+  .print-brand-footer img { display:block; width:14mm; height:14mm; flex:none; }
+  .dictation-page:not(.cards-page):has(.print-brand) { padding-bottom:20mm; }
+  .dictation-page .print-brand-footer { position:absolute; bottom:1mm; left:14mm; }
+  html body .student-sheet .sheet-story { font-size:14pt; line-height:1.25; }
+  #pages .sheet { position:relative; }
+  #pages .print-brand-footer { position:absolute; bottom:0; left:2mm; }
+}

@@ -164,6 +164,8 @@ jobs:
           python tests/waved_english_ui.py "$RUNNER_TEMP/hub" chromium
           python tests/wavee_seo_discovery.py "$RUNNER_TEMP/hub" chromium
           python tests/d3b_site_pwa.py "$RUNNER_TEMP/hub" chromium
+          python tests/funnel07_reading_isolation.py "$RUNNER_TEMP/hub" chromium
+          python tests/funnel01_discovery_audit.py "$RUNNER_TEMP/hub" chromium
       - name: Prepare checked lesson index outside the sites before browser checks
         if: github.event_name == 'pull_request' || contains(fromJSON('["family","family-beta","family-beta-paused"]'), inputs.target)
         run: |

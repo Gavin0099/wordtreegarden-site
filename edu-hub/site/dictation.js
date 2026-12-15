@@ -152,7 +152,7 @@
       return `<div class="dictation-page-frame"><article class="dictation-page cards-page" data-sheet="cards" aria-label="單字卡 第 ${pageIndex+1} 頁">
       <header class="cards-head">英文單字卡 · 字樹花園 · 字樹學習園地 · wordtreegarden.com <span>沿線剪下 · ${pageIndex+1} / ${totalPages}</span></header>
       <div class="cards-grid">${slice.map(item => `<div class="word-card"><strong>${escape(item.word)}</strong><span>${item.hint ? escape(item.hint) : '未提供中文提示'}</span></div>`).join('')}</div>
-      </article></div>`;
+      <div class="print-brand-footer"><img src="/assets/qr-wordtreegarden.svg" alt=""><span>字樹花園 wordtreegarden.com · 免費國小國語、英文與閱讀練習單</span></div></article></div>`;
     }
     function page(role, slice, pageIndex, totalPages, offset = pageIndex * (spelling ? SPELLING_PAGE_SIZE : PAGE_SIZE), columns = false) {
       const child=role==='child';
@@ -172,6 +172,7 @@
       <span class="dictation-number">${offset+i+1}.</span>${spelling?`<div class="spelling-exercise"><span class="spelling-model">${escape(item.word)}</span><span class="spelling-line">抄寫</span><span class="spelling-line">遮住後默寫</span></div>`:child?'<span class="dictation-line"></span>':`<span class="dictation-answer">${escape(item.word)}</span>
       <span class="dictation-hint">${escape(item.hint)}</span>`}</li>`).join('')}</ol>
       <footer class="dictation-page-foot">${spelling?'拼字練習':(child?'孩子卷':'家長朗讀表')} · 第 ${pageIndex+1} 頁，共 ${totalPages} 頁</footer>
+      <div class="print-brand-footer"><img src="/assets/qr-wordtreegarden.svg" alt=""><span>字樹花園 wordtreegarden.com · 免費國小國語、英文與閱讀練習單</span></div>
       </article>
       </div>`;
     }
