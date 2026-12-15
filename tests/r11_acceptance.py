@@ -288,6 +288,8 @@ def run(base, channel):
         result['dictation_replay'] = True
         page.goto(base+'/tools/chinese-exam/')
         page.locator('#words').fill('晴天 ㄑㄧㄥˊ ㄊㄧㄢ\n學校 ㄒㄩㄝˊ ㄒㄧㄠˋ')
+        # Exercise the button where the mobile bar appears when the textarea loses focus.
+        page.locator('#generate').evaluate('el => window.scrollTo({top: window.scrollY + el.getBoundingClientRect().top + el.offsetHeight / 2 - (window.innerHeight - 25), behavior: "instant"})')
         page.locator('#generate').click()
         expect(page.locator('.question')).to_have_count(2)
         assert all(not s.strip() for s in page.locator('.character').all_text_contents())

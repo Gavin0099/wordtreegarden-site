@@ -13,6 +13,9 @@
 .questions { padding-left:8mm; }
 .question { min-height:23mm; padding:2mm 0; border-bottom:.25mm solid #bbb; }
 .question-type { width:15mm; }
+@media screen and (max-width:768px) {
+  body:has(#generate:focus) .mobile-tabbar { display:none; }
+}
 .word { gap:0; }
 .cell { width:13.5mm; min-width:13.5mm; }
 .reading { font-size:10pt; min-height:7mm; }
