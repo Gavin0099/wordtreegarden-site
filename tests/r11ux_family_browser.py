@@ -151,7 +151,7 @@ def exercise(browser, base, evidence):
         route.abort()
 
     def make_profile():
-        context = browser.new_context()
+        context = browser.new_context(service_workers='block')
         context.route("**/*", intercepted)
         page = context.new_page()
         page.set_default_timeout(12000)

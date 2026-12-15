@@ -49,6 +49,23 @@ function wireFamilyPreview(hub, target, read, project, production) {
       '<p class="unified-footer" id="hub-account-return"><a href="/account/" target="_top">字樹學習園地帳號</a></p>\n</body>'));
   }
   writeFileSync(join(target, "family-bootstrap.js"), read("family-bootstrap.js").toString("utf8").replaceAll("\r\n", "\n"));
+  // This fixed, data-free guard is the only account asset eligible for offline use.
+  const workerPath = join(hub, "sw.js");
+  let worker = readFileSync(workerPath, "utf8");
+  for (const declaration of ["const PUBLIC = ", "const allowed = new Set("]) {
+    const start = worker.indexOf(declaration) + declaration.length;
+    const end = worker.indexOf("]", start) + 1;
+    if (start < declaration.length || end === 0) throw new Error("Unexpected service worker format");
+    const paths = JSON.parse(worker.slice(start, end));
+    if (paths.includes("/account/family-bootstrap.js")) throw new Error("Duplicate family guard");
+    paths.push("/account/family-bootstrap.js");
+    worker = worker.slice(0, start) + JSON.stringify(paths) + worker.slice(end);
+  }
+  const revision = createHash("sha256").update(worker).update(readFileSync(join(target, "family-bootstrap.js")))
+    .update(scopes.filter(name => existsSync(join(hub, name))).map(name => readFileSync(join(hub, name))).join(""))
+    .digest("hex").slice(0, 16);
+  worker = worker.replace(/wtg-public-[0-9a-f]{16}/, "wtg-public-" + revision);
+  writeFileSync(workerPath, worker);
   writeFileSync(join(target, "family-sync.js"), read("family-sync.mjs").toString("utf8").replaceAll("\r\n", "\n"));
   writeFileSync(join(target, "indexedDbQueueStorage.js"), read("vendor/indexedDbQueueStorage.mjs").toString("utf8").replaceAll("\r\n", "\n"));
   const backupFormat = read("vendor/backupData.mjs").toString("utf8").replaceAll("\r\n", "\n")

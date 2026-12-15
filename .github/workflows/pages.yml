@@ -163,6 +163,7 @@ jobs:
           node --test tests/waved_english_packs.mjs
           python tests/waved_english_ui.py "$RUNNER_TEMP/hub" chromium
           python tests/wavee_seo_discovery.py "$RUNNER_TEMP/hub" chromium
+          python tests/d3b_site_pwa.py "$RUNNER_TEMP/hub" chromium
       - name: Prepare checked lesson index outside the sites before browser checks
         if: github.event_name == 'pull_request' || contains(fromJSON('["family","family-beta","family-beta-paused"]'), inputs.target)
         run: |
@@ -284,6 +285,7 @@ jobs:
           else
             python tests/r11ux_family_production.py "$RUNNER_TEMP/hub" "$RUNNER_TEMP/family"
           fi
+          python tests/d3b_site_pwa.py "$RUNNER_TEMP/family" chromium
           python tests/cat300_release.py --directory "$RUNNER_TEMP/family" --channel chromium
       - name: Preserve the PR build for HTTPS preview checks
         if: github.event_name == 'pull_request'

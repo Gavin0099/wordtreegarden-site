@@ -37,7 +37,7 @@ def restrict_to_loopback(context, base):
 
 def check(browser, base, directory):
     src = fixture_catalog(directory)
-    with browser.new_context(viewport={"width": 375, "height": 667}) as ctx:
+    with browser.new_context(service_workers='block', viewport={"width": 375, "height": 667}) as ctx:
         external = restrict_to_loopback(ctx, base)
         ctx.route('**/lesson-catalog.js', lambda r: r.fulfill(content_type='text/javascript',
             body="await window.catalogBarrier;\n" + src))

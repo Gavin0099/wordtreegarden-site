@@ -226,7 +226,7 @@ def main():
         try:
             with sync_playwright() as pw:
                 browser = pw.chromium.launch(channel="chrome")
-                with browser.new_context(locale="zh-TW", accept_downloads=True) as ctx:
+                with browser.new_context(service_workers='block', locale="zh-TW", accept_downloads=True) as ctx:
                     blocked = []
 
                     def route(r):

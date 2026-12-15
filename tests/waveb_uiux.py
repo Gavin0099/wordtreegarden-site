@@ -222,7 +222,7 @@ def cell_pixels(sheet, image, grid):
 
 def worksheet_outputs(browser, base):
     # Exercise mobile UA as well as viewport so 「下載 PDF」 dispatches a file there.
-    context = browser.new_context(viewport={'width': 375, 'height': 800}, has_touch=True,
+    context = browser.new_context(service_workers='block', viewport={'width': 375, 'height': 800}, has_touch=True,
         user_agent='Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0 Mobile Safari/537.36')
     page = context.new_page()
     page.goto(base + WORKSHEET)
@@ -299,7 +299,7 @@ def worksheet_outputs(browser, base):
 
 
 def worksheet_handoff(browser, base, directory):
-    context = browser.new_context(viewport={'width': 1440, 'height': 980}, locale='zh-TW')
+    context = browser.new_context(service_workers='block', viewport={'width': 1440, 'height': 980}, locale='zh-TW')
     external = restrict_to_loopback(context, base)
     context.route('**/lesson-catalog.js', lambda route: route.fulfill(
         content_type='text/javascript', body=fixture_catalog(directory)))

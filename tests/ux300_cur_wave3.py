@@ -395,7 +395,7 @@ def main():
     with loopback(args.directory.resolve()) as base, sync_playwright() as pw:
         browser = pw.chromium.launch(channel=args.channel)
         errors = []
-        with browser.new_context(locale='zh-TW', has_touch=True) as context:
+        with browser.new_context(service_workers='block', locale='zh-TW', has_touch=True) as context:
             external = restrict_to_loopback(context, base)
             context.route('**/lesson-catalog.js', lambda r: r.fulfill(content_type='text/javascript', body=catalog))
             context.on('page', lambda page: page.on('pageerror', lambda e: errors.append(str(e))))

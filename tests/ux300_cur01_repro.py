@@ -93,7 +93,7 @@ def main():
     failures = []
     with loopback(options.directory.resolve()) as base, sync_playwright() as pw:
         browser = pw.chromium.launch(channel=options.channel)
-        page = browser.new_page(locale='zh-TW', viewport={'width': 1280, 'height': 900})
+        page = browser.new_page(service_workers='block', locale='zh-TW', viewport={'width': 1280, 'height': 900})
         external = restrict_to_loopback(page.context, base)
         if options.baseline_catalog:
             use_baseline_catalog(page, options.directory)

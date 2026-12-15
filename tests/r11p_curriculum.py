@@ -56,7 +56,7 @@ def import_files(page, files):
 
 def check(browser, base, screenshot):
     blocked = []
-    with browser.new_context(viewport={"width": 390, "height": 844}, locale="zh-TW") as context:
+    with browser.new_context(service_workers='block', viewport={"width": 390, "height": 844}, locale="zh-TW") as context:
         def pin_to_loopback(route):
             if route.request.url.startswith(base + "/"):
                 route.continue_()

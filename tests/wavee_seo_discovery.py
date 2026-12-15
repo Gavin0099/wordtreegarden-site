@@ -56,7 +56,7 @@ def main():
         expect(page.locator('.week-status')).to_contain_text('已保留教材')
         page.goto(base+'/workbench/'); assert '免登入' in page.locator('body').inner_text()
         page.get_by_role('link',name=re.compile('接續國語')).click(); expect(page.locator('#zh-input')).to_have_value(re.compile(r'山.*木'))
-        assert page.evaluate('navigator.serviceWorker.getRegistrations().then(x=>x.length)')==0
+        assert page.evaluate("Promise.race([navigator.serviceWorker.ready, new Promise((_, reject) => setTimeout(() => reject(new Error('SW timeout')), 10000))]).then(r => new URL(r.active.scriptURL).pathname === '/sw.js')")
         assert not errors and not external, (errors,external)
         browser.close()
     finally: server.shutdown(); server.server_close()

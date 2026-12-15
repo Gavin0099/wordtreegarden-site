@@ -21,7 +21,7 @@ base = f'http://127.0.0.1:{server.server_port}'
 try:
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel='chrome')
-        page = browser.new_page(accept_downloads=True)
+        page = browser.new_page(service_workers='block', accept_downloads=True)
         seen = []
         page.on('request', lambda request: seen.append(request.url))
         page.goto(base + '/zh-worksheet/embedded.html?local=1')
