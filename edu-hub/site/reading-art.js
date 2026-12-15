@@ -22,7 +22,7 @@ const ReadingArt = (() => {
     'library-sign': {src: '/assets/reading-library-sign.webp', alt: '陽光灑落的無人校園閱讀角落，矮木桌上有打開的空白書與鉛筆，後方是整齊的木頭書架與盆栽'},
     'rain-preparation': {src: '/assets/reading-rain-preparation.webp', alt: '窗外飄雨的家中玄關，木長椅上放著淺綠色雨衣、黃色摺疊傘與深綠色書包，長椅下放著一雙雨鞋'},
     'plant-care': {src: '/assets/reading-plant-care.webp', alt: '教室木窗台上擺放著一盆紅陶盆綠葉植物，旁邊立著一張空白對折小卡'},
-    crosswalk: {src: '/assets/reading-crosswalk.webp', alt: '清晨綠蔭校園圍牆外的街口，背著書包的兩位孩子牽著手停在斑馬線前'},
+    crosswalk: {src: '/assets/reading-crosswalk.webp', alt: '清晨綠蔭校園圍牆外的街口，背著書包的兩位孩子牽著手準備過馬路'},
   };
   function visual(lesson) {
     const art = assets[lesson.slug];

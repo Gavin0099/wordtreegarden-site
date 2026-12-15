@@ -349,13 +349,13 @@
       "genre": "生活資訊",
       "title": "一起過馬路",
       "src": "/assets/reading-crosswalk.webp",
-      "alt": "清晨綠蔭校園圍牆外的街口，背著書包的兩位孩子牽著手停在斑馬線前",
+      "alt": "清晨綠蔭校園圍牆外的街口，背著書包的兩位孩子牽著手準備過馬路",
       "size": [960, 640],
       "bytes": 109908,
       "sha256": "9cfa672c1d3edb6c34f06a0f9faeabbf542e23b92ae9b75453ee759679a6d22e",
       "generator": "Google Flow (Nano Banana 3, 3:2, 2K, Visible Watermark OFF, 0 credits spent)",
-      "promptSummary": "清晨綠蔭校園圍牆外的街口，背著書包的姊弟倆牽著手站在斑馬線旁的人行道上等候過馬路",
-      "antiSpoilerCheck": "PASS - alt describes two children stopped before a crosswalk without specifying the waiting location; no traffic light, approaching or turning cars, or safety rule clues are shown.",
+      "promptSummary": "清晨綠蔭校園圍牆外的街口，背著書包的兩位孩子牽著手準備過馬路",
+      "antiSpoilerCheck": "PASS - alt describes two children holding hands and preparing to cross the road without specifying a waiting location; no traffic light, approaching or turning cars, or safety rule clues are shown.",
       "visualReview": "PASS (Owner art direction approved 2026-12-15; alt matched to actual image)"
     }
   ]
