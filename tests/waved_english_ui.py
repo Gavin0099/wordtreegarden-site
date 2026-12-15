@@ -45,7 +45,9 @@ with sync_playwright() as p:
             page.locator('#dictation-input').fill('')
             page.locator('#english-pack').select_option('school')
             expect(page.locator('#dictation-input')).not_to_have_value('')
-            page.locator('#dictation-generate').click()
+            gen = page.locator('#dictation-generate')
+            gen.evaluate("el => el.scrollIntoView({block: 'center', behavior: 'instant'})")
+            gen.click()
             expect(page.locator('[data-dictation-preview] article').first).to_be_visible()
     assert not errors, errors
     assert not external, external
