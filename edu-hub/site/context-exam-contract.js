@@ -48,7 +48,7 @@ export function buildContextExamSnapshot(spec, mode='mixed', seed=1, options={})
     for (let j = 0; j < t.readings.length; j++) readings.push(t.readings[j]);
     targetFingerprint.push({id:t.id,paragraphIndex:t.paragraphIndex,start:t.start,length:t.length,text:t.text,readings,promptType:t.promptType});
   }
-  const specHash = JSON.stringify([spec.version,spec.id,spec.title,spec.gradeBand,spec.source,paragraphFingerprint,targetFingerprint,mode,seed,revision]);
+  const specHash = JSON.stringify([spec.version,spec.id,spec.title,spec.gradeBand,spec.source,paragraphFingerprint,targetFingerprint,mode,seed,revision,Boolean(options.showBodyZhuyin)]);
   const targets = [...spec.targets].sort((a,b) => a.paragraphIndex-b.paragraphIndex || a.start-b.start);
   const answers = []; let questionNumber = 0;
   const baseParity = Math.abs(seed % 2);

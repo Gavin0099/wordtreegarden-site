@@ -17,8 +17,11 @@ export function checkedLessonScope() {
     const state = window.EduFamilySync?.getState?.();
     if ((state?.authenticated === false && !state.pending && state.phase !== 'loading') || state?.enabled || bridge?.active() || (scope?.ok && scope.value !== null)) {
       const previous = sessionStorage.getItem(LOCAL_SCOPE);
-      if (previous) for (const key of ['edu-lesson-return-v1', 'edu-lesson-draft-v1-worksheet', 'edu-lesson-draft-v1-exam', 'edu-worksheet-settings-v1'])
-        sessionStorage.removeItem(key + ':' + previous);
+      if (previous) {
+        for (const key of ['edu-lesson-return-v1', 'edu-lesson-draft-v1-worksheet', 'edu-lesson-draft-v1-exam', 'edu-worksheet-settings-v1', 'edu-context-exam-draft-v1'])
+          sessionStorage.removeItem(key + ':' + previous);
+        try { localStorage.removeItem('edu-context-exam-saved-v1:signed-in-local:' + previous); } catch { /* Storage can be unavailable. */ }
+      }
       sessionStorage.removeItem(LOCAL_SCOPE);
     }
     if (!scope?.ok) return null;

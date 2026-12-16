@@ -311,7 +311,6 @@ async function receiveWorksheetTransfer(scope, current) {
 }
 let sourceScope = getScope();
 function clearFamilyEditor() {
-  context.reset();
   clearConversionUndo();
   photoControl?.destroy();
   photoControl = null;
@@ -434,7 +433,7 @@ $('generate').addEventListener('click', () => {
   } catch (error) { $('status').textContent = error.message; }
 });
 for (const id of ['child', 'answers']) $(id).addEventListener('click', () => { if (context.active()) { context.render(id); return; } part = id; render(); });
-$('print').addEventListener('click', () => { if (exam || context.canPrint()) window.print(); });
+$('print').addEventListener('click', () => { if (context.active() ? context.canPrint() : !!exam) window.print(); });
 
 (async () => {
   const initial = sourceRevision;
