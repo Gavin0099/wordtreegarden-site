@@ -81,6 +81,10 @@ window.EduChinese = {
       largeStrokes.checked = value.largeStrokes ?? largeStrokes.checked;
     }
     const status = $(".zh-status");
+    const actionStatus = document.createElement("span");
+    actionStatus.className = "zh-action-status";
+    $(".zh-actions").append(actionStatus);
+    new MutationObserver(() => { actionStatus.textContent = status.textContent; }).observe(status, {childList:true, characterData:true, subtree:true});
     const warning = $(".zh-warning");
     const engine = $(".zh-engine");
     const preview = $("[data-zh-preview]");
@@ -89,13 +93,15 @@ window.EduChinese = {
     const focusedEditorField = () => document.activeElement?.matches(
       'input:not([type="checkbox"]):not([type="radio"]), textarea, [contenteditable="true"]');
     const root = document.documentElement;
+    let pointerTimer;
     document.addEventListener("pointerdown", () => {
+      clearTimeout(pointerTimer);
       // Leave the layout in place until the tap finishes, even if the field blurs first.
       if (mobile.matches && focusedEditorField()) root.classList.add("zh-editor-pointer");
     }, {capture:true});
     const endEditorPointer = () => {
       if (root.classList.contains("zh-editor-pointer")) {
-        requestAnimationFrame(() => root.classList.remove("zh-editor-pointer"));
+        pointerTimer = setTimeout(() => root.classList.remove("zh-editor-pointer"), 400);
       }
     };
     document.addEventListener("pointerup", endEditorPointer, {capture:true});
@@ -148,7 +154,7 @@ window.EduChinese = {
       $(".zh-sample").disabled = composing;
       $(".zh-undo").hidden = cleared === null;
       const usable = !composing && !!chars.length && !problem;
-      generate.disabled = !win || busy || !usable;
+      generate.disabled = busy || !usable;
       $(".zh-to-exam").disabled = !usable;
       return usable;
     }
@@ -401,23 +407,26 @@ window.EduChinese = {
       } catch (_) { sourceStatus.textContent = "無法帶入考卷，請檢查瀏覽器儲存設定。"; }
     });
     const retry = $(".zh-retry");
-    let loadTimer;
+    let loadTimer, engineLoading = false, pendingGenerate = false;
     function loading() {
+      engineLoading = true;
       clearTimeout(loadTimer);
       win = null;
       invalidate();
-      generate.disabled = true;
+      validateDraft();
       retry.hidden = true;
       status.textContent = "正在載入國字工具…";
       loadTimer = setTimeout(() => {
+        engineLoading = false;
         retry.hidden = false;
         status.textContent = "國字工具載入時間較長。可重新載入工具，輸入和注音會保留。";
       }, 12000);
     }
     function loadFailed() {
+      engineLoading = false;
       clearTimeout(loadTimer);
       win = null;
-      generate.disabled = true;
+      validateDraft();
       retry.hidden = false;
       status.textContent = "國字工具載入失敗。可重新載入工具，輸入和注音會保留。";
     }
@@ -445,11 +454,17 @@ window.EduChinese = {
           throw new Error("工具初始化未完成");
         }
         clearTimeout(loadTimer);
+        engineLoading = false;
         retry.hidden = true;
         validateDraft();
         updateLargeOption();
         status.textContent = "工具已準備好。";
+        if (pendingGenerate) {
+          pendingGenerate = false;
+          if (!busy && validateDraft()) generate.click();
+        }
       } catch (error) {
+        pendingGenerate = false;
         loadFailed();
       }
     });
@@ -507,7 +522,16 @@ window.EduChinese = {
       input.focus();
     });
     generate.addEventListener("click", async () => {
-      if (busy || !win || !validateDraft()) return;
+      if (busy) { status.textContent = "正在產生練習紙，請稍候。"; return; }
+      if (!win || typeof win.renderSheets !== "function") {
+        pendingGenerate = true;
+        if (engineLoading) status.textContent = "國字工具還在載入，準備好後將自動產生…";
+        else { loading(); status.textContent = "正在重新載入國字工具，準備好後將自動產生…"; engine.src = "/zh-worksheet/embedded.html?local=1"; }
+        return;
+      }
+      pendingGenerate = false;
+      if (!validateDraft()) { status.textContent = "請檢查輸入內容。"; return; }
+      generate.textContent = "產生中…";
       dismissKeyboard();
       const characters = draft.chars;
       const pendingRevision = revision;
@@ -538,7 +562,12 @@ window.EduChinese = {
           } catch (_) { /* Keep the normal missing-reading prompt available. */ }
           if (pendingRevision !== revision || renderer !== win) return;
         }
-        await renderer.prepareWorksheetStrokes(characters);
+        let strokeTimer;
+        try {
+          await Promise.race([renderer.prepareWorksheetStrokes(characters), new Promise((_, reject) => {
+            strokeTimer = setTimeout(() => reject(new Error("筆順資料載入逾時")), 25000);
+          })]);
+        } finally { clearTimeout(strokeTimer); }
         if (pendingRevision !== revision || renderer !== win) return;
         failureNotice = "無法產生練習紙";
         renderer.renderSheets(characters.join(""), null, readings, settings);
@@ -549,6 +578,7 @@ window.EduChinese = {
         generated = {revision:pendingRevision, renderer, text, options:settings};
         page = 0;
         showPage();
+        if (mobile.matches) preview.closest(".zh-preview")?.scrollIntoView({behavior:"smooth", block:"start"});
         const missing = [...new Set(characters)].filter(
           (char) =>
             !win.verifiedWorksheetStrokes(char),
@@ -559,13 +589,14 @@ window.EduChinese = {
       } catch (error) {
         if (pendingRevision === revision && renderer === win) {
           invalidate();
-          status.textContent = failureNotice + "，已保留輸入與注音。請再按一次產生練習紙。";
+          status.textContent = (error?.message === "筆順資料載入逾時" ? error.message : failureNotice) + "，已保留輸入與注音。請再按一次產生練習紙。";
         }
       } finally {
         if (pendingRevision !== revision && status.textContent === "正在準備筆順資料…") {
           status.textContent = "輸入已更新，請重新產生練習紙。";
         }
         busy = false;
+        generate.textContent = "產生練習紙";
         validateDraft();
         updateOutputControls();
       }

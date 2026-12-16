@@ -184,3 +184,6 @@
   .zh-editor .zh-reading-list { max-height: 11rem; }
   .zh-work { grid-template-columns: minmax(0, 1fr); }
 }
+
+.zh-action-status { flex-basis: 100%; font-size: 13px; color: #465c50; }
+@media screen and (max-width: 768px) { .zh-action-status { grid-column: 1 / -1; } .zh-action-status:empty { display: none; } }
