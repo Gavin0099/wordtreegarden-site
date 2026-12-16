@@ -7,11 +7,15 @@ export function validateContextExamSpec(spec) {
   for (const k of ['id','title']) if (typeof spec[k] !== 'string' || !spec[k].trim()) errors.push(`${k} is required`);
   if (!['low','middle','high'].includes(spec.gradeBand)) errors.push('invalid gradeBand');
   if (!['original-sample','user-pasted'].includes(spec.source)) errors.push('invalid source');
-  if (!Array.isArray(spec.paragraphs) || !spec.paragraphs.length || spec.paragraphs.some(p => typeof p !== 'string')) errors.push('paragraphs must be strings');
+  if (!Array.isArray(spec.paragraphs) || !spec.paragraphs.length) errors.push('paragraphs must be nonblank strings');
+  else for (let i = 0; i < spec.paragraphs.length; i++) {
+    if (!Object.hasOwn(spec.paragraphs, i) || typeof spec.paragraphs[i] !== 'string' || !spec.paragraphs[i].trim()) errors.push(`paragraph ${i} invalid`);
+  }
   if (!Array.isArray(spec.targets) || !spec.targets.length) errors.push('targets are required');
   const spans = [], ids = new Set();
-  for (const [i,t] of (Array.isArray(spec.targets) ? spec.targets : []).entries()) {
-    if (!t || typeof t !== 'object') { errors.push(`target ${i} invalid`); continue; }
+  for (let i = 0; i < (Array.isArray(spec.targets) ? spec.targets.length : 0); i++) {
+    const t = spec.targets[i];
+    if (!Object.hasOwn(spec.targets, i) || !t || typeof t !== 'object' || Array.isArray(t)) { errors.push(`target ${i} invalid`); continue; }
     if (typeof t.id !== 'string' || !t.id.trim() || ids.has(t.id)) errors.push(`target ${i} id invalid or duplicate`); else ids.add(t.id);
     if (!modes.includes(t.promptType)) errors.push(`target ${i} invalid promptType`);
     const p = Array.isArray(spec.paragraphs) ? spec.paragraphs[t.paragraphIndex] : undefined;
@@ -28,27 +32,42 @@ export function validateContextExamSpec(spec) {
   return {valid:errors.length === 0, errors};
 }
 function freeze(value) { if (value && typeof value === 'object') { Object.values(value).forEach(freeze); Object.freeze(value); } return value; }
-export function buildContextExamSnapshot(spec, mode='mixed', seed=1) {
+export function buildContextExamSnapshot(spec, mode='mixed', seed=1, options={}) {
   const result = validateContextExamSpec(spec);
   if (!result.valid) throw new Error(result.errors.join('; '));
   if (!modes.includes(mode) || !Number.isSafeInteger(seed)) throw new Error('invalid mode or seed');
+  const revision = options?.revision ?? 1;
+  if (!Number.isSafeInteger(revision)) throw new Error('invalid revision');
+  // A canonical, lossless fingerprint avoids collisions from fixed-width hashes.
+  const paragraphFingerprint = [];
+  for (let i = 0; i < spec.paragraphs.length; i++) paragraphFingerprint.push(spec.paragraphs[i]);
+  const targetFingerprint = [];
+  for (let i = 0; i < spec.targets.length; i++) {
+    const t = spec.targets[i];
+    const readings = [];
+    for (let j = 0; j < t.readings.length; j++) readings.push(t.readings[j]);
+    targetFingerprint.push({id:t.id,paragraphIndex:t.paragraphIndex,start:t.start,length:t.length,text:t.text,readings,promptType:t.promptType});
+  }
+  const specHash = JSON.stringify([spec.version,spec.id,spec.title,spec.gradeBand,spec.source,paragraphFingerprint,targetFingerprint,mode,seed,revision]);
   const targets = [...spec.targets].sort((a,b) => a.paragraphIndex-b.paragraphIndex || a.start-b.start);
   const answers = []; let questionNumber = 0;
   const baseParity = Math.abs(seed % 2);
-  const paragraphs = spec.paragraphs.map((p, pi) => {
+  const paragraphs = [];
+  for (let pi = 0; pi < spec.paragraphs.length; pi++) {
+    const p = spec.paragraphs[pi];
     const tokens=[]; let offset=0;
     for (const t of targets.filter(t => t.paragraphIndex === pi)) {
       addText(p.slice(offset,t.start), tokens);
       let j=0;
       for (const char of Array.from(t.text)) {
-        const n=++questionNumber, selected = mode === 'mixed' ? ((baseParity+n-1)%2 === 0 ? 'writing' : 'zhuyin') : mode;
+        const n=++questionNumber, selected = mode !== 'mixed' ? mode : t.promptType !== 'mixed' ? t.promptType : ((baseParity+n-1)%2 === 0 ? 'writing' : 'zhuyin');
         const token={type:'blank', showChar:selected === 'zhuyin', showZhuyin:selected === 'writing', answerChar:char, answerZhuyin:t.readings[j++], questionNumber:n};
         tokens.push(token); answers.push({...token, targetId:t.id});
       }
       offset=t.start+t.length;
     }
-    addText(p.slice(offset),tokens); return tokens;
-  });
-  return freeze({version:1,id:spec.id,title:spec.title,gradeBand:spec.gradeBand,source:spec.source,mode,seed,paragraphs,answers});
+    addText(p.slice(offset),tokens); paragraphs.push(tokens);
+  }
+  return freeze({version:1,id:spec.id,title:spec.title,gradeBand:spec.gradeBand,source:spec.source,mode,seed,revision,specHash,paragraphs,answers});
 }
 function addText(text,tokens) { for (const c of Array.from(text)) tokens.push({type:/\p{P}/u.test(c) ? 'punctuation':'plain', text:c}); }

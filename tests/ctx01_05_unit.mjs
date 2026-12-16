@@ -23,3 +23,45 @@ test('rejects sparse and malformed readings and alternates at the safe integer l
  assert.ok(answers.length>1);
  answers.forEach((a,i)=>assert.equal(a.showChar,i%2===0));
 });
+
+
+test('rejects sparse and invalid paragraphs and targets',()=>{
+ for (const mutate of [s=>s.paragraphs=new Array(2),s=>s.targets=new Array(1),s=>s.paragraphs=['  '],s=>s.paragraphs=[1],s=>s.targets=[[]]]) {
+  const s=structuredClone(samples[0]); mutate(s);
+  assert.equal(validate(s).valid,false); assert.throws(()=>build(s));
+ }
+});
+test('mixed mode honors each target and only alternates mixed targets',()=>{
+ const s={version:1,id:'test',title:'test',gradeBand:'middle',source:'user-pasted',paragraphs:['\u5929\u5730\u4eba'],targets:[
+  {id:'a',paragraphIndex:0,start:0,length:1,text:'\u5929',readings:['\u310a\u3127\u3122'],promptType:'writing'},
+  {id:'b',paragraphIndex:0,start:1,length:1,text:'\u5730',readings:['\u3109\u3127\u02cb'],promptType:'zhuyin'},
+  {id:'c',paragraphIndex:0,start:2,length:1,text:'\u4eba',readings:['\u3116\u3123\u02ca'],promptType:'mixed'}]};
+ for (const seed of [0,1]) {
+  const a=build(s,'mixed',seed).answers;
+  assert.equal(a[0].showZhuyin,true); assert.equal(a[1].showChar,true);
+  assert.equal(a[2].showZhuyin,seed===0);
+  assert.ok(build(s,'writing',seed).answers.every(t=>t.showZhuyin));
+  assert.ok(build(s,'zhuyin',seed).answers.every(t=>t.showChar));
+ }
+});
+test('fingerprint tracks spec and settings, revision is immutable',()=>{
+ const s=structuredClone(samples[0]); const original=build(s);
+ assert.equal(original.revision,1); assert.equal(build(s,'mixed',1,{revision:2}).revision,2);
+ assert.notEqual(build(s,'mixed',1,{revision:2}).specHash,original.specHash);
+ assert.throws(()=>build(s,'mixed',1,{revision:1.5}));
+ for (const change of [x=>x.title+='!',x=>x.paragraphs[0]+='\u5b57',x=>x.targets.pop(),x=>x.targets[0].readings[0]='\u3105',x=>x.targets[0].promptType='writing']) {
+  const next=structuredClone(s); change(next); assert.notEqual(build(next).specHash,original.specHash);
+ }
+ assert.notEqual(build(s,'mixed',2).specHash,original.specHash);
+ assert.notEqual(build(s,'writing',1).specHash,original.specHash);
+ assert.ok(Object.isFrozen(original));
+});
+
+test('fingerprint ignores input array toJSON overrides',()=>{
+ const s={version:1,id:'test',title:'test',gradeBand:'middle',source:'user-pasted',paragraphs:['\u5929\u5c71'],targets:[{id:'a',paragraphIndex:0,start:0,length:1,text:'\u5929',readings:['\u310a\u3127\u3122'],promptType:'writing'}]};
+ s.paragraphs.toJSON=()=>['\u5929\u5c71']; s.targets.toJSON=()=>[]; s.targets[0].readings.toJSON=()=>[];
+ const original=build(s).specHash; s.paragraphs[0]='\u5929\u6d77';
+ assert.notEqual(build(s).specHash,original);
+ const changed=build(s).specHash; s.targets[0].readings[0]='\u310a\u3127\u3122\u02ca';
+ assert.notEqual(build(s).specHash,changed);
+});

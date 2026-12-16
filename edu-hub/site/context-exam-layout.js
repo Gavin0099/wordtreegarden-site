@@ -20,14 +20,17 @@ export function renderContextExamSheet(snapshot, options={}) {
   const items=[];
   snapshot.paragraphs.forEach((p,i) => { if (i) items.push({type:'plain',text:'　'}); items.push(...p); });
   const forbidden=/^[\u3002\uff0c\u3001\uff1f\uff01\uff1b\uff1a\u300d\u300f\uff09\u300b\u3009]$/u;
+  const opening=/^[\u300c\u300e\uff08\u300a\u3010\u3008]$/u;
   const columns=[];
   for (let start=0; start<items.length;) {
-    let end=Math.min(start+20,items.length);
-    if (end<items.length && forbidden.test(items[end].text ?? '')) {
-      while (end>start && forbidden.test(items[end-1].text ?? '')) end--;
+    const hardEnd=Math.min(start+20,items.length);
+    let end=hardEnd;
+    while (end>start && end<items.length) {
+      const before=items[end-1].text ?? '', after=items[end].text ?? '';
+      if (!forbidden.test(after) && !opening.test(before) && !(before===after && (before==='\u2026' || before==='\u2014'))) break;
       end--;
-      if (end<=start) throw Error('cannot split column without leading punctuation');
     }
+    if (end<=start) end=hardEnd;
     columns.push(items.slice(start,end)); start=end;
   }
   const pages=Math.max(1,Math.ceil(columns.length/12));
@@ -38,7 +41,16 @@ export function renderContextExamSheet(snapshot, options={}) {
     for (let col=0;col<12;col++) {
       const column=el('div','ctx-column');
       for (const token of (columns[page*12+col] ?? [])) {
-        if (token.type !== 'blank') { column.append(el('span','ctx-text',token.text)); continue; }
+        if (token.type !== 'blank') {
+          const text=el('span','ctx-text',token.text);
+          if (options.showBodyZhuyin === true && typeof token.bodyReading === 'string' && token.bodyReading.trim()) {
+            text.classList.add('ctx-text-with-reading');
+            const bodyReading=reading(token.bodyReading);
+            bodyReading.classList.add('ctx-body-reading');
+            text.append(bodyReading);
+          }
+          column.append(text); continue;
+        }
         const cell=el('span','ctx-cell');
         const char=el('span','ctx-char'+(role === 'answers' && !token.showChar ? ' ctx-answer' : ''), token.showChar || role === 'answers' ? token.answerChar : '');
         const phon=el('span','ctx-reading'+(role === 'answers' && !token.showZhuyin ? ' ctx-answer' : ''));
