@@ -1,9 +1,12 @@
 import { makeExam } from '/zh-worksheet/examData.mjs';
 import { makeWord } from '/zh-worksheet/vocabularyData.mjs';
 import { checkedLessonScope } from '/lesson-transfer.js';
+import { convertSingleCharsToPhrases, PHRASE_READINGS } from '/common-words.js';
 
 const $ = id => document.getElementById(id);
 let exam = null, part = 'child', editRevision = 0, sourceRevision = 0, photoControl = null, photoEntries = null, photoScope = null;
+let previousBeforeConvert = null, convertRevision = 0;
+function clearConversionUndo() { previousBeforeConvert = null; if ($('undo-convert-words')) $('undo-convert-words').hidden = true; }
 const getScope = () => window.EduWeek?.readScope() ?? {ok:false, value:null};
 const sameScope = (a, b) => a?.ok && b?.ok && a.value === b.value;
 const el = (tag, cls, value) => { const n = document.createElement(tag); if (cls) n.className = cls; if (value !== undefined) n.textContent = value; return n; };
@@ -24,7 +27,7 @@ function invalidate() {
   $('pages').replaceChildren(el('div', 'empty', '內容已修改，請重新產生考卷。'));
   $('status').textContent = '';
 }
-for (const id of ['words', 'type']) $(id).addEventListener('input', () => { if (id === 'words') { photoEntries = null; $('photo-to-worksheet').hidden = true; } editRevision++; invalidate(); });
+for (const id of ['words', 'type']) $(id).addEventListener('input', () => { if (id === 'words') { clearConversionUndo(); photoEntries = null; $('photo-to-worksheet').hidden = true; } editRevision++; invalidate(); });
 const photoToWorksheet = el('button', '', '用這批詞語製作生字練習紙');
 photoToWorksheet.id = 'photo-to-worksheet'; photoToWorksheet.type = 'button'; photoToWorksheet.hidden = true;
 $('words').after(photoToWorksheet);
@@ -61,12 +64,63 @@ photoToClass.addEventListener('click', () => {
 const importButton = el('button', 'import-week', '帶入本週國字（每字一題）');
 importButton.type = 'button';
 $('words').before(importButton);
+const convertActions = el('div', 'convert-actions');
+const convertButton = el('button', '', '單字轉成詞語');
+convertButton.id = 'convert-words'; convertButton.type = 'button';
+const undoButton = el('button', '', '還原為單字');
+undoButton.id = 'undo-convert-words'; undoButton.type = 'button'; undoButton.hidden = true;
+convertActions.append(convertButton, undoButton); importButton.after(convertActions);
+undoButton.addEventListener('click', () => {
+  if (previousBeforeConvert === null) return;
+  $('words').value = previousBeforeConvert; clearConversionUndo();
+  editRevision++; invalidate(); tabDraft?.save(); $('status').textContent = '已還原轉換前的內容。';
+});
+convertButton.addEventListener('click', async () => {
+  const original = $('words').value, lines = original.split(/\r?\n/u);
+  if (!lines.some(line => /^\p{Script=Han}(?:\s|$)/u.test(line.trim()))) {
+    $('status').textContent = '目前內容都已是詞語，不需要轉換。'; return;
+  }
+  const scope = checkedLessonScope(), revision = editRevision, source = sourceRevision;
+  if (!scope?.ok) return;
+  const myConvertRevision = ++convertRevision;
+  const result = convertSingleCharsToPhrases(lines, {lessonTerms:pickerApi?.getLessonTerms() ?? []});
+  let db;
+  try { db = await loadReadings(); } catch (_) { db = null; }
+  const current = () => myConvertRevision === convertRevision && revision === editRevision && source === sourceRevision && original === $('words').value && sameScope(scope, checkedLessonScope());
+  if (!current()) return;
+  const resolved = new Map(), ambiguous = new Set();
+  for (const entry of result.entries.filter(e => e.converted && !PHRASE_READINGS[e.text])) for (const char of entry.text) {
+    const raw = db?.[char]?.zhuyin;
+    const readings = [...new Set((Array.isArray(raw) ? raw : [raw]).filter(v => typeof v === 'string')
+      .flatMap(v => v.split('<br>')).map(v => v.trim().replace(/\u02c9$/u, '')).filter(validReading))];
+    if (readings.length > 1) ambiguous.add(char);
+    resolved.set(char, readings.length === 1 ? readings[0] : '');
+  }
+  if (db && [...resolved].some(([char, reading]) => !reading && !ambiguous.has(char))) {
+    try {
+      const {loadFallback, resolveReading} = await import('/phonetic-fallback.js');
+      const fallback = await loadFallback();
+      for (const [char, reading] of resolved) if (!reading && !ambiguous.has(char)) resolved.set(char, resolveReading(char, '', db, fallback));
+    } catch (_) { /* Leave incomplete readings for the user to review. */ }
+    if (!current()) return;
+  }
+  $('words').value = result.entries.map(entry => {
+    if (!entry.converted) return entry.originalLine;
+    const readings = PHRASE_READINGS[entry.text] ?? Array.from(entry.text, char => resolved.get(char));
+    return readings.every(Boolean) ? [entry.text, ...readings].join(' ') : entry.text;
+  }).join('\n');
+  photoEntries = null; photoToWorksheet.hidden = true; photoToClass.hidden = true;
+  editRevision++; invalidate(); tabDraft?.save();
+  previousBeforeConvert = original; undoButton.hidden = false;
+  $('status').textContent = `已將 ${result.convertedCount} 個單字轉成詞語（保留原有詞語 ${result.keptCount} 題；${result.unmatchedCount} 個字未配到詞語，已保留單字）；請核對注音後產生。`;
+});
 importButton.addEventListener('click', () => {
   if ($('words').value.trim() && !window.confirm('目前已有輸入內容，帶入本週國字會取代它。確定繼續嗎？')) return;
   try {
     const recipe = window.EduWeek.readChineseForExam();
     if (!recipe) { $('status').textContent = '目前沒有已保留的國語教材，請自行輸入詞語。'; return; }
     tabDraft?.reset();
+    clearConversionUndo(); editRevision++;
     appliedLesson = null;
     photoEntries = null; photoToWorksheet.hidden = true; if (typeof photoToClass !== 'undefined') photoToClass.hidden = true;
     $('words').value = recipe.readings.map(item => `${item.char}${item.zhuyin ? ' ' + item.zhuyin : ''}`).join('\n');
@@ -98,6 +152,7 @@ async function applyReadings(readings, label, expectedScope = checkedLessonScope
     words = null, current = () => true, confirmed = false) {
   if (!expectedScope?.ok) { $('status').textContent = '無法確認目前孩子，請自行輸入詞語。'; return false; }
   if (!confirmed && $('words').value.trim() && !window.confirm('帶入教材會取代目前輸入，確定繼續嗎？')) return false;
+  convertRevision++; clearConversionUndo();
   const before = editRevision, original = $('words').value;
   let db, failed = false;
   if (readings.some(item => !item.zhuyin)) {
@@ -121,6 +176,7 @@ async function applyReadings(readings, label, expectedScope = checkedLessonScope
     if (!current() || before !== editRevision || original !== $('words').value || expectedSource !== sourceRevision || !sameScope(expectedScope, checkedLessonScope())) return false;
   }
   photoEntries = null; photoToWorksheet.hidden = true; if (typeof photoToClass !== 'undefined') photoToClass.hidden = true;
+  clearConversionUndo();
   let offset = 0;
   const prompts = words || resolved.map(entry => entry.char);
   tabDraft?.reset();
@@ -139,13 +195,14 @@ async function applyReadings(readings, label, expectedScope = checkedLessonScope
 }
 const picker = $('exam-picker');
 const summary = document.querySelector('.lesson-summary');
-picker.addEventListener('change', () => { sourceRevision++; summary.replaceChildren(); });
+picker.addEventListener('change', () => { sourceRevision++; convertRevision++; clearConversionUndo(); summary.replaceChildren(); });
 let appliedLesson = null, tabDraft = null;
 $('words').addEventListener('input', () => { appliedLesson = null; tabDraft?.save(!$('words').value); });
 $('type').addEventListener('input', () => tabDraft?.save());
 picker.addEventListener('lesson-edition-change', () => {
   if (appliedLesson === null) return;
   if ($('words').value === appliedLesson) {
+    clearConversionUndo();
     $('words').value = '';
     editRevision++;
     invalidate();
@@ -170,6 +227,7 @@ async function selectSource(button) {
         if ($('words').value.trim() && !confirm('帶入照片內容會取代目前輸入，確定繼續嗎？')) return false;
         if (request !== sourceRevision || !sameScope(scope, getScope())) return false;
         tabDraft?.reset();
+        clearConversionUndo();
         appliedLesson = null;
         photoEntries = items.map(item => ({...item, blanks: [...item.blanks]})); photoScope = scope.value; photoToWorksheet.hidden = false; photoToClass.hidden = !classTransferAvailable();
         $('words').value = items.map(item => `${item.word} ${item.pronunciation.join(' ')}`).join('\n');
@@ -234,6 +292,7 @@ async function receiveWorksheetTransfer(scope, current) {
         const flat = checked.flatMap(item => [...item.word].map((char, i) => ({char, zhuyin:item.pronunciation[i]})));
         if (JSON.stringify(flat) !== JSON.stringify(transfer.readings)) throw Error('照片內容不相符');
         photoEntries = checked; photoToWorksheet.hidden = false; photoToClass.hidden = !classTransferAvailable();
+        clearConversionUndo();
         $('words').value = checked.map(item => `${item.word} ${item.pronunciation.join(' ')}`).join('\n');
         editRevision++; invalidate(); $('status').textContent = '已帶入確認的詞語、注音與挖空；僅限本機使用。';
         return true;
@@ -245,6 +304,7 @@ async function receiveWorksheetTransfer(scope, current) {
 }
 let sourceScope = getScope();
 function clearFamilyEditor() {
+  clearConversionUndo();
   photoControl?.destroy();
   photoControl = null;
   $('exam-photo').hidden = true;
@@ -391,7 +451,7 @@ $('print').addEventListener('click', () => { if (exam) window.print(); });
       load(content, baseline) {
         if (content === null) content = {words:'', type:'character', photoEntries:null};
         if (typeof content.words !== 'string' || !['mixed','character','zhuyin'].includes(content.type)) return false;
-        $('words').value = content.words;
+        clearConversionUndo(); $('words').value = content.words;
         appliedLesson = baseline === content.words ? baseline : null;
         $('type').value = content.type;
         photoEntries = content.photoEntries;

@@ -48,3 +48,6 @@
 @media print { .teacher-entry { display: none !important; } }
 
 @media screen and (max-width:800px) { .layout { gap:16px; } }
+.convert-actions { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0; }
+.convert-actions button { max-width:100%; }
+.convert-actions [hidden] { display:none; }
