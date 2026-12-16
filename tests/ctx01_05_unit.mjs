@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 const load = async p => import('data:text/javascript;base64,' + Buffer.from(await readFile(new URL(p,import.meta.url))).toString('base64'));
 const {validateContextExamSpec: validate, buildContextExamSnapshot: build} = await load('../edu-hub/site/context-exam-contract.js');
-const {contextExamSamples:samples} = await load('../edu-hub/site/context-exam-samples.js');
+const {contextExamSamples:samples,contextExamManifest:manifest} = await load('../edu-hub/site/context-exam-samples.js');
 test('samples and invalid contracts',()=>{
  for(const s of samples) assert.deepEqual(validate(s),{valid:true,errors:[]});
  for(const mutate of [s=>s.targets.push({...s.targets[0],id:'duplicate-location'}),s=>s.targets[0].start++,s=>s.targets[0].readings=[],s=>s.targets[0].readings[0]='bad']) { const s=structuredClone(samples[0]); mutate(s); assert.equal(validate(s).valid,false); assert.throws(()=>build(s)); }
@@ -54,6 +54,7 @@ test('fingerprint tracks spec and settings, revision is immutable',()=>{
  }
  assert.notEqual(build(s,'mixed',2).specHash,original.specHash);
  assert.notEqual(build(s,'writing',1).specHash,original.specHash);
+ assert.notEqual(build(s,'mixed',1,{revision:1,showBodyZhuyin:true}).specHash,build(s,'mixed',1,{revision:1,showBodyZhuyin:false}).specHash);
  assert.ok(Object.isFrozen(original));
 });
 
@@ -65,3 +66,5 @@ test('fingerprint ignores input array toJSON overrides',()=>{
  const changed=build(s).specHash; s.targets[0].readings[0]='\u310a\u3127\u3122\u02ca';
  assert.notEqual(build(s).specHash,changed);
 });
+
+test('original manifest matches every sample and is deeply frozen',()=>{ assert.ok(Object.isFrozen(manifest)); assert.equal(manifest.length,samples.length); assert.equal(new Set(manifest.map(x=>x.id)).size,samples.length); for(const [i,m] of manifest.entries()){ const s=samples[i]; assert.ok(Object.isFrozen(m) && Object.isFrozen(m.targetCoverage)); assert.deepEqual(m,{id:s.id,version:s.version,title:s.title,gradeBand:s.gradeBand,targetCoverage:[...new Set(s.targets.map(t=>t.text))],source:'original-sample',rights:'WordTreeGarden original sample (public)',reviewStatus:'reviewed',availableScope:'public'}); } });
