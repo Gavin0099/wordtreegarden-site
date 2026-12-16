@@ -173,6 +173,7 @@ def change_lesson(context, base, target):
     # Old tab drafts have no edit flag. Protect their settings even for a V1
     # transfer of the same character, which carries no readings or settings.
     if target == 'worksheet':
+        page.locator('.zh-readings summary').click()
         reading.fill('ㄒㄧㄤˋ')
     else:
         page.locator('#type').select_option('zhuyin')
