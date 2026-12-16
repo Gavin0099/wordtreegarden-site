@@ -154,7 +154,7 @@ def build_hub(photo_assets=None, english_trial_dir=None, english_app_url=None,
     pins = json.loads((ROOT / 'edu-hub/r10-source.json').read_text(encoding='utf-8'))['files']
     vendor = json.loads(checked(SITE / 'vendor/sources.json', pins['site/vendor/sources.json']))
     files = {}
-    for name in ('context-exam-contract.js', 'context-exam-samples.js', 'context-exam-layout.js', 'context-exam.css'):
+    for name in ('context-exam-contract.js', 'context-exam-samples.js', 'context-exam-layout.js', 'context-exam-ui.js', 'context-exam.css'):
         files[name] = (SITE / name).read_bytes().replace(b'\r\n', b'\n')
     public = pages.PUBLIC_ROUTES
     for route in (*public, *pages.PRIVATE_PAGES):
@@ -268,13 +268,15 @@ def build_hub(photo_assets=None, english_trial_dir=None, english_app_url=None,
     elif english_trial_presentation == 'paused':
         files[verify_english_trial.TRIAL_PATH] = verify_english_trial.PAUSED_PAGE.read_bytes()
     public_paths = [pages.route_url(route) for route in public] + ['/app/']
-    assets = ['/' + name for name in files if (name in pages.SITE_FILES or name in ('pwa-install.js', 'share.js', 'styles.css', 'photo-source.js', 'photo-capability.js') or name.startswith(('zh-worksheet/', 'vendor/'))) and name not in ('zh-worksheet/stroke-data/verified-tw.js', 'lesson-catalog.js')]
+    context_assets = {'context-exam-ui.js', 'context-exam-contract.js', 'context-exam-layout.js', 'context-exam-samples.js', 'context-exam.css'}
+    assets = ['/' + name for name in files if (name in context_assets or name in pages.SITE_FILES or name in ('pwa-install.js', 'share.js', 'styles.css', 'photo-source.js', 'photo-capability.js') or name.startswith(('zh-worksheet/', 'vendor/'))) and name not in ('zh-worksheet/stroke-data/verified-tw.js', 'lesson-catalog.js')]
     allowed = sorted(set(public_paths + assets))
     core = {'unified.css', 'site.css', 'site.js', 'pwa-install.js', 'share.js', 'assets/brand.webmanifest',
             'chinese.css', 'chinese.js', 'dictation.css', 'dictation.js', 'english-word-packs.js',
             'print-system.css', 'worksheet-print.css', 'lesson-import.js', 'lesson-transfer.js',
             'lesson-receiver.js', 'lesson-session.js', 'lesson-workbook.js',
             'lesson-picker.css', 'lesson-picker.js', 'curriculum.css', 'curriculum.js'}
+    core.update(context_assets)
     core.update(name for name in pages.SITE_FILES if name.endswith(('.js', '.css')) and name in files)
     core.update(name for name in files if name.startswith('zh-worksheet/') and
                 ((name.endswith(('.html', '.css', '.js')) and not name.endswith('verified-tw.js')) or

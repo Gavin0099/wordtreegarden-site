@@ -1,4 +1,4 @@
-const el = (tag, cls, text) => { const n=document.createElement(tag); if (cls) n.className=cls; if (text !== undefined) n.textContent=text; return n; };
+﻿const el = (tag, cls, text) => { const n=document.createElement(tag); if (cls) n.className=cls; if (text !== undefined) n.textContent=text; return n; };
 function reading(value) {
   const box=el('span','ctx-phonetic');
   const neutral=value.startsWith('\u02d9');
@@ -19,8 +19,8 @@ export function renderContextExamSheet(snapshot, options={}) {
   const root=el('div','ctx-sheet');
   const items=[];
   snapshot.paragraphs.forEach((p,i) => { if (i) items.push({type:'plain',text:'　'}); items.push(...p); });
-  const forbidden=/^[\u3002\uff0c\u3001\uff1f\uff01\uff1b\uff1a\u300d\u300f\uff09\u300b\u3009]$/u;
-  const opening=/^[\u300c\u300e\uff08\u300a\u3010\u3008]$/u;
+  const forbidden=/^[\u3002\uff0c\u3001\uff1f\uff01\uff1b\uff1a\u300d\u300f\uff09\u300b\u3009\u3015]$/u;
+  const opening=/^[\u300c\u300e\uff08\u300a\u3010\u3008\u3014]$/u;
   const columns=[];
   for (let start=0; start<items.length;) {
     const hardEnd=Math.min(start+20,items.length);
@@ -36,16 +36,17 @@ export function renderContextExamSheet(snapshot, options={}) {
   const pages=Math.max(1,Math.ceil(columns.length/12));
   for (let page=0;page<pages;page++) {
     const sheet=el('section','ctx-page');
-    sheet.append(el('header','ctx-header',`${options.title ?? snapshot.title}（${role === 'student' ? '學生卷' : '答案卷'}）`));
+    sheet.append(el('div','ctx-header',`${options.title ?? snapshot.title}（${role === 'student' ? '學生卷' : '答案卷'}）　姓名：＿＿＿＿＿　日期：＿＿＿＿＿`));
     const body=el('div','ctx-body');
     for (let col=0;col<12;col++) {
       const column=el('div','ctx-column');
       for (const token of (columns[page*12+col] ?? [])) {
         if (token.type !== 'blank') {
           const text=el('span','ctx-text',token.text);
-          if (options.showBodyZhuyin === true && typeof token.bodyReading === 'string' && token.bodyReading.trim()) {
+          const bodyReadingValue = token.bodyReading || options.bodyReadings?.[token.text];
+          if (options.showBodyZhuyin === true && typeof bodyReadingValue === 'string' && bodyReadingValue.trim()) {
             text.classList.add('ctx-text-with-reading');
-            const bodyReading=reading(token.bodyReading);
+            const bodyReading=reading(bodyReadingValue);
             bodyReading.classList.add('ctx-body-reading');
             text.append(bodyReading);
           }
@@ -59,7 +60,7 @@ export function renderContextExamSheet(snapshot, options={}) {
       }
       body.append(column);
     }
-    sheet.append(body,el('footer','ctx-footer',`字樹花園 · ${page+1} / ${pages}`)); root.append(sheet);
+    const footer=el('footer','ctx-footer',`字樹花園 · ${page+1} / ${pages}`); const qr=el('img','ctx-qr'); qr.src='/assets/qr-wordtreegarden.svg'; qr.alt=''; footer.append(qr); sheet.append(body,footer); root.append(sheet);
   }
   return root;
 }
