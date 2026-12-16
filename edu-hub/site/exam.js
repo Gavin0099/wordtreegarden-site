@@ -70,7 +70,7 @@ const convertButton = el('button', '', '單字轉成詞語');
 convertButton.id = 'convert-words'; convertButton.type = 'button';
 const undoButton = el('button', '', '還原為單字');
 undoButton.id = 'undo-convert-words'; undoButton.type = 'button'; undoButton.hidden = true;
-convertActions.append(convertButton, undoButton); importButton.after(convertActions);
+importButton.before(convertActions); convertActions.append(importButton, convertButton, undoButton);
 undoButton.addEventListener('click', () => {
   if (previousBeforeConvert === null) return;
   $('words').value = previousBeforeConvert; clearConversionUndo();

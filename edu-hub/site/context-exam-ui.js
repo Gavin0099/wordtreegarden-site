@@ -6,10 +6,12 @@ import {contextExamSamples} from '/context-exam-samples.js';
 
 export function mountContextExam({loadReadings, phraseReadings, invalidate, getWords}) {
   const $ = id => document.getElementById(id), panel = $('context-exam-panel');
-  panel.innerHTML = `<label for="ctx-targets-input">本次目標生字／詞語</label><textarea id="ctx-targets-input" rows="3" placeholder="以空白、逗號或換行分隔"></textarea><button type="button" id="ctx-sync">從字詞練習帶入目標</button>
+  panel.innerHTML = `<section class="ctx-step"><h3>步驟 1｜選擇或貼上文章</h3>
   <label for="ctx-sample">原創示範文章</label><select id="ctx-sample"><option value="">選擇原創示範文章</option><option value="0">低年段：小小花園</option><option value="1">中年段：雨後的路</option><option value="2">高年段：河邊的約定</option></select>
-  <p id="ctx-source">來源：本機自備文章（僅存於此裝置，不自動上傳）</p><p>僅保存於此瀏覽器目前使用身分，不會自動上傳雲端。</p><button type="button" id="ctx-save-article">保存這篇文章到本機清單</button><button type="button" id="ctx-save-copy">另存新文章</button><div id="ctx-saved-list"></div><label for="ctx-title">文章標題</label><input id="ctx-title" type="text"><label for="ctx-article">文章內容（請貼上有權使用的純文字）</label><textarea id="ctx-article" rows="10"></textarea><p id="ctx-coverage" aria-live="polite"></p><div id="ctx-occurrences"></div>
-  <label for="ctx-mode">題型</label><select id="ctx-mode"><option value="writing">看注音寫國字</option><option value="zhuyin">看國字寫注音</option><option value="mixed">混合題型</option></select><label><input type="checkbox" id="ctx-body-zhuyin"> 正文顯示注音</label><button type="button" id="ctx-generate">產生文章情境考卷</button><p id="ctx-status" role="status" aria-live="polite"></p>`;
+  <p id="ctx-source">來源：本機自備文章（僅存於此裝置，不自動上傳）</p><label for="ctx-title">文章標題</label><input id="ctx-title" type="text"><label for="ctx-article">文章內容（請貼上有權使用的純文字）</label><textarea id="ctx-article" rows="8"></textarea>
+  <div class="ctx-library"><strong>本機文章庫與保存</strong><div class="ctx-library-actions"><button type="button" id="ctx-save-article">保存這篇文章到本機清單</button><button type="button" id="ctx-save-copy">另存新文章</button></div><div id="ctx-saved-list"></div></div></section>
+  <section class="ctx-step"><h3>步驟 2｜確認要考的生字與詞語</h3><label for="ctx-targets-input">本次目標生字／詞語</label><textarea id="ctx-targets-input" rows="3" placeholder="以空白、逗號或換行分隔"></textarea><button type="button" id="ctx-sync">從字詞練習帶入目標</button><p id="ctx-coverage" aria-live="polite"></p><div id="ctx-occurrences"></div></section>
+  <section class="ctx-step"><h3>步驟 3｜題型與產生考卷</h3><label for="ctx-mode">題型</label><select id="ctx-mode"><option value="writing">看注音寫國字</option><option value="zhuyin">看國字寫注音</option><option value="mixed">混合題型</option></select><label><input type="checkbox" id="ctx-body-zhuyin"> 正文顯示注音</label><button type="button" id="ctx-generate">產生文章情境考卷</button><p id="ctx-status" role="status" aria-live="polite"></p></section>`;
   let mode = 'words', revision = 0, snapshot = null, occurrences = [], db = null, sample = null, modeVersion = 0;
   let owner = undefined, scopeKey = null, savedId = null, initialized = false, userTypedBeforeReady = false, pendingGenerate = false;
   const sourceLabel = () => { $('ctx-source').textContent = sample ? `來源：字樹花園原創示範文章（v${sample.version}）` : '來源：本機自備文章（僅存於此裝置，不自動上傳）'; };

@@ -25,6 +25,11 @@ try:
   mp.locator('#ctx-generate').click(); mp.locator('#answers').click()
   chars = mp.locator('#pages .ctx-cell .ctx-char').all_text_contents()
   assert chars and set(chars) == {'花', '水'}, chars
+  b1 = mp.locator('#ctx-save-article').bounding_box(); b2 = mp.locator('#ctx-save-copy').bounding_box(); art = mp.locator('#ctx-article').bounding_box()
+  assert b1['height'] >= 44 and b2['height'] >= 44, (b1, b2)
+  assert b1['y'] >= art['y'] + art['height'] - 1, (b1, art)
+  gap = (b2['x'] - (b1['x'] + b1['width'])) if abs(b1['y'] - b2['y']) < 4 else (b2['y'] - (b1['y'] + b1['height']))
+  assert gap >= 8, (gap, b1, b2)
   mobile.close()
   ctx = browser.new_context(service_workers='block')
   page = ctx.new_page(); page.goto(base+'/tools/chinese-exam/')

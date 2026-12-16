@@ -24,6 +24,13 @@ with loopback(Path(sys.argv[1]).resolve()) as base, sync_playwright() as pw:
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
         with page.expect_download(timeout=100000) as info:
             page.locator('#zh-download').tap()
+        sb = page.locator('.zh-editor .zh-status').bounding_box()
+        assert sb and sb['width'] <= 2 and sb['height'] <= 2, sb
+        assert page.locator('.zh-editor .zh-status').get_attribute('aria-live') == 'polite'
+        assert page.locator('.zh-action-status').is_visible()
+        assert page.locator('.zh-has-output').count() == 1
+        assert page.locator('#zh-print').evaluate('el => getComputedStyle(el).backgroundColor') == 'rgb(36, 91, 73)'
+        assert page.locator('#zh-download').evaluate('el => getComputedStyle(el).backgroundColor') == 'rgb(255, 255, 255)'
         path = info.value.path()
         assert Path(path).read_bytes().startswith(b'%PDF-')
         box = PdfReader(path).pages[0].mediabox
