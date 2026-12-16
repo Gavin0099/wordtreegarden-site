@@ -11,7 +11,7 @@ export function mountContextExam({loadReadings, phraseReadings, invalidate, getW
   <p id="ctx-source">來源：本機自備文章（僅存於此裝置，不自動上傳）</p><p>僅保存於此瀏覽器目前使用身分，不會自動上傳雲端。</p><button type="button" id="ctx-save-article">保存這篇文章到本機清單</button><button type="button" id="ctx-save-copy">另存新文章</button><div id="ctx-saved-list"></div><label for="ctx-title">文章標題</label><input id="ctx-title" type="text"><label for="ctx-article">文章內容（請貼上有權使用的純文字）</label><textarea id="ctx-article" rows="10"></textarea><p id="ctx-coverage" aria-live="polite"></p><div id="ctx-occurrences"></div>
   <label for="ctx-mode">題型</label><select id="ctx-mode"><option value="writing">看注音寫國字</option><option value="zhuyin">看國字寫注音</option><option value="mixed">混合題型</option></select><label><input type="checkbox" id="ctx-body-zhuyin"> 正文顯示注音</label><button type="button" id="ctx-generate">產生文章情境考卷</button><p id="ctx-status" role="status" aria-live="polite"></p>`;
   let mode = 'words', revision = 0, snapshot = null, occurrences = [], db = null, sample = null, modeVersion = 0;
-  let owner = undefined, scopeKey = null, savedId = null, initialized = false, userTypedBeforeReady = false;
+  let owner = undefined, scopeKey = null, savedId = null, initialized = false, userTypedBeforeReady = false, pendingGenerate = false;
   const sourceLabel = () => { $('ctx-source').textContent = sample ? `來源：字樹花園原創示範文章（v${sample.version}）` : '來源：本機自備文章（僅存於此裝置，不自動上傳）'; };
   const payload = () => ({title:$('ctx-title').value, article:$('ctx-article').value, paragraphs:paragraphs(), targetsText:$('ctx-targets-input').value, occurrences:structuredClone(occurrences), mode:$('ctx-mode').value, bodyZhuyin:$('ctx-body-zhuyin').checked, sampleId:sample?.id || null, id:savedId});
   function saveDraft() { if (initialized && scopeKey !== null && checkedLessonScope()?.value === owner) writeLessonState(contextDraftKey,payload(),owner); }
@@ -19,19 +19,34 @@ export function mountContextExam({loadReadings, phraseReadings, invalidate, getW
   const storageKey = () => 'edu-context-exam-saved-v1:' + scopeKey;
   function records() { try { const v=JSON.parse(localStorage.getItem(storageKey()) || '[]'); return Array.isArray(v) ? v.filter(x=>x && typeof x.id==='string') : []; } catch { return []; } }
   function loadState(data) { if (!data || typeof data.title !== 'string' || typeof data.targetsText !== 'string' || !Array.isArray(data.occurrences)) return; $('ctx-title').value=data.title; $('ctx-article').value=typeof data.article==='string' ? data.article : (data.paragraphs || []).join('\n'); $('ctx-targets-input').value=data.targetsText; $('ctx-mode').value=['writing','zhuyin','mixed'].includes(data.mode) ? data.mode : 'writing'; $('ctx-body-zhuyin').checked=!!data.bodyZhuyin; sample=contextExamSamples.find(x=>x.id===data.sampleId) || null; $('ctx-sample').value=sample ? String(contextExamSamples.indexOf(sample)) : ''; savedId=data.id || null; occurrences=data.occurrences; scan(); sourceLabel(); }
-  function clearEditor() { $('ctx-title').value=''; $('ctx-article').value=''; $('ctx-targets-input').value=''; $('ctx-sample').value=''; $('ctx-mode').value='writing'; $('ctx-body-zhuyin').checked=false; sample=null; savedId=null; occurrences=[]; scan(); sourceLabel(); revision++; snapshot=null; invalidate(); }
+  function clearEditor() { pendingGenerate=false; $('ctx-title').value=''; $('ctx-article').value=''; $('ctx-targets-input').value=''; $('ctx-sample').value=''; $('ctx-mode').value='writing'; $('ctx-body-zhuyin').checked=false; sample=null; savedId=null; occurrences=[]; scan(); sourceLabel(); revision++; snapshot=null; invalidate(); }
   function showSaved() { const root=$('ctx-saved-list'); root.replaceChildren(); root.hidden=scopeKey===null; $('ctx-save-article').disabled=$('ctx-save-copy').disabled=scopeKey===null; if(scopeKey===null) return; for(const item of records()) { const row=document.createElement('div'), open=document.createElement('button'), del=document.createElement('button'); open.type=del.type='button'; open.textContent=item.title || '未命名文章'; del.textContent='刪除'; open.addEventListener('click',()=>{if(currentKey(checkedLessonScope())!==scopeKey)return; loadState(item); dirty();}); del.addEventListener('click',()=>{if(currentKey(checkedLessonScope())!==scopeKey)return; try { localStorage.setItem(storageKey(),JSON.stringify(records().filter(x=>x.id!==item.id))); if(savedId===item.id) savedId=null; showSaved(); saveDraft(); } catch {} }); row.append(open,del); root.append(row); } }
-  function validScope() { const current=checkedLessonScope(); if (!current?.ok || current.value!==owner || currentKey(current)!==scopeKey) { clearEditor(); return false; } return true; }
-  function scopeCheck() { const scope=checkedLessonScope(), key=currentKey(scope); if(!initialized) return; const fam=window.EduFamilySync?.getState?.(); if(key===null && scopeKey && scopeKey.startsWith('child:') && fam?.authenticated && fam?.enabled && fam?.activeChild && (fam.phase==='syncing' || fam.pending)) { const id=window.EduFamilyLearning?.selection?.(); if(id?.child && 'child:' + JSON.stringify([id.owner,id.family,id.child]) === scopeKey) return; } if(key!==scopeKey || (scope?.value !== owner)) { if (!(userTypedBeforeReady && owner === undefined && key !== null)) clearEditor(); scopeKey=key; owner=scope?.value; if(key!==null) { if(userTypedBeforeReady) { userTypedBeforeReady=false; saveDraft(); } else loadState(readLessonState(contextDraftKey)); } } showSaved(); }
+  function validScope() {
+    const current=checkedLessonScope(), nextKey=currentKey(current);
+    if (!current?.ok || nextKey===null) {
+      if (scopeKey?.startsWith('child:') || scopeKey?.startsWith('signed-in-local:')) {
+        clearEditor(); scopeKey=null; owner=undefined; showSaved();
+        $('ctx-status').textContent='目前家庭或登入身分無法確認，已保護並清除編輯內容，請重新整理或重新登入後再試。';
+      } else $('ctx-status').textContent='正在確認使用身分，請稍候再按一次產生考卷。';
+      return false;
+    }
+    if (owner===undefined && scopeKey===null) { owner=current.value; scopeKey=nextKey; showSaved(); saveDraft(); return true; }
+    if (current.value!==owner || nextKey!==scopeKey) {
+      clearEditor(); owner=current.value; scopeKey=nextKey; showSaved();
+      $('ctx-status').textContent='使用身分已切換，已清除上一位使用者的編輯內容。'; return false;
+    }
+    return true;
+  }
+  function scopeCheck() { const scope=checkedLessonScope(), key=currentKey(scope); if(!initialized) return; const fam=window.EduFamilySync?.getState?.(); if(key===null && scopeKey && scopeKey.startsWith('child:') && fam?.authenticated && fam?.enabled && fam?.activeChild && (fam.phase==='syncing' || fam.pending)) { const id=window.EduFamilyLearning?.selection?.(); if(id?.child && 'child:' + JSON.stringify([id.owner,id.family,id.child]) === scopeKey) return; } if(key!==scopeKey || (scope?.value !== owner)) { if (!(userTypedBeforeReady && owner === undefined && key !== null)) clearEditor(); scopeKey=key; owner=scope?.value; if(key!==null) { if(userTypedBeforeReady) { userTypedBeforeReady=false; saveDraft(); } else loadState(readLessonState(contextDraftKey)); } } showSaved(); if(key!==null && scope?.ok && pendingGenerate && mode==='context') { pendingGenerate=false; runGenerate(); } }
   function saveArticle(copy=false) { if(!validScope()) return; const latest=records(); const id=(!copy && savedId && latest.some(x=>x.id===savedId) && savedId) || crypto.randomUUID(), item={...payload(),sampleId:null,id,updatedAt:new Date().toISOString()}; try { const list=latest.filter(x=>x.id!==id); list.push(item); localStorage.setItem(storageKey(),JSON.stringify(list)); savedId=id; sample=null; sourceLabel(); showSaved(); saveDraft(); } catch { $('ctx-status').textContent='無法保存，請檢查瀏覽器儲存空間。'; } }
   $('ctx-save-article').addEventListener('click',()=>saveArticle()); $('ctx-save-copy').addEventListener('click',()=>saveArticle(true));
   $('ctx-save-article').disabled=$('ctx-save-copy').disabled=true; $('ctx-saved-list').hidden=true;
   window.addEventListener('storage', e=>{if(e.key===storageKey() && savedId && !records().some(x=>x.id===savedId)) { savedId=null; saveDraft(); }});
-  onLessonScopeCheck(scopeCheck); Promise.resolve(window.EduFamilyLearning?.ready).then(()=>{initialized=true; scopeCheck();},()=>{initialized=true; scopeCheck();});
+  onLessonScopeCheck(scopeCheck); Promise.resolve(window.EduFamilyLearning?.ready).then(()=>{initialized=true; scopeCheck(); if(scopeKey===null) Promise.resolve().then(scopeCheck);},()=>{initialized=true; scopeCheck(); if(scopeKey===null) Promise.resolve().then(scopeCheck);});
   const overlaps = (a,b) => a.paragraphIndex === b.paragraphIndex && a.start < b.start + b.text.length && b.start < a.start + a.text.length;
   const valid = v => /^(?:˙(?:[\u3105-\u3119][\u3127-\u3129]?[\u311a-\u3126]?|[\u3127-\u3129][\u311a-\u3126]?|[\u311a-\u3126])|(?:[\u3105-\u3119][\u3127-\u3129]?[\u311a-\u3126]?|[\u3127-\u3129][\u311a-\u3126]?|[\u311a-\u3126])[ˊˇˋ]?)$/u.test(v);
   const readings = char => [...new Set((Array.isArray(db?.[char]?.zhuyin) ? db[char].zhuyin : [db?.[char]?.zhuyin]).filter(x => typeof x === 'string').flatMap(x => x.split('<br>')).map(x => x.trim().replace(/ˉ$/u,'')).filter(valid))];
-  const dirty = () => { revision++; snapshot = null; invalidate(); $('ctx-status').textContent = ''; saveDraft(); };
+  const dirty = () => { pendingGenerate=false; revision++; snapshot = null; invalidate(); $('ctx-status').textContent = ''; saveDraft(); };
   const paragraphs = () => $('ctx-article').value.split(/\r?\n/u).filter(x => x.trim());
   const targets = () => [...new Set($('ctx-targets-input').value.split(/[\s,，、]+/u).filter(x => /^\p{Script=Han}+$/u.test(x)))];
   function scan() {
@@ -74,21 +89,27 @@ export function mountContextExam({loadReadings, phraseReadings, invalidate, getW
       }); group.dataset.key=o.key; root.append(group);
     });
   }
-  for (const id of ['ctx-targets-input','ctx-title','ctx-article']) $(id).addEventListener('input',()=>{if(!initialized) userTypedBeforeReady=true; if(id==='ctx-article') { sample=null; sourceLabel(); } if(id!=='ctx-title') scan(); dirty();});
+  for (const id of ['ctx-targets-input','ctx-title','ctx-article']) $(id).addEventListener('input',()=>{if(owner===undefined && scopeKey===null) userTypedBeforeReady=true; if(id==='ctx-article') { sample=null; sourceLabel(); } if(id!=='ctx-title') scan(); dirty();});
   for (const id of ['ctx-mode','ctx-body-zhuyin']) $(id).addEventListener('change',dirty);
-  $('ctx-sample').addEventListener('change',()=>{const n=$('ctx-sample').value;if(n==='') return; sample=contextExamSamples[Number(n)]; $('ctx-title').value=sample.title;$('ctx-article').value=sample.paragraphs.join('\n');occurrences=[];savedId=null;scan();sourceLabel();dirty();});
+  $('ctx-sample').addEventListener('change',()=>{const n=$('ctx-sample').value;if(n==='') return; if(owner===undefined && scopeKey===null) userTypedBeforeReady=true; sample=contextExamSamples[Number(n)]; $('ctx-title').value=sample.title;$('ctx-article').value=sample.paragraphs.join('\n');if(!$('ctx-targets-input').value.trim()) $('ctx-targets-input').value=[...new Set(sample.targets.map(t=>t.text))].join('、');occurrences=[];savedId=null;scan();sourceLabel();dirty();});
   $('ctx-sync').addEventListener('click',()=>applyTargets(getWords().split(/\r?\n/u).map(x=>x.trim().split(/\s+/u)[0]).filter(Boolean)));
   function applyTargets(items){$('ctx-targets-input').value=items.join('、');dirty();scan();}
   function render(role='child') {if(!validScope()) return; if(!snapshot || snapshot.revision!==revision) return; $('child').setAttribute('aria-pressed',String(role==='child'));$('answers').setAttribute('aria-pressed',String(role==='answers'));$('pages').replaceChildren(renderContextExamSheet(snapshot,{role:role==='child'?'student':'answers',showBodyZhuyin:$('ctx-body-zhuyin').checked,bodyReadings:Object.fromEntries(Array.from(new Set(paragraphs().join(''))).map(c=>[c,readings(c)]).filter(([,r])=>r.length===1).map(([c,r])=>[c,r[0]]))}));}
-  $('ctx-generate').addEventListener('click',()=>{
+  function runGenerate(){
+    if(scopeKey===null && owner===undefined && checkedLessonScope()===null) { pendingGenerate=true; $('ctx-status').textContent='正在確認使用身分，確認後將自動產生考卷…'; Promise.resolve().then(scopeCheck); return; }
     if(!validScope()) return;
+    if(!$('ctx-title').value.trim()) { $('ctx-status').textContent='請填寫文章標題。'; return; }
+    if(!paragraphs().length) { $('ctx-status').textContent='請填寫文章內容。'; return; }
+    if(!targets().length) { $('ctx-status').textContent='請填寫目標生字或詞語。'; return; }
+    if(!occurrences.some(o=>o.checked)) { $('ctx-status').textContent='請至少選擇一個題項。'; return; }
     const selected=occurrences.filter(o=>o.checked), missing=selected.filter(o=>o.readings.some(r=>!valid(r)));
     if(missing.length){$('ctx-status').textContent=`請確認讀音：${missing.map(o=>`第 ${o.paragraphIndex+1} 段「${o.text}」#${o.number}`).join('、')}`;return;}
     const spec={version:1,id:'custom-context',title:$('ctx-title').value.trim(),gradeBand:sample?.gradeBand || 'middle',source:sample?'original-sample':'user-pasted',paragraphs:paragraphs(),targets:selected.map((o,i)=>({id:`target-${i}`,paragraphIndex:o.paragraphIndex,start:o.start,length:o.text.length,text:o.text,readings:o.readings,promptType:'mixed'}))};
     const check=validateContextExamSpec(spec);if(!check.valid){$('ctx-status').textContent='請填寫標題、文章並選擇至少一個有效題項。';return;}
     snapshot=buildContextExamSnapshot(spec,$('ctx-mode').value,1,{revision,showBodyZhuyin:$('ctx-body-zhuyin').checked});render();for(const id of ['child','answers','print']) $(id).disabled=false;$('ctx-status').textContent='已產生，請核對讀音後列印。';
-  });
+  }
+  $('ctx-generate').addEventListener('click',runGenerate);
   document.querySelectorAll('[data-exam-mode]').forEach(button=>button.addEventListener('click',()=>{if(mode===button.dataset.examMode)return;mode=button.dataset.examMode;modeVersion++;document.querySelectorAll('[data-exam-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));$('word-exam-panel').hidden=mode==='context';panel.hidden=mode!=='context';dirty();}));
-  loadReadings().then(data=>{if (snapshot) dirty(); db=data; occurrences.forEach(o=>{const phrase=phraseReadings[o.text];Array.from(o.text).forEach((c,i)=>{if(!o.touched[i]&&!o.readings[i]) o.readings[i]=phrase?.[i] || (readings(c).length===1 ? readings(c)[0] : '');});});document.querySelectorAll('#ctx-occurrences fieldset').forEach(group=>{const o=occurrences.find(item=>item.key===group.dataset.key); if(!o)return; group.querySelectorAll('input[data-index]').forEach(input=>{const i=Number(input.dataset.index); if(!o.touched[i] && !input.value && document.activeElement!==input) input.value=o.readings[i]; const char=Array.from(o.text)[i]; updateChoices(input.parentElement.querySelector('[data-choices]'),o,i,char,input);});});}).catch(()=>{});
+  loadReadings().then(data=>{db=data; occurrences.forEach(o=>{const phrase=phraseReadings[o.text];Array.from(o.text).forEach((c,i)=>{if(!o.touched[i]&&!o.readings[i]) o.readings[i]=phrase?.[i] || (readings(c).length===1 ? readings(c)[0] : '');});});document.querySelectorAll('#ctx-occurrences fieldset').forEach(group=>{const o=occurrences.find(item=>item.key===group.dataset.key); if(!o)return; group.querySelectorAll('input[data-index]').forEach(input=>{const i=Number(input.dataset.index); if(!o.touched[i] && !input.value && document.activeElement!==input) input.value=o.readings[i]; const char=Array.from(o.text)[i]; updateChoices(input.parentElement.querySelector('[data-choices]'),o,i,char,input);});});if (snapshot && mode==='context') render($('answers').getAttribute('aria-pressed')==='true' ? 'answers' : 'child');}).catch(()=>{});
   return {active:()=>mode==='context',modeRevision:()=>modeVersion,applyTargets,render,canPrint:()=>mode==='context' && validScope() && !!snapshot && snapshot.revision===revision,reset:()=>{clearEditor();}};
 }
