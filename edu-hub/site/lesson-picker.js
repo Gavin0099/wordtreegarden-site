@@ -880,5 +880,11 @@ export function mountLessonPicker(container, { onApply, management = false, edit
     appliedTerm = null;
     renderLessons();
   }
-  return {restoreSelection, getSelection, clearSelection, ready};
+  function getLessonTerms() {
+    if (!getSelection()) return [];
+    const lessons = safeLessons(chosen).filter(l => selected.has(l.number));
+    return ['gardenWords', 'pediaWords', 'extensions'].flatMap(key =>
+      lessons.flatMap(lesson => Array.isArray(lesson[key]) ? lesson[key] : []));
+  }
+  return {restoreSelection, getSelection, getLessonTerms, clearSelection, ready};
 }
