@@ -172,6 +172,8 @@ jobs:
           node --test tests/exam_word_to_phrase_unit.mjs
           python tests/exam_word_to_phrase.py "$RUNNER_TEMP/hub" chromium
           python tests/wave_a_polish.py "$RUNNER_TEMP/hub" chromium
+          node --test tests/ctx01_05_unit.mjs
+          python tests/ctx05_vertical_layout.py "$RUNNER_TEMP/hub" chromium
           python tests/funnel05c_privacy.py "$RUNNER_TEMP/hub"
       - name: Prepare checked lesson index outside the sites before browser checks
         if: github.event_name == 'pull_request' || contains(fromJSON('["family","family-beta","family-beta-paused"]'), inputs.target)
