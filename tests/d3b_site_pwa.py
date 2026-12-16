@@ -63,7 +63,16 @@ try:
                 names.filter(n => n.startsWith('wtg-public-')).length === 1 &&
                 names.some(n => n.startsWith('wtg-public-upgraded-'));
         }""", arg=old_cache, timeout=15000)
-        assert page.evaluate("caches.open('other-app-cache').then(c => c.match('/other')).then(r => r.text())") == 'other'
+        # controllerchange can reload the page while this read is starting.
+        for attempt in range(3):
+            try:
+                other = page.evaluate("caches.open('other-app-cache').then(c => c.match('/other')).then(r => r.text())")
+                break
+            except Exception as exc:
+                if 'Execution context was destroyed' not in str(exc) or attempt == 2:
+                    raise
+                page.wait_for_load_state('load')
+        assert other == 'other'
         for path in ('/account/', '/account/index.html', '/sync.html', '/workbench/', '/english-trial/'):
             page.goto(base + path)
         cached = page.evaluate("caches.keys().then(async names => (await Promise.all(names.map(async n => (await (await caches.open(n)).keys()).map(r => new URL(r.url).pathname)))).flat())")

@@ -211,9 +211,33 @@ window.EduChinese = {
       return reset;
     }
 
+    let fallbackBlobUrl = null;
+    let pdfFallback = null;
+    let pendingPdfWindow = null;
+    function closePendingPdfWindow() {
+      try { if (pendingPdfWindow && !pendingPdfWindow.closed) pendingPdfWindow.close(); } catch (_) {}
+      pendingPdfWindow = null;
+    }
+    function clearPdfFallback() {
+      if (fallbackBlobUrl) URL.revokeObjectURL(fallbackBlobUrl);
+      fallbackBlobUrl = null;
+      pdfFallback?.remove();
+      pdfFallback = null;
+    }
+    window.addEventListener("pagehide", () => {
+      activeExport?.abort();
+      closePendingPdfWindow();
+      clearPdfFallback();
+    });
+    function shouldUsePdfForPrint() {
+      return /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) ||
+        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    }
     function invalidate() {
+      clearPdfFallback();
       revision++;
       activeExport?.abort();
+      closePendingPdfWindow();
       generated = null;
       updateOutputControls();
       if (pages.length || busy) {
@@ -624,6 +648,22 @@ window.EduChinese = {
       dismissKeyboard();
       const snapshot = generated;
       const printing = action === "print";
+      const mobilePrint = printing && shouldUsePdfForPrint();
+      let pdfWindow = null;
+      if (mobilePrint) {
+        clearPdfFallback();
+        try {
+          pdfWindow = window.open("", "_blank");
+          if (pdfWindow) {
+            pendingPdfWindow = pdfWindow;
+            pdfWindow.opener = null;
+            pdfWindow.document.body.textContent = "正在產生完整列印 PDF…";
+          }
+        } catch (_) {
+          closePendingPdfWindow();
+          pdfWindow = null;
+        }
+      }
       const controller = new AbortController();
       const { signal } = controller;
       activeExport = controller;
@@ -634,15 +674,46 @@ window.EduChinese = {
       // The deadline also bounds renderers that never settle. The embedded
       // engine checks the same signal immediately before saving or printing.
       const timer = setTimeout(() => controller.abort(), 90000);
+      if (mobilePrint) status.textContent = `正在產生完整 ${pages.length} 頁列印 PDF…`;
       try {
         const stopped = new Promise((_, reject) =>
           signal.addEventListener("abort", () => reject(new Error("stopped")), { once: true }));
-        const outcome = await Promise.race([snapshot.renderer.exportWorksheet(signal, action), stopped]);
+        const outcome = await Promise.race([snapshot.renderer.exportWorksheet(signal, mobilePrint ? "pdf-blob" : action), stopped]);
         if (snapshot !== generated) return;
+        if (mobilePrint && outcome?.kind === "pdf-blob") {
+          const blobUrl = URL.createObjectURL(outcome.blob);
+          let opened = false;
+          try {
+            if (pdfWindow && !pdfWindow.closed) {
+              pdfWindow.location.replace(blobUrl);
+              opened = true;
+              pendingPdfWindow = null;
+              const cleanup = setInterval(() => {
+                if (pdfWindow.closed) { clearInterval(cleanup); URL.revokeObjectURL(blobUrl); }
+              }, 5000);
+            }
+          } catch (_) { closePendingPdfWindow(); }
+          if (!opened) {
+            closePendingPdfWindow();
+            fallbackBlobUrl = blobUrl;
+            pdfFallback = document.createElement("a");
+            pdfFallback.className = "zh-pdf-print-fallback";
+            pdfFallback.href = blobUrl;
+            pdfFallback.target = "_blank";
+            pdfFallback.rel = "noopener";
+            pdfFallback.textContent = "開啟完整 PDF 列印";
+            actionStatus.insertAdjacentElement("afterend", pdfFallback);
+          }
+          status.textContent = opened
+            ? `已開啟完整 ${outcome.pageCount} 頁 PDF，請點瀏覽器分享圖示 → 列印。`
+            : `已產生完整 ${outcome.pageCount} 頁 PDF，請點「開啟完整 PDF 列印」後透過分享選單列印。`;
+          return;
+        }
         if (outcome === "download") status.textContent = "PDF 已產生，請確認瀏覽器下載。";
         else if (outcome === "print-closed") status.textContent = "列印畫面已關閉，請確認是否已儲存或列印。";
         else throw new Error("Unknown export result");
       } catch (error) {
+        closePendingPdfWindow();
         if (snapshot !== generated) return;
         status.textContent = signal.aborted ? "等候回應逾時，請先確認下載或列印狀態，再試一次。"
           : error?.name === "AbortError" ? "已取消匯出，可再試一次。"

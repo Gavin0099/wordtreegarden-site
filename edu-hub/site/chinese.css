@@ -186,4 +186,9 @@
 }
 
 .zh-action-status { flex-basis: 100%; font-size: 13px; color: #465c50; }
+@media print {
+  .site-header, header, nav, footer, .mobile-tabbar, .zh-editor,
+  .zh-actions, .zh-pagination, .zh-fallback, .zh-action-status,
+  .zh-pdf-print-fallback { display: none !important; }
+}
 @media screen and (max-width: 768px) { .zh-action-status { grid-column: 1 / -1; } .zh-action-status:empty { display: none; } }

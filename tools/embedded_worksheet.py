@@ -72,6 +72,9 @@ async function exportWorksheet(signal = new AbortController().signal, action = '
     if not sep or tail.count(end) != 1 or start in tail:
         raise ValueError('Expected pinned PDF save and cleanup')
     script = before + b"""        checkCurrent();
+        if (action === 'pdf-blob') {
+            return { kind: 'pdf-blob', blob: doc.output('blob'), filename, pageCount: totalPages };
+        }
         await doc.save(filename, { returnPromise: true });
         return 'download';
 """ + end + tail.split(end, 1)[1]
