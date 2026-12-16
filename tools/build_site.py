@@ -154,6 +154,8 @@ def build_hub(photo_assets=None, english_trial_dir=None, english_app_url=None,
     pins = json.loads((ROOT / 'edu-hub/r10-source.json').read_text(encoding='utf-8'))['files']
     vendor = json.loads(checked(SITE / 'vendor/sources.json', pins['site/vendor/sources.json']))
     files = {}
+    for name in ('context-exam-contract.js', 'context-exam-samples.js', 'context-exam-layout.js', 'context-exam.css'):
+        files[name] = (SITE / name).read_bytes().replace(b'\r\n', b'\n')
     public = pages.PUBLIC_ROUTES
     for route in (*public, *pages.PRIVATE_PAGES):
         files[(Path(route) / 'index.html').as_posix()] = pages.render_page(SITE, route, ORIGIN, static=True).encode('utf-8')
