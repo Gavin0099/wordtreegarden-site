@@ -22,6 +22,7 @@ with loopback(Path(sys.argv[1])) as url, sync_playwright() as pw:
     frame = page.frame_locator('.zh-page-frame').first
     expect(frame.locator('.zhuyin-missing')).to_have_count(0)
     expect(frame.locator('.tone-neutral').first).to_be_visible()
+    page.locator('.zh-readings summary').click()
     page.get_by_label('第 1 字 吔 的注音').fill('ㄧㄝˋ')
     page.locator('#zh-generate').click()
     expect(page.locator('#zh-download')).to_be_enabled(timeout=30000)

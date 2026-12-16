@@ -67,6 +67,7 @@ def check_stroke_catalog_retry(browser, base):
         generate = shell.locator('#zh-generate')
         words = shell.locator('#zh-input')
         words.fill('山、木、雨')
+        shell.locator('.zh-readings summary').click()
         reading = shell.locator('.zh-reading-list input').nth(1)
         reading.fill('ㄇㄨˋ')
         generate.click()
@@ -245,6 +246,7 @@ def run(base, channel):
         expect(page.locator('#zh-generate')).to_be_disabled()
         page.locator('#zh-input').fill('山、木、行')
         expect(page.locator('#zh-generate')).to_be_enabled(timeout=30000)
+        page.locator('.zh-readings summary').click()
         page.locator('.zh-reading-list input').nth(2).fill('ㄏㄤˊ')
         page.locator('#zh-generate').click()
         try:

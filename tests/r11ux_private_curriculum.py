@@ -345,6 +345,7 @@ def main():
                         edited = expected[:2]
                         chosen_texts.add(edited)
                         page.locator("#zh-input").fill(edited)
+                        page.locator(".zh-readings summary").click()
                         reading = page.locator(".zh-reading-list input").first
                         reading.fill("ㄅㄚ")
                         page.locator("#zh-generate").click()

@@ -17,7 +17,7 @@ window.EduChinese = {
           <p id="zh-problem" role="status"></p>
           <button type="button" class="zh-clean" hidden>移除非國字</button>
           <p class="zh-data-note">練習紙在瀏覽器產生。登入後保留的自訂教材可同步，課本與照片限本機使用。</p>
-          <div class="zh-readings"><p>逐字校正注音（留空使用預設讀音；重複字請分別確認）</p><div class="zh-reading-list"></div></div>
+          <details class="zh-readings"><summary>破音字注音微調（選填，留空使用預設讀音）</summary><p>重複字請分別確認。</p><div class="zh-reading-list"></div></details>
           <div class="zh-options">
             <label for="zh-grid">格線樣式<select id="zh-grid">
               <option value="tian">田字格</option><option value="mi">米字格</option><option value="square">方格</option>
@@ -40,8 +40,10 @@ window.EduChinese = {
           <button type="button" class="zh-retry" hidden>重新載入國字工具</button>
           <p class="zh-warning" role="status"></p>
           <button type="button" class="zh-to-exam">用這份內容準備考卷</button>
-          <a class="zh-fallback wtg-text" href="/zh-worksheet/index.html?local=1" target="_blank" rel="noopener">另開完整國字工具 ↗</a>
-          <p>另開工具時，草稿會留在這個分頁，不會帶到新分頁。</p>
+          <details class="zh-advanced"><summary>進階排版模式</summary>
+            <a class="zh-fallback wtg-text" href="/zh-worksheet/index.html?local=1" target="_blank" rel="noopener">另開完整國字工具 ↗</a>
+            <p>另開工具時，草稿會留在這個分頁，不會帶到新分頁。</p>
+          </details>
         </div>
         <section class="zh-preview" aria-label="國字練習紙預覽">
           <div class="zh-preview-head"><strong>練習紙預覽</strong><span class="zh-page-number"></span></div>

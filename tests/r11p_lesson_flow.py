@@ -94,6 +94,7 @@ def photo_transfer(browser, base):
         expect(page.locator('#pages .character').nth(1)).not_to_have_text('校')
         page.locator('#photo-to-worksheet').click()
         expect(page.locator('#zh-input')).to_have_value('學校')
+        page.locator('.zh-readings summary').click()
         page.get_by_label('第 2 字 校 的注音').fill('ㄒㄧㄠˋ')
         page.locator('.zh-to-exam').click()
         expect(page.locator('#words')).to_have_value('學 ㄒㄩㄝˊ\n校 ㄒㄧㄠˋ')
@@ -160,6 +161,7 @@ def run(browser, base):
         expect(page.locator('#zh-input')).to_have_value("林")
         expect(page.locator('#zh-download')).to_be_disabled()
         assert page.evaluate("sessionStorage.getItem('edu-zh-exam-transfer')") is None
+        page.locator('.zh-readings summary').click()
         page.get_by_label('第 1 字 林 的注音').fill('ㄌㄧㄣˊ')
         page.locator('.zh-to-exam').click()
         expect(page).to_have_url(base + '/tools/chinese-exam/')
