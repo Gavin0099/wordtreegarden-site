@@ -47,6 +47,7 @@ def lifecycle(context, base, target):
     edited = '鬱' if target == 'worksheet' else '木 ㄇㄨˋ'
     editor.fill(edited)
     if target == 'worksheet':
+        page.locator('.zh-readings summary').click()
         page.get_by_label('第 1 字 鬱 的注音').fill('ㄩˋ')
         page.locator('#zh-large-strokes').check()
     else:
@@ -127,6 +128,7 @@ def change_lesson(context, base, target):
     editor = page.locator(EDITOR[target])
     text = editor.input_value()
     if target == 'worksheet':
+        page.locator('.zh-readings summary').click()
         reading = page.get_by_label('第 1 字 象 的注音')
         reading.fill('ㄒㄧㄤˋ')
     else:
