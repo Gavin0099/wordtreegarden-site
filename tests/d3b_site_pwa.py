@@ -63,16 +63,17 @@ try:
                 names.filter(n => n.startsWith('wtg-public-')).length === 1 &&
                 names.some(n => n.startsWith('wtg-public-upgraded-'));
         }""", arg=old_cache, timeout=15000)
-        # controllerchange can reload the page while this read is starting.
-        for attempt in range(3):
-            try:
-                other = page.evaluate("caches.open('other-app-cache').then(c => c.match('/other')).then(r => r.text())")
-                break
-            except Exception as exc:
-                if 'Execution context was destroyed' not in str(exc) or attempt == 2:
-                    raise
-                page.wait_for_load_state('load')
-        assert other == 'other'
+        # controllerchange can reload the page while an evaluation is starting.
+        def eval_stable(expr):
+            for attempt in range(3):
+                try:
+                    return page.evaluate(expr)
+                except Exception as exc:
+                    if 'Execution context was destroyed' not in str(exc) or attempt == 2:
+                        raise
+                    page.wait_for_load_state('load')
+
+        assert eval_stable("caches.open('other-app-cache').then(c => c.match('/other')).then(r => r.text())") == 'other'
         for path in ('/account/', '/account/index.html', '/sync.html', '/workbench/', '/english-trial/'):
             page.goto(base + path)
         cached = page.evaluate("caches.keys().then(async names => (await Promise.all(names.map(async n => (await (await caches.open(n)).keys()).map(r => new URL(r.url).pathname)))).flat())")
@@ -141,13 +142,13 @@ try:
                 raise AssertionError('private page unexpectedly available offline: ' + path)
         assert not errors, errors
         context.set_offline(False)
-        page.goto(base + '/')
-        page.evaluate("navigator.serviceWorker.ready.then(r => r.active.postMessage({type: 'WTG_SW_UNREGISTER'}))")
+        page.goto(base + '/', wait_until='load')
+        eval_stable("navigator.serviceWorker.ready.then(r => r.active && r.active.postMessage({type: 'WTG_SW_UNREGISTER'}))")
         page.wait_for_function("""async () =>
             !(await caches.keys()).some(n => n.startsWith('wtg-public-')) &&
             (await navigator.serviceWorker.getRegistrations()).length === 0
         """, timeout=15000)
-        assert page.evaluate("caches.open('other-app-cache').then(c => c.match('/other')).then(r => r.text())") == 'other'
+        assert eval_stable("caches.open('other-app-cache').then(c => c.match('/other')).then(r => r.text())") == 'other'
         assert not errors, errors
         browser.close()
 finally:
