@@ -113,7 +113,7 @@ function gardenHome() {
     </div>
     <dialog class="home-sample-dialog" aria-labelledby="home-sample-caption">
       <div><h3 id="home-sample-caption"></h3><form method="dialog"><button class="wtg-action" autofocus>關閉</button></form></div>
-      <img alt="">
+      <img width="1071" height="1516" alt="">
     </dialog>
   </section>
   <section class="home-app wtg-card" id="app-download" aria-labelledby="home-app-title">
@@ -146,7 +146,7 @@ ${intro}<h1>把今天的學習，<br>
 <span>✳</span> 不用登入，從手邊的內容開始</div>
 </div>
 <div class="hero-photo">
-<img src="/assets/study-desk.webp" alt="桌上的紙張、鉛筆與學習用品">
+<img src="/assets/study-desk.webp" width="1536" height="1024" alt="桌上的紙張、鉛筆與學習用品">
 </div>
 </section>
 <section class="tool-section wrap" id="tools">
@@ -307,6 +307,7 @@ function workbench() {
     <a class="dashboard-start wtg-action wtg-primary" href="/teacher/vocabulary.html">班級詞庫與歷史考卷 <span aria-hidden="true">→</span></a>
   </header>
   <section class="family-status" id="family-status" aria-live="polite"></section>
+  <section class="dashboard-empty" hidden aria-label="開始使用練習桌"><h2>一起開始今天的練習</h2><p>還沒有練習進度也沒關係，先選一個喜歡的方式開始吧。</p><nav class="workbench-links" aria-label="快速開始"><a href="/tools/chinese-worksheet/">製作國字練習紙</a><a href="/tools/chinese-exam/">製作國語考卷</a><a href="/reading/library/">逛閱讀圖書館</a></nav></section>
   <section aria-labelledby="dashboard-continue">
     <h2 id="dashboard-continue">接著練習</h2>
     <div class="dashboard-tasks">
@@ -367,6 +368,7 @@ ${title}
 <p>
 ${desc}
 </p>
+<p>免費、免登入即可製作列印。</p>
 ${!zh ? '<!-- english-trial-tool -->' : ""}
 </div>
 ${!zh ? `<details class="other-formats" ${tool === "cards" ? "open" : ""}>
@@ -594,12 +596,16 @@ if (isWorkbench) {
     } catch { manager.textContent = '教材管理無法載入，請重新整理後再試。'; }
   })();
   const details = document.querySelector(".dashboard-details");
+  const empty = document.querySelector(".dashboard-empty");
   let currentScope;
   let userAdjusted = false;
   details.querySelector("summary").addEventListener("click", () => { userAdjusted = true; });
   const updateContinuation = () => {
     const family = window.EduFamilySync?.getState();
-    if (family?.configured && family.phase === "loading") return;
+    if (family?.configured && (family.phase === "loading" || family.phase === "syncing" || family.pending)) {
+      empty.hidden = true;
+      return;
+    }
     const scope = family?.authenticated
       ? (family.enabled ? `child:${family.activeChild}` : "account-local")
       : "guest";
@@ -607,17 +613,22 @@ if (isWorkbench) {
       currentScope = scope;
       userAdjusted = false;
       details.open = false;
+      empty.hidden = true;
     }
-    if (userAdjusted) return;
     try {
       const saved = family?.authenticated && family.enabled
         ? family.counts
         : window.EduWeek?.dashboardSummary();
-      if (!saved) return;
-      details.open = [saved.chinese, saved.english, saved.reading, saved.review]
-        .some(value => Number.isInteger(value) && value > 0);
+      if (!saved) {
+        empty.hidden = true;
+        return;
+      }
+      const counts = [saved.chinese, saved.english, saved.reading, saved.review];
+      const hasProgress = counts.some(value => Number.isInteger(value) && value > 0);
+      empty.hidden = hasProgress || counts.some(value => !Number.isInteger(value));
+      if (!userAdjusted) details.open = hasProgress;
     } catch (_) {
-      // Leave the current state intact if the selected store cannot be read.
+      empty.hidden = true;
     }
   };
   new MutationObserver(updateContinuation).observe(document.getElementById("week-home"), {childList:true, subtree:true});
