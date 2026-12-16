@@ -247,6 +247,29 @@ def worksheet_outputs(browser, base):
     check_sheet(preview, 'a4', 'tian', True)
     a4, tian_image = download(page, 'a4', 1)
     cell_pixels(rendered, tian_image, 'tian')
+    # Mobile print must export a PDF and never invoke the iframe's native print.
+    watch_canonical_output(engine)
+    page.evaluate("() => { window.open = () => null; }")
+    page.locator('#zh-print').click()
+    expect(page.locator('.zh-pdf-print-fallback')).to_be_visible(timeout=100000)
+    assert frame.locator('body').get_attribute('data-printed-sheets') is None
+    assert engine.evaluate('window.pdfCaptured') == [0]
+    context.close()
+
+    # Repeat the canonical output checks under a desktop user agent.
+    context = browser.new_context(service_workers='block', viewport={'width': 1440, 'height': 980})
+    page = context.new_page()
+    page.goto(base + WORKSHEET)
+    page.locator('#zh-input').fill('行鬱')
+    page.locator('.zh-readings summary').click()
+    page.locator('.zh-reading-list input').first.fill('ㄏㄤˊ')
+    page.locator('.zh-reading-list input').first.blur()
+    generate(page)
+    frame = page.frame_locator('.zh-engine')
+    engine = page.locator('.zh-engine').element_handle().content_frame()
+    rendered = frame.locator('.sheet-page').first
+    preview = page.frame_locator('.zh-page-frame').locator('.sheet-page')
+    download(page, 'a4', 1)
     for paper, grid, zhuyin, count in (
         ('a4', 'tian', True, 1), ('b5', 'mi', False, 2), ('b5', 'square', True, 1),
     ):

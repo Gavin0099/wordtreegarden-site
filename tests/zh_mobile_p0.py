@@ -5,13 +5,13 @@ from pypdf import PdfReader
 from r11ux_curriculum_private_helper import loopback
 
 with loopback(Path(sys.argv[1]).resolve()) as base, sync_playwright() as pw:
-    browser = pw.chromium.launch(channel=sys.argv[2])
+    browser = pw.chromium.launch(**({'channel': sys.argv[2]} if len(sys.argv) > 2 else {}))
     for width, height in ((375, 812), (390, 844)):
         page = browser.new_page(viewport={'width': width, 'height': height}, has_touch=True, accept_downloads=True)
         page.goto(base + '/tools/chinese-worksheet/')
         field = page.locator('#zh-input')
         field.fill('天地玄黃宇宙洪荒日月盈昃辰宿列')
-        page.wait_for_function("typeof document.querySelector('.zh-engine')?.contentWindow?.renderSheets === 'function'", timeout=30000)
+        page.wait_for_function("() => typeof document.querySelector('.zh-engine')?.contentWindow?.renderSheets === 'function'", timeout=30000)
         page.evaluate('''() => { const w = document.querySelector('.zh-engine').contentWindow; const original = w.prepareWorksheetStrokes; w.prepareWorksheetStrokes = async (...args) => { await new Promise(r => setTimeout(r, 700)); return original(...args); }; window.clicks = 0; document.querySelector('#zh-generate').addEventListener('click', () => window.clicks++); }''')
         field.focus()
         page.locator('#zh-generate').tap()

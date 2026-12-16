@@ -173,6 +173,7 @@ jobs:
           python tests/exam_word_to_phrase.py "$RUNNER_TEMP/hub" chromium
           python tests/wave_a_polish.py "$RUNNER_TEMP/hub" chromium
           python tests/zh_mobile_p0.py "$RUNNER_TEMP/hub" chromium
+          python tests/zh_print_p0.py "$RUNNER_TEMP/hub" chromium
           node --test tests/ctx01_05_unit.mjs
           python tests/ctx05_vertical_layout.py "$RUNNER_TEMP/hub" chromium
           python tests/wave3_ctx_exam_e2e.py "$RUNNER_TEMP/hub" chromium
