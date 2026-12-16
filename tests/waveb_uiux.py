@@ -73,6 +73,7 @@ def mobile_navigation(browser, base):
     page.goto(base + WORKSHEET)
     editor = page.locator('#zh-input')
     editor.fill('行鬱')
+    page.locator('.zh-readings summary').click()
     for field in (editor, page.locator('.zh-reading-list input').first):
         field.focus()
         expect(page.locator('.mobile-tabbar')).to_be_hidden()
@@ -230,6 +231,7 @@ def worksheet_outputs(browser, base):
     expect(page.locator('.zh-picker')).to_be_hidden()
     stale(page)
     page.locator('#zh-input').fill('行鬱')
+    page.locator('.zh-readings summary').click()
     page.locator('.zh-reading-list input').first.fill('ㄏㄤˊ')
     page.locator('.zh-reading-list input').first.blur()
     page.evaluate('window.scrollTo(0, document.documentElement.scrollHeight)')
@@ -330,6 +332,7 @@ def worksheet_handoff(browser, base, directory):
     expect(editor).to_have_value('象')
     expect(page.locator('#zh-paper')).to_have_value('b5')
     editor.fill('行行鬱')
+    page.locator('.zh-readings summary').click()
     readings = page.locator('.zh-reading-list input')
     readings.nth(0).fill('ㄏㄤˊ')
     readings.nth(1).fill('ㄒㄧㄥˊ')

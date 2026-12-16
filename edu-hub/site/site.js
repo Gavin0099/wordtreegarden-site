@@ -73,8 +73,7 @@ function gardenHome() {
         <section class="wtg-card home-task home-task-chinese" aria-labelledby="home-chinese-title">
           <h3 id="home-chinese-title">國語練習</h3>
           <ul><li><a class="wtg-text" href="/tools/chinese-worksheet/?new=1">國字練習紙</a></li>
-            <li><a class="wtg-text" href="/tools/chinese-exam/">國語考卷</a></li>
-            <li><a class="wtg-text" href="/tools/chinese-curriculum/">國字課次查詢</a></li></ul>
+            <li><a class="wtg-text" href="/tools/chinese-exam/">國語考卷</a></li></ul>
         </section>
         <section class="wtg-card home-task home-task-english" aria-labelledby="home-english-title">
           <h3 id="home-english-title">英文練習</h3>
@@ -322,7 +321,7 @@ function workbench() {
     <a class="wtg-text" href="${editMaterials ? '/workbench/#curriculum-management' : '/workbench/?materials=1#curriculum-management'}">${editMaterials ? '返回教材選擇' : '管理自備教材'}</a>
     <div id="curriculum-manager"><p role="status">正在載入教材…</p></div>
   </section>
-  <nav class="dashboard-resources" aria-label="準備其他練習"><a href="/tools/chinese-curriculum/">國字課次查詢 →</a><a href="/resources/">瀏覽所有學習資源 →</a></nav>
+  <nav class="dashboard-resources" aria-label="準備其他練習"><a href="/resources/">瀏覽所有學習資源 →</a></nav>
   </main>`;
 }
 function toolPage() {

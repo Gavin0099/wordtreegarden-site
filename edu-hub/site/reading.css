@@ -616,11 +616,10 @@ footer {
   #reading-app .hero {
     display:block;
     min-height:0;
-    padding:clamp(24px, 5vw, 48px) clamp(20px, 5vw, 48px) 0;
+    padding:clamp(24px, 5vw, 48px);
     background:var(--paper);
     border:1px solid #e4e7db;
-    border-bottom:0;
-    border-radius:18px 18px 0 0;
+    border-radius:18px;
   }
   #reading-app .hero > div:first-child { display:block; }
   #reading-app .hero .eyebrow {
@@ -644,11 +643,10 @@ footer {
     border-radius:14px;
     background:#e8f0e2;
   }
-  #reading-app .content { max-width:none; padding:0 0 64px; }
+  #reading-app .content { max-width:none; padding:16px 0 64px; }
   #reading-app .story {
     border:1px solid #e4e7db;
-    border-top:0;
-    border-radius:0 0 18px 18px;
+    border-radius:18px;
     padding:28px clamp(20px, 5vw, 48px) 38px;
     box-shadow:none;
     font-size:clamp(1.1rem, 2.6vw, 1.25rem);
@@ -656,7 +654,9 @@ footer {
   }
   #reading-app[data-stage="evidence"] .story { border-top:1px solid #e4e7db; border-radius:18px; }
   #reading-app .choice { min-height:44px; }
+  #reading-app .question [data-check] { margin-top:16px; }
   #reading-app .question-nav { flex-wrap:wrap; }
+  #reading-app .question .question-nav { margin-top:16px; }
   #reading-app .reading-local-progress { margin-top:24px; }
   main#main > .public-share { width:calc(100% - 32px); max-width:720px; margin:0 auto; padding:0 0 24px; }
 }

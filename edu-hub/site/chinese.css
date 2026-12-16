@@ -129,6 +129,9 @@
 .zh-reading-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; max-height: 280px; overflow: auto; }
 .zh-reading-list label { font-size: 14px; }
 .zh-reading-list input { box-sizing: border-box; display: block; width: 100%; min-width: 0; }
+.zh-readings, .zh-advanced { margin-block: 16px; }
+.zh-readings summary, .zh-advanced summary { cursor: pointer; }
+.zh-readings[open] .zh-reading-list { margin-top: 8px; }
 
 .zh-editor .zh-large-option { display: flex; align-items: center; gap: 8px; margin-top: 16px; font-size: 14px; }
 .zh-large-option input { width: 18px; height: 18px; flex: none; }
