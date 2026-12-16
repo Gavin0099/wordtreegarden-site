@@ -30,12 +30,14 @@
   header { padding: 10px 16px; }
   main { padding: 8px 12px; }
   .intro > span { display: none; }
-  .intro h1 { font-size: 1.5rem; margin: .2em 0; }
-  .intro p { margin: .3em 0; font-size: .85rem; }
-  .layout { margin-top: 6px; }
-  .editor { padding: 12px; }
-  .editor h2 { font-size: 1.1rem; }
-  .exam-sources { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+  .intro h1 { font-size: 1.35rem; margin: .15em 0; }
+  .intro p { margin: .15em 0; font-size: .82rem; line-height: 1.35; }
+  .layout { margin-top: 4px; }
+  .editor { padding: 10px; }
+  .editor h2 { font-size: 1.05rem; }
+  .exam-modes { margin: 4px 0 !important; }
+  .exam-modes button { padding: 6px 8px; min-height: 36px; }
+  .exam-sources { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; margin: 0 0 6px; }
   .exam-sources button { padding: 8px; }
   #exam-picker h3 + p { display: none; }
   .lesson-picker label { margin: 0; }
