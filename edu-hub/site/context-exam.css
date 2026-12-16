@@ -22,3 +22,4 @@
 @media print { body { margin:0; } .ctx-page { margin:0; } }
 
 
+.ctx-qr{width:8mm;height:8mm;vertical-align:middle;margin-left:3mm}

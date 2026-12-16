@@ -1,3 +1,4 @@
+import { mountContextExam } from '/context-exam-ui.js';
 import { makeExam } from '/zh-worksheet/examData.mjs';
 import { makeWord } from '/zh-worksheet/vocabularyData.mjs';
 import { checkedLessonScope } from '/lesson-transfer.js';
@@ -150,6 +151,8 @@ function applyLesson(text, meta, confirmed = false) {
 
 async function applyReadings(readings, label, expectedScope = checkedLessonScope(), expectedSource = sourceRevision,
     words = null, current = () => true, confirmed = false) {
+  if (context.active()) return false;
+  const modeRevision = context.modeRevision();
   if (!expectedScope?.ok) { $('status').textContent = '無法確認目前孩子，請自行輸入詞語。'; return false; }
   if (!confirmed && $('words').value.trim() && !window.confirm('帶入教材會取代目前輸入，確定繼續嗎？')) return false;
   convertRevision++; clearConversionUndo();
@@ -158,7 +161,7 @@ async function applyReadings(readings, label, expectedScope = checkedLessonScope
   if (readings.some(item => !item.zhuyin)) {
     try { db = await loadReadings(); } catch (_) { failed = true; }
   }
-  if (!current() || before !== editRevision || original !== $('words').value || expectedSource !== sourceRevision || !sameScope(expectedScope, checkedLessonScope())) return false;
+  if (context.active() || modeRevision !== context.modeRevision() || !current() || before !== editRevision || original !== $('words').value || expectedSource !== sourceRevision || !sameScope(expectedScope, checkedLessonScope())) return false;
   const resolved = readings.map(item => {
     const raw = db?.[item.char]?.zhuyin;
     const primary = (Array.isArray(raw) ? raw : [raw]).filter(v => typeof v === 'string')
@@ -173,7 +176,7 @@ async function applyReadings(readings, label, expectedScope = checkedLessonScope
         if (!item.zhuyin) item.zhuyin = resolveReading(item.char, '', db, fallback);
       }
     } catch (_) { failed = true; }
-    if (!current() || before !== editRevision || original !== $('words').value || expectedSource !== sourceRevision || !sameScope(expectedScope, checkedLessonScope())) return false;
+    if (context.active() || modeRevision !== context.modeRevision() || !current() || before !== editRevision || original !== $('words').value || expectedSource !== sourceRevision || !sameScope(expectedScope, checkedLessonScope())) return false;
   }
   photoEntries = null; photoToWorksheet.hidden = true; if (typeof photoToClass !== 'undefined') photoToClass.hidden = true;
   clearConversionUndo();
@@ -193,13 +196,15 @@ async function applyReadings(readings, label, expectedScope = checkedLessonScope
   $('status').textContent = `已帶入${label}，每${words ? '詞' : '字'}一題。${failed ? '注音資料載入失敗；' : ''}${missing ? `有 ${missing} 字需補注音；` : ''}請核對內容與注音後產生。${prompts.length > 60 ? '一次最多 60 題，請刪減。' : ''}`;
   return true;
 }
+const context = mountContextExam({loadReadings, phraseReadings:PHRASE_READINGS, invalidate, getWords:() => $('words').value});
 const picker = $('exam-picker');
 const summary = document.querySelector('.lesson-summary');
-picker.addEventListener('change', () => { sourceRevision++; convertRevision++; clearConversionUndo(); summary.replaceChildren(); });
+picker.addEventListener('change', () => { sourceRevision++; if (!context.active()) { convertRevision++; clearConversionUndo(); } summary.replaceChildren(); });
 let appliedLesson = null, tabDraft = null;
 $('words').addEventListener('input', () => { appliedLesson = null; tabDraft?.save(!$('words').value); });
 $('type').addEventListener('input', () => tabDraft?.save());
 picker.addEventListener('lesson-edition-change', () => {
+  if (context.active()) return;
   if (appliedLesson === null) return;
   if ($('words').value === appliedLesson) {
     clearConversionUndo();
@@ -238,6 +243,7 @@ async function selectSource(button) {
     return;
   }
   if (source === 'custom') {
+    if (context.active()) { $('ctx-status').textContent = '請輸入本次目標生字或詞語。'; $('ctx-targets-input').focus(); return; }
     if ($('words').value) $('status').textContent = '已保留目前草稿，可繼續編輯。';
     $('words').focus();
     return;
@@ -257,6 +263,7 @@ async function selectSource(button) {
     const {mountLessonPicker} = await import('/lesson-picker.js');
     if (pickerApi) return pickerApi;
     pickerApi = mountLessonPicker(picker, {async onApply(text, meta) {
+      if (context.active()) { if (!meta.current() || !checkedLessonScope()?.ok) return false; context.applyTargets(meta.kind === 'extension' ? text.split('\n') : Array.from(text)); return true; }
       const ok = await applyLesson(text, meta);
       if (ok && meta.current()) {
         appliedLesson = $('words').value;
@@ -304,6 +311,7 @@ async function receiveWorksheetTransfer(scope, current) {
 }
 let sourceScope = getScope();
 function clearFamilyEditor() {
+  context.reset();
   clearConversionUndo();
   photoControl?.destroy();
   photoControl = null;
@@ -425,8 +433,8 @@ $('generate').addEventListener('click', () => {
     $('status').textContent = `已產生 ${exam.count} 題。${words.length !== unique.length ? `已合併 ${words.length - unique.length} 筆相同詞語與注音。` : ''}請核對注音後列印。`;
   } catch (error) { $('status').textContent = error.message; }
 });
-for (const id of ['child', 'answers']) $(id).addEventListener('click', () => { part = id; render(); });
-$('print').addEventListener('click', () => { if (exam) window.print(); });
+for (const id of ['child', 'answers']) $(id).addEventListener('click', () => { if (context.active()) { context.render(id); return; } part = id; render(); });
+$('print').addEventListener('click', () => { if (exam || context.canPrint()) window.print(); });
 
 (async () => {
   const initial = sourceRevision;

@@ -13,6 +13,10 @@ worker = (hub / 'sw.js').read_text(encoding='utf-8')
 precache = json.loads(re.search(r'const PUBLIC = (\[.*?\]);', worker).group(1))
 assert '/lesson-catalog.js' not in precache
 assert '/common-words.js' in precache
+allowed = json.loads(re.search(r'const allowed = new Set\((\[.*?\])\);', worker).group(1))
+assert '/lesson-catalog.js' not in allowed
+for name in ('context-exam-ui.js', 'context-exam-contract.js', 'context-exam-layout.js', 'context-exam-samples.js', 'context-exam.css'):
+    assert '/' + name in precache and '/' + name in allowed
 assert (hub / 'workbench/index.html').read_text(encoding='utf-8').find('noindex') >= 0
 assert (hub / 'zh-worksheet/curriculum_data.js').read_bytes() == b'window.CURRICULUM_DATA = {};\n'
 # The local OCR runtime is the only intentionally packaged ES-module binary runtime.

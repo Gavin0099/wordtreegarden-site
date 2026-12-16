@@ -30,12 +30,14 @@
   header { padding: 10px 16px; }
   main { padding: 8px 12px; }
   .intro > span { display: none; }
-  .intro h1 { font-size: 1.5rem; margin: .2em 0; }
-  .intro p { margin: .3em 0; font-size: .85rem; }
-  .layout { margin-top: 6px; }
-  .editor { padding: 12px; }
-  .editor h2 { font-size: 1.1rem; }
-  .exam-sources { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+  .intro h1 { font-size: 1.35rem; margin: .15em 0; }
+  .intro p { margin: .15em 0; font-size: .82rem; line-height: 1.35; }
+  .layout { margin-top: 4px; }
+  .editor { padding: 10px; }
+  .editor h2 { font-size: 1.05rem; }
+  .exam-modes { margin: 4px 0 !important; }
+  .exam-modes button { padding: 6px 8px; min-height: 36px; }
+  .exam-sources { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; margin: 0 0 6px; }
   .exam-sources button { padding: 8px; }
   #exam-picker h3 + p { display: none; }
   .lesson-picker label { margin: 0; }
@@ -51,3 +53,5 @@
 .convert-actions { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0; }
 .convert-actions button { max-width:100%; }
 .convert-actions [hidden] { display:none; }
+.exam-modes{display:flex;gap:.5rem;margin:1rem 0}.exam-modes button{flex:1}#context-exam-panel input[type=text],#context-exam-panel textarea{width:100%}#context-exam-panel fieldset{min-width:0;margin:.5rem 0}#context-exam-panel fieldset label{margin:.4rem 0}#context-exam-panel fieldset input:not([type=checkbox]){width:8em;max-width:100%;margin-left:.5rem}#ctx-generate{width:100%;margin-top:1rem}.ctx-sheet{width:186mm}.ctx-page{margin:1rem auto;box-shadow:0 3px 18px #0001}.ctx-header{display:block;padding:0;background:white}.ctx-footer{padding:0;color:#111}.editor [hidden]{display:none!important}@media screen and (max-width:800px){#pages:has(.ctx-sheet){overflow-x:auto}main{padding-bottom:90px}#ctx-generate,#print{scroll-margin-bottom:90px}}@media print{.ctx-page{box-shadow:none}.ctx-header{display:block!important}#pages{overflow:visible}}
+.ctx-qr{width:8mm;height:8mm;vertical-align:middle;margin-left:3mm}
