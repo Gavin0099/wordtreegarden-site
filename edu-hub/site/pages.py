@@ -156,11 +156,11 @@ def shell_header(route):
     mobile_links = "".join(f'<a href="{href}"' + (' aria-current="page"' if key == mobile_current else '') + f'>{label}</a>'
                            for key, href, label in mobile_entries)
     return ('<a class="unified-skip" href="#main">跳至主要內容</a><header class="unified-header">'
-            '<a class="unified-brand" href="/" aria-label="字樹花園"><img src="/assets/brand-mark.svg" alt=""><span class="brand-parent">字樹花園</span></a>'
+            '<a class="unified-brand" href="/" aria-label="字樹花園"><img src="/assets/brand-mark.svg" width="32" height="32" alt=""><span class="brand-parent">字樹花園</span></a>'
             f'<nav aria-label="主要導覽">{links}</nav></header><nav class="mobile-tabbar" aria-label="手機主要導覽">{mobile_links}</nav>')
 
 SHELL_FOOTER = ('<footer id="contact" class="unified-footer"><a class="unified-brand" href="/">'
-                '<img src="/assets/brand-mark.svg" alt="">字樹花園</a>'
+                '<img src="/assets/brand-mark.svg" width="32" height="32" alt="">字樹花園</a>'
                 '<nav aria-label="其他連結"><a href="/app/">字樹花園 App</a>'
                 '<a href="/account/#support">使用支援</a>'
                 '<a href="/privacy/">隱私權政策</a>'

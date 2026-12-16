@@ -1,11 +1,11 @@
 ﻿# FUNNEL-01 公開探索：Owner 執行與驗證清冊
 
-狀態：工程本機建置與稽核；正式部署、搜尋引擎提交及 AI 搜尋結果均 **待正式部署後實測**。本清冊不代表已提交或已收錄。
+狀態：Google Search Console 驗證與 Sitemap 提交已完成；其他項目仍依下列清冊實測，不代表個別網頁已收錄。
 
 ## FUNNEL-01A 搜尋引擎
 
 - [ ] 部署後先確認正式網域 HTTPS、以下網址回應、canonical、robots 與 sitemap 內容，再記錄部署版本與日期。
-- [ ] Owner 在 Google Search Console 新增或選擇 `wordtreegarden.com` 資源，依畫面驗證所有權；在「Sitemaps」提交 `https://wordtreegarden.com/sitemap.xml`，記錄處理狀態。
+- [x] Google Search Console 已使用 HTML 標記驗證 `wordtreegarden.com` 擁有權，並提交 `https://wordtreegarden.com/sitemap.xml`；狀態「成功」，探索到 31 個網頁。驗證日期 2026-12-15，對應部署 `e439e0d`。
 - [ ] Owner 在 Bing Webmaster Tools 新增或選擇網站並驗證所有權；在 Sitemap 頁提交相同 sitemap，記錄處理狀態。
 - [ ] 使用各平台的 URL 檢查功能查驗首頁、下列主要工具及閱讀頁；如平台提供索引請求功能，依其介面提交。記錄抓取、索引及原因，不把提交視為收錄保證。
 
