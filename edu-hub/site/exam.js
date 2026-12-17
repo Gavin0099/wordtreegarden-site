@@ -201,9 +201,10 @@ const picker = $('exam-picker');
 const summary = document.querySelector('.lesson-summary');
 picker.addEventListener('change', () => { sourceRevision++; if (!context.active()) { convertRevision++; clearConversionUndo(); } summary.replaceChildren(); });
 let appliedLesson = null, tabDraft = null;
-$('words').addEventListener('input', () => { appliedLesson = null; tabDraft?.save(!$('words').value); });
+$('words').addEventListener('input', () => { appliedLesson = null; context.applyLesson(null); tabDraft?.save(!$('words').value); });
 $('type').addEventListener('input', () => tabDraft?.save());
 picker.addEventListener('lesson-edition-change', () => {
+  context.applyLesson(null);
   if (context.active()) return;
   if (appliedLesson === null) return;
   if ($('words').value === appliedLesson) {
@@ -221,6 +222,7 @@ function markSource(source) { sourceButtons.forEach(button => button.setAttribut
 
 async function selectSource(button) {
   const source = button.dataset.source, request = ++sourceRevision, scope = getScope(), before = editRevision;
+  if (source !== 'textbook') context.applyLesson(null);
   photoControl?.destroy(); photoControl = null; $('exam-photo').hidden = source !== 'photo';
   summary.replaceChildren();
   markSource(source); picker.hidden = source !== 'textbook';
@@ -263,9 +265,10 @@ async function selectSource(button) {
     const {mountLessonPicker} = await import('/lesson-picker.js');
     if (pickerApi) return pickerApi;
     pickerApi = mountLessonPicker(picker, {async onApply(text, meta) {
-      if (context.active()) { if (!meta.current() || !checkedLessonScope()?.ok) return false; context.applyTargets(meta.kind === 'extension' ? text.split('\n') : Array.from(text)); return true; }
+      if (context.active()) { if (!meta.current() || !checkedLessonScope()?.ok) return false; context.applyLesson(meta, meta.kind === 'extension' ? text.split('\n') : Array.from(text)); return true; }
       const ok = await applyLesson(text, meta);
       if (ok && meta.current()) {
+        context.applyLesson(meta, meta.kind === 'extension' ? text.split('\n') : Array.from(text));
         appliedLesson = $('words').value;
         tabDraft?.accepted(meta);
         if (meta.localPracticeNote) $('status').textContent += ' ' + meta.localPracticeNote;
@@ -479,7 +482,7 @@ $('print').addEventListener('click', () => { if (context.active() ? context.canP
       status:$('status'), editor:$('words'), sourceRevision:() => sourceRevision,
       async apply(material, current) {
         const ok = await applyLesson(material.text, {...material, current}, true);
-        if (ok) appliedLesson = $('words').value;
+        if (ok && current()) { appliedLesson = $('words').value; context.applyLesson(material, material.contentKind === 'extension' ? material.text.split('\n') : Array.from(material.text)); }
         return ok;
       }});
     tabDraft.finishInitialization();
