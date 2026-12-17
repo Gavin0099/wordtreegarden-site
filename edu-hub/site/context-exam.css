@@ -1,12 +1,12 @@
 ﻿@page { size: A4; margin: 12mm; }
 .ctx-sheet { color:#111; font-family: "Microsoft JhengHei", "Noto Sans CJK TC", sans-serif; }
-.ctx-page { box-sizing:border-box; width:186mm; height:270mm; display:flex; flex-direction:column; break-after:page; background:white; }
+.ctx-page { page:ctx-a4; box-sizing:border-box; width:190mm; height:270mm; margin:0; padding:0; border:0; display:flex; flex-direction:column; break-after:page; background:white; }
 .ctx-page:last-child { break-after:auto; }
-.ctx-header,.ctx-footer { height:10mm; flex:none; text-align:center; font-size:12pt; }
-.ctx-body { writing-mode:vertical-rl; display:flex; flex:none; height:240mm; width:180mm; flex-direction:column; justify-content:flex-start; overflow:hidden; }
-.ctx-column { writing-mode:vertical-rl; display:flex; flex-direction:row; flex:none; height:240mm; width:15mm; }
+.ctx-header,.ctx-footer { height:9mm; line-height:9mm; flex:none; text-align:center; font-size:11pt; }
+.ctx-body { writing-mode:vertical-rl; display:flex; flex:none; height:244mm; width:188.5mm; flex-direction:column; justify-content:flex-start; overflow:hidden; }
+.ctx-column { writing-mode:vertical-rl; display:flex; flex-direction:row; flex:none; height:240mm; width:14.5mm; }
 .ctx-body-reading { writing-mode:horizontal-tb; }
-.ctx-text,.ctx-cell { box-sizing:border-box; flex:none; height:12mm; width:15mm; }
+.ctx-text,.ctx-cell { box-sizing:border-box; flex:none; height:12mm; width:14.5mm; }
 .ctx-text { display:flex; align-items:center; justify-content:center; font-size:17pt; }
 .ctx-text-with-reading { position:relative; padding-right:4mm; }
 .ctx-text-with-reading > .ctx-phonetic { position:absolute; right:0; top:1mm; width:4mm; height:10mm; }
@@ -20,6 +20,7 @@
 .ctx-neutral { top:auto; bottom:100%; left:0; }
 .ctx-answer { background:#ddd; font-weight:bold; print-color-adjust:exact; -webkit-print-color-adjust:exact; }
 @media print { body { margin:0; } .ctx-page { margin:0; } }
+@page ctx-a4 { size: A4; margin: 10mm; }
 
 
 .ctx-qr{width:8mm;height:8mm;vertical-align:middle;margin-left:3mm}

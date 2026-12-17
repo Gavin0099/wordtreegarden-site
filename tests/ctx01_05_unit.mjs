@@ -5,6 +5,20 @@ const load = async p => import('data:text/javascript;base64,' + Buffer.from(awai
 const {validateContextExamSpec: validate, buildContextExamSnapshot: build} = await load('../edu-hub/site/context-exam-contract.js');
 const {contextExamSamples:samples,contextExamManifest:manifest} = await load('../edu-hub/site/context-exam-samples.js');
 const {contextExamLessonStories:stories} = await load('../edu-hub/site/context-exam-lesson-stories.js');
+test('all lesson stories render on one A4 page', async()=>{
+ const {renderContextExamSheet:render}=await load('../edu-hub/site/context-exam-layout.js');
+ const previous=globalThis.document;
+ globalThis.document={createElement:()=>({children:[],classList:{add(){}},append(...nodes){this.children.push(...nodes);}})};
+ try { for(const s of stories) {
+  const [key,reading]=Object.entries(s.readings)[0]; const [paragraphIndex,pos]=key.split(':').map(Number);
+  const start=Array.from(s.paragraphs[paragraphIndex]).slice(0,pos).join('').length;
+  const text=Array.from(s.paragraphs[paragraphIndex])[pos];
+  const spec={version:1,id:s.id,title:s.title,gradeBand:'middle',source:'original-sample',paragraphs:s.paragraphs,targets:[{id:'target',paragraphIndex,start,length:text.length,text,readings:[reading],promptType:'mixed'}]};
+  const sheet=render(build(spec));
+  assert.equal(sheet.children.length,1,s.id);
+  assert.ok(sheet.children[0].children[1].children.length<=13,s.id);
+ } } finally {globalThis.document=previous;}
+});
 test('lesson stories have frozen valid occurrence readings',()=>{
  assert.equal(stories.length,35); assert.ok(Object.isFrozen(stories));
  for(const s of stories) {

@@ -179,6 +179,8 @@ def run(browser, base):
         assert page.evaluate("sessionStorage.getItem('edu-zh-exam-transfer')") is None
         page.locator('.exam-sources [data-source=review]').click()
         expect(page.locator('#status')).to_contain_text('沒有勾選')
+        expect(page.locator('#words')).to_have_value('')
+        page.locator('.exam-sources [data-source=textbook]').click()
         expect(page.locator('#words')).to_have_value('行 ㄒㄧㄥˊ')
         # New parent-provided lesson works with no JSON import in a fresh context below.
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')

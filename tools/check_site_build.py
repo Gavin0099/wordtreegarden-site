@@ -61,6 +61,8 @@ print('JavaScript module references resolve')
 # Validate the exact packaged routes and compare all licensed records before upload.
 worksheet = hub / 'zh-worksheet'
 html = (worksheet / 'index.html').read_text(encoding='utf-8')
+assert 'learning.html' not in html, 'Broken worksheet learning.html link'
+assert (hub / 'tools/chinese-curriculum/index.html').is_file()
 scripts = re.findall(r'<script defer src="([^"]+)"></script>', html)
 for ref in scripts:
     path = ref.partition('?')[0]
