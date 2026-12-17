@@ -226,13 +226,13 @@ async function selectSource(button) {
   const source = button.dataset.source, request = ++sourceRevision, scope = getScope(), before = editRevision;
   const previous = activeSource;
   if (source !== previous && ['textbook', 'custom'].includes(previous)) {
-    sourceDrafts.set(previous, {words:$('words').value, targets:$('ctx-targets-input').value, summary:summary.innerHTML, appliedLesson});
+    sourceDrafts.set(previous, {words:$('words').value, ctxDraft:context.captureDraft(), summary:summary.innerHTML, appliedLesson});
   }
   activeSource = source;
   if (source !== previous && ['textbook', 'custom'].includes(source) && (previous === 'review' || (sourceDrafts.has(source) && !$('words').value))) {
-    const draft = sourceDrafts.get(source) ?? {words:'', targets:'', appliedLesson:null};
+    const draft = sourceDrafts.get(source) ?? {words:'', ctxDraft:null, appliedLesson:null};
     $('words').value = draft.words; appliedLesson = draft.appliedLesson;
-    context.applyTargets(draft.targets.split('、').filter(Boolean));
+    context.restoreDraft(draft.ctxDraft);
     editRevision++; invalidate();
   }
   if (source !== 'textbook') context.applyLesson(null);
