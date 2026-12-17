@@ -114,7 +114,7 @@ def run(browser, base):
         page = context.new_page()
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.goto(base + "/tools/chinese-curriculum/")
-        for publisher, digest, char in (("康軒", "a", "木"), ("南一", "b", "林")):
+        for publisher, digest, char in (("康軒", "a", "木"), ("南一", "b", "行")):
             files = materials(publisher, digest, char)
             candidate = json.loads(files[0]['buffer'])
             candidate['editions'][0]['lessons'][1]['characters'].append({'character': char, 'kind': 'writing'})
@@ -158,28 +158,28 @@ def run(browser, base):
         expect(page.locator('#zh-download')).to_be_enabled()
         page.once('dialog', lambda dialog: dialog.accept())
         picker.locator('[data-apply]').click()
-        expect(page.locator('#zh-input')).to_have_value("林")
+        expect(page.locator('#zh-input')).to_have_value("行")
         expect(page.locator('#zh-download')).to_be_disabled()
         assert page.evaluate("sessionStorage.getItem('edu-zh-exam-transfer')") is None
         page.locator('.zh-readings summary').click()
-        page.get_by_label('第 1 字 林 的注音').fill('ㄌㄧㄣˊ')
+        page.get_by_label('第 1 字 行 的注音').fill('ㄒㄧㄥˊ')
         page.locator('.zh-to-exam').click()
         expect(page).to_have_url(base + '/tools/chinese-exam/')
-        expect(page.locator('#words')).to_have_value('林 ㄌㄧㄣˊ')
+        expect(page.locator('#words')).to_have_value('行 ㄒㄧㄥˊ')
         draft = page.evaluate("JSON.parse(sessionStorage.getItem('edu-lesson-draft-v1-exam'))")
-        assert draft and draft['scope'] is None and draft['data']['content']['words'] == '林 ㄌㄧㄣˊ'
+        assert draft and draft['scope'] is None and draft['data']['content']['words'] == '行 ㄒㄧㄥˊ'
         page.locator('#generate').click()
         expect(page.locator('#child')).to_be_enabled()
-        expect(page.locator('#pages .reading')).to_have_text('ㄌㄧㄣˊ')
-        expect(page.locator('#pages .character')).not_to_have_text('林')
+        expect(page.locator('#pages .reading')).to_have_text('ㄒㄧㄥˊ')
+        expect(page.locator('#pages .character')).not_to_have_text('行')
         page.locator('#answers').click()
-        expect(page.locator('#pages .character')).to_have_text('林')
+        expect(page.locator('#pages .character')).to_have_text('行')
         page.reload()
-        expect(page.locator('#words')).to_have_value('林 ㄌㄧㄣˊ')
+        expect(page.locator('#words')).to_have_value('行 ㄒㄧㄥˊ')
         assert page.evaluate("sessionStorage.getItem('edu-zh-exam-transfer')") is None
         page.locator('.exam-sources [data-source=review]').click()
         expect(page.locator('#status')).to_contain_text('沒有勾選')
-        expect(page.locator('#words')).to_have_value('林 ㄌㄧㄣˊ')
+        expect(page.locator('#words')).to_have_value('行 ㄒㄧㄥˊ')
         # New parent-provided lesson works with no JSON import in a fresh context below.
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
         assert not blocked and not errors, (blocked, errors)
