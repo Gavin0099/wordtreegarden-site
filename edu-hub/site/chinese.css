@@ -192,3 +192,6 @@
   .zh-pdf-print-fallback { display: none !important; }
 }
 @media screen and (max-width: 768px) { .zh-action-status { grid-column: 1 / -1; } .zh-action-status:empty { display: none; } }
+
+@media screen and (max-width:768px) { .zh-editor .zh-status { position:absolute; width:1px; height:1px; min-height:0; padding:0; margin:-1px; border:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; } }
+@media screen { #zh-generate:not(:disabled), .zh-has-output #zh-print:not(:disabled) { background:#245b49; color:white; } .zh-has-output #zh-generate:not(:disabled), .zh-has-output #zh-download:not(:disabled) { background:#fff; color:#245b49; border:1px solid #245b49; } }

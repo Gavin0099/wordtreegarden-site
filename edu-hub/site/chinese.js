@@ -261,6 +261,7 @@ window.EduChinese = {
     }
     function updateOutputControls() {
       download.disabled = print.disabled = busy || !outputCurrent();
+      host.classList.toggle("zh-has-output", !busy && !!outputCurrent());
     }
 
     function showPage() {
