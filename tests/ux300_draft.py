@@ -23,11 +23,13 @@ def draft(browser, base):
     text.fill('  、\n,，;；')
     expect(make).to_be_disabled()
     text.fill('蘋、果\n學 校,朋；友ABC123！')
-    expect(readings).to_have_count(6)
     expect(problem).to_contain_text('A')
     expect(make).to_be_disabled()
     page.locator('.zh-clean').click()
     expect(text).to_have_value('蘋、果\n學 校,朋；友')
+    expect(readings).to_have_count(2)
+    expect(page.get_by_label('第 1 字 蘋 的注音')).to_have_count(1)
+    expect(page.get_by_label('第 4 字 校 的注音')).to_have_count(1)
     expect(make).to_be_enabled(timeout=20000)
     make.click()
     expect(download).to_be_enabled(timeout=30000)
@@ -41,12 +43,12 @@ def draft(browser, base):
     expect(preview).to_have_count(0)
     expect(back).to_be_hidden()
     # A reload while correcting invalid input must keep the editable draft.
-    text.fill('蘋果X')
+    text.fill('蘋校X')
     readings.first.fill('bad')
     page.reload()
     expect(page.locator('.zh-readings')).not_to_have_attribute('open', '')
     page.locator('.zh-readings summary').click()
-    expect(text).to_have_value('蘋果X')
+    expect(text).to_have_value('蘋校X')
     expect(readings.first).to_have_value('bad')
     expect(problem).to_contain_text('X')
     expect(make).to_be_disabled()
@@ -85,7 +87,7 @@ def draft(browser, base):
         e.value='木水';
         e.dispatchEvent(new CompositionEvent('compositionend',{bubbles:true}));
     }""")
-    expect(readings).to_have_count(2)
+    expect(readings).to_have_count(0)
     expect(make).to_be_enabled()
     # A pending generation must not paint or enable a replaced draft.
     page.evaluate("""() => {
