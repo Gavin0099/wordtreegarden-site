@@ -218,10 +218,23 @@ picker.addEventListener('lesson-edition-change', () => {
 });
 let pickerApi = null;
 const sourceButtons = [...document.querySelectorAll('.exam-sources [data-source]')];
+let activeSource = 'textbook';
+const sourceDrafts = new Map();
 function markSource(source) { sourceButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.source === source))); }
 
 async function selectSource(button) {
   const source = button.dataset.source, request = ++sourceRevision, scope = getScope(), before = editRevision;
+  const previous = activeSource;
+  if (source !== previous && ['textbook', 'custom'].includes(previous)) {
+    sourceDrafts.set(previous, {words:$('words').value, targets:$('ctx-targets-input').value, summary:summary.innerHTML, appliedLesson});
+  }
+  activeSource = source;
+  if (source !== previous && ['textbook', 'custom'].includes(source) && (previous === 'review' || (sourceDrafts.has(source) && !$('words').value))) {
+    const draft = sourceDrafts.get(source) ?? {words:'', targets:'', appliedLesson:null};
+    $('words').value = draft.words; appliedLesson = draft.appliedLesson;
+    context.applyTargets(draft.targets.split('、').filter(Boolean));
+    editRevision++; invalidate();
+  }
   if (source !== 'textbook') context.applyLesson(null);
   photoControl?.destroy(); photoControl = null; $('exam-photo').hidden = source !== 'photo';
   summary.replaceChildren();
@@ -251,12 +264,23 @@ async function selectSource(button) {
     return;
   }
   if (source === 'review') {
+    $('words').value = ''; clearConversionUndo();
+    photoEntries = []; photoToWorksheet.hidden = true; photoToClass.hidden = true;
+    editRevision++; invalidate(); context.applyTargets([]);
+    const reviewEdit = editRevision, wasContext = context.active(), beforeCtxRev = context.modeRevision(), beforeCtxTargets = $('ctx-targets-input')?.value;
     try {
       if (window.EduFamilyLearning?.ready) await window.EduFamilyLearning.ready;
-      if (request !== sourceRevision || before !== editRevision || !sameScope(scope, getScope())) return;
+      if (request !== sourceRevision || reviewEdit !== editRevision || wasContext !== context.active() || beforeCtxRev !== context.modeRevision() || beforeCtxTargets !== $('ctx-targets-input')?.value || !sameScope(scope, getScope())) return;
       const recipe = window.EduWeek.readChineseReview();
-      if (!recipe) { $('status').textContent = '目前沒有勾選的國語重練項目。'; return; }
-      await applyReadings(recipe.readings, '重練項目', checkedLessonScope(), request);
+      const readings = Array.isArray(recipe?.readings) ? recipe.readings : [];
+      if (context.active()) {
+        context.applyTargets(readings.map(item => item.word || item.char).filter(Boolean));
+        $('ctx-status').textContent = readings.length ? `已帶入 ${readings.length} 個重練項目供文章情境練習！` : '目前沒有勾選的國語重練項目；文章情境模式暫不自動沿用上一課生字，切回「課本教材」或「自訂生字」可恢復原本內容。';
+        return;
+      }
+      $('words').value = ''; editRevision++; invalidate();
+      if (!readings.length) { $('status').textContent = '目前沒有勾選的國語重練項目；切回「課本教材」或「自訂生字」可恢復原有內容。'; return; }
+      await applyReadings(readings, '重練項目', checkedLessonScope(), request);
     } catch (_) { $('status').textContent = '無法讀取重練項目，原有輸入未變更。'; }
     return;
   }
@@ -314,6 +338,7 @@ async function receiveWorksheetTransfer(scope, current) {
 }
 let sourceScope = getScope();
 function clearFamilyEditor() {
+  sourceDrafts.clear();
   clearConversionUndo();
   photoControl?.destroy();
   photoControl = null;

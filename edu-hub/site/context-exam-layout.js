@@ -33,14 +33,14 @@ export function renderContextExamSheet(snapshot, options={}) {
     if (end<=start) end=hardEnd;
     columns.push(items.slice(start,end)); start=end;
   }
-  const pages=Math.max(1,Math.ceil(columns.length/12));
+  const pages=Math.max(1,Math.ceil(columns.length/13));
   for (let page=0;page<pages;page++) {
     const sheet=el('section','ctx-page');
     sheet.append(el('div','ctx-header',`${options.title ?? snapshot.title}（${role === 'student' ? '學生卷' : '答案卷'}）　姓名：＿＿＿＿＿　日期：＿＿＿＿＿`));
     const body=el('div','ctx-body');
-    for (let col=0;col<12;col++) {
+    for (let col=0;col<13;col++) {
       const column=el('div','ctx-column');
-      for (const token of (columns[page*12+col] ?? [])) {
+      for (const token of (columns[page*13+col] ?? [])) {
         if (token.type !== 'blank') {
           const text=el('span','ctx-text',token.text);
           const bodyReadingValue = token.bodyReading || options.bodyReadings?.[token.text];

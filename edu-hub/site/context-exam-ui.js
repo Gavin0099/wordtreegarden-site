@@ -8,6 +8,7 @@ import {contextExamLessonStories, findLessonStory} from '/context-exam-lesson-st
 export function mountContextExam({loadReadings, phraseReadings, invalidate, getWords}) {
   const $ = id => document.getElementById(id), panel = $('context-exam-panel');
   panel.innerHTML = `<section class="ctx-step"><h3>步驟 1｜選擇或貼上文章</h3>
+  <p>目前已提供專屬原創故事：二年級上學期（康軒、南一、翰林共 35 課）；其他年級可貼入自備文章或複製 AI 寫作提示詞。</p>
   <label for="ctx-sample">原創示範文章</label><select id="ctx-sample"><option value="">選擇原創示範文章</option><option value="0">低年段：小小花園</option><option value="1">中年段：雨後的路</option><option value="2">高年段：河邊的約定</option></select>
   <p id="ctx-source">來源：本機自備文章（僅存於此裝置，不自動上傳）</p><div class="ctx-fallback-actions"><button type="button" id="ctx-use-lesson-story" hidden>改用本課原創短文</button></div><label for="ctx-title">文章標題</label><input id="ctx-title" type="text"><label for="ctx-article">文章內容（請貼上有權使用的純文字）</label><textarea id="ctx-article" rows="8"></textarea>
   <div class="ctx-library"><strong>本機文章庫與保存</strong><div class="ctx-library-actions"><button type="button" id="ctx-save-article">保存這篇文章到本機清單</button><button type="button" id="ctx-save-copy">另存新文章</button></div><div id="ctx-saved-list"></div></div></section>
