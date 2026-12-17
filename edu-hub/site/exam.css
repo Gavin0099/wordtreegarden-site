@@ -59,3 +59,4 @@
 .ctx-fallback-actions button { min-height:44px; }
 
 @media screen { .ctx-step { min-width:0; margin:16px 0; padding:16px; border:1px solid #dce8e1; border-radius:12px; } .ctx-step h3 { margin:0; } .ctx-library { margin-top:16px; padding:12px; background:#f4f8f5; } .ctx-library-actions, #ctx-saved-list > div { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; } .ctx-library-actions button, #ctx-saved-list button, #ctx-sync, #ctx-generate { min-height:44px; } #ctx-occurrences > * { margin-block:8px; } #generate:not(:disabled), #ctx-generate:not(:disabled), #print:not(:disabled) { background:#245b49; color:white; } body:has(#print:not(:disabled)) #generate:not(:disabled), body:has(#print:not(:disabled)) #ctx-generate:not(:disabled) { background:#fff; color:#245b49; border:1px solid #245b49; } .convert-actions button { min-height:44px; } }
+#ctx-confirm-partial { min-height: 44px; margin-block-start: 8px; }

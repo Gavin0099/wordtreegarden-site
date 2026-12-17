@@ -1,4 +1,4 @@
-import functools, http.server, sys, threading
+import functools, http.server, sys, threading, re
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 from ux300_cur_wave3 import FAMILY
@@ -10,6 +10,53 @@ base = f'http://127.0.0.1:{server.server_port}'
 try:
  with sync_playwright() as p:
   browser = p.chromium.launch(channel='chrome' if sys.argv[2] == 'chrome' else None, headless=True)
+  # Synthetic fixtures live only in the isolated browser, never in a publisher catalog.
+  ctx09 = browser.new_context(service_workers='block', viewport={'width':375,'height':812})
+  ctx09.add_init_script("""localStorage.setItem('edu-r11p-parent-lessons-v1', JSON.stringify([
+   {publisher:'康軒',academicYear:115,grade:2,semester:1,number:1,writing:'故事',recognition:''},
+   {publisher:'南一',academicYear:115,grade:3,semester:1,number:1,writing:'花水',recognition:''},
+   {publisher:'康軒',academicYear:115,grade:2,semester:1,number:5,writing:'假南鄉識划',recognition:''}
+  ]));""")
+  c = ctx09.new_page(); c.goto(base+'/tools/chinese-exam/')
+  c.on('dialog', lambda dialog: dialog.accept())
+  picker09 = c.locator('#exam-picker')
+  def choose(publisher, grade, number):
+   if not picker09.is_visible(): c.locator('[data-source=textbook]').click()
+   picker09.locator('[data-field=publisher]').select_option(publisher)
+   picker09.locator('[data-field=grade]').select_option(str(grade))
+   picker09.locator(f'[data-list] input[value="{number}"]').check()
+   picker09.locator('[data-apply]').click()
+   expect(c.locator('#words')).to_have_value(re.compile({('康軒',2,1):'故',('南一',3,1):'花',('康軒',2,5):'假'}[(publisher,grade,number)]))
+  choose('康軒',2,1); c.locator('[data-exam-mode=context]').click()
+  expect(c.locator('#ctx-source')).to_contain_text('本課原創短文')
+  c.locator('[data-exam-mode=words]').click(); choose('南一',3,1); c.locator('[data-exam-mode=context]').click()
+  expect(c.locator('#ctx-title')).to_have_value(''); expect(c.locator('#ctx-article')).to_have_value('')
+  expect(c.locator('#ctx-source')).not_to_contain_text('本課原創短文')
+  print('CTX-09B PASS', flush=True)
+  c.locator('#ctx-targets-input').fill('花、水、山'); c.locator('#ctx-sample').select_option('0')
+  expect(c.locator('#ctx-title')).to_have_value('小小花園'); expect(c.locator('#ctx-coverage')).to_contain_text('2 / 3')
+  c.locator('#ctx-generate').click(); expect(c.locator('#print')).to_be_disabled()
+  confirm = c.locator('#ctx-confirm-partial'); expect(confirm).to_be_visible()
+  aa = c.locator('#ctx-generate').bounding_box(); bb = confirm.bounding_box()
+  gap = bb['x'] - aa['x'] - aa['width'] if abs(aa['y']-bb['y']) < 4 else bb['y'] - aa['y'] - aa['height']
+  assert bb['height'] >= 44 and gap >= 8, (aa, bb, gap)
+  confirm.click(); expect(c.locator('#print')).to_be_enabled()
+  print('CTX-09C PASS', flush=True)
+  c.locator('[data-exam-mode=words]').click(); choose('康軒',2,5); c.locator('[data-exam-mode=context]').click(); expect(c.locator('#ctx-source')).to_contain_text('本課原創短文')
+  c.locator('#ctx-generate').click(); expect(c.locator('#print')).to_be_enabled()
+  c.locator('#answers').click(); expect(c.locator('#pages')).to_contain_text('ㄐㄧㄚˋ'); expect(c.locator('#pages')).to_contain_text('ㄐㄧㄚˇ')
+  article = c.locator('#ctx-article').input_value()
+  c.locator('#ctx-title').fill('改名後的暑假故事'); c.locator('#ctx-save-article').click()
+  c.locator('#ctx-saved-list button', has_text='改名後的暑假故事').click()
+  c.locator('#ctx-article').fill(article.replace('\u5047\u88dd\u8981', '\u5047\u671f\u8981'))
+  jia_inputs = c.locator('#ctx-occurrences fieldset').filter(has_text='\u300c\u5047\u300d').locator('input[data-index="0"]')
+  expect(jia_inputs.nth(0)).to_have_value('')
+  expect(jia_inputs.nth(1)).to_have_value('')
+  c.locator('#ctx-title').fill('test'); c.locator('#ctx-article').fill('\u9577\u5927\u3002'); c.locator('#ctx-targets-input').fill('\u9577\u3001\u9577\u5927')
+  expect(c.locator('#ctx-coverage')).to_contain_text('2 / 2')
+  c.locator('#ctx-generate').click(); expect(c.locator('#ctx-confirm-partial')).to_be_hidden()
+  print('CTX-09A PASS', flush=True)
+  ctx09.close()
   fallback = browser.new_context(service_workers='block', viewport={'width':375,'height':812})
   fallback.add_init_script("Object.defineProperty(navigator, 'clipboard', {value:{writeText: async text => {window.copiedPrompt=text;}}});")
   f = fallback.new_page(); f.goto(base+'/tools/chinese-exam/'); f.locator('[data-exam-mode=context]').click()
@@ -99,9 +146,12 @@ try:
   fp.evaluate("switchFamily(['one','A'])"); fp.locator('#ctx-title').fill('Private A'); fp.locator('#ctx-targets-input').fill('長'); fp.locator('#ctx-article').fill('長大'); fp.locator('#ctx-occurrences input:not([type=checkbox])').first.fill('ㄓㄤˇ'); fp.locator('#ctx-save-article').click()
   expect(fp.locator('#ctx-saved-list')).to_contain_text('Private A')
   fp.locator('#ctx-generate').click(); expect(fp.locator('#print')).to_be_enabled()
+  fp.locator('#ctx-targets-input').fill('\u9577\u3001\u6c34'); fp.locator('#ctx-generate').click()
+  expect(fp.locator('#ctx-confirm-partial')).to_be_visible()
   # P0: if session expires without a scope event, clicking answers must fail-closed and clear preview.
   fp.evaluate("window.EduFamilySync.getState=()=>({authenticated:true,enabled:true,activeChild:null})")
-  fp.locator('#answers').click()
+  fp.locator('#ctx-generate').click()
+  expect(fp.locator('#ctx-confirm-partial')).to_be_hidden(); expect(fp.locator('#ctx-confirm-partial')).to_have_text('')
   expect(fp.locator('#print')).to_be_disabled()
   expect(fp.locator('#ctx-title')).to_have_value(''); expect(fp.locator('#ctx-saved-list')).to_be_hidden(); expect(fp.locator('#ctx-saved-list')).not_to_contain_text('Private A'); expect(fp.locator('#pages')).not_to_contain_text('Private A')
   fp.evaluate("window.EduFamilySync.getState=()=>({authenticated:true,enabled:true,activeChild:EduFamilyLearning.selection()?.child}); switchFamily(['one','B'])"); expect(fp.locator('#ctx-title')).to_have_value(''); expect(fp.locator('#ctx-saved-list')).not_to_contain_text('Private A')
