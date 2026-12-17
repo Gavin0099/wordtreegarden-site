@@ -65,7 +65,7 @@ try:
   short.locator('input:not([type=checkbox])').fill('\u3114\u3124\u02ca')
   page.locator('#ctx-article').fill('\u9577\u5927\u3002')
   expect(short.locator('input[type=checkbox]')).to_be_checked(); expect(short.locator('input:not([type=checkbox])')).to_have_value('\u3114\u3124\u02ca')
-  page.locator('#ctx-generate').click(); expect(page.locator('#print')).to_be_enabled()
+  page.locator('#ctx-generate').click(); expect(page.locator('#ctx-confirm-partial')).to_be_hidden(); expect(page.locator('#print')).to_be_enabled()
   page.locator('#ctx-targets-input').fill('長')
   page.locator('#ctx-title').fill('測試文章')
   page.locator('#ctx-article').fill('長大，很長。<script>window.__xss=1</script>')

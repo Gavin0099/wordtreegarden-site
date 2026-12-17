@@ -4,6 +4,21 @@ import {readFile} from 'node:fs/promises';
 const load = async p => import('data:text/javascript;base64,' + Buffer.from(await readFile(new URL(p,import.meta.url))).toString('base64'));
 const {validateContextExamSpec: validate, buildContextExamSnapshot: build} = await load('../edu-hub/site/context-exam-contract.js');
 const {contextExamSamples:samples,contextExamManifest:manifest} = await load('../edu-hub/site/context-exam-samples.js');
+const {contextExamLessonStories:stories} = await load('../edu-hub/site/context-exam-lesson-stories.js');
+test('lesson stories have frozen valid occurrence readings',()=>{
+ assert.equal(stories.length,35); assert.ok(Object.isFrozen(stories));
+ for(const s of stories) {
+  assert.ok(Object.isFrozen(s) && Object.isFrozen(s.paragraphs) && Object.isFrozen(s.readings));
+  const count=[...s.paragraphs.join('')].filter(c=>/\p{Script=Han}/u.test(c)).length;
+  assert.ok(count>=60 && count<=140, `${s.id}: ${count}`);
+  for(const [key,value] of Object.entries(s.readings)) {
+   assert.match(key,/^\d+:\d+$/); const [pi,pos]=key.split(':').map(Number);
+   assert.ok(pi<s.paragraphs.length && pos<[...s.paragraphs[pi]].length && /\p{Script=Han}/u.test([...s.paragraphs[pi]][pos]), `${s.id}: ${key}`);
+   assert.match(value,/^[\u3105-\u312fˊˇˋ˙]+$/u);
+  }
+ }
+ const s=stories.find(s=>s.id==='g2s1-kangxuan-05'); assert.equal(s.readings['0:2'],'ㄐㄧㄚˋ'); assert.equal(s.readings['0:69'],'ㄐㄧㄚˇ');
+});
 test('samples and invalid contracts',()=>{
  for(const s of samples) assert.deepEqual(validate(s),{valid:true,errors:[]});
  for(const mutate of [s=>s.targets.push({...s.targets[0],id:'duplicate-location'}),s=>s.targets[0].start++,s=>s.targets[0].readings=[],s=>s.targets[0].readings[0]='bad']) { const s=structuredClone(samples[0]); mutate(s); assert.equal(validate(s).valid,false); assert.throws(()=>build(s)); }
