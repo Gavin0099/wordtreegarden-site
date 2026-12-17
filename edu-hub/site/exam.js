@@ -3,6 +3,7 @@ import { makeExam } from '/zh-worksheet/examData.mjs';
 import { makeWord } from '/zh-worksheet/vocabularyData.mjs';
 import { checkedLessonScope } from '/lesson-transfer.js';
 import { convertSingleCharsToPhrases, PHRASE_READINGS } from '/common-words.js';
+import { retestScopeKey, recordWrongItems, markMasteredItems, pendingRetestItems, toExamLines } from '/retest-store.js';
 
 const $ = id => document.getElementById(id);
 let exam = null, part = 'child', editRevision = 0, sourceRevision = 0, photoControl = null, photoEntries = null, photoScope = null;
@@ -21,9 +22,36 @@ tryMixed.addEventListener('click', () => {
   $('generate').click();
   $('generate').focus();
 });
+function hideRetestPanel() {
+  const panel = $('retest-panel');
+  if (panel) { panel.hidden = true; panel.replaceChildren(); }
+  retestPanelScope = null;
+}
+function hideRetestBank() {
+  const panel = $('retest-bank-panel');
+  if (panel) { panel.hidden = true; panel.replaceChildren(); }
+  retestBankScope = null;
+}
+let activeRetestIds = [], pendingRetestFlag = false, lastLessonLabel = '';
+const currentRetestScope = () => retestScopeKey(checkedLessonScope(), window.EduFamilyLearning?.selection?.());
+let retestPanelScope = null, retestBankScope = null;
+// Identity can expire while the page is idle: re-check before every action and drop panels that no longer match.
+function retestScopeStillValid(kind) {
+  const now = currentRetestScope();
+  const panelOk = !$('retest-panel') || $('retest-panel').hidden || now === retestPanelScope;
+  const bankOk = !$('retest-bank-panel') || $('retest-bank-panel').hidden || (retestBankScope !== null && now === retestBankScope);
+  if (!panelOk) hideRetestPanel();
+  if (!bankOk) hideRetestBank();
+  if ((!panelOk || !bankOk) && kind) $('status').textContent = '使用身分已變更或過期，錯題面板已關閉，請重新確認身分後再試。';
+  return kind === 'bank' ? bankOk : kind === 'panel' ? panelOk : panelOk && bankOk;
+}
+setInterval(() => retestScopeStillValid(), 5000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) retestScopeStillValid(); });
 function invalidate() {
   tryMixed.hidden = true;
   exam = null;
+  activeRetestIds = [];
+  hideRetestPanel();
   for (const id of ['child', 'answers', 'print']) $(id).disabled = true;
   $('pages').replaceChildren(el('div', 'empty', '內容已修改，請重新產生考卷。'));
   $('status').textContent = '';
@@ -196,7 +224,158 @@ async function applyReadings(readings, label, expectedScope = checkedLessonScope
   $('status').textContent = `已帶入${label}，每${words ? '詞' : '字'}一題。${failed ? '注音資料載入失敗；' : ''}${missing ? `有 ${missing} 字需補注音；` : ''}請核對內容與注音後產生。${prompts.length > 60 ? '一次最多 60 題，請刪減。' : ''}`;
   return true;
 }
-const context = mountContextExam({loadReadings, phraseReadings:PHRASE_READINGS, invalidate, getWords:() => $('words').value});
+function runRetestExam(chosen, nextType, recorded) {
+  if (!chosen.length) return false;
+  if (chosen.length > 60) { $('status').textContent = `一次最多 60 題，目前勾選 ${chosen.length} 題，請減少勾選後再產生。`; return false; }
+  if (context.active()) document.querySelector('[data-exam-mode="words"]')?.click();
+  if (nextType && nextType !== 'same' && ['character', 'zhuyin', 'mixed'].includes(nextType)) $('type').value = nextType;
+  clearConversionUndo();
+  photoEntries = null; photoToWorksheet.hidden = true; photoToClass.hidden = true;
+  $('words').value = toExamLines(chosen);
+  appliedLesson = null;
+  editRevision++;
+  pendingRetestFlag = true;
+  activeRetestIds = chosen.map(item => `${item.word}|${item.readings.join('|')}`);
+  $('generate').click();
+  if (!exam) {
+    pendingRetestFlag = false; activeRetestIds = [];
+    $('status').textContent = `錯題複習卷未產生：${$('status').textContent || '請檢查詞語與注音。'}`;
+    return false;
+  }
+  $('status').textContent = recorded ? `已為 ${chosen.length} 題錯題產生複習卷，並加入錯題本。` : `已為 ${chosen.length} 題錯題本題目產生複習卷。`;
+  return true;
+}
+function renderRetestPanel(items, isRetestExam = false) {
+  const panel = $('retest-panel');
+  if (!panel) return;
+  panel.replaceChildren();
+  retestPanelScope = null;
+  if (!Array.isArray(items) || !items.length) { panel.hidden = true; return; }
+  retestPanelScope = currentRetestScope();
+  const details = el('details', ''); details.id = 'retest-details';
+  details.open = $('answers')?.getAttribute('aria-pressed') === 'true';
+  details.append(el('summary', '', `批改勾選錯題（共 ${items.length} 題，勾選後可一鍵重考）`));
+  const list = el('div', 'retest-list');
+  const checks = items.map((item, idx) => {
+    const label = el('label', 'retest-item');
+    const box = document.createElement('input');
+    box.type = 'checkbox'; box.value = String(idx);
+    label.append(box, el('span', '', `${idx + 1}. ${item.word}（${item.readings.join(' ')}）${item.lessonLabel ? ` · ${item.lessonLabel}` : ''}`));
+    list.append(label);
+    return { box, item };
+  });
+  const controls = el('div', 'retest-actions');
+  const typeSelect = el('select', ''); typeSelect.id = 'retest-type'; typeSelect.setAttribute('aria-label', '複習卷題型');
+  for (const [val, text] of [['same', '沿用目前題型'], ['character', '國字填空（看注音寫國字）'], ['zhuyin', '注音填空（看國字寫注音）'], ['mixed', '混合題型']]) {
+    const opt = el('option', '', text); opt.value = val; typeSelect.append(opt);
+  }
+  const genBtn = el('button', '', '一鍵產生錯題複習卷（0 題）'); genBtn.id = 'retest-generate'; genBtn.type = 'button'; genBtn.disabled = true;
+  const saveBtn = el('button', '', '只加入錯題本'); saveBtn.id = 'retest-save-only'; saveBtn.type = 'button'; saveBtn.disabled = true;
+  const updateButtons = () => {
+    const count = checks.filter(c => c.box.checked).length;
+    genBtn.textContent = `一鍵產生錯題複習卷（${count} 題）`;
+    genBtn.disabled = count === 0;
+    saveBtn.disabled = count === 0;
+  };
+  checks.forEach(c => c.box.addEventListener('change', updateButtons));
+  const selectedItems = () => checks.filter(c => c.box.checked).map(c => c.item);
+  saveBtn.addEventListener('click', () => {
+    if (!retestScopeStillValid('panel')) return;
+    const chosen = selectedItems(), scopeKey = currentRetestScope();
+    if (!chosen.length) return;
+    if (!scopeKey || !recordWrongItems(scopeKey, chosen)) {
+      const msg = '目前使用身分無法確認，未能保存錯題，請重新整理或登入後再試。';
+      if (context.active()) $('ctx-status').textContent = msg; else $('status').textContent = msg;
+      return;
+    }
+    const msg = `已將 ${chosen.length} 題錯題加入錯題本。`;
+    if (context.active()) $('ctx-status').textContent = msg; else $('status').textContent = msg;
+  });
+  genBtn.addEventListener('click', () => {
+    if (!retestScopeStillValid('panel')) return;
+    const chosen = selectedItems(), scopeKey = currentRetestScope();
+    if (!chosen.length) return;
+    if (chosen.length > 60) { const msg = `一次最多 60 題，目前勾選 ${chosen.length} 題。`; if (context.active()) $('ctx-status').textContent = msg; else $('status').textContent = msg; return; }
+    if (!scopeKey || !recordWrongItems(scopeKey, chosen)) {
+      const msg = '目前使用身分無法確認，未能保存錯題，請重新整理或登入後再試。';
+      if (context.active()) $('ctx-status').textContent = msg; else $('status').textContent = msg;
+      return;
+    }
+    runRetestExam(chosen, typeSelect.value, true);
+  });
+  controls.append(typeSelect, genBtn, saveBtn);
+  if (isRetestExam) {
+    const masterBtn = el('button', '', '未勾選題目已答對，標記熟練');
+    masterBtn.id = 'retest-mark-mastered'; masterBtn.type = 'button';
+    masterBtn.addEventListener('click', () => {
+      if (!retestScopeStillValid('panel')) return;
+      const scopeKey = currentRetestScope();
+      const masteredIds = checks.filter(c => !c.box.checked).map(c => `${c.item.word}|${c.item.readings.join('|')}`);
+      if (!scopeKey) { $('status').textContent = '目前使用身分無法確認，未能更新熟練狀態。'; return; }
+      if (!masteredIds.length) { $('status').textContent = '全部題目皆已勾選為錯題，沒有可標記熟練的題目。'; return; }
+      if (!markMasteredItems(scopeKey, masteredIds)) { $('status').textContent = '熟練狀態未能儲存（瀏覽器儲存空間不可用），錯題本未變更。'; return; }
+      $('status').textContent = `已將 ${masteredIds.length} 題標記為已熟練並移出待複習清單。`;
+      if (activeSource === 'review') renderRetestBank();
+    });
+    controls.append(masterBtn);
+  }
+  details.append(list, controls);
+  panel.append(details);
+  panel.hidden = false;
+}
+function renderRetestBank() {
+  const panel = $('retest-bank-panel');
+  if (!panel) return false;
+  panel.replaceChildren();
+  const scopeKey = currentRetestScope();
+  const items = scopeKey ? pendingRetestItems(scopeKey) : [];
+  retestBankScope = null;
+  if (!items.length) { panel.hidden = true; return false; }
+  retestBankScope = scopeKey;
+  panel.append(el('strong', '', `跨課錯題本（${items.length} 題待複習）`));
+  if (items.length > 60) panel.append(el('p', 'hint', '一張考卷最多 60 題，已預先勾選前 60 題。'));
+  const list = el('div', 'retest-list');
+  let checksSoFar = 0;
+  const checks = items.map(item => {
+    const row = el('div', 'retest-bank-row');
+    const label = el('label', 'retest-item');
+    const box = document.createElement('input'); box.type = 'checkbox'; box.checked = checksSoFar++ < 60;
+    const tag = item.lessonLabels?.length ? item.lessonLabels.join('、') : (item.lessonLabel || '自訂詞語');
+    label.append(box, el('span', '', `${item.word}（${item.readings.join(' ')}）· ${tag} · 錯 ${item.missCount} 次`));
+    const doneBtn = el('button', '', '已熟練'); doneBtn.type = 'button'; doneBtn.dataset.retestMaster = item.id;
+    doneBtn.addEventListener('click', () => {
+      if (!retestScopeStillValid('bank')) return;
+      const key = currentRetestScope();
+      if (!key) return;
+      if (!markMasteredItems(key, [item.id])) { $('status').textContent = '熟練狀態未能儲存（瀏覽器儲存空間不可用），錯題本未變更。'; return; }
+      $('status').textContent = `已將「${item.word}」標記熟練並移出待複習清單。`;
+      renderRetestBank();
+    });
+    row.append(label, doneBtn);
+    list.append(row);
+    return { box, item };
+  });
+  const actions = el('div', 'retest-actions');
+  const genBtn = el('button', '', `用勾選錯題產生複習卷（${Math.min(items.length, 60)} 題）`);
+  genBtn.id = 'retest-bank-generate'; genBtn.type = 'button';
+  const syncCount = () => {
+    const n = checks.filter(c => c.box.checked).length;
+    genBtn.textContent = `用勾選錯題產生複習卷（${n} 題）`;
+    genBtn.disabled = n === 0;
+  };
+  checks.forEach(c => c.box.addEventListener('change', syncCount));
+  genBtn.addEventListener('click', () => {
+    if (!retestScopeStillValid('bank')) return;
+    const chosen = checks.filter(c => c.box.checked).map(c => c.item);
+    if (!chosen.length) return;
+    runRetestExam(chosen, 'same', false);
+  });
+  actions.append(genBtn);
+  panel.append(list, actions);
+  panel.hidden = false;
+  return true;
+}
+const context = mountContextExam({loadReadings, phraseReadings:PHRASE_READINGS, invalidate, getWords:() => $('words').value, onGenerated:() => renderRetestPanel(context.retestItems(), false)});
 const picker = $('exam-picker');
 const summary = document.querySelector('.lesson-summary');
 picker.addEventListener('change', () => { sourceRevision++; if (!context.active()) { convertRevision++; clearConversionUndo(); } summary.replaceChildren(); });
@@ -236,6 +415,7 @@ async function selectSource(button) {
     editRevision++; invalidate();
   }
   if (source !== 'textbook') context.applyLesson(null);
+  if (source !== 'review') hideRetestBank();
   photoControl?.destroy(); photoControl = null; $('exam-photo').hidden = source !== 'photo';
   summary.replaceChildren();
   markSource(source); picker.hidden = source !== 'textbook';
@@ -271,15 +451,19 @@ async function selectSource(button) {
     try {
       if (window.EduFamilyLearning?.ready) await window.EduFamilyLearning.ready;
       if (request !== sourceRevision || reviewEdit !== editRevision || wasContext !== context.active() || beforeCtxRev !== context.modeRevision() || beforeCtxTargets !== $('ctx-targets-input')?.value || !sameScope(scope, getScope())) return;
+      const hasBank = renderRetestBank();
       const recipe = window.EduWeek.readChineseReview();
       const readings = Array.isArray(recipe?.readings) ? recipe.readings : [];
       if (context.active()) {
         context.applyTargets(readings.map(item => item.word || item.char).filter(Boolean));
-        $('ctx-status').textContent = readings.length ? `已帶入 ${readings.length} 個重練項目供文章情境練習！` : '目前沒有勾選的國語重練項目；文章情境模式暫不自動沿用上一課生字，切回「課本教材」或「自訂生字」可恢復原本內容。';
+        $('ctx-status').textContent = readings.length ? `已帶入 ${readings.length} 個重練項目供文章情境練習！` : hasBank ? '跨課錯題本有待複習題目，可點「用勾選錯題產生複習卷」立即重考。' : '目前沒有勾選的國語重練項目；文章情境模式暫不自動沿用上一課生字，切回「課本教材」或「自訂生字」可恢復原本內容。';
         return;
       }
       $('words').value = ''; editRevision++; invalidate();
-      if (!readings.length) { $('status').textContent = '目前沒有勾選的國語重練項目；切回「課本教材」或「自訂生字」可恢復原有內容。'; return; }
+      if (!readings.length) {
+        $('status').textContent = hasBank ? '已載入跨課錯題本，請勾選後點「用勾選錯題產生複習卷」。' : '目前沒有勾選的國語重練項目；切回「課本教材」或「自訂生字」可恢復原有內容。';
+        return;
+      }
       await applyReadings(readings, '重練項目', checkedLessonScope(), request);
     } catch (_) { $('status').textContent = '無法讀取重練項目，原有輸入未變更。'; }
     return;
@@ -339,6 +523,9 @@ async function receiveWorksheetTransfer(scope, current) {
 let sourceScope = getScope();
 function clearFamilyEditor() {
   sourceDrafts.clear();
+  hideRetestPanel();
+  hideRetestBank();
+  lastLessonLabel = '';
   clearConversionUndo();
   photoControl?.destroy();
   photoControl = null;
@@ -457,10 +644,18 @@ $('generate').addEventListener('click', () => {
     exam = { questions, count: questions.length, examType: type };
     part = 'child'; render();
     for (const id of ['child', 'answers', 'print']) $(id).disabled = false;
+    const isRetest = pendingRetestFlag; pendingRetestFlag = false;
+    const lessonTag = summary.textContent.trim().slice(0, 32) || lastLessonLabel || '自訂詞語';
+    renderRetestPanel(exam.questions.map(q => ({ word: q.word, readings: [...q.pronunciation], lessonLabel: lessonTag })), isRetest);
     $('status').textContent = `已產生 ${exam.count} 題。${words.length !== unique.length ? `已合併 ${words.length - unique.length} 筆相同詞語與注音。` : ''}請核對注音後列印。`;
   } catch (error) { $('status').textContent = error.message; }
 });
-for (const id of ['child', 'answers']) $(id).addEventListener('click', () => { if (context.active()) { context.render(id); return; } part = id; render(); });
+for (const id of ['child', 'answers']) $(id).addEventListener('click', () => {
+  const details = $('retest-details');
+  if (details) details.open = id === 'answers';
+  if (context.active()) { context.render(id); return; }
+  part = id; render();
+});
 $('print').addEventListener('click', () => { if (context.active() ? context.canPrint() : !!exam) window.print(); });
 
 (async () => {
