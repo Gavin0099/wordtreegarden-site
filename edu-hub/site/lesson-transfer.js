@@ -20,7 +20,7 @@ export function checkedLessonScope() {
       if (previous) {
         for (const key of ['edu-lesson-return-v1', 'edu-lesson-draft-v1-worksheet', 'edu-lesson-draft-v1-exam', 'edu-worksheet-settings-v1', 'edu-context-exam-draft-v1'])
           sessionStorage.removeItem(key + ':' + previous);
-        try { localStorage.removeItem('edu-context-exam-saved-v1:signed-in-local:' + previous); } catch { /* Storage can be unavailable. */ }
+        try { localStorage.removeItem('edu-context-exam-saved-v1:signed-in-local:' + previous); localStorage.removeItem('edu-retest-bank-v1:signed-in-local:' + previous); } catch { /* Storage can be unavailable. */ }
       }
       sessionStorage.removeItem(LOCAL_SCOPE);
     }
