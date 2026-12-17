@@ -10,34 +10,39 @@
   // page, so show manual steps plus copy-URL fallback instead of a same-URL
   // link that would falsely imply a transfer.
   const ua = navigator.userAgent || '';
-  const inApp = /Line\//i.test(ua) ? 'LINE' : /FBAN|FBAV|FB_IAB/i.test(ua) ? 'Facebook' : /Instagram/i.test(ua) ? 'Instagram' : null;
+  const inApp = /(?:^|[\s;])Line\//i.test(ua) ? 'LINE' : /Instagram/i.test(ua) ? 'Instagram' : /FBAN|FBAV|FB_IAB/i.test(ua) ? 'Facebook' : null;
   if (inApp) {
     const main = document.querySelector('main');
     if (main && !document.querySelector('[data-inapp-browser-hint]')) {
-      const card = document.createElement('section'); card.dataset.inappBrowserHint = '';
-      card.style.cssText = 'margin:1rem auto;padding:1rem;border:1px solid #d8b25c;border-radius:12px;max-width:40rem;background:#fff8e8';
+      const card = document.createElement('section');
+      card.dataset.inappBrowserHint = '';
+      card.setAttribute('aria-label', '瀏覽器提示');
+      card.style.cssText = 'margin:.5rem auto;padding:.75rem;max-width:40rem;border:1px solid #d8b25c;border-radius:12px;background:#fff8e8';
       const text = document.createElement('p');
-      text.textContent = `你正在 ${inApp} 內建瀏覽器開啟。安裝與進度保存可能不完整，而且不同瀏覽器的訪客進度可能不互通。建議改用手機瀏覽器（Safari 或 Chrome）開啟這一頁。`;
+      text.style.margin = '0 0 .5rem';
+      text.textContent = `你正在使用 ${inApp} 內建瀏覽器。不同瀏覽器的訪客進度可能不互通。可在選單選「在瀏覽器中開啟」，或複製網址貼到 Safari 或 Chrome。`;
       card.append(text);
-      if (inApp === 'LINE') {
-        const link = document.createElement('a');
-        const url = new URL(location.href);
+      const actions = document.createElement('div');
+      actions.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;gap:.5rem';
+        const actionStyle = 'display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:44px;padding:.5rem .75rem;border:1px solid #28513c;border-radius:8px;background:#28513c;color:#fff;font:inherit;text-decoration:none;cursor:pointer';
+      const url = new URL(location.href);
+      if (inApp === 'LINE' && !url.searchParams.has('openExternalBrowser')) {
         url.searchParams.set('openExternalBrowser', '1');
-        link.href = url.toString(); link.textContent = '用手機瀏覽器開啟'; link.rel = 'noopener';
-        card.append(link);
-      } else {
-        const steps = document.createElement('p');
-        steps.textContent = `手動開啟方式：點右上角「⋯」選單，選擇「在瀏覽器中開啟」；或先複製網址，再貼到 Safari 或 Chrome。`;
-        card.append(steps);
-        const copy = document.createElement('button'); copy.type = 'button'; copy.textContent = '複製這一頁網址';
-        copy.onclick = async () => {
-          try { await navigator.clipboard.writeText(location.href); copy.textContent = '已複製，貼到瀏覽器開啟'; }
-          catch { copy.textContent = location.href; }
-        };
-        card.append(copy);
+        const link = document.createElement('a');
+        link.style.cssText = actionStyle; link.href = url.href; link.rel = 'noopener'; link.textContent = '嘗試外部開啟';
+        actions.append(link);
       }
-      const close = document.createElement('button'); close.type = 'button'; close.textContent = '先繼續使用';
-      close.style.marginLeft = '1rem'; close.onclick = () => card.remove(); card.append(close);
+      const copy = document.createElement('button'); copy.type = 'button'; copy.style.cssText = actionStyle; copy.textContent = '複製網址';
+      const field = document.createElement('input'); field.type = 'text'; field.readOnly = true; field.hidden = true; field.value = location.href;
+      field.setAttribute('aria-label', '目前頁面網址');
+      field.style.cssText = 'width:100%;box-sizing:border-box;margin-top:.5rem';
+      field.onclick = () => field.select();
+      copy.onclick = async () => {
+        try { await navigator.clipboard.writeText(field.value); copy.textContent = '已複製'; }
+        catch { field.hidden = false; field.focus(); field.select(); copy.textContent = '請手動複製'; }
+      };
+      const close = document.createElement('button'); close.type = 'button'; close.style.cssText = actionStyle; close.textContent = '繼續使用'; close.onclick = () => card.remove();
+      actions.append(copy, close); card.append(actions, field);
       main.prepend(card);
     }
     return;
