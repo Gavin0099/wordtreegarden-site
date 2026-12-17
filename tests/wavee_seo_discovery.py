@@ -22,6 +22,9 @@ class Page(HTMLParser):
 
 def main():
     root=Path(sys.argv[1]).resolve(); channel=sys.argv[2]
+    tools = ('chinese-worksheet', 'chinese-exam', 'english-dictation', 'english-spelling', 'english-flashcards')
+    for name in ('404.html', 'account/index.html', 'workbench/index.html', 'tools/chinese-curriculum/index.html', 'zh-worksheet/index.html', 'zh-worksheet/embedded.html'):
+        assert re.search(r'<meta\s+name="robots"\s+content="[^"]*noindex', (root/name).read_text(encoding='utf8'), re.I), name
     raw={n:(root/n).read_text(encoding='utf8') for n in ('resources.json','llms.txt','sitemap.xml','robots.txt')}
     items=json.loads(raw['resources.json']); urls={x['url'] for x in items}
     sitemap={x.text for x in ET.fromstring(raw['sitemap.xml']).iter('{http://www.sitemaps.org/schemas/sitemap/0.9}loc')}
@@ -34,6 +37,12 @@ def main():
         assert p.canonical==[item['url']], item['path']
         assert all(p.meta.get('og:'+k) for k in ('title','description','url','image','type'))
         assert p.meta['og:url']==item['url'] and p.data and p.data[0]['url']==item['url']
+        html = (root/item['path'].strip('/')/'index.html').read_text(encoding='utf8')
+        assert not re.search(r'href=["\'][^"\']*[?&]new=1(?:[&#"\'])', html), item['path']
+        if item['path'] in {f'/tools/{name}/' for name in tools}:
+            faq = [x for x in p.data if x.get('@type') == 'FAQPage']
+            assert len(faq) == 1 and len(faq[0]['mainEntity']) == 3
+            assert all(q['@type'] == 'Question' and q['name'] and q['acceptedAnswer']['@type'] == 'Answer' and q['acceptedAnswer']['text'] for q in faq[0]['mainEntity'])
     for text in (raw['resources.json'],raw['llms.txt'],raw['sitemap.xml']):
         for forbidden in ('/account/','/workbench/','/teacher/','/english-trial/','english-trial-paused.html','passages','textbook','curriculum_data'):
             assert forbidden not in text, forbidden
@@ -45,6 +54,12 @@ def main():
         page.on('pageerror',lambda e: errors.append(str(e)))
         page.on('request',lambda r: external.append(r.url) if not r.url.startswith(base) and not r.url.startswith(('data:','blob:')) else None)
         context.add_init_script("Object.defineProperty(navigator, 'share', {value: undefined}); Object.defineProperty(navigator, 'clipboard', {value: {writeText: async value => {window.copiedLink = value}}});")
+        for name in tools:
+          static_title = re.search(r'<title>([^<]+)</title>', (root/'tools'/name/'index.html').read_text(encoding='utf8')).group(1)
+          page.goto(base+f'/tools/{name}/'); guide=page.locator('.tool-seo-guide')
+          assert page.title() == static_title, (name, page.title(), static_title)
+          assert guide.count() == 1 and len(guide.text_content().strip()) >= 150
+          page.emulate_media(media='print'); assert guide.evaluate("el => getComputedStyle(el).display") == 'none'; page.emulate_media(media='screen')
         for route in ('/tools/chinese-worksheet/','/reading/'):
           for width in (360,375,1440):
             page.set_viewport_size({'width':width,'height':900}); page.goto(base+route); button=page.locator('.public-share button'); button.wait_for(); button.click()
