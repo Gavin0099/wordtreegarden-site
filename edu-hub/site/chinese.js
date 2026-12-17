@@ -190,25 +190,72 @@ window.EduChinese = {
         const oldIndex = i < prefix ? i : i >= chars.length - suffix ? previous.length - (chars.length - i) : -1;
         return { char, zhuyin: oldIndex >= 0 && !ambiguous.has(char) ? previous[oldIndex].zhuyin : "" };
       });
+      renderReadings();
+      updateLargeOption();
+      return reset;
+    }
+    function charReadings(char) {
+      const raw = (win?.CHARACTER_DB || win?.MOE_DATA)?.[char]?.zhuyin;
+      return [...new Set((Array.isArray(raw) ? raw : typeof raw === "string" ? raw.split(/<br\s*\/?>/i) : [])
+        .map(value => String(value).trim().replace(/ˉ$/, ""))
+        .filter(value => value && validReading(value)))];
+    }
+    function renderReadings() {
       const list = $(".zh-reading-list");
-      list.replaceChildren();
-      entries.forEach((entry, i) => {
+      const active = document.activeElement;
+      const activeLabel = list.contains(active) ? active.getAttribute("aria-label") : null;
+      const start = activeLabel ? active.selectionStart : null, end = activeLabel ? active.selectionEnd : null;
+      const ready = !!(win?.CHARACTER_DB || win?.MOE_DATA);
+      const visible = entries.map((entry, i) => ({entry, i, readings:charReadings(entry.char)}))
+        .filter(({entry, i, readings}) => !ready || readings.length !== 1 || entry.zhuyin || activeLabel === `第 ${i + 1} 字 ${entry.char} 的注音`);
+      $(".zh-readings summary").textContent = ready ? (visible.length ? `破音字注音微調（有 ${visible.length} 個字可確認）` : "破音字注音微調（本次無破音字）") : "破音字注音微調（讀音載入中）";
+      const activeRow = activeLabel ? active.closest('.zh-reading-row') : null;
+      [...list.childNodes].forEach(node => { if (node !== activeRow) node.remove(); });
+      if (ready && !visible.length) list.textContent = "這批生字都沒有破音字，不需微調。";
+      visible.forEach(({entry, i, readings}) => {
         const label = document.createElement("label");
         label.textContent = `${i + 1}. ${entry.char}`;
-        const field = document.createElement("input");
-        field.value = entry.zhuyin; field.placeholder = "預設";
+        const field = activeLabel === `第 ${i + 1} 字 ${entry.char} 的注音` ? active : document.createElement("input");
+        if (field !== active) field.value = entry.zhuyin; field.placeholder = readings[0] || "請輸入注音";
         field.setAttribute("aria-label", `第 ${i + 1} 字 ${entry.char} 的注音`);
-        field.addEventListener("input", () => {
+        if (field !== active) field.addEventListener("input", () => {
           photoEntries = null;
           entry.zhuyin = field.value.trim();
+          updateButtons();
           field.setAttribute("aria-invalid", String(!validReading(entry.zhuyin)));
           invalidate();
           tabDraft?.save();
         });
-        label.append(field); list.append(label);
+        if (field !== active) field.addEventListener("blur", () => {
+          if (!entry.zhuyin && charReadings(entry.char).length === 1) renderReadings();
+        });
+        const row = field === active ? activeRow : document.createElement("div");
+        row.className = "zh-reading-row";
+        if (field !== active) { label.append(field); row.append(label); }
+        else row.querySelector('.zh-reading-options')?.remove();
+        const buttons = document.createElement("div"); buttons.className = "zh-reading-options";
+        function updateButtons() {
+          (field.closest(".zh-reading-row")?.querySelectorAll(".zh-reading-options button") || []).forEach(button => button.setAttribute("aria-pressed", String(button.textContent === (entry.zhuyin || charReadings(entry.char)[0]))));
+        }
+        if (readings.length > 1) readings.forEach(reading => {
+          const button = document.createElement("button"); button.type = "button"; button.textContent = reading;
+          button.addEventListener("click", () => {
+            entry.zhuyin = reading; field.value = reading; field.setAttribute("aria-invalid", "false");
+            photoEntries = null; invalidate(); tabDraft?.save(); updateButtons();
+          });
+          buttons.append(button);
+        });
+        row.append(buttons); updateButtons();
+        if (row !== activeRow) {
+          const activeIndex = visible.findIndex(item => activeLabel === `第 ${item.i + 1} 字 ${item.entry.char} 的注音`);
+          if (activeRow && i < visible[activeIndex]?.i) list.insertBefore(row, activeRow);
+          else list.append(row);
+        }
       });
-      updateLargeOption();
-      return reset;
+      if (activeLabel) {
+        const replacement = [...list.querySelectorAll("input")].find(field => field.getAttribute("aria-label") === activeLabel);
+        if (replacement) { replacement.focus(); replacement.setSelectionRange(start, end); }
+      }
     }
 
     let fallbackBlobUrl = null;
@@ -443,6 +490,7 @@ window.EduChinese = {
       status.textContent = "正在載入國字工具…";
       loadTimer = setTimeout(() => {
         engineLoading = false;
+        renderReadings();
         retry.hidden = false;
         status.textContent = "國字工具載入時間較長。可重新載入工具，輸入和注音會保留。";
       }, 12000);
@@ -481,6 +529,7 @@ window.EduChinese = {
         clearTimeout(loadTimer);
         engineLoading = false;
         retry.hidden = true;
+        renderReadings();
         validateDraft();
         updateLargeOption();
         status.textContent = "工具已準備好。";

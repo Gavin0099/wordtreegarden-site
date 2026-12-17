@@ -44,11 +44,11 @@ def lifecycle(context, base, target):
     raw = page.evaluate('window.incoming')
     consumed = page.evaluate("sessionStorage.getItem('edu-lesson-transfer-consumed-v2')")
     assert raw and consumed and page.evaluate('k => sessionStorage.getItem(k)', TRANSFER) is None
-    edited = '鬱' if target == 'worksheet' else '木 ㄇㄨˋ'
+    edited = '行鬱' if target == 'worksheet' else '木 ㄇㄨˋ'
     editor.fill(edited)
     if target == 'worksheet':
         page.locator('.zh-readings summary').click()
-        page.get_by_label('第 1 字 鬱 的注音').fill('ㄩˋ')
+        page.get_by_label('第 1 字 行 的注音').fill('ㄏㄤˊ')
         page.locator('#zh-large-strokes').check()
     else:
         page.locator('#type').select_option('mixed')
@@ -59,7 +59,7 @@ def lifecycle(context, base, target):
     expect(picker).to_be_hidden()
     selection(picker)
     if target == 'worksheet':
-        expect(page.get_by_label('第 1 字 鬱 的注音')).to_have_value('ㄩˋ')
+        expect(page.get_by_label('第 1 字 行 的注音')).to_have_value('ㄏㄤˊ')
         expect(page.locator('#zh-large-strokes')).to_be_checked()
     else:
         expect(page.locator('#type')).to_have_value('mixed')
@@ -128,9 +128,11 @@ def change_lesson(context, base, target):
     editor = page.locator(EDITOR[target])
     text = editor.input_value()
     if target == 'worksheet':
+        text = '行' + text
+        editor.fill(text)
         page.locator('.zh-readings summary').click()
-        reading = page.get_by_label('第 1 字 象 的注音')
-        reading.fill('ㄒㄧㄤˋ')
+        reading = page.locator('.zh-reading-list input').first
+        reading.fill('ㄏㄤˊ')
     else:
         page.locator('#type').select_option('mixed')
 
@@ -150,7 +152,7 @@ def change_lesson(context, base, target):
             expect(editor).to_have_value(text)
             expect(card).to_contain_text('第 9 課｜大象')
             if target == 'worksheet':
-                expect(reading).to_have_value('ㄒㄧㄤˋ')
+                expect(reading).to_have_value('ㄏㄤˊ')
                 text = '鬱'
                 editor.fill(text)
                 page.locator('#zh-large-strokes').check()
@@ -173,8 +175,9 @@ def change_lesson(context, base, target):
     # Old tab drafts have no edit flag. Protect their settings even for a V1
     # transfer of the same character, which carries no readings or settings.
     if target == 'worksheet':
+        editor.fill('行象')
         page.locator('.zh-readings summary').click()
-        reading.fill('ㄒㄧㄤˋ')
+        reading.fill('ㄏㄤˊ')
     else:
         page.locator('#type').select_option('zhuyin')
     for word in ('象', '水'):
@@ -192,7 +195,7 @@ def change_lesson(context, base, target):
             card.get_by_role('button', name='保留目前草稿').click()
             expect(card).to_contain_text('第 9 課｜大象')
             if target == 'worksheet':
-                expect(reading).to_have_value('ㄒㄧㄤˋ')
+                expect(reading).to_have_value('ㄏㄤˊ')
             else:
                 expect(page.locator('#type')).to_have_value('zhuyin')
         else:
