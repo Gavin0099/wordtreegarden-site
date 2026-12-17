@@ -18,9 +18,11 @@ const tool = ["zh", "en", "spelling", "cards"].includes(requestedTool) ? request
 const toolNames = { zh: "國字練習紙", en: "英文單字聽寫卷", spelling: "英文拼字練習單", cards: "英文單字卡" };
 const wire = params.get("view") === "wireframe";
 const names = { garden: "花園週記", desk: "練習桌", library: "學習書架" };
+const cleanToolHref = (t = "") =>
+  t === "zh" ? "/tools/chinese-worksheet/" : t === "en" ? "/tools/english-dictation/" : t === "spelling" ? "/tools/english-spelling/" : t === "cards" ? "/tools/english-flashcards/" : "/";
 const link = (d = design, t = "", w = wire) =>
-  `${t === "zh" ? "/tools/chinese-worksheet/" : t === "en" ? "/tools/english-dictation/" : t === "spelling" ? "/tools/english-spelling/" : t === "cards" ? "/tools/english-flashcards/" : "/"}?design=${d}${w ? "&view=wireframe" : ""}`;
-const cards = `<a class="toolcard zh" href="${link(design, "zh")}&new=1">
+  `${cleanToolHref(t)}?design=${d}${w ? "&view=wireframe" : ""}`;
+const cards = `<a class="toolcard zh" href="/tools/chinese-worksheet/">
 <span class="card-icon">字</span>
 <span>
 <small>國語・寫字練習</small>
@@ -29,7 +31,7 @@ const cards = `<a class="toolcard zh" href="${link(design, "zh")}&new=1">
 </span>
 <b aria-hidden="true">↗</b>
 </a>
-<a class="toolcard en" href="${link(design, "en")}&new=1">
+<a class="toolcard en" href="/tools/english-dictation/">
 <span class="card-icon">Aa</span>
 <span>
 <small>英文・拼字練習</small>
@@ -38,9 +40,9 @@ const cards = `<a class="toolcard zh" href="${link(design, "zh")}&new=1">
 </span>
 <b aria-hidden="true">↗</b>
 </a>
-<a class="toolcard spelling" href="${link(design, "spelling")}&new=1">
+<a class="toolcard spelling" href="/tools/english-spelling/">
 <span class="card-icon">Ab</span><span><small>英文・自主練習</small><strong>英文拼字練習單</strong><span>用同一份單字，準備拼字練習。</span></span><b aria-hidden="true">↗</b></a>
-<a class="toolcard en" href="${link(design, "cards")}&new=1"><span class="card-icon">Aa</span><span><small>英文・剪下複習</small><strong>英文單字卡</strong><span>把單字和提示印成可剪下的卡片。</span></span><b aria-hidden="true">↗</b></a>`;
+<a class="toolcard en" href="/tools/english-flashcards/"><span class="card-icon">Aa</span><span><small>英文・剪下複習</small><strong>英文單字卡</strong><span>把單字和提示印成可剪下的卡片。</span></span><b aria-hidden="true">↗</b></a>`;
 const examCard = `<a class="toolcard zh" href="/tools/chinese-exam/"><span class="card-icon">試</span><span><small>國語・詞語測驗</small><strong>國語考卷</strong><span>輸入詞語和注音，產生考卷與答案。</span></span><b aria-hidden="true">↗</b></a>`;
 const switcher = `<details class="review-bar" aria-label="設計比較">
 <summary>設計比較</summary>
@@ -72,14 +74,14 @@ function gardenHome() {
       <div class="home-task-grid">
         <section class="wtg-card home-task home-task-chinese" aria-labelledby="home-chinese-title">
           <h3 id="home-chinese-title">國語練習</h3>
-          <ul><li><a class="wtg-text" href="/tools/chinese-worksheet/?new=1">國字練習紙</a></li>
+          <ul><li><a class="wtg-text" href="/tools/chinese-worksheet/">國字練習紙</a></li>
             <li><a class="wtg-text" href="/tools/chinese-exam/">國語考卷</a></li></ul>
         </section>
         <section class="wtg-card home-task home-task-english" aria-labelledby="home-english-title">
           <h3 id="home-english-title">英文練習</h3>
-          <ul><li><a class="wtg-text" href="/tools/english-dictation/?new=1">英文聽寫卷</a></li>
-            <li><a class="wtg-text" href="/tools/english-spelling/?new=1">英文拼字練習單</a></li>
-            <li><a class="wtg-text" href="/tools/english-flashcards/?new=1">英文單字卡</a></li></ul>
+          <ul><li><a class="wtg-text" href="/tools/english-dictation/">英文聽寫卷</a></li>
+            <li><a class="wtg-text" href="/tools/english-spelling/">英文拼字練習單</a></li>
+            <li><a class="wtg-text" href="/tools/english-flashcards/">英文單字卡</a></li></ul>
         </section>
         <section class="wtg-card home-task home-task-reading" aria-labelledby="home-reading-title">
           <h3 id="home-reading-title">閱讀故事</h3>
@@ -175,8 +177,8 @@ ${how()}
 </h1>
 <p>家長可用自己的教材準備國語、英文練習。孩子也能讀 <a class="hero-reading-link" href="/reading/">低年級故事〈小書架，站起來了〉↗</a>。</p>
 <div class="actions">
-<a class="button primary" href="${link(design, "zh")}&new=1">國字練習紙 ↗</a>
-<a class="button secondary" href="${link(design, "en")}&new=1">英文聽寫卷 ↗</a>
+<a class="button primary" href="/tools/chinese-worksheet/">國字練習紙 ↗</a>
+<a class="button secondary" href="/tools/english-dictation/">英文聽寫卷 ↗</a>
 </div>
 </div>
 <div class="r7-paper" aria-label="練習紙範例">
@@ -196,7 +198,7 @@ ${how()}
 <span>自己寫寫看</span>
 </div>
 <div class="paper-bottom">
-<a href="${link(design, "zh")}&new=1&example=wood">用「木」試做練習紙 ↗</a>
+<a href="/tools/chinese-worksheet/?example=wood">用「木」試做練習紙 ↗</a>
 </div>
 </div>
 </section>
@@ -214,7 +216,7 @@ ${how()}
 <h3>把字寫熟，把詞讀懂。</h3>
 <p>從一個字到一份考卷，依照孩子的進度準備。</p>
 <div class="subject-links">
-<a href="${link(design, "zh")}&new=1">國字練習紙 <span>↗</span>
+<a href="/tools/chinese-worksheet/">國字練習紙 <span>↗</span>
 </a>
 <a href="/tools/chinese-exam/">國語考卷 <span>↗</span>
 </a>
@@ -225,9 +227,9 @@ ${how()}
 <h3>讓單字多練習幾次。</h3>
 <p>同一份單字，可以做成聽寫卷或拼字練習。</p>
 <div class="subject-links">
-<a href="${link(design, "en")}&new=1">英文單字聽寫卷 <span>↗</span>
+<a href="/tools/english-dictation/">英文單字聽寫卷 <span>↗</span>
 </a>
-<a href="${link(design, "spelling")}&new=1">英文拼字練習單 <span>↗</span>
+<a href="/tools/english-spelling/">英文拼字練習單 <span>↗</span>
 </a>
 </div>
 </article>
@@ -350,9 +352,9 @@ ${title}
 <aside class="tool-sidebar">
 <span class="kicker">學習工具</span>
 <h2>選擇練習</h2>
-<a class="${zh ? "selected" : ""}" href="${link(design, "zh")}">國字練習紙</a>
-<a class="${tool === "en" ? "selected" : ""}" href="${link(design, "en")}">英文聽寫卷</a>
-<a class="${tool === "spelling" ? "selected" : ""}" href="${link(design, "spelling")}">英文拼字練習單</a>
+<a class="${zh ? "selected" : ""}" href="/tools/chinese-worksheet/">國字練習紙</a>
+<a class="${tool === "en" ? "selected" : ""}" href="/tools/english-dictation/">英文聽寫卷</a>
+<a class="${tool === "spelling" ? "selected" : ""}" href="/tools/english-spelling/">英文拼字練習單</a>
 <a href="/tools/chinese-exam/">國語考卷</a>
 <a href="/tools/english-flashcards/">英文單字卡</a>
 <p>用自己的內容，準備適合今天的練習。</p>
@@ -373,7 +375,7 @@ ${!zh ? '<!-- english-trial-tool -->' : ""}
 </div>
 ${!zh ? `<details class="other-formats" ${tool === "cards" ? "open" : ""}>
 <summary>其他輸出格式</summary>
-<a class="${tool === "cards" ? "selected" : ""}" href="${link(design, "cards")}&resume=1">英文單字卡（使用已保留教材） ↗</a>
+<a class="${tool === "cards" ? "selected" : ""}" href="/tools/english-flashcards/?resume=1">英文單字卡（使用已保留教材） ↗</a>
 </details>` : ""}
 <ol class="tool-steps" aria-label="製作流程"><li>1 教材</li><li>2 設定</li><li>3 預覽</li><li>4 ${zh ? "下載 PDF" : "列印 / PDF"}</li></ol>
 <div class="workspace">
@@ -383,18 +385,20 @@ ${!zh ? `<details class="other-formats" ${tool === "cards" ? "open" : ""}>
 <div id="week-panel"></div>
 <div class="next-tool">
 <span>還想準備另一份練習？</span>
-<a href="${link(design, nextTool)}">
+<a href="${cleanToolHref(nextTool)}">
 ${toolNames[nextTool]} ↗</a>
 </div>
 </div>
 </div>
 </main>`;
 }
-document.title = tool
-  ? toolNames[tool] + "｜字樹花園"
-  : isWorkbench
-    ? "我的練習桌｜字樹花園"
-    : "字樹花園｜國語、英文與閱讀練習";
+if (!tool || !document.title.trim()) {
+  document.title = tool
+    ? toolNames[tool] + "｜字樹花園"
+    : isWorkbench
+      ? "我的練習桌｜字樹花園"
+      : "字樹花園｜國語、英文與閱讀練習";
+}
 document.body.className = `theme-${design}${wire ? " wireframe" : ""}`;
 document.getElementById("app").innerHTML =
   (tool ? toolPage() : isWorkbench ? workbench() : home()) + (params.get("review") === "1" ? switcher : "");

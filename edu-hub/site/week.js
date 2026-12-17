@@ -267,7 +267,7 @@
       } else if (saved && params.get("practice") === "previous") {
         if (saved.previous) { apply(saved.previous, true, familyAccess() ? saved.source : saved.previousSource); status.textContent = "已載入上一份教材；原教材未變更。"; }
         else status.textContent = "找不到上一份教材，請回練習桌確認。";
-      } else if (saved && params.get("new") !== "1" && (saved.auto || params.get("resume") === "1") && !input.value.trim()) apply(saved.recipe, true, saved.source);
+      } else if (saved && params.get("new") !== "1" && !params.get("example") && (saved.auto || params.get("resume") === "1") && !input.value.trim()) apply(saved.recipe, true, saved.source);
       } catch (_) { /* Keep ordinary editing available. */ }
     }
     window.addEventListener("edu-family-sync-changed", () => { refresh(); initialLoad(); });

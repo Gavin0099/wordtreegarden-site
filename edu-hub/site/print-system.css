@@ -2,6 +2,7 @@
 @media print { .print-brand { color:#000; border-color:#555; } }
 
 .print-brand-footer { display:none; }
+@media print { .tool-seo-guide { display:none !important; } }
 @media print {
   .print-brand-footer { display:flex; align-items:center; gap:2mm; color:#000; font:8pt/1.2 Arial,"Microsoft JhengHei",sans-serif; break-inside:avoid; }
   .print-brand-footer img { display:block; width:14mm; height:14mm; flex:none; }

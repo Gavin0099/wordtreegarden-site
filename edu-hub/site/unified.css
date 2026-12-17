@@ -647,3 +647,4 @@
     .home-app.wtg-card { grid-template-columns: minmax(0, 1fr); }
   }
 }
+ .tool-seo-guide { max-width: 72rem; margin: 3rem auto; padding: 0 1.25rem; }

@@ -20,23 +20,34 @@ class Page:
 
     @property
     def title(self):
-        return self.heading + "｜字樹花園" if self.subject else "字樹花園｜國語、英文與閱讀練習"
+        titles = {"zh": "免費國字練習紙產生器｜生字筆順注音練習單", "exam": "國小國語考卷產生器｜國字注音練習", "en": "免費英文聽寫卷產生器｜單字聽寫練習", "spelling": "英文拼字練習單產生器｜免費列印", "cards": "英文單字卡列印｜免費單字卡產生器"}
+        return titles.get(self.subject, self.heading + "｜字樹花園" if self.subject else "字樹花園｜國語、英文與閱讀練習")
 
 
 PAGES = {
     "": Page("", "每天一小步，陪孩子慢慢學習。", "國小國語、英文與閱讀的免費學習資源。製作練習單、讀故事和作答都免登入。",
              "選擇要練習的項目，帶入自己的教材，預覽後再列印或下載 PDF。"),
-    "tools/chinese-worksheet": Page("zh", "國字練習紙", "依課本挑選自備生字、貼上文字或重練錯字，校正注音後製作練習紙。",
+    "tools/chinese-worksheet": Page("zh", "國字練習紙", "免費國字練習紙產生器：挑選或輸入生字，校正注音後製作國小生字筆順注音練習單。",
                                     "可貼上本週生字。需要時逐字調整讀音，確認預覽後再下載 PDF。"),
-    "tools/english-dictation": Page("en", "英文單字聽寫卷", "一次輸入英文單字，製作孩子的聽寫卷和題號一致的家長朗讀表。",
+    "tools/english-dictation": Page("en", "英文單字聽寫卷", "免費英文聽寫卷產生器：輸入單字，製作孩子的聽寫卷和題號一致的家長朗讀表。",
                                     "每行輸入一個單字，中文提示選填。先選題數與順序，再分別預覽孩子卷和朗讀表。"),
-    "tools/english-spelling": Page("spelling", "英文拼字練習單", "用自己的英文單字製作拼字練習單，讓孩子先照著範例抄寫，再遮住範例默寫。",
+    "tools/english-spelling": Page("spelling", "英文拼字練習單", "免費製作英文拼字練習單，用自己的單字先照著範例抄寫，再遮住範例默寫。",
                                    "可貼上單字，也可手動選用這個瀏覽器已保留的英文教材。"),
-    "tools/english-flashcards": Page("cards", "英文單字卡", "把英文單字和提示排在同一面，製作可剪下攜帶的 A4 複習卡。",
+    "tools/english-flashcards": Page("cards", "英文單字卡", "免費英文單字卡列印：將單字和提示排在同一面，製作可剪下攜帶的 A4 複習卡。",
                                      "每行輸入一個單字與選填的中文提示，確認卡片順序後再列印。"),
-    "tools/chinese-exam": Page("exam", "國語考卷", "輸入詞語與注音，製作國字填空、注音填空或混合題型，另印題號一致的答案。"),
+    "tools/chinese-exam": Page("exam", "國語考卷", "免費國小國語考卷產生器：輸入詞語與注音，製作國字、注音或混合填空題，另印答案。"),
 }
 SUBJECTS = {page.subject: route for route, page in PAGES.items() if page.subject != "exam"}
+GUIDE_TOPICS = {"zh": "國小生字筆順與注音練習紙", "exam": "國小國語考卷", "en": "英文單字聽寫卷", "spelling": "英文拼字練習單", "cards": "英文單字卡"}
+GUIDE_FAQ = [("需要付費或登入嗎？", "這項工具免費使用，製作時不需要登入。"), ("可以存成 PDF 嗎？", "可以在瀏覽器的列印視窗選擇儲存為 PDF，實際選項依裝置而異。"), ("列印前要注意什麼？", "請先檢查內容與預覽，並在列印設定選擇 A4 紙張；需要時調整縮放。")]
+
+def tool_guide(subject):
+    topic = GUIDE_TOPICS[subject]
+    steps = {"zh": "選擇教材或輸入生字，並檢查注音", "exam": "輸入詞語和注音，選擇題型", "en": "輸入單字與選填的中文提示", "spelling": "輸入或選用要練習的英文單字", "cards": "輸入英文單字與選填的中文提示"}
+    faq = ''.join(f'<details><summary>{escape(q)}</summary><p>{escape(a)}</p></details>' for q, a in GUIDE_FAQ)
+    return (f'<section class="tool-seo-guide" aria-label="使用說明與常見問題"><h2>使用說明與常見問題</h2>'
+            f'<p>想在家陪孩子複習時，可以用這個免費工具製作{topic}。免登入即可開始，完成後可用 A4 列印，或透過瀏覽器儲存為 PDF。家長可以依孩子目前的學習內容準備材料，先檢查預覽，再決定列印份數。</p>'
+            f'<h3>快速使用</h3><ol><li>{steps[subject]}。</li><li>調整需要的設定並檢查預覽內容。</li><li>選擇列印或在列印視窗存成 PDF。</li></ol><h3>家長常見問題</h3>{faq}</section>')
 PRIVATE_PAGES = {
     "workbench": Page("workbench", "我的練習桌", "接續國語、英文與閱讀進度，選擇今天想複習的內容。"),
     "tools/chinese-curriculum": Page("curriculum", "國字課次查詢", "匯入手邊的教材，依課次準備練習。"),
@@ -216,6 +227,7 @@ def render_page(site, route, origin=None, *, static=False):
         return html.replace('      <div class="library-empty" hidden>', cards + '\n      <div class="library-empty" hidden>', 1)
     if page.subject == "exam":
         html = html.replace('<div class="layout">', '<ol class="tool-steps" aria-label="製作流程"><li>1 教材</li><li>2 設定</li><li>3 預覽</li><li>4 列印 / PDF</li></ol><div class="layout">', 1)
+        html = html.replace('<!-- page tools -->', tool_guide(page.subject) + '<!-- page tools -->', 1)
         return html.replace("<!-- page tools -->", f'<nav class="tool-navigation" aria-label="其他學習工具"><ul>{tool_links(route)}</ul></nav>', 1)
     html = html.replace('<html lang="zh-Hant">', f'<html lang="zh-Hant" data-tool="{page.subject}">', 1)
     tool_asset = "chinese" if page.subject == "zh" else "dictation" if page.subject in ("en", "spelling", "cards") else ""
@@ -239,6 +251,8 @@ def render_page(site, route, origin=None, *, static=False):
                '<a class="wtg-text" href="https://apps.apple.com/tw/app/id6797821317">在 App Store 下載</a></section>')
         initial = initial.replace('<nav id="tools"', actions + '<nav id="tools"', 1)
         initial = initial.replace('</main>', app + '</main>', 1)
+    if page.subject in GUIDE_TOPICS:
+        html = html.replace('<!-- shared footer -->', tool_guide(page.subject) + '<!-- shared footer -->', 1)
     return html.replace("<!-- shared header -->", shell_header(route), 1).replace("<!-- shared footer -->", SHELL_FOOTER, 1).replace("<!-- page content -->", initial, 1)
 
 
