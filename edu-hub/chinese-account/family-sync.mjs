@@ -9,6 +9,8 @@ const project = deploymentCloud.url;
 const storageKey = "write-practice-auth:" + project;
 const pendingChildKey = "edu-family-child-request-v1";
 const revokingKey = "edu-family-signout-v1";
+// Bound refresh grace so offline sessions cannot retain private content indefinitely.
+const refreshGraceMs = 30000;
 const queueName = "edu-family-learning-v1";
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const blank = () => ({ format, version: 1, subjects: {zh:null, en:null}, reading: {} });
@@ -763,19 +765,60 @@ export async function initialize(bridge) {
       window.dispatchEvent(new Event(changeEvent));
     }
   }
+  function getToolIdentity() {
+    const scope = selected();
+    const child = scope?.allowed && uuid.test(scope.family) && uuid.test(scope.child) && sameAuth(scope, verified)
+      ? Object.freeze({family:scope.family, child:scope.child}) : null;
+    const pending = Boolean(busy || phase === "loading" || phase === "syncing");
+    const result = value => Object.freeze({...value, child, pending});
+    try {
+      const stored = localStorage.getItem(storageKey);
+      if (stored === null) return result({status:verified ? "signed-out" : "guest"});
+      const session = JSON.parse(stored);
+      const part = session?.access_token?.split(".")[1]?.replaceAll("-", "+").replaceAll("_", "/");
+      const token = JSON.parse(atob(part));
+      if (localStorage.getItem(revokingKey) === token.session_id) return result({status:"signed-out"});
+      if (verified && (token.sub !== verified.owner || token.session_id !== verified.session))
+        return result({status:"invalid", reason:"mismatch"});
+      const identity = localIdentity();
+      if (user && sameAuth(verified, identity))
+        return result({status:"valid", account:identity.owner, session:identity.session, expires:identity.expires});
+      if (!verified || !uuid.test(token.sub) || !uuid.test(token.session_id) ||
+          token.sub !== session?.user?.id || !Number.isSafeInteger(token.exp))
+        return result({status:"invalid", reason:"unverified"});
+      if (Date.now() >= token.exp * 1000) {
+        if (session.refresh_token && Date.now() < token.exp * 1000 + refreshGraceMs)
+          return result({status:"refreshing", account:verified.owner, session:verified.session});
+        return result({status:"invalid", reason:"expired"});
+      }
+      return result({status:"invalid", reason:"unverified"});
+    } catch { return result({status:"invalid", reason:"unverified"}); }
+  }
   window.EduFamilySync = {
-    getState:meta, enable, selectChild, addChild, sync, resolve, previewGuestCopy, copyGuest, exportChildBackup, previewChildRestore, restoreChildBackup,
+    getState:meta, getToolIdentity, enable, selectChild, addChild, sync, resolve, previewGuestCopy, copyGuest, exportChildBackup, previewChildRestore, restoreChildBackup,
     async disable() { suspend(); report(user ? "ready" : "guest"); clearDocument(); },
     signIn:() => accountGoogle(), linkGoogle:() => accountGoogle(true), previewSignOut, signOut,
     previewLegacyBackup, downloadLegacyBackup,
   };
 
+  function refreshPendingSameAuth() {
+    try {
+      const session = JSON.parse(localStorage.getItem(storageKey));
+      const part = session?.access_token?.split('.')[1]?.replaceAll('-', '+').replaceAll('_', '/');
+      const token = JSON.parse(atob(part));
+      return Boolean(session.refresh_token && token.sub === session.user.id && uuid.test(token.sub) &&
+        uuid.test(token.session_id) && Number.isSafeInteger(token.exp) &&
+        localStorage.getItem(revokingKey) !== token.session_id &&
+        sameAuth(verified, {owner:token.sub, session:token.session_id}) &&
+        Date.now() < token.exp * 1000 + refreshGraceMs);
+    } catch { return false; }
+  }
   function storageChanged() {
-    if (verified && !sameAuth(verified, localIdentity())) {
+    if (verified && !sameAuth(verified, localIdentity()) && !refreshPendingSameAuth()) {
       const old = verified;
       if (queue && localStorage.getItem(revokingKey) !== old.session) {
         void navigator.locks.request(ownerLock(old), async () => {
-          await eraseKeys((await cachedAccount(old)).map(({key}) => key));
+          await eraseKeys((await cachedAccount(old)).filter(({record}) => !record?.draft && !record?.conflict).map(({key}) => key));
         }).catch(() => {});
       }
       providerVerified = false;

@@ -95,7 +95,11 @@ try:
             footer = page.locator('.print-brand-footer').first
             assert footer.count() and not footer.is_visible(), route
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), route
-            page.emulate_media(media='print'); assert footer.is_visible(), route
+            page.emulate_media(media='print')
+            if route == 'chinese-exam':
+                assert not page.locator('#pages').is_visible()
+                page.evaluate("dispatchEvent(new Event('beforeprint'))")
+            assert footer.is_visible(), route
             image = footer.locator('img'); assert image.is_visible() and image.evaluate('(e) => e.complete && e.naturalWidth > 0')
             page.emulate_media(media='screen')
         # Inspect each actual A4 print layout and its PDF, including all questions.
@@ -116,6 +120,9 @@ try:
                 page.locator('#dictation-generate').click()
                 assert page.locator('.dictation-rows li').count() == 8
             page.emulate_media(media='print')
+            if route == 'chinese-exam':
+                assert not page.locator('#pages').is_visible()
+                page.evaluate("dispatchEvent(new Event('beforeprint'))")
             footer = page.locator('.print-brand-footer').first
             box = footer.bounding_box()
             assert box and box['x'] >= 0 and box['y'] >= 0 and box['x'] + box['width'] <= 794 + 1 and box['y'] + box['height'] <= 1123 + 1, (route, box)

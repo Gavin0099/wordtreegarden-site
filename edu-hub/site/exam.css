@@ -49,6 +49,12 @@
 
 @media print { .teacher-entry { display: none !important; } }
 
+@media print {
+  #pages { display:none !important; }
+  html.print-allowed #pages { display:block !important; }
+  html:not(.print-allowed) body::before { content:'無法列印：請使用頁面上的「列印 / 存成 PDF」按鈕或重新確認身分'; display:block; }
+}
+
 @media screen and (max-width:800px) { .layout { gap:16px; } }
 .convert-actions { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0; }
 .convert-actions button { max-width:100%; }
@@ -65,3 +71,4 @@
 .retest-panel label { display:flex; align-items:center; gap:8px; min-height:44px; }
 .retest-panel .retest-actions { display:flex; flex-wrap:wrap; gap:8px; }
 .retest-panel button { min-height:44px; max-width:100%; }
+
