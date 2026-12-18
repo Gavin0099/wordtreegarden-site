@@ -11,6 +11,8 @@ let previousBeforeConvert = null, convertRevision = 0;
 function clearConversionUndo() { previousBeforeConvert = null; if ($('undo-convert-words')) $('undo-convert-words').hidden = true; }
 const getScope = () => window.EduWeek?.readScope() ?? {ok:false, value:null};
 const sameScope = (a, b) => a?.ok && b?.ok && a.value === b.value;
+// For async guards: an identity that was never valid and still is not has not changed.
+const unchangedScope = (a, b) => sameScope(a, b) || (!a?.ok && !b?.ok);
 let sourceScope = getScope();
 const el = (tag, cls, value) => { const n = document.createElement(tag); if (cls) n.className = cls; if (value !== undefined) n.textContent = value; return n; };
 const tryMixed = el('button', '', '改用混合題型出卷');
@@ -432,7 +434,9 @@ const sourceDrafts = new Map();
 function markSource(source) { sourceButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.source === source))); }
 
 async function selectSource(button) {
-  if (!editorScopeValid()) return;
+  // Clear stale content on an identity change, but keep source pickers usable: applying
+  // material still re-checks the identity and fails closed there.
+  editorScopeValid();
   const source = button.dataset.source, request = ++sourceRevision, scope = getScope(), before = editRevision;
   const previous = activeSource;
   if (source !== previous && ['textbook', 'custom'].includes(previous)) {
@@ -464,7 +468,7 @@ async function selectSource(button) {
         $('words').value = items.map(item => `${item.word} ${item.pronunciation.join(' ')}`).join('\n');
         editRevision++; invalidate(); $('status').textContent = '已帶入確認的詞語、注音與挖空；僅限本機使用。'; return true;
       }});
-      if (request !== sourceRevision || !sameScope(scope, getScope())) control.destroy(); else photoControl = control;
+      if (request !== sourceRevision || !unchangedScope(scope, getScope())) control.destroy(); else photoControl = control;
     } catch (_) { $('status').textContent = '照片來源無法載入。'; }
     return;
   }
@@ -502,7 +506,7 @@ async function selectSource(button) {
   if (pickerApi && matchMedia('(max-width: 700px)').matches) picker.scrollIntoView({block:'start', behavior:'smooth'});
   if (!pickerApi) try {
     const {mountLessonPicker} = await import('/lesson-picker.js');
-    if (request !== sourceRevision || !sameScope(scope, getScope())) return;
+    if (request !== sourceRevision || !unchangedScope(scope, getScope())) return;
     if (pickerApi) return pickerApi;
     pickerApi = mountLessonPicker(picker, {async onApply(text, meta) {
       if (context.active()) { if (!meta.current() || !checkedLessonScope()?.ok) return false; context.applyLesson(meta, meta.kind === 'extension' ? text.split('\n') : Array.from(text)); return true; }
@@ -583,6 +587,8 @@ function clearFamilyEditor() {
   invalidate();
   $('status').textContent = '孩子已切換，請重新選擇教材。';
 }
+// True only when the identity the content belongs to really changed (not when it was never valid).
+function scopeTransitioned() { const c = getScope(); return !sameScope(c, sourceScope) && (c.ok || sourceScope.ok); }
 function editorScopeValid() {
   const current = getScope();
   if (sameScope(current, sourceScope)) return true;
@@ -719,7 +725,7 @@ $('ctx-confirm-partial').addEventListener('click', e => { if (!editorScopeValid(
       import('/lesson-transfer.js'), import('/lesson-receiver.js')]);
     const transfer = await consumeLessonForTool('exam');
     await window.EduFamilyLearning?.ready;
-    if (initial !== sourceRevision || !editorScopeValid()) return;
+    if (initial !== sourceRevision || (scopeTransitioned() && !editorScopeValid())) return;
     const initialScope = checkedLessonScope() ?? {ok:false};
     const openSource = source => selectSource(sourceButtons.find(b => b.dataset.source === source));
     const openPicker = () => openSource('textbook');
@@ -744,7 +750,9 @@ $('ctx-confirm-partial').addEventListener('click', e => { if (!editorScopeValid(
       }});
     const worksheetApplied = await receiveWorksheetTransfer(initialScope, () =>
       !editing && sourceRevision === initial && initialScope.ok && checkedLessonScope()?.value === initialScope.value);
-    if (!sameScope(initialScope, checkedLessonScope()) || !editorScopeValid()) return;
+    const afterTransfer = checkedLessonScope() ?? {ok:false};
+    if ((initialScope.ok || afterTransfer.ok) && !sameScope(initialScope, afterTransfer)) return;
+    if (scopeTransitioned() && !editorScopeValid()) return;
     if (worksheetApplied) tabDraft.save();
     if (initial !== sourceRevision || (transfer.reason === 'empty' && (editing || worksheetApplied))) {
       tabDraft.finishInitialization();
