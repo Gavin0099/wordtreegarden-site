@@ -444,7 +444,7 @@ window.EduChinese = {
           if (request !== sourceRevision) return;
           const control = await mountPhotoSource(photoHost, {onApply(items) {
             if (request !== sourceRevision || scopeApi?.checkToolScope(photoToken).status !== 'valid') return false;
-            if (input.value.trim() && input.value !== photoSnapshot) {
+            if (input.value !== photoSnapshot) {
               sourceStatus.textContent = "辨識完成，但你在辨識期間修改了內容。";
               const button = document.createElement("button"); button.type = "button"; button.textContent = "改用辨識結果";
               button.addEventListener("click", () => applyPhoto(items)); sourceStatus.append(" ", button);

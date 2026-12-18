@@ -474,7 +474,7 @@ async function selectSource(button) {
       const {mountPhotoSource} = await import('/photo-source.js');
       const control = await mountPhotoSource($('exam-photo'), {onApply(items) {
         if (request !== sourceRevision || checkToolScope(photoToken).status !== 'valid') return false;
-        if ($('words').value.trim() && $('words').value !== photoSnapshot) {
+        if ($('words').value !== photoSnapshot) {
           const status = $('status'); status.textContent = '辨識完成，但你在辨識期間修改了內容。';
           const button = document.createElement('button'); button.type = 'button'; button.textContent = '改用辨識結果';
           button.addEventListener('click', () => applyPhoto(items)); status.append(' ', button);

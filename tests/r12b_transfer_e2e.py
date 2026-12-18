@@ -63,13 +63,47 @@ def t4_photo_result_does_not_overwrite_edit(page):
     assert '山' in page.locator('#words').input_value()
 
 
+def t5_photo_confirmation_rechecks_identity(page):
+    identity(page)
+    page.route('**/photo/index.html', lambda route: route.fulfill(content_type='text/html', body="""<script>
+      onmessage = e => { if (e.data === 'go') parent.postMessage({type:'photo-apply', id:'test', entries:[{word:'辨識詞',pronunciation:['ㄅㄧㄢˋ'],blanks:[1]}]}, location.origin); };
+      </script>"""))
+    page.locator('[data-source="photo"]').click()
+    frame = page.locator('#exam-photo iframe')
+    expect(frame).to_be_visible()
+    page.locator('#words').fill('手動編輯')
+    frame.evaluate("el => el.contentWindow.postMessage('go', location.origin)")
+    button = page.get_by_role('button', name='改用辨識結果')
+    expect(button).to_be_visible()
+    button_handle = button.element_handle()
+    identity(page, child='child-b')
+    button_handle.evaluate('(el) => el.click()')
+    assert '辨識詞' not in page.locator('#words').input_value()
+
+
+def t6_clearing_during_photo_is_an_edit(page):
+    identity(page)
+    page.locator('#words').fill('原有詞語')
+    page.route('**/photo/index.html', lambda route: route.fulfill(content_type='text/html', body="""<script>
+      onmessage = e => { if (e.data === 'go') parent.postMessage({type:'photo-apply', id:'test', entries:[{word:'辨識詞',pronunciation:['ㄅㄧㄢˋ'],blanks:[1]}]}, location.origin); };
+      </script>"""))
+    page.locator('[data-source="photo"]').click()
+    frame = page.locator('#exam-photo iframe')
+    expect(frame).to_be_visible()
+    page.locator('#words').fill('')
+    frame.evaluate("el => el.contentWindow.postMessage('go', location.origin)")
+    expect(page.get_by_role('button', name='改用辨識結果')).to_be_visible()
+    expect(page.locator('#words')).to_have_value('')
+
+
 def main():
     root = Path(sys.argv[1]).resolve()
     channel = sys.argv[2]
     server = ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, directory=str(root)))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     scenarios = [t1_worksheet_to_exam_identity_change_refused, t2_worksheet_to_exam_same_identity_ok,
-                 t3_lesson_transfer_identity_key_mismatch_refused, t4_photo_result_does_not_overwrite_edit]
+                 t3_lesson_transfer_identity_key_mismatch_refused, t4_photo_result_does_not_overwrite_edit,
+                 t5_photo_confirmation_rechecks_identity, t6_clearing_during_photo_is_an_edit]
     try:
         with sync_playwright() as pw:
             browser = pw.chromium.launch(channel=channel)
