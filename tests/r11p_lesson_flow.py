@@ -66,7 +66,7 @@ def photo_transfer(browser, base):
     with browser.new_context(locale="zh-TW") as context:
         page = context.new_page()
         page.goto(base + '/tools/chinese-exam/')
-        seed = """(age) => sessionStorage.setItem('edu-zh-worksheet-photo-transfer', JSON.stringify({photoEntries:[{word:'學校',pronunciation:['ㄒㄩㄝˊ','ㄒㄧㄠˋ'],blanks:[2]}],scope:EduWeek.readScope().value,createdAt:Date.now()-age}))"""
+        seed = """(age) => sessionStorage.setItem('edu-zh-worksheet-photo-transfer', JSON.stringify({photoEntries:[{word:'學校',pronunciation:['ㄒㄩㄝˊ','ㄒㄧㄠˋ'],blanks:[2]}],scope:EduWeek.readScope().value,identityKey:'guest',createdAt:Date.now()-age}))"""
         page.evaluate(seed, 600001)
         page.goto(base + '/tools/chinese-worksheet/')
         expect(page.locator('#zh-input')).to_have_value('')
@@ -74,6 +74,13 @@ def photo_transfer(browser, base):
         page.goto(base + '/tools/chinese-exam/')
         page.evaluate(seed, 0)
         page.evaluate("() => { const x = JSON.parse(sessionStorage.getItem('edu-zh-worksheet-photo-transfer')); x.scope = 'different-child'; sessionStorage.setItem('edu-zh-worksheet-photo-transfer', JSON.stringify(x)); }")
+        page.goto(base + '/tools/chinese-worksheet/')
+        expect(page.locator('#zh-input')).to_have_value('')
+        assert page.evaluate("sessionStorage.getItem('edu-zh-worksheet-photo-transfer')") is None
+        # A payload without the sender's guard identity is refused (R12B Wave 5, F4).
+        page.goto(base + '/tools/chinese-exam/')
+        page.evaluate(seed, 0)
+        page.evaluate("() => { const x = JSON.parse(sessionStorage.getItem('edu-zh-worksheet-photo-transfer')); delete x.identityKey; sessionStorage.setItem('edu-zh-worksheet-photo-transfer', JSON.stringify(x)); }")
         page.goto(base + '/tools/chinese-worksheet/')
         expect(page.locator('#zh-input')).to_have_value('')
         assert page.evaluate("sessionStorage.getItem('edu-zh-worksheet-photo-transfer')") is None

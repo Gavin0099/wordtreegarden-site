@@ -76,7 +76,7 @@ test('signed-in local scope is stable, isolated, and revoked on logout or child 
   assert.equal(checkedLessonScope().value, null);
   assert.equal(storage.has('edu-signed-in-local-scope-v1'), false);
   state = {authenticated:true, enabled:false, phase:'ready'};
-  assert.notEqual(checkedLessonScope().value, local.value);
+  assert.equal(checkedLessonScope().value, local.value);
   active = true;
   assert.equal(checkedLessonScope(), null);
   assert.equal(storage.has('edu-signed-in-local-scope-v1'), false);

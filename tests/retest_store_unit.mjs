@@ -92,3 +92,41 @@ test('test_identity_lost_inside_lock_no_write', async () => {
   assert.equal((await recordWrongItems('guest',[item('山','x')],{storage:s,locks:locks(),stillValid:() => false})).reason,'identity');
   assert.equal(s.getItem('edu-retest-bank-v1:guest'),'[]');
 });
+test('test_duplicate_row_with_object_updatedAt_keeps_bank', async () => {
+  const s = storage();
+  s.setItem('edu-retest-bank-v1:guest', JSON.stringify([
+    {word:'a', readings:['x'], missCount:2, updatedAt:'2026-01-01', lessonLabel:'first'},
+    {word:'a', readings:['x'], missCount:3, updatedAt:{}, lessonLabel:{}, lessonLabels:['second', null]},
+    {word:'a', readings:['x'], missCount:1, updatedAt:{toString:null}},
+    {word:'b', readings:['y'], missCount:1, updatedAt:{toString:null}}
+  ]));
+  const r = readRetestBankResult('guest', s);
+  assert.equal(r.ok, true); assert.equal(r.items.length, 2);
+  assert.equal(r.items[0].missCount, 6); assert.deepEqual(r.items[0].lessonLabels, ['first', 'second']);
+  assert.equal(r.items[0].lessonLabel, 'first'); assert.equal(r.items[1].updatedAt, '');
+  const saved = await recordWrongItems('guest', [item('a', 'x')], {storage:s, locks:locks()});
+  assert.equal(saved.ok, true); assert.equal(persisted(s)[0].missCount, 7);
+});
+test('test_row_throwing_during_normalize_isolated', () => {
+  const original = JSON.parse;
+  const bad = {word:'bad', readings:['x'], get lessonLabels() { throw new Error('bad row'); }};
+  try {
+    JSON.parse = () => [bad, {word:'good', readings:['y']}];
+    const r = readRetestBankResult('guest', {getItem:() => '[]'});
+    assert.equal(r.ok, true); assert.equal(r.items.length, 1); assert.equal(r.items[0].word, 'good');
+    assert.equal(r.invalid, 1); assert.equal(r.raw[0], bad);
+  } finally { JSON.parse = original; }
+  const s = storage();
+  s.setItem('edu-retest-bank-v1:guest', '[{"word":"bad","readings":["x"],"missCount":1e400},{"word":"good","readings":["y"]}]');
+  const r = readRetestBankResult('guest', s);
+  assert.equal(r.ok, true); assert.equal(r.invalid, 1); assert.equal(r.items[0].word, 'good');
+});
+test('test_raw_bad_rows_capped_at_200', async () => {
+  const s = storage();
+  s.setItem('edu-retest-bank-v1:guest', JSON.stringify([...Array(250).fill(null), {word:'good', readings:['x']}]));
+  const r = readRetestBankResult('guest', s);
+  assert.equal(r.invalid, 250); assert.equal(r.raw.length, 200); assert.equal(r.droppedInvalid, 50);
+  const saved = await recordWrongItems('guest', [], {storage:s, locks:locks()});
+  assert.equal(saved.ok, true); assert.equal(saved.droppedInvalid, 50);
+  assert.equal(persisted(s).length, 201); assert.equal(persisted(s).filter(x => x === null).length, 200);
+});

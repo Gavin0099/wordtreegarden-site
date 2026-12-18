@@ -12,7 +12,7 @@ const reject = reason => ({ok: false, reason});
 
 // Tool guards never mutate persisted data. A captured binding remains invalid
 // after any observed invalid state or transition, even if it later returns.
-let toolEpoch = 0, lastToolIdentity = null;
+let toolEpoch = 0, lastToolIdentity = null, lastToolBinding = null;
 // Account bundles without getToolIdentity() expose only getState(). Map it to the
 // same shape conservatively: no refresh state, and an unauthenticated "ready"
 // phase (a signed-in session that silently lapsed) is expired, never guest.
@@ -44,14 +44,23 @@ function inspectToolScope() {
   try {
     const scope = window.EduWeek?.readScope();
     const bridge = window.EduFamilyLearning;
-    if (!scope?.ok) return {status:'invalid', reason:'expired'};
     const sync = window.EduFamilySync;
+    const state = sync?.getState?.();
+    const auth = typeof sync?.getToolIdentity === 'function' ? sync.getToolIdentity() : legacyToolIdentity(state, bridge);
+    if (['unavailable', 'disabled'].includes(state?.phase)) return {status:'invalid', reason:'denied'};
+    if (!scope?.ok) {
+      if (auth?.status !== 'refreshing') return {status:'invalid', reason:'expired'};
+      const selection = JSON.parse(sessionStorage.getItem('edu-family-scope-v1') || 'null');
+      const picked = bridge?.selection?.();
+      if (!selection || ![selection.owner, selection.session, selection.family, selection.child, auth.account, auth.session].every(id) ||
+          selection.owner !== auth.account || selection.session !== auth.session || auth.child?.family !== selection.family || auth.child?.child !== selection.child ||
+          !picked || ['owner','session','family','child'].some(key => picked[key] !== selection[key])) return {status:'invalid', reason:'mismatch'};
+      return {status:'transient', reason:'refreshing', identityKey:'child:' + JSON.stringify([selection.owner, selection.family, selection.child]), bindingKey:JSON.stringify([auth.account, auth.session, selection.family, selection.child])};
+    }
     // The public hub build ships no family bootstrap: no bridge means no accounts exist here.
     if (!bridge) return scope.value === null && !sync ? {status:'valid', identityKey:'guest', bindingKey:'guest'} : {status:'invalid', reason:'unverified'};
     // Family build whose account module has not initialized yet: keep content, pause output.
     if (!sync) return {status:'transient', reason:'initializing'};
-    const state = sync?.getState?.();
-    const auth = typeof sync.getToolIdentity === 'function' ? sync.getToolIdentity() : legacyToolIdentity(state, bridge);
     if (auth?.status === 'signed-out') return {status:'invalid', reason:'signed-out'};
     if (auth?.status === 'invalid') return {status:'invalid', reason:['expired', 'mismatch', 'unverified'].includes(auth.reason) ? auth.reason : 'unverified'};
     if (auth?.status === 'guest') {
@@ -80,7 +89,7 @@ function inspectToolScope() {
       identityKey = 'signed-in-local:' + auth.account;
       bindingKey = JSON.stringify([auth.account, auth.session]);
     }
-    if (auth.status === 'refreshing' || auth.pending)
+    if (auth.status === 'refreshing' || auth.pending || ['conflict', 'loading'].includes(state?.phase))
       return {status:'transient', reason:auth.status === 'refreshing' ? 'refreshing' : 'syncing', identityKey, bindingKey};
     return {status:'valid', identityKey, bindingKey};
   } catch { return {status:'invalid', reason:'unverified'}; }
@@ -90,9 +99,12 @@ export function readToolScope() {
   if (current.status === 'invalid') {
     if (lastToolIdentity !== null) toolEpoch++;
     lastToolIdentity = null;
+    lastToolBinding = null;
   } else {
     if (lastToolIdentity !== null && lastToolIdentity !== current.identityKey) toolEpoch++;
+    else if (current.status === 'valid' && lastToolBinding !== null && lastToolBinding !== current.bindingKey) toolEpoch++;
     lastToolIdentity = current.identityKey;
+    if (current.status === 'valid') lastToolBinding = current.bindingKey;
   }
   return current;
 }
@@ -145,11 +157,9 @@ export function checkedLessonScope() {
           }
           if (!bridges.get(bridge)) return null;
         }
-        let value = sessionStorage.getItem(LOCAL_SCOPE);
-        if (!value) {
-          value = JSON.stringify(['signed-in-local', crypto.randomUUID()]);
-          sessionStorage.setItem(LOCAL_SCOPE, value);
-        }
+        const identity = window.EduFamilySync?.getToolIdentity?.();
+        const account = identity?.status === 'valid' && id(identity.account) ? identity.account : 'legacy-local';
+        const value = JSON.stringify(['signed-in-local', account]);
         return {ok:true, value, mode:'signed-in-local'};
       }
       if (bridge?.active() || state?.enabled || state?.authenticated ||
@@ -230,13 +240,12 @@ export async function consumeLessonForTool(target) {
     if (!Object.hasOwn(ROUTES, target) || location.pathname !== ROUTES[target] || value.target !== target)
       return reject('target_mismatch');
     const rawBefore = window.EduWeek?.readScope();
-    const localBefore = sessionStorage.getItem(LOCAL_SCOPE);
     checkedLessonScope(); // Start observing bridge readiness before awaiting it.
     await window.EduFamilyLearning?.ready;
     const scope = checkedLessonScope();
     // Payloads from sendLessonToTool carry the sender's guard identity; older payloads keep the scope checks below.
     if (!rawBefore?.ok || !scope || (value.identityKey !== undefined && value.identityKey !== toolScopeKey()) || value.scope !== scope.value ||
-        (scope.mode === 'signed-in-local' ? rawBefore.value !== null || value.scope !== localBefore : value.scope !== rawBefore.value)) return reject('scope_mismatch');
+        (scope.mode === 'signed-in-local' ? rawBefore.value !== null : value.scope !== rawBefore.value)) return reject('scope_mismatch');
     const age = Date.now() - value.createdAt;
     if (age < 0) return reject('invalid');
     if (age > TTL) return reject('expired');

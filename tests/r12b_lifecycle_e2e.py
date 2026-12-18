@@ -1,6 +1,7 @@
 """Real family identity lifecycle regression tests against a built family preview."""
 import argparse
 import json
+import re
 import threading
 import traceback
 from functools import partial
@@ -153,13 +154,21 @@ def scenario(page, base, number, context):
         page.clock.fast_forward(21000)
         assert page.evaluate("EduFamilySync.getToolIdentity().status") == 'refreshing'
         assert page.locator('#pages .sheet').count() > 0
+        expect(page.locator('html')).to_have_class(re.compile(r'\bidentity-paused\b'))
+        expect(page.locator('#pages')).to_be_hidden()
         page.locator('#print').evaluate('(el) => el.click()')
         assert page.evaluate('window.printCalls') == 0
         page.evaluate('window.fixtureRefresh()')
+        page.clock.fast_forward(5000)
         expect(page.locator('#print')).to_be_enabled(timeout=8000)
         assert page.locator('#pages .sheet').count() > 0
+        expect(page.locator('#pages')).to_be_visible()
         page.locator('#print').click()
         assert page.evaluate('window.printCalls') == 1
+        page.clock.fast_forward(5000)
+        page.emulate_media(media='print')
+        expect(page.locator('#pages')).to_be_hidden()
+        page.emulate_media(media='screen')
         assert page.evaluate('(key) => localStorage.getItem(key)', 'write-practice-auth:' + PROJECT) != auth
     elif number == 4:
         before = banks(page)

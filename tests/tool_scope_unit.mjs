@@ -137,3 +137,46 @@ test('test_family_build_before_account_init_transient', async () => {
   assert.deepEqual(env.guard.readToolScope(), {status:'transient', reason:'initializing'});
   assert.equal(env.guard.captureToolScope(), null);
 });
+test('test_signed_in_local_partition_bound_to_account', async () => {
+  const e = await setup('local');
+  const old = JSON.stringify(['signed-in-local', 'uuid']);
+  sessionStorage.setItem('edu-signed-in-local-scope-v1', old);
+  const key = 'edu-context-exam-saved-v1:signed-in-local:' + old;
+  localStorage.setItem(key, 'saved');
+  assert.equal(e.guard.checkedLessonScope().value, JSON.stringify(['signed-in-local', 'account']));
+  e.auth.account = 'other';
+  assert.equal(e.guard.checkedLessonScope().value, JSON.stringify(['signed-in-local', 'other']));
+  assert.equal(localStorage.getItem(key), 'saved');
+});
+test('test_child_refresh_grace_with_expired_selection_transient', async () => {
+  const e = await setup('child'), token = e.guard.captureToolScope();
+  e.selection.expires = 1;
+  sessionStorage.setItem('edu-family-scope-v1', JSON.stringify(e.selection));
+  e.auth.status = 'refreshing';
+  assert.equal(e.guard.checkToolScope(token).status, 'transient');
+  e.selection.expires = Math.floor(Date.now() / 1000) + 600;
+  sessionStorage.setItem('edu-family-scope-v1', JSON.stringify(e.selection));
+  e.auth.status = 'valid';
+  assert.equal(e.guard.checkToolScope(token).status, 'valid');
+});
+test('test_family_phase_unavailable_invalid', async () => {
+  const e = await setup('child');
+  for (const phase of ['unavailable', 'disabled']) {
+    e.state.phase = phase;
+    assert.deepEqual(e.guard.readToolScope(), {status:'invalid', reason:'denied'});
+  }
+});
+test('test_family_phase_conflict_transient', async () => {
+  const e = await setup('child');
+  for (const phase of ['conflict', 'loading']) {
+    e.state.phase = phase;
+    assert.equal(e.guard.readToolScope().status, 'transient');
+  }
+});
+test('test_session_switch_back_old_token_stays_invalid', async () => {
+  const e = await setup('child'), token = e.guard.captureToolScope();
+  e.select('A', 'account', 'second');
+  assert.equal(e.guard.readToolScope().status, 'valid');
+  e.select('A', 'account', 'session');
+  assert.equal(e.guard.checkToolScope(token).status, 'invalid');
+});

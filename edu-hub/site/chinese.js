@@ -308,19 +308,17 @@ window.EduChinese = {
       return generated?.revision === revision && generated.renderer === win &&
         generated.text === input.value && sameOptions(generated.options, options());
     }
-    // The print flag mirrors the last guard verdict (see exam.js editorScopeValid).
     function worksheetScopeValid() {
-      const ok = checkWorksheetScope();
-      root.classList.toggle('print-allowed', ok);
-      return ok;
+      return checkWorksheetScope();
     }
     function checkWorksheetScope() {
-      if (!scopeApi) { status.textContent = '身分確認中，暫停輸出'; return false; }
+      if (!scopeApi) { root.classList.add('identity-paused'); root.classList.remove('print-allowed'); status.textContent = '身分確認中，暫停輸出'; return false; }
       if (!outputToken) outputToken = scopeApi.captureToolScope();
-      if (!outputToken && scopeApi.readToolScope().status === 'transient') { status.textContent = '身分確認中，暫停輸出'; return false; }
-      const result = scopeApi.checkToolScope(outputToken);
-      if (result.status === 'valid') { if (pdfFallback) pdfFallback.hidden = false; return true; }
-      if (result.status === 'transient') { if (pdfFallback) pdfFallback.hidden = true; status.textContent = '身分確認中，暫停輸出'; return false; }
+      const result = outputToken ? scopeApi.checkToolScope(outputToken) : scopeApi.readToolScope();
+      if (result.status === 'valid') { root.classList.remove('identity-paused'); if (pdfFallback) pdfFallback.hidden = false; return true; }
+      root.classList.remove('print-allowed');
+      if (result.status === 'transient') { root.classList.add('identity-paused'); if (pdfFallback) pdfFallback.hidden = true; status.textContent = '身分確認中，暫停輸出'; return false; }
+      root.classList.remove('identity-paused');
       if (outputToken) {
         outputToken = null;
         revision++;
@@ -350,6 +348,7 @@ window.EduChinese = {
     window.addEventListener('pageshow', recheckWorksheet);
     setInterval(recheckWorksheet, 5000);
     window.addEventListener('beforeprint', () => root.classList.toggle('print-allowed', worksheetScopeValid() && !!outputCurrent()));
+    window.addEventListener('afterprint', () => root.classList.remove('print-allowed'));
 
     function showPage() {
       const doc = win.document;
@@ -437,13 +436,14 @@ window.EduChinese = {
       photoControl?.destroy(); photoControl = null; photoHost.hidden = source !== "photo";
       markSource(source); picker.hidden = source !== "textbook";
       if (source === "photo") {
+        const photoToken = scopeApi?.captureToolScope();
         let photoSnapshot = input.value;
         photoHost.textContent = "正在開啟拍照辨識…";
         try {
           const {mountPhotoSource} = await import('/photo-source.js');
           if (request !== sourceRevision) return;
           const control = await mountPhotoSource(photoHost, {onApply(items) {
-            if (request !== sourceRevision) return false;
+            if (request !== sourceRevision || scopeApi?.checkToolScope(photoToken).status !== 'valid') return false;
             if (input.value.trim() && input.value !== photoSnapshot) {
               sourceStatus.textContent = "辨識完成，但你在辨識期間修改了內容。";
               const button = document.createElement("button"); button.type = "button"; button.textContent = "改用辨識結果";
@@ -454,8 +454,7 @@ window.EduChinese = {
             return applyPhoto(items);
           }});
           function applyPhoto(items) {
-            const now = getScope();
-            if (request !== sourceRevision || !scope.ok || !now.ok || scope.value !== now.value) return false;
+            if (request !== sourceRevision || scopeApi?.checkToolScope(photoToken).status !== 'valid') return false;
             const readings = items.flatMap(item => [...item.word].map((char, i) => ({char, zhuyin: item.pronunciation[i]})));
             try { adapter.loadRecipe({text: readings.map(item => item.char).join(''), readings}); }
             catch (_) { sourceStatus.textContent = "詞語或注音格式不符，原有輸入未變更。"; return false; }
@@ -464,7 +463,7 @@ window.EduChinese = {
             photoSnapshot = input.value;
             sourceStatus.textContent = "已帶入確認的文字與注音，僅限本機使用。"; return true;
           }
-          if (request !== sourceRevision) control.destroy(); else photoControl = control;
+          if (request !== sourceRevision || scopeApi?.checkToolScope(photoToken).status !== 'valid') control.destroy(); else photoControl = control;
         } catch (_) {
           if (request === sourceRevision) photoHost.textContent = "照片來源無法載入。請再選一次拍照辨識。";
         }
@@ -529,7 +528,7 @@ window.EduChinese = {
         if (!scopeBefore || !scope || scopeBefore.value !== scope.value || scopeApi?.checkToolScope(token).status !== 'valid') { sourceStatus.textContent = '使用身分已變更，未轉送'; return; }
         const photoReadings = copiedPhoto?.flatMap(item => [...item.word].map((char, i) => ({char, zhuyin:item.pronunciation[i]})));
         const intactPhoto = photoReadings && JSON.stringify(photoReadings) === JSON.stringify(readings);
-        sessionStorage.setItem("edu-zh-exam-transfer", JSON.stringify({readings, ...(intactPhoto ? {photoEntries:copiedPhoto} : {}), scope: scopeBefore.value, createdAt: Date.now()}));
+        sessionStorage.setItem("edu-zh-exam-transfer", JSON.stringify({readings, ...(intactPhoto ? {photoEntries:copiedPhoto} : {}), scope: scopeBefore.value, identityKey:token.identityKey, createdAt: Date.now()}));
         location.href = "/tools/chinese-exam/";
       } catch (_) { sourceStatus.textContent = "無法帶入考卷，請檢查瀏覽器儲存設定。"; }
     });
@@ -880,7 +879,7 @@ window.EduChinese = {
       sessionStorage.removeItem('edu-zh-worksheet-photo-transfer');
       if (raw) {
         const transfer = JSON.parse(raw), scope = checkedLessonScope(), items = transfer.photoEntries;
-        if (scope && transfer.scope === scope.value && Number.isFinite(transfer.createdAt) && transfer.createdAt <= Date.now() && Date.now() - transfer.createdAt <= 600000 && Array.isArray(items) && items.length > 0 && items.length <= 60 && items.every(item => item && typeof item.word === 'string' && /^\p{Script=Han}{1,10}$/u.test(item.word) && Array.isArray(item.pronunciation) && item.pronunciation.length === [...item.word].length && item.pronunciation.every(value => typeof value === 'string' && validReading(value) && value) && Array.isArray(item.blanks) && item.blanks.length > 0 && item.blanks.every(n => Number.isInteger(n) && n > 0 && n <= [...item.word].length))) {
+        if (scope && transfer.identityKey != null && transfer.identityKey === scopeApi?.toolScopeKey() && transfer.scope === scope.value && Number.isFinite(transfer.createdAt) && transfer.createdAt <= Date.now() && Date.now() - transfer.createdAt <= 600000 && Array.isArray(items) && items.length > 0 && items.length <= 60 && items.every(item => item && typeof item.word === 'string' && /^\p{Script=Han}{1,10}$/u.test(item.word) && Array.isArray(item.pronunciation) && item.pronunciation.length === [...item.word].length && item.pronunciation.every(value => typeof value === 'string' && validReading(value) && value) && Array.isArray(item.blanks) && item.blanks.length > 0 && item.blanks.every(n => Number.isInteger(n) && n > 0 && n <= [...item.word].length))) {
           const readings = items.flatMap(item => [...item.word].map((char, i) => ({char, zhuyin:item.pronunciation[i]})));
           adapter.loadRecipe({text:readings.map(item => item.char).join(''), readings});
           photoEntries = items; localOnly = true; host.dispatchEvent(new Event('edu-local-only-source'));

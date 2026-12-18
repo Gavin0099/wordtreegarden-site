@@ -19,19 +19,23 @@ export function readRetestBankResult(scopeKey, storage) {
     const rows = JSON.parse((storage ?? globalThis.localStorage).getItem(key(scopeKey)) ?? '[]');
     if (!Array.isArray(rows)) return failed;
     const bank = new Map(), raw = [];
+    let invalid = 0;
+    const preserveInvalid = row => { invalid++; if (raw.length < 200) raw.push(row); };
     for (const row of rows) {
-      if (!row || typeof row !== 'object' || Array.isArray(row) || typeof row.word !== 'string' || !row.word.trim() || !Array.isArray(row.readings) || !row.readings.every(x => typeof x === 'string') || !Number.isInteger(row.missCount ?? 0) || (row.missCount ?? 0) < 0 || typeof (row.mastered ?? false) !== 'boolean' || !Number.isInteger(row.missVersion ?? 0) || (row.missVersion ?? 0) < 0 || row.missCount === null || row.mastered === null || row.missVersion === null) { raw.push(row); continue; }
+      try {
+      if (!row || typeof row !== 'object' || Array.isArray(row) || typeof row.word !== 'string' || !row.word.trim() || !Array.isArray(row.readings) || !row.readings.every(x => typeof x === 'string') || !Number.isInteger(row.missCount ?? 0) || (row.missCount ?? 0) < 0 || typeof (row.mastered ?? false) !== 'boolean' || !Number.isInteger(row.missVersion ?? 0) || (row.missVersion ?? 0) < 0 || row.missCount === null || row.mastered === null || row.missVersion === null) { preserveInvalid(row); continue; }
       const id = retestId(row.word, row.readings);
       const labels = Array.isArray(row.lessonLabels) ? row.lessonLabels.filter(x => typeof x === 'string') : [];
       if (typeof row.lessonLabel === 'string' && row.lessonLabel && !labels.includes(row.lessonLabel)) labels.push(row.lessonLabel);
-      const entry = {...row, id, missCount:row.missCount ?? 0, missVersion:row.missVersion ?? 0, mastered:row.mastered ?? false, lessonLabels:[...new Set(labels)]};
+      const entry = {...row, id, missCount:row.missCount ?? 0, missVersion:row.missVersion ?? 0, mastered:row.mastered ?? false, updatedAt:typeof row.updatedAt === 'string' ? row.updatedAt : '', lessonLabel:typeof row.lessonLabel === 'string' ? row.lessonLabel : '', lessonLabels:[...new Set(labels)]};
       const old = bank.get(id);
       if (!old) { bank.set(id, entry); continue; }
       old.missCount += entry.missCount; old.missVersion = Math.max(old.missVersion, entry.missVersion); old.mastered = old.mastered && entry.mastered;
       old.lessonLabels = [...new Set([...old.lessonLabels, ...entry.lessonLabels])];
       if ((entry.updatedAt ?? '') > (old.updatedAt ?? '')) { old.updatedAt = entry.updatedAt; old.lessonLabel = entry.lessonLabel; }
+      } catch { preserveInvalid(row); }
     }
-    return {ok:true, items:[...bank.values()], invalid:raw.length, raw};
+    return {ok:true, items:[...bank.values()], invalid, raw, droppedInvalid:invalid - raw.length};
   } catch { return failed; }
 }
 export function readRetestBank(scopeKey, storage) { return readRetestBankResult(scopeKey, storage).items; }
@@ -47,7 +51,7 @@ async function mutate(scopeKey, options, change) {
     const extra = change(result.items) ?? {};
     try { (options.storage ?? globalThis.localStorage).setItem(key(scopeKey), JSON.stringify([...result.items, ...result.raw])); }
     catch { return {ok:false, reason:'write'}; }
-    return {ok:true, items:result.items, ...extra};
+    return {ok:true, items:result.items, droppedInvalid:result.droppedInvalid, ...extra};
   });
 }
 export async function recordWrongItems(scopeKey, items, options = {}) {

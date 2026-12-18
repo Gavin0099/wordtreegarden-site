@@ -1,7 +1,7 @@
 import { mountContextExam } from '/context-exam-ui.js';
 import { makeExam } from '/zh-worksheet/examData.mjs';
 import { makeWord } from '/zh-worksheet/vocabularyData.mjs';
-import { checkedLessonScope, captureToolScope, checkToolScope, toolScopeKey } from '/lesson-transfer.js';
+import { checkedLessonScope, captureToolScope, checkToolScope, readToolScope, toolScopeKey } from '/lesson-transfer.js';
 import { convertSingleCharsToPhrases, PHRASE_READINGS } from '/common-words.js';
 import { retestId, recordWrongItems, markMasteredItems, readRetestBankResult, toExamLines } from '/retest-store.js';
 
@@ -72,7 +72,7 @@ photoToWorksheet.addEventListener('click', () => {
   const scope = checkedLessonScope();
   if (!scope || !photoEntries?.length || photoScope !== scope.value || checkToolScope(editorToken).status !== 'valid') { $('status').textContent = '使用身分已變更，未轉送'; return; }
   try {
-    sessionStorage.setItem('edu-zh-worksheet-photo-transfer', JSON.stringify({photoEntries, scope:scope.value, createdAt:Date.now()}));
+    sessionStorage.setItem('edu-zh-worksheet-photo-transfer', JSON.stringify({photoEntries, scope:scope.value, identityKey:editorToken.identityKey, createdAt:Date.now()}));
     location.href = '/tools/chinese-worksheet/';
   } catch (_) { $('status').textContent = '無法帶入練習紙，請檢查瀏覽器儲存設定。'; }
 });
@@ -468,11 +468,12 @@ async function selectSource(button) {
   summary.replaceChildren();
   markSource(source); picker.hidden = source !== 'textbook';
   if (source === 'photo') {
+    const photoToken = captureToolScope();
     let photoSnapshot = $('words').value;
     try {
       const {mountPhotoSource} = await import('/photo-source.js');
       const control = await mountPhotoSource($('exam-photo'), {onApply(items) {
-        if (request !== sourceRevision || !sameScope(scope, getScope())) return false;
+        if (request !== sourceRevision || checkToolScope(photoToken).status !== 'valid') return false;
         if ($('words').value.trim() && $('words').value !== photoSnapshot) {
           const status = $('status'); status.textContent = '辨識完成，但你在辨識期間修改了內容。';
           const button = document.createElement('button'); button.type = 'button'; button.textContent = '改用辨識結果';
@@ -483,7 +484,7 @@ async function selectSource(button) {
         return applyPhoto(items);
       }});
       function applyPhoto(items) {
-        if (request !== sourceRevision || !sameScope(scope, getScope())) return false;
+        if (request !== sourceRevision || checkToolScope(photoToken).status !== 'valid') return false;
         tabDraft?.reset();
         clearConversionUndo();
         appliedLesson = null;
@@ -492,7 +493,7 @@ async function selectSource(button) {
         photoSnapshot = $('words').value;
         editRevision++; invalidate(); $('status').textContent = '已帶入確認的詞語、注音與挖空；僅限本機使用。'; return true;
       }
-      if (request !== sourceRevision || !unchangedScope(scope, getScope())) control.destroy(); else photoControl = control;
+      if (request !== sourceRevision || checkToolScope(photoToken).status !== 'valid') control.destroy(); else photoControl = control;
     } catch (_) { $('status').textContent = '照片來源無法載入。'; }
     return;
   }
@@ -564,7 +565,7 @@ async function receiveWorksheetTransfer(scope, current) {
     sessionStorage.removeItem('edu-zh-exam-transfer');
     if (!raw || !current()) return false;
     const transfer = JSON.parse(raw);
-    if (transfer.scope === scope.value && Number.isFinite(transfer.createdAt) && transfer.createdAt <= Date.now() && Date.now() - transfer.createdAt <= 600000 && Array.isArray(transfer.readings) && transfer.readings.every(x => x && /^\p{Script=Han}$/u.test(x.char) && typeof x.zhuyin === 'string')) {
+    if (transfer.identityKey != null && transfer.identityKey === toolScopeKey() && transfer.scope === scope.value && Number.isFinite(transfer.createdAt) && transfer.createdAt <= Date.now() && Date.now() - transfer.createdAt <= 600000 && Array.isArray(transfer.readings) && transfer.readings.every(x => x && /^\p{Script=Han}$/u.test(x.char) && typeof x.zhuyin === 'string')) {
       if (Array.isArray(transfer.photoEntries) && transfer.photoEntries.length && transfer.photoEntries.length <= 60) {
         const checked = transfer.photoEntries.map((item, i) => makeWord({id:String(i), bookId:'custom', lesson:1, word:item.word, pronunciation:item.pronunciation.join(' '), blanks:item.blanks, confirmed:true}));
         const flat = checked.flatMap(item => [...item.word].map((char, i) => ({char, zhuyin:item.pronunciation[i]})));
@@ -614,25 +615,24 @@ function clearFamilyEditor() {
 }
 // True only when the identity the content belongs to really changed (not when it was never valid).
 function scopeTransitioned() { const c = getScope(); return !sameScope(c, sourceScope) && (c.ok || sourceScope.ok); }
-// The print flag mirrors the last guard verdict so native print (with or without
-// beforeprint) only renders content whose identity was just confirmed.
 function editorScopeValid() {
-  const ok = checkEditorScope();
-  document.documentElement.classList.toggle('print-allowed', ok);
-  return ok;
+  return checkEditorScope();
 }
 function checkEditorScope() {
   if (!editorToken) {
     editorToken = captureToolScope();
-    if (editorToken) return true;
+    if (editorToken) { document.documentElement.classList.remove('identity-paused'); return true; }
   }
-  const result = checkToolScope(editorToken);
-  if (result.status === 'valid') return true;
+  const result = editorToken ? checkToolScope(editorToken) : readToolScope();
+  if (result.status === 'valid') { document.documentElement.classList.remove('identity-paused'); return true; }
+  document.documentElement.classList.remove('print-allowed');
   const status = context.active() ? $('ctx-status') : $('status');
   if (result.status === 'transient') {
+    document.documentElement.classList.add('identity-paused');
     status.textContent = '身分確認中，暫停輸出';
     return false;
   }
+  document.documentElement.classList.remove('identity-paused');
   if (editorToken) { editorToken = null; clearFamilyEditor(); }
   status.textContent = '使用身分已變更或過期，內容已清除，請重新確認身分';
   return false;
@@ -757,7 +757,8 @@ function allowPrint() {
   return allowed;
 }
 window.addEventListener('beforeprint', allowPrint);
-$('print').addEventListener('click', () => { if (allowPrint()) window.print(); });
+window.addEventListener('afterprint', () => document.documentElement.classList.remove('print-allowed'));
+$('print').addEventListener('click', () => { if (allowPrint()) { try { window.print(); } finally { document.documentElement.classList.remove('print-allowed'); } } });
 $('ctx-generate').addEventListener('click', e => { if (!editorScopeValid()) e.stopImmediatePropagation(); }, true);
 $('ctx-confirm-partial').addEventListener('click', e => { if (!editorScopeValid()) e.stopImmediatePropagation(); }, true);
 

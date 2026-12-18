@@ -71,3 +71,5 @@
 .retest-panel label { display:flex; align-items:center; gap:8px; min-height:44px; }
 .retest-panel .retest-actions { display:flex; flex-wrap:wrap; gap:8px; }
 .retest-panel button { min-height:44px; max-width:100%; }
+
+html.identity-paused #pages,html.identity-paused #retest-panel,html.identity-paused #retest-bank-panel,html.identity-paused #ctx-saved-list{display:none!important}
