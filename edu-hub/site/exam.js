@@ -70,7 +70,7 @@ $('words').after(photoToWorksheet);
 photoToWorksheet.addEventListener('click', () => {
   if (!editorScopeValid()) return;
   const scope = checkedLessonScope();
-  if (!scope || !photoEntries?.length) return;
+  if (!scope || !photoEntries?.length || photoScope !== scope.value || checkToolScope(editorToken).status !== 'valid') { $('status').textContent = '使用身分已變更，未轉送'; return; }
   try {
     sessionStorage.setItem('edu-zh-worksheet-photo-transfer', JSON.stringify({photoEntries, scope:scope.value, createdAt:Date.now()}));
     location.href = '/tools/chinese-worksheet/';
@@ -468,19 +468,30 @@ async function selectSource(button) {
   summary.replaceChildren();
   markSource(source); picker.hidden = source !== 'textbook';
   if (source === 'photo') {
+    let photoSnapshot = $('words').value;
     try {
       const {mountPhotoSource} = await import('/photo-source.js');
       const control = await mountPhotoSource($('exam-photo'), {onApply(items) {
         if (request !== sourceRevision || !sameScope(scope, getScope())) return false;
+        if ($('words').value.trim() && $('words').value !== photoSnapshot) {
+          const status = $('status'); status.textContent = '辨識完成，但你在辨識期間修改了內容。';
+          const button = document.createElement('button'); button.type = 'button'; button.textContent = '改用辨識結果';
+          button.addEventListener('click', () => applyPhoto(items)); status.append(' ', button);
+          return false;
+        }
         if ($('words').value.trim() && !confirm('帶入照片內容會取代目前輸入，確定繼續嗎？')) return false;
+        return applyPhoto(items);
+      }});
+      function applyPhoto(items) {
         if (request !== sourceRevision || !sameScope(scope, getScope())) return false;
         tabDraft?.reset();
         clearConversionUndo();
         appliedLesson = null;
         photoEntries = items.map(item => ({...item, blanks: [...item.blanks]})); photoScope = scope.value; photoToWorksheet.hidden = false; photoToClass.hidden = !classTransferAvailable();
         $('words').value = items.map(item => `${item.word} ${item.pronunciation.join(' ')}`).join('\n');
+        photoSnapshot = $('words').value;
         editRevision++; invalidate(); $('status').textContent = '已帶入確認的詞語、注音與挖空；僅限本機使用。'; return true;
-      }});
+      }
       if (request !== sourceRevision || !unchangedScope(scope, getScope())) control.destroy(); else photoControl = control;
     } catch (_) { $('status').textContent = '照片來源無法載入。'; }
     return;

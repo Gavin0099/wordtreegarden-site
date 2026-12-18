@@ -437,13 +437,23 @@ window.EduChinese = {
       photoControl?.destroy(); photoControl = null; photoHost.hidden = source !== "photo";
       markSource(source); picker.hidden = source !== "textbook";
       if (source === "photo") {
+        let photoSnapshot = input.value;
         photoHost.textContent = "正在開啟拍照辨識…";
         try {
           const {mountPhotoSource} = await import('/photo-source.js');
           if (request !== sourceRevision) return;
           const control = await mountPhotoSource(photoHost, {onApply(items) {
             if (request !== sourceRevision) return false;
+            if (input.value.trim() && input.value !== photoSnapshot) {
+              sourceStatus.textContent = "辨識完成，但你在辨識期間修改了內容。";
+              const button = document.createElement("button"); button.type = "button"; button.textContent = "改用辨識結果";
+              button.addEventListener("click", () => applyPhoto(items)); sourceStatus.append(" ", button);
+              return false;
+            }
             if (input.value.trim() && !confirm("帶入照片內容會取代目前輸入，確定繼續嗎？")) return false;
+            return applyPhoto(items);
+          }});
+          function applyPhoto(items) {
             const now = getScope();
             if (request !== sourceRevision || !scope.ok || !now.ok || scope.value !== now.value) return false;
             const readings = items.flatMap(item => [...item.word].map((char, i) => ({char, zhuyin: item.pronunciation[i]})));
@@ -451,8 +461,9 @@ window.EduChinese = {
             catch (_) { sourceStatus.textContent = "詞語或注音格式不符，原有輸入未變更。"; return false; }
             photoEntries = items.map(item => ({word:item.word, pronunciation:[...item.pronunciation], blanks:[...item.blanks]}));
             localOnly = true; host.dispatchEvent(new Event("edu-local-only-source"));
+            photoSnapshot = input.value;
             sourceStatus.textContent = "已帶入確認的文字與注音，僅限本機使用。"; return true;
-          }});
+          }
           if (request !== sourceRevision) control.destroy(); else photoControl = control;
         } catch (_) {
           if (request === sourceRevision) photoHost.textContent = "照片來源無法載入。請再選一次拍照辨識。";
@@ -508,13 +519,17 @@ window.EduChinese = {
     $(".zh-to-exam").addEventListener("click", async () => {
       if (!entries.length || entries.some(entry => !validReading(entry.zhuyin))) { sourceStatus.textContent = "請先輸入國字並確認注音格式。"; return; }
       try {
+        // Bind the transfer to the identity at click time (or the preview's, when one exists).
+        const token = outputToken ?? scopeApi?.captureToolScope();
+        const scopeBefore = scopeApi?.checkedLessonScope();
         const readings = entries.map(({char, zhuyin}) => ({char, zhuyin}));
+        const copiedPhoto = photoEntries?.map(item => ({...item, pronunciation:[...item.pronunciation], blanks:[...item.blanks]}));
         const {checkedLessonScope} = await import('/lesson-transfer.js');
         const scope = checkedLessonScope();
-        if (!scope) throw Error("無法確認孩子");
-        const photoReadings = photoEntries?.flatMap(item => [...item.word].map((char, i) => ({char, zhuyin:item.pronunciation[i]})));
+        if (!scopeBefore || !scope || scopeBefore.value !== scope.value || scopeApi?.checkToolScope(token).status !== 'valid') { sourceStatus.textContent = '使用身分已變更，未轉送'; return; }
+        const photoReadings = copiedPhoto?.flatMap(item => [...item.word].map((char, i) => ({char, zhuyin:item.pronunciation[i]})));
         const intactPhoto = photoReadings && JSON.stringify(photoReadings) === JSON.stringify(readings);
-        sessionStorage.setItem("edu-zh-exam-transfer", JSON.stringify({readings, ...(intactPhoto ? {photoEntries} : {}), scope: scope.value, createdAt: Date.now()}));
+        sessionStorage.setItem("edu-zh-exam-transfer", JSON.stringify({readings, ...(intactPhoto ? {photoEntries:copiedPhoto} : {}), scope: scopeBefore.value, createdAt: Date.now()}));
         location.href = "/tools/chinese-exam/";
       } catch (_) { sourceStatus.textContent = "無法帶入考卷，請檢查瀏覽器儲存設定。"; }
     });

@@ -18,11 +18,13 @@ let toolEpoch = 0, lastToolIdentity = null;
 // phase (a signed-in session that silently lapsed) is expired, never guest.
 function legacyToolIdentity(state, bridge) {
   if (!state) return {status:'invalid', reason:'unverified'};
-  const selection = bridge?.selection?.();
+  const picked = bridge?.selection?.();
+  const selection = picked && typeof picked.child === 'string' && picked.child ? picked : null;
   const child = selection && state.activeChild === selection.child ? {family:selection.family, child:selection.child} : null;
   const pending = Boolean(state.pending);
   if (state.authenticated) {
-    if (selection) return {status:'valid', account:selection.owner, session:selection.session, expires:selection.expires, child, pending};
+    // Selection expiry is already enforced by EduWeek.readScope(); getState() exposes no token expiry.
+    if (selection) return {status:'valid', account:selection.owner, session:selection.session, expires:Number.MAX_SAFE_INTEGER, child, pending};
     // No session id is observable here; the per-tab local partition id is created lazily by
     // checkedLessonScope(), so binding to it would make fresh content look like an identity change.
     return {status:'valid', account:'legacy-local', session:'legacy-local', expires:Number.MAX_SAFE_INTEGER, child:null, pending};
@@ -189,16 +191,17 @@ export function normalizeLessonSelection(value) {
 }
 
 export async function sendLessonToTool(selection, target, current = () => true) {
+  const token = captureToolScope();
   const before = checkedLessonScope();
   await window.EduFamilyLearning?.ready;
   const scope = checkedLessonScope();
-  if (!scope || !before || before.value !== scope.value) return reject('scope_mismatch');
+  if (!scope || !before || before.value !== scope.value || checkToolScope(token).status !== 'valid') return reject('scope_mismatch');
   if (!Object.hasOwn(ROUTES, target)) return reject('target_mismatch');
   const normalized = normalizeLessonSelection(selection);
   if (!normalized || !current()) return reject('invalid');
   try {
     const transferId = crypto.randomUUID();
-    sessionStorage.setItem(KEY, JSON.stringify({version: 2, transferId, target, scope: scope.value,
+    sessionStorage.setItem(KEY, JSON.stringify({version: 2, transferId, target, scope: before.value, identityKey: token.identityKey,
       createdAt: Date.now(), selection: normalized}));
     location.assign(ROUTES[target]);
     return {ok: true, transferId};
@@ -231,7 +234,8 @@ export async function consumeLessonForTool(target) {
     checkedLessonScope(); // Start observing bridge readiness before awaiting it.
     await window.EduFamilyLearning?.ready;
     const scope = checkedLessonScope();
-    if (!rawBefore?.ok || !scope || value.scope !== scope.value ||
+    // Payloads from sendLessonToTool carry the sender's guard identity; older payloads keep the scope checks below.
+    if (!rawBefore?.ok || !scope || (value.identityKey !== undefined && value.identityKey !== toolScopeKey()) || value.scope !== scope.value ||
         (scope.mode === 'signed-in-local' ? rawBefore.value !== null || value.scope !== localBefore : value.scope !== rawBefore.value)) return reject('scope_mismatch');
     const age = Date.now() - value.createdAt;
     if (age < 0) return reject('invalid');

@@ -344,6 +344,35 @@ def s13_two_tabs_and_bad_rows(page):
         other.close()
 
 
+def s14_same_child_sync_keeps_draft(page):
+    identity(page)
+    page.locator('[data-source="custom"]').click()
+    page.locator('#words').fill('蘋果 ㄆㄧㄥˊ ㄍㄨㄛˇ')
+    before = page.evaluate("() => sessionStorage.getItem('edu-lesson-draft-v1-exam')")
+    assert before
+    page.evaluate("""() => { window.EduFamilySync.getState = () => ({authenticated:true, enabled:true,
+      activeChild:'child-a', pending:true, phase:'syncing'}); dispatchEvent(new Event('edu-family-sync-changed')); }""")
+    assert page.locator('#words').input_value() == '蘋果 ㄆㄧㄥˊ ㄍㄨㄛˇ'
+    assert page.evaluate("() => sessionStorage.getItem('edu-lesson-draft-v1-exam')") == before
+    page.evaluate("""() => { window.EduFamilySync.getState = () => ({authenticated:true, enabled:true,
+      activeChild:'child-a', pending:false, phase:'ready'}); dispatchEvent(new Event('edu-family-sync-changed')); }""")
+    assert page.locator('#words').input_value() == '蘋果 ㄆㄧㄥˊ ㄍㄨㄛˇ'
+    page.locator('#generate').click()
+    expect(page.locator('#print')).to_be_enabled()
+
+
+def s15_child_switch_during_sync_clears(page):
+    identity(page)
+    page.locator('[data-source="custom"]').click()
+    page.locator('#words').fill('蘋果 ㄆㄧㄥˊ ㄍㄨㄛˇ')
+    assert page.evaluate("() => sessionStorage.getItem('edu-lesson-draft-v1-exam')")
+    page.evaluate("""() => { const selection = JSON.parse(sessionStorage.getItem('edu-family-scope-v1'));
+      selection.child = 'child-b'; sessionStorage.setItem('edu-family-scope-v1', JSON.stringify(selection));
+      window.EduFamilySync.getState = () => ({authenticated:true, enabled:true, activeChild:'child-b',
+      pending:true, phase:'syncing'}); dispatchEvent(new Event('edu-family-sync-changed')); }""")
+    assert page.locator('#words').input_value() == ''
+
+
 def main():
     root = Path(sys.argv[1]).resolve()
     channel = sys.argv[2] if len(sys.argv) > 2 else 'chromium'
@@ -358,7 +387,8 @@ def main():
                              s05_real_logout_clears, s08_logout_during_async_review,
                              s09_same_exam_recorded_once, s09b_retest_clicked_ten_times,
                              s10_context_mixed_retest, s11_word_length_contract, s12_storage_failures,
-                             s13_two_tabs_and_bad_rows]
+                             s13_two_tabs_and_bad_rows, s14_same_child_sync_keeps_draft,
+                             s15_child_switch_during_sync_clears]
             for scenario in scenarios:
                 ctx = browser.new_context(service_workers='block', locale='zh-TW')
                 ctx.route('**/account/family-bootstrap.js', lambda route: route.fulfill(content_type='text/javascript', body=''))

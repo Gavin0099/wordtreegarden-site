@@ -182,6 +182,7 @@ jobs:
           python tests/wave4_ctx07_e2e.py "$RUNNER_TEMP/hub" chromium
           python tests/retest_exam_e2e.py "$RUNNER_TEMP/hub" chromium
           python tests/retest_identity_gate_e2e.py "$RUNNER_TEMP/hub" chromium
+            python tests/r12b_transfer_e2e.py "$RUNNER_TEMP/hub" chromium
           python tests/funnel05c_privacy.py "$RUNNER_TEMP/hub"
       - name: Prepare checked lesson index outside the sites before browser checks
         if: github.event_name == 'pull_request' || contains(fromJSON('["family","family-beta","family-beta-paused"]'), inputs.target)
