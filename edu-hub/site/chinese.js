@@ -89,6 +89,8 @@ window.EduChinese = {
     const engine = $(".zh-engine");
     const preview = $("[data-zh-preview]");
     const pagination = $(".zh-pagination");
+    let scopeApi = null, outputToken = null;
+    import('/lesson-transfer.js').then(api => { scopeApi = api; updateOutputControls(); }).catch(() => {});
     const mobile = matchMedia("(max-width: 768px)");
     const focusedEditorField = () => document.activeElement?.matches(
       'input:not([type="checkbox"]):not([type="radio"]), textarea, [contenteditable="true"]');
@@ -306,10 +308,48 @@ window.EduChinese = {
       return generated?.revision === revision && generated.renderer === win &&
         generated.text === input.value && sameOptions(generated.options, options());
     }
-    function updateOutputControls() {
-      download.disabled = print.disabled = busy || !outputCurrent();
-      host.classList.toggle("zh-has-output", !busy && !!outputCurrent());
+    // The print flag mirrors the last guard verdict (see exam.js editorScopeValid).
+    function worksheetScopeValid() {
+      const ok = checkWorksheetScope();
+      root.classList.toggle('print-allowed', ok);
+      return ok;
     }
+    function checkWorksheetScope() {
+      if (!scopeApi) { status.textContent = '身分確認中，暫停輸出'; return false; }
+      if (!outputToken) outputToken = scopeApi.captureToolScope();
+      if (!outputToken && scopeApi.readToolScope().status === 'transient') { status.textContent = '身分確認中，暫停輸出'; return false; }
+      const result = scopeApi.checkToolScope(outputToken);
+      if (result.status === 'valid') { if (pdfFallback) pdfFallback.hidden = false; return true; }
+      if (result.status === 'transient') { if (pdfFallback) pdfFallback.hidden = true; status.textContent = '身分確認中，暫停輸出'; return false; }
+      if (outputToken) {
+        outputToken = null;
+        revision++;
+        activeExport?.abort();
+        closePendingPdfWindow();
+        clearPdfFallback();
+        resizeObserver?.disconnect();
+        preview.querySelectorAll('iframe').forEach(frame => { frame.srcdoc = ''; });
+        preview.replaceChildren();
+        generated = null; pages = []; page = 0;
+        pagination.hidden = true;
+        $('.zh-page-number').textContent = '';
+        download.disabled = print.disabled = true;
+      }
+      status.textContent = '使用身分已變更或過期，內容已清除，請重新確認身分';
+      return false;
+    }
+    function updateOutputControls() {
+      const allowed = !!outputToken && scopeApi?.checkToolScope(outputToken).status === 'valid';
+      download.disabled = print.disabled = busy || !outputCurrent() || !allowed;
+      host.classList.toggle("zh-has-output", !busy && !!outputCurrent() && allowed);
+    }
+    const recheckWorksheet = () => { if (pages.length || generated || busy) { worksheetScopeValid(); updateOutputControls(); } };
+    window.addEventListener('edu-family-sync-changed', recheckWorksheet);
+    document.addEventListener('visibilitychange', recheckWorksheet);
+    window.addEventListener('focus', recheckWorksheet);
+    window.addEventListener('pageshow', recheckWorksheet);
+    setInterval(recheckWorksheet, 5000);
+    window.addEventListener('beforeprint', () => root.classList.toggle('print-allowed', worksheetScopeValid() && !!outputCurrent()));
 
     function showPage() {
       const doc = win.document;
@@ -596,6 +636,7 @@ window.EduChinese = {
       input.focus();
     });
     generate.addEventListener("click", async () => {
+      if (!worksheetScopeValid()) return;
       if (busy) { status.textContent = "正在產生練習紙，請稍候。"; return; }
       if (!win || typeof win.renderSheets !== "function") {
         pendingGenerate = true;
@@ -644,6 +685,7 @@ window.EduChinese = {
         } finally { clearTimeout(strokeTimer); }
         if (pendingRevision !== revision || renderer !== win) return;
         failureNotice = "無法產生練習紙";
+        if (!worksheetScopeValid()) return;
         renderer.renderSheets(characters.join(""), null, readings, settings);
         pages = [
           ...win.document.querySelectorAll("#sheets-container .sheet-page"),
@@ -676,12 +718,14 @@ window.EduChinese = {
       }
     });
     $(".zh-prev").addEventListener("click", () => {
+      if (!worksheetScopeValid()) return;
       if (page > 0) {
         page--;
         showPage();
       }
     });
     $(".zh-next").addEventListener("click", () => {
+      if (!worksheetScopeValid()) return;
       if (page < pages.length - 1) {
         page++;
         showPage();
@@ -689,6 +733,7 @@ window.EduChinese = {
     });
 
     async function output(action) {
+      if (!worksheetScopeValid()) return;
       if (busy) return;
       if (!outputCurrent()) {
         invalidate();
@@ -716,6 +761,11 @@ window.EduChinese = {
       }
       const controller = new AbortController();
       const { signal } = controller;
+      const guardedSignal = {
+        get aborted() { return signal.aborted || !worksheetScopeValid(); },
+        addEventListener: signal.addEventListener.bind(signal),
+        removeEventListener: signal.removeEventListener.bind(signal),
+      };
       activeExport = controller;
       busy = true;
       generate.disabled = true;
@@ -728,10 +778,12 @@ window.EduChinese = {
       try {
         const stopped = new Promise((_, reject) =>
           signal.addEventListener("abort", () => reject(new Error("stopped")), { once: true }));
-        const outcome = await Promise.race([snapshot.renderer.exportWorksheet(signal, mobilePrint ? "pdf-blob" : action), stopped]);
+        const outcome = await Promise.race([snapshot.renderer.exportWorksheet(guardedSignal, mobilePrint ? "pdf-blob" : action), stopped]);
+        if (!worksheetScopeValid()) return;
         if (snapshot !== generated) return;
         if (mobilePrint && outcome?.kind === "pdf-blob") {
           const blobUrl = URL.createObjectURL(outcome.blob);
+          if (!worksheetScopeValid()) { URL.revokeObjectURL(blobUrl); return; }
           let opened = false;
           try {
             if (pdfWindow && !pdfWindow.closed) {
@@ -747,6 +799,7 @@ window.EduChinese = {
             closePendingPdfWindow();
             fallbackBlobUrl = blobUrl;
             pdfFallback = document.createElement("a");
+            pdfFallback.addEventListener('click', event => { if (!worksheetScopeValid() || !outputCurrent()) event.preventDefault(); });
             pdfFallback.className = "zh-pdf-print-fallback";
             pdfFallback.href = blobUrl;
             pdfFallback.target = "_blank";
@@ -765,12 +818,14 @@ window.EduChinese = {
       } catch (error) {
         closePendingPdfWindow();
         if (snapshot !== generated) return;
+        if (!worksheetScopeValid()) return;
         status.textContent = signal.aborted ? "等候回應逾時，請先確認下載或列印狀態，再試一次。"
           : error?.name === "AbortError" ? "已取消匯出，可再試一次。"
           : printing ? "這次沒能開啟列印畫面。請再按一次「列印」。"
           : "這次沒能下載 PDF。請再按一次「下載 PDF」。";
       } finally {
         clearTimeout(timer);
+        closePendingPdfWindow();
         activeExport = null;
         busy = false;
         validateDraft();

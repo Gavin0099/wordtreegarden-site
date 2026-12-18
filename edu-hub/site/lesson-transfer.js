@@ -13,27 +13,43 @@ const reject = reason => ({ok: false, reason});
 // Tool guards never mutate persisted data. A captured binding remains invalid
 // after any observed invalid state or transition, even if it later returns.
 let toolEpoch = 0, lastToolIdentity = null;
+// Account bundles without getToolIdentity() expose only getState(). Map it to the
+// same shape conservatively: no refresh state, and an unauthenticated "ready"
+// phase (a signed-in session that silently lapsed) is expired, never guest.
+function legacyToolIdentity(state, bridge) {
+  if (!state) return {status:'invalid', reason:'unverified'};
+  const selection = bridge?.selection?.();
+  const child = selection && state.activeChild === selection.child ? {family:selection.family, child:selection.child} : null;
+  const pending = Boolean(state.pending);
+  if (state.authenticated) {
+    if (selection) return {status:'valid', account:selection.owner, session:selection.session, expires:selection.expires, child, pending};
+    // No session id is observable here; the per-tab local partition id is created lazily by
+    // checkedLessonScope(), so binding to it would make fresh content look like an identity change.
+    return {status:'valid', account:'legacy-local', session:'legacy-local', expires:Number.MAX_SAFE_INTEGER, child:null, pending};
+  }
+  if (pending) return selection ? {status:'refreshing', account:selection.owner, session:selection.session, child, pending} : {status:'invalid', reason:'unverified'};
+  if (state.authenticated !== false) return {status:'invalid', reason:'unverified'};
+  if (selection || state.enabled || bridge?.active() || state.phase === 'ready' || sessionStorage.getItem(LOCAL_SCOPE))
+    return {status:'invalid', reason:'expired'};
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if ((/^sb-.*-auth-token$/.test(key) || /^write-practice-auth:.+$/.test(key)) && localStorage.getItem(key))
+      return {status:'invalid', reason:'unverified'};
+  }
+  return {status:'guest'};
+}
 function inspectToolScope() {
   try {
     const scope = window.EduWeek?.readScope();
     const bridge = window.EduFamilyLearning;
     if (!scope?.ok) return {status:'invalid', reason:'expired'};
     const sync = window.EduFamilySync;
+    // The public hub build ships no family bootstrap: no bridge means no accounts exist here.
+    if (!bridge) return scope.value === null && !sync ? {status:'valid', identityKey:'guest', bindingKey:'guest'} : {status:'invalid', reason:'unverified'};
+    // Family build whose account module has not initialized yet: keep content, pause output.
+    if (!sync) return {status:'transient', reason:'initializing'};
     const state = sync?.getState?.();
-    if (typeof sync?.getToolIdentity !== 'function') {
-      if (scope.value === null && state?.authenticated === false && state.phase === 'guest' &&
-          !state.pending && !state.enabled && !bridge?.active() &&
-          !sessionStorage.getItem(LOCAL_SCOPE)) {
-        for (let i = 0; i < localStorage.length; i++) {
-          const key = localStorage.key(i);
-          if ((/^sb-.*-auth-token$/.test(key) || /^write-practice-auth:.+$/.test(key)) && localStorage.getItem(key))
-            return {status:'invalid', reason:'unverified'};
-        }
-        return {status:'valid', identityKey:'guest', bindingKey:'guest'};
-      }
-      return {status:'invalid', reason:'unverified'};
-    }
-    const auth = sync.getToolIdentity();
+    const auth = typeof sync.getToolIdentity === 'function' ? sync.getToolIdentity() : legacyToolIdentity(state, bridge);
     if (auth?.status === 'signed-out') return {status:'invalid', reason:'signed-out'};
     if (auth?.status === 'invalid') return {status:'invalid', reason:['expired', 'mismatch', 'unverified'].includes(auth.reason) ? auth.reason : 'unverified'};
     if (auth?.status === 'guest') {

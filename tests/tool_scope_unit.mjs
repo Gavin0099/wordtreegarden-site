@@ -92,11 +92,19 @@ test('test_a_b_a_old_token_invalid', async () => {
   assert.deepEqual(e.guard.readToolScope(), {status:'valid', identityKey:'child:["account","family","B"]', bindingKey:'["account","session","family","B"]'});
   e.select('A'); assert.deepEqual(e.guard.checkToolScope(token), {status:'invalid', reason:'changed'});
 });
-test('test_legacy_uncertain_invalid', async () => {
+test('test_legacy_getstate_mapping_conservative', async () => {
   const e = await setup('local'); delete window.EduFamilySync.getToolIdentity;
-  for (const state of [e.state, {phase:'loading', pending:true}, {}, {authenticated:false, phase:'guest', pending:true}]) {
+  assert.deepEqual(e.guard.readToolScope(), {status:'valid', identityKey:'signed-in-local:legacy-local', bindingKey:'["legacy-local","legacy-local"]'});
+  for (const state of [{phase:'loading', pending:true}, {}, {authenticated:false, phase:'guest', pending:true}]) {
     e.state = state; assert.deepEqual(e.guard.readToolScope(), {status:'invalid', reason:'unverified'});
   }
+  // A signed-in session that silently lapsed keeps phase "ready": expired, never guest.
+  e.state = {authenticated:false, phase:'ready', enabled:false, pending:false};
+  assert.deepEqual(e.guard.readToolScope(), {status:'invalid', reason:'expired'});
+  e.state = {authenticated:false, phase:'guest', enabled:false, pending:false};
+  assert.deepEqual(e.guard.readToolScope(), {status:'valid', identityKey:'guest', bindingKey:'guest'});
+  localStorage.setItem('write-practice-auth:project', 'cached');
+  assert.deepEqual(e.guard.readToolScope(), {status:'invalid', reason:'unverified'});
 });
 test('test_guard_storage_unchanged', async () => {
   const e = await setup('child'), before = [sessionStorage.snapshot(), localStorage.snapshot()];
@@ -104,4 +112,17 @@ test('test_guard_storage_unchanged', async () => {
   e.auth.pending = true; e.guard.readToolScope(); e.guard.checkToolScope(token); e.guard.captureToolScope();
   e.auth = {status:'signed-out'}; e.guard.readToolScope(); e.guard.checkToolScope(token);
   assert.deepEqual([sessionStorage.snapshot(), localStorage.snapshot()], before);
+});
+test('test_public_hub_without_family_bridge_guest_valid', async () => {
+  const env = await setup();
+  delete window.EduFamilyLearning; delete window.EduFamilySync;
+  assert.deepEqual(env.guard.readToolScope(), {status:'valid', identityKey:'guest', bindingKey:'guest'});
+  sessionStorage.setItem('edu-family-scope-v1', JSON.stringify({owner:'o', session:'s', family:'f', child:'c', expires:Math.floor(Date.now() / 1000) + 600}));
+  assert.deepEqual(env.guard.readToolScope(), {status:'invalid', reason:'unverified'});
+});
+test('test_family_build_before_account_init_transient', async () => {
+  const env = await setup();
+  delete window.EduFamilySync;
+  assert.deepEqual(env.guard.readToolScope(), {status:'transient', reason:'initializing'});
+  assert.equal(env.guard.captureToolScope(), null);
 });

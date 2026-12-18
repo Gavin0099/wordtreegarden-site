@@ -568,6 +568,7 @@ function clearFamilyEditor() {
   }
   tabDraft?.reset();
   context.reset();
+  context.forgetScope();
   sourceDrafts.clear();
   hideRetestPanel();
   hideRetestBank();
@@ -591,7 +592,14 @@ function clearFamilyEditor() {
 }
 // True only when the identity the content belongs to really changed (not when it was never valid).
 function scopeTransitioned() { const c = getScope(); return !sameScope(c, sourceScope) && (c.ok || sourceScope.ok); }
+// The print flag mirrors the last guard verdict so native print (with or without
+// beforeprint) only renders content whose identity was just confirmed.
 function editorScopeValid() {
+  const ok = checkEditorScope();
+  document.documentElement.classList.toggle('print-allowed', ok);
+  return ok;
+}
+function checkEditorScope() {
   if (!editorToken) {
     editorToken = captureToolScope();
     if (editorToken) return true;
@@ -721,7 +729,13 @@ for (const id of ['child', 'answers']) $(id).addEventListener('click', () => {
   if (context.active()) { context.render(id); return; }
   part = id; render();
 });
-$('print').addEventListener('click', () => { if (editorScopeValid() && (context.active() ? context.canPrint() : !!exam)) window.print(); });
+function allowPrint() {
+  const allowed = editorScopeValid() && (context.active() ? context.canPrint() : !!exam);
+  document.documentElement.classList.toggle('print-allowed', allowed);
+  return allowed;
+}
+window.addEventListener('beforeprint', allowPrint);
+$('print').addEventListener('click', () => { if (allowPrint()) window.print(); });
 $('ctx-generate').addEventListener('click', e => { if (!editorScopeValid()) e.stopImmediatePropagation(); }, true);
 $('ctx-confirm-partial').addEventListener('click', e => { if (!editorScopeValid()) e.stopImmediatePropagation(); }, true);
 
