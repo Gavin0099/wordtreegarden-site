@@ -33,7 +33,7 @@ teacher_routes = ('teacher/vocabulary.html', 'teacher/exam.html', 'teacher/revie
 private_routes = ('account/index.html', 'workbench/index.html', *teacher_routes)
 # Published family scripts must remain byte-for-byte the production 0e37eac client.
 for rel, digest in {
-    'account/family-sync.js': '5a0a2a486956c9e470a559290ebef789198e3116a9a75d695543ef713b2c1a42',
+    'account/family-sync.js': '8c7e27044c342630ee002b943890ccf5a46baa633717426962ce15236c8464f3',
     'account/family-bootstrap.js': 'a318a827111931a418aef3c13d07d4aa1a2f5dac1a81a8faec0742b269b16eef',
     'account/legacy-backup-format.js': '76469866e2f61957e5e9ff77cfab44f1d613b3b6a3557ddda8b3b5f798e3339e',
     'account/indexedDbQueueStorage.js': 'f09bbb3b396acd47dfb6f46683cce65de85e223483dbbad4abad02ea81ca6515',

@@ -10,6 +10,93 @@ const word = value => typeof value === 'string' && /^\p{Script=Han}{2,6}$/u.test
 const id = value => typeof value === 'string' && Boolean(value.trim());
 const reject = reason => ({ok: false, reason});
 
+// Tool guards never mutate persisted data. A captured binding remains invalid
+// after any observed invalid state or transition, even if it later returns.
+let toolEpoch = 0, lastToolIdentity = null;
+function inspectToolScope() {
+  try {
+    const scope = window.EduWeek?.readScope();
+    const bridge = window.EduFamilyLearning;
+    if (!scope?.ok) return {status:'invalid', reason:'expired'};
+    const sync = window.EduFamilySync;
+    const state = sync?.getState?.();
+    if (typeof sync?.getToolIdentity !== 'function') {
+      if (scope.value === null && state?.authenticated === false && state.phase === 'guest' &&
+          !state.pending && !state.enabled && !bridge?.active() &&
+          !sessionStorage.getItem(LOCAL_SCOPE)) {
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i);
+          if ((/^sb-.*-auth-token$/.test(key) || /^write-practice-auth:.+$/.test(key)) && localStorage.getItem(key))
+            return {status:'invalid', reason:'unverified'};
+        }
+        return {status:'valid', identityKey:'guest', bindingKey:'guest'};
+      }
+      return {status:'invalid', reason:'unverified'};
+    }
+    const auth = sync.getToolIdentity();
+    if (auth?.status === 'signed-out') return {status:'invalid', reason:'signed-out'};
+    if (auth?.status === 'invalid') return {status:'invalid', reason:['expired', 'mismatch', 'unverified'].includes(auth.reason) ? auth.reason : 'unverified'};
+    if (auth?.status === 'guest') {
+      if (scope.value !== null || state?.enabled || bridge?.active() || sessionStorage.getItem(LOCAL_SCOPE))
+        return {status:'invalid', reason:'mismatch'};
+      return {status:'valid', identityKey:'guest', bindingKey:'guest'};
+    }
+    if (!['valid', 'refreshing'].includes(auth?.status) || !id(auth.account) || !id(auth.session))
+      return {status:'invalid', reason:'unverified'};
+    if (auth.status === 'valid' && (!Number.isFinite(auth.expires) || auth.expires * 1000 <= Date.now()))
+      return {status:'invalid', reason:'expired'};
+    let identityKey, bindingKey;
+    if (scope.value !== null) {
+      const selection = bridge?.selection?.();
+      if (!selection || ![selection.owner, selection.session, selection.family, selection.child].every(id) ||
+          scope.value !== JSON.stringify([selection.owner, selection.session, selection.family, selection.child]) ||
+          selection.owner !== auth.account || auth.child?.family !== selection.family || auth.child?.child !== selection.child ||
+          (auth.status === 'valid' && selection.session !== auth.session))
+        return {status:'invalid', reason:'mismatch'};
+      identityKey = 'child:' + JSON.stringify([selection.owner, selection.family, selection.child]);
+      bindingKey = JSON.stringify([auth.account, auth.session, selection.family, selection.child]);
+      if (auth.status === 'valid' && !auth.pending && (!state?.enabled || !bridge?.active()))
+        return {status:'invalid', reason:'unverified'};
+    } else {
+      if (auth.child || state?.enabled || bridge?.active()) return {status:'invalid', reason:'mismatch'};
+      identityKey = 'signed-in-local:' + auth.account;
+      bindingKey = JSON.stringify([auth.account, auth.session]);
+    }
+    if (auth.status === 'refreshing' || auth.pending)
+      return {status:'transient', reason:auth.status === 'refreshing' ? 'refreshing' : 'syncing', identityKey, bindingKey};
+    return {status:'valid', identityKey, bindingKey};
+  } catch { return {status:'invalid', reason:'unverified'}; }
+}
+export function readToolScope() {
+  const current = inspectToolScope();
+  if (current.status === 'invalid') {
+    if (lastToolIdentity !== null) toolEpoch++;
+    lastToolIdentity = null;
+  } else {
+    if (lastToolIdentity !== null && lastToolIdentity !== current.identityKey) toolEpoch++;
+    lastToolIdentity = current.identityKey;
+  }
+  return current;
+}
+export function toolScopeKey() {
+  const current = readToolScope();
+  return current.status === 'valid' ? current.identityKey : null;
+}
+export function captureToolScope() {
+  const current = readToolScope();
+  if (current.status !== 'valid') return null;
+  return {identityKey:current.identityKey, bindingKey:current.bindingKey, epoch:toolEpoch};
+}
+export function checkToolScope(token) {
+  const current = readToolScope();
+  if (current.status === 'invalid') return current;
+  if (!token || token.epoch !== toolEpoch || token.identityKey !== current.identityKey)
+    return {status:'invalid', reason:'changed'};
+  if (current.status === 'transient') return {status:'transient', reason:current.reason};
+  if (token.bindingKey !== current.bindingKey) return {status:'invalid', reason:'changed'};
+  return current;
+}
+
 export function checkedLessonScope() {
   try {
     const scope = window.EduWeek?.readScope();
