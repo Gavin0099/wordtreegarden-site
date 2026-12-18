@@ -108,6 +108,78 @@ def t7_worksheet_exam_payload_identity_key_mismatch_refused(page):
     assert '山' not in page.locator('#words').input_value()
 
 
+def t8_worksheet_silent_expiry_clears_draft_without_preview(page):
+    # R1: a draft that never produced a preview must still be cleared when the identity expires.
+    identity(page)
+    page.goto(page.url.split('/tools/')[0] + '/tools/chinese-worksheet/')
+    page.locator('#zh-input').fill('山')
+    expect(page.locator('.zh-to-exam')).to_be_enabled()
+    page.evaluate("""() => { const x=JSON.parse(sessionStorage.getItem('edu-family-scope-v1')); x.expires=Date.now()/1000-31;
+      sessionStorage.setItem('edu-family-scope-v1', JSON.stringify(x)); }""")
+    expect(page.locator('#zh-input')).to_have_value('', timeout=8000)
+    values = page.locator('.zh-reading-list input, .zh-reading-list select').evaluate_all('els => els.map(e => e.value)')
+    assert not any('ㄕㄢ' in v for v in values), values
+    assert '山' not in page.locator('body').inner_text()
+
+
+def t9_unavailable_review_does_not_read_cache(page):
+    identity(page)
+    def unavailable():
+        page.evaluate("""() => { window.EduWeek.readChineseReview = () => ({text:'蘋果', readings:[{char:'蘋', zhuyin:'ㄆㄧㄥˊ'}, {char:'果', zhuyin:'ㄍㄨㄛˇ'}]});
+          window.EduFamilySync.getState = () => ({authenticated:true, enabled:true, activeChild:'child-a', phase:'unavailable'});
+          dispatchEvent(new Event('edu-family-sync-changed')); }""")
+    unavailable()
+    page.locator('[data-source="review"]').click()
+    page.wait_for_timeout(500)
+    assert '蘋' not in page.locator('#words').input_value()
+    page.goto(page.url.split('/tools/')[0] + '/tools/chinese-worksheet/')
+    unavailable()
+    page.locator('.zh-sources [data-source="review"]').click()
+    page.wait_for_timeout(500)
+    assert '蘋' not in page.locator('#zh-input').input_value()
+
+
+def t10_ephemeral_can_generate(page):
+    page.evaluate("() => sessionStorage.setItem('edu-family-scope-v1', JSON.stringify({familyId:'x',childId:'y'}))")
+    page.goto(page.url.split('/tools/')[0] + '/tools/chinese-worksheet/')
+    page.locator('#zh-input').fill('山、木')
+    page.locator('#zh-generate').click()
+    expect(page.locator('.zh-status')).to_contain_text('已產生', timeout=30000)
+    page.evaluate("() => { window.EduWeek.readChineseReview = () => ({text:'蘋果',readings:[{char:'蘋',zhuyin:'ㄆㄧㄥˊ'}]}); }")
+    page.locator('.zh-sources [data-source="review"]').click()
+    page.wait_for_timeout(500)
+    assert page.locator('#zh-input').input_value() == '山、木'
+
+
+def t11_expiry_hides_immediately(page):
+    identity(page)
+    page.locator('[data-source="custom"]').click()
+    page.locator('#words').fill('蘋果 ㄆㄧㄥˊ ㄍㄨㄛˇ')
+    page.locator('#generate').click()
+    expect(page.locator('#pages .sheet').first).to_be_attached()
+    page.evaluate("""() => { const s=JSON.parse(sessionStorage.getItem('edu-family-scope-v1')); s.expires=Date.now()/1000-31; sessionStorage.setItem('edu-family-scope-v1',JSON.stringify(s)); }""")
+    page.wait_for_function("() => !document.documentElement.classList.contains('private-visible') || !document.querySelector('#pages .sheet')", timeout=1500)
+    expect(page.locator('#words')).to_have_value('', timeout=1500)
+
+
+def t12_clipboard_fallback_does_not_leak(page):
+    page.context.add_init_script("""(() => { window.__execSelections=[]; const original=document.execCommand.bind(document);
+      document.execCommand=(...args) => { window.__execSelections.push(String(window.getSelection())); return original(...args); };
+      Object.defineProperty(navigator, 'clipboard', {value:{writeText:() => new Promise((resolve,reject) => { window.__clip={resolve,reject}; })}, configurable:true}); })()""")
+    page.reload()
+    identity(page)
+    page.locator('[data-exam-mode="context"]').click()
+    page.locator('#ctx-targets-input').fill('蘋果')
+    page.locator('#ctx-copy-ai-prompt').click()
+    page.wait_for_function('window.__clip')
+    identity(page, child='child-b')
+    page.evaluate("() => window.__clip.reject(new Error('x'))")
+    page.wait_for_timeout(500)
+    assert not any('蘋果' in v for v in page.locator('textarea, input').evaluate_all('els => els.map(e => e.value)'))
+    assert '蘋果' not in page.locator('#ctx-status').inner_text()
+    assert not page.evaluate("() => window.__execSelections.some(s => s.includes('蘋果'))")
+
+
 def main():
     root = Path(sys.argv[1]).resolve()
     channel = sys.argv[2]
@@ -116,7 +188,9 @@ def main():
     scenarios = [t1_worksheet_to_exam_identity_change_refused, t2_worksheet_to_exam_same_identity_ok,
                  t3_lesson_transfer_identity_key_mismatch_refused, t4_photo_result_does_not_overwrite_edit,
                  t5_photo_confirmation_rechecks_identity, t6_clearing_during_photo_is_an_edit,
-                 t7_worksheet_exam_payload_identity_key_mismatch_refused]
+                 t7_worksheet_exam_payload_identity_key_mismatch_refused, t8_worksheet_silent_expiry_clears_draft_without_preview,
+                 t9_unavailable_review_does_not_read_cache, t10_ephemeral_can_generate,
+                 t11_expiry_hides_immediately, t12_clipboard_fallback_does_not_leak]
     try:
         with sync_playwright() as pw:
             browser = pw.chromium.launch(channel=channel)

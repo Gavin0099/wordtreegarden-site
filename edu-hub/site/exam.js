@@ -560,9 +560,6 @@ import('/photo-source.js').then(({photoAvailable}) => {
   document.querySelector('.exam-sources [data-source=textbook]').after(button); sourceButtons.push(button); window.dispatchEvent(new Event('edu-photo-source-ready'));
   button.addEventListener('click', () => selectSource(button));
 }).catch(() => {});
-const initialSource = new URLSearchParams(location.search).get('source') || 'textbook';
-if (initialSource === 'textbook' || initialSource === 'review') void selectSource(sourceButtons.find(button => button.dataset.source === initialSource));
-else markSource('custom');
 async function receiveWorksheetTransfer(scope, current) {
   try {
     const raw = sessionStorage.getItem('edu-zh-exam-transfer');
@@ -759,6 +756,10 @@ surface = createPrivateSurface({name:'exam', clear(reason) {
 for (const node of [document.querySelector('.lesson-summary'), $('exam-picker'), $('retest-bank-panel'), $('word-exam-panel'),
   $('context-exam-panel'), $('retest-panel'), $('pages')]) if (node) surface.root(node);
 surface.check();
+// The initial source may read private data, so it is selected once the surface exists.
+const initialSource = new URLSearchParams(location.search).get('source') || 'textbook';
+if (initialSource === 'textbook' || initialSource === 'review') void selectSource(sourceButtons.find(button => button.dataset.source === initialSource));
+else markSource('custom');
 
 (async () => {
   const initial = sourceRevision;
