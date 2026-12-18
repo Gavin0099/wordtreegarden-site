@@ -91,7 +91,8 @@ function classTransferAvailable() {
   } catch (_) { return false; }
 }
 photoToClass.addEventListener('click', () => {
-  if (!classTransferAvailable()) { $('status').textContent = '目前家庭或班級無法確認，請重新操作。'; return; }
+  // The class library is a private output: it needs a valid shared guard, not only the raw scope.
+  if (!editorScopeValid() || !classTransferAvailable()) { $('status').textContent = '目前家庭或班級無法確認，請重新操作。'; return; }
   try {
     const entries = photoEntries.map(({word, pronunciation, blanks}) => ({word, pronunciation, blanks}));
     sessionStorage.setItem('edu-teacher-photo-transfer', JSON.stringify({entries, scope:getScope().value, createdAt: Date.now()}));
