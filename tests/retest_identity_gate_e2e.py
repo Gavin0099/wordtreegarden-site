@@ -67,6 +67,8 @@ def verify_other_partition(page, before):
     page.locator('#answers').click()
     page.locator('#retest-panel input[type=checkbox]').first.check()
     page.locator('#retest-save-only').click()
+    # Retest writes are async (serialized under a Web Lock): wait for the second partition.
+    page.wait_for_function("() => Object.keys(localStorage).filter(k => k.startsWith('edu-retest-bank-v1:')).length === 2")
     after = banks(page)
     assert after[a_key] == a_items
     others = [items for key, items in after.items() if key != a_key]
@@ -209,16 +211,24 @@ def s05_real_logout_clears(page):
     page.locator('[data-source="review"]').click()
     expect(page.locator('#retest-bank-panel')).to_be_hidden()
     assert page.locator('#words').input_value() == ''
-    # Signed-in local scope: logout removes that tab's retest partition.
+    # Signed-in local scope: logout preserves the partition but hides it from guests.
     page.evaluate("() => { sessionStorage.setItem('test-verified','yes'); dispatchEvent(new Event('edu-family-sync-changed')); }")
     page.wait_for_timeout(300)
     grade_one(page, '月亮 ㄩㄝˋ ㄌㄧㄤˋ')
     page.locator('#retest-save-only').click()
+    page.wait_for_function("() => Object.keys(localStorage).some(k => k.includes(':signed-in-local:'))")
     local_keys = [k for k in banks(page) if ':signed-in-local:' in k]
     assert len(local_keys) == 1, banks(page)
     logout(page)
-    page.wait_for_function("k => localStorage.getItem(k) === null", arg=local_keys[0], timeout=8000)
+    assert local_keys == ['edu-retest-bank-v1:signed-in-local:legacy-local']
+    page.wait_for_function("k => localStorage.getItem(k) !== null", arg=local_keys[0], timeout=8000)
     expect(page.locator('#retest-panel')).to_be_hidden(timeout=8000)
+    page.locator('[data-source="review"]').click()
+    expect(page.locator('#retest-bank-panel')).to_be_hidden()
+    assert not any(item.get('word') == '月亮' for item in banks(page).get('edu-retest-bank-v1:guest', []))
+    page.evaluate("() => { sessionStorage.setItem('test-verified','yes'); dispatchEvent(new Event('edu-family-sync-changed')); }")
+    page.locator('[data-source="review"]').click()
+    expect(page.locator('#retest-bank-panel')).to_contain_text('月亮')
 
 
 def s08_logout_during_async_review(page):
@@ -275,8 +285,10 @@ def s11_word_length_contract(page):
     expect(rows.nth(0)).to_contain_text('不符合字詞考卷規格')
     expect(page.locator('#retest-bank-generate')).to_contain_text('1 題')
     rows.nth(0).locator('[data-retest-master]').click()
+    page.wait_for_function("k => JSON.parse(localStorage.getItem(k)).some(x => x.mastered)", arg=key)
     saved = page.evaluate("k => JSON.parse(localStorage.getItem(k))", key)
-    assert [x['id'] for x in saved] == ['L11', 'L12', 'OK10'], saved
+    import json
+    assert [x['id'] for x in saved] == [json.dumps([x['word'], x['readings']], ensure_ascii=False, separators=(',', ':')) for x in saved], saved
     assert [x['mastered'] for x in saved] == [True, False, False], saved
 
 
@@ -285,24 +297,51 @@ def s12_storage_failures(page):
     # Write quota: no success message, nothing stored.
     grade_one(page, '小狗 ㄒㄧㄠˇ ㄍㄡˇ')
     page.evaluate("() => { window.__failStorage = 'quota'; }")
+    page.evaluate("() => { document.getElementById('status').textContent = ''; }")  # async writes: never match a stale message
     page.locator('#retest-save-only').click()
     expect(page.locator('#status')).to_contain_text('未能儲存')
     assert '已將' not in page.locator('#status').inner_text()
     assert banks(page) == {}
     # Storage access denied: same visible failure.
     page.evaluate("() => { window.__failStorage = 'access'; }")
+    page.evaluate("() => { document.getElementById('status').textContent = ''; }")  # async writes: never match a stale message
     page.locator('#retest-save-only').click()
     expect(page.locator('#status')).to_contain_text('未能儲存')
     page.evaluate("() => { window.__failStorage = null; }")
+    page.wait_for_timeout(300)
+    assert banks(page) == {}  # the denied write must not land after access is restored
     # Corrupt bank JSON: visible read error, saving refuses and keeps the original bytes.
     key = 'edu-retest-bank-v1:child:' + __import__('json').dumps(['owner-a', 'family', 'child-a'], separators=(',', ':'))
     page.evaluate("k => localStorage.setItem(k, '{corrupt')", key)
+    page.evaluate("() => { document.getElementById('status').textContent = ''; }")  # async writes: never match a stale message
     page.locator('#retest-save-only').click()
     expect(page.locator('#status')).to_contain_text('未能儲存')
     page.locator('[data-source="review"]').click()
     expect(page.locator('#status')).to_contain_text('無法讀取錯題本')
     expect(page.locator('#retest-bank-panel')).to_be_hidden()
     assert page.evaluate("k => localStorage.getItem(k)", key) == '{corrupt'
+
+
+def s13_two_tabs_and_bad_rows(page):
+    other = page.context.new_page()
+    other.goto(page.url)
+    try:
+        identity(page)
+        identity(other)
+        grade_one(page, '蘋果 ㄆㄧㄥˊ ㄍㄨㄛˇ')
+        grade_one(other, '月亮 ㄩㄝˋ ㄌㄧㄤˋ')
+        page.locator('#retest-save-only').evaluate('el => el.click()')
+        other.locator('#retest-save-only').evaluate('el => el.click()')
+        page.wait_for_function("() => Object.keys(localStorage).filter(k => k.startsWith('edu-retest-bank-v1:')).some(k => JSON.parse(localStorage.getItem(k)).length === 2)")
+        key, rows = next(iter(banks(page).items()))
+        assert {row['word'] for row in rows} == {'蘋果', '月亮'}
+        page.evaluate("k => { const rows = JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify([...rows, null, {}])); }", key)
+        page.locator('[data-source="review"]').click()
+        expect(page.locator('#retest-bank-panel')).to_contain_text('蘋果')
+        expect(page.locator('#retest-bank-panel')).to_contain_text('月亮')
+        expect(page.locator('#retest-bank-panel')).to_contain_text('有 2 筆錯題資料無法讀取，已略過')
+    finally:
+        other.close()
 
 
 def main():
@@ -313,12 +352,14 @@ def main():
     try:
         with sync_playwright() as pw:
             browser = pw.chromium.launch(channel=channel)
-            for scenario in [s01_silent_expiry_clears_exam, s02_silent_expiry_blocks_print,
+            scenarios = [s01_silent_expiry_clears_exam, s02_silent_expiry_blocks_print,
                              s03_silent_expiry_blocks_generation, s04_expiry_reload_does_not_restore,
                              s06_child_switch_isolates, s07_owner_switch_isolates,
                              s05_real_logout_clears, s08_logout_during_async_review,
                              s09_same_exam_recorded_once, s09b_retest_clicked_ten_times,
-                             s10_context_mixed_retest, s11_word_length_contract, s12_storage_failures]:
+                             s10_context_mixed_retest, s11_word_length_contract, s12_storage_failures,
+                             s13_two_tabs_and_bad_rows]
+            for scenario in scenarios:
                 ctx = browser.new_context(service_workers='block', locale='zh-TW')
                 ctx.route('**/account/family-bootstrap.js', lambda route: route.fulfill(content_type='text/javascript', body=''))
                 ctx.add_init_script(INIT)
@@ -333,7 +374,7 @@ def main():
     finally:
         server.shutdown()
         server.server_close()
-    print('PASS R12B identity gate 12/12')
+    print(f'PASS R12B identity gate {len(scenarios)}/{len(scenarios)}')
 
 
 if __name__ == '__main__':

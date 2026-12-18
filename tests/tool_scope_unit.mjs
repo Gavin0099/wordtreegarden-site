@@ -113,6 +113,17 @@ test('test_guard_storage_unchanged', async () => {
   e.auth = {status:'signed-out'}; e.guard.readToolScope(); e.guard.checkToolScope(token);
   assert.deepEqual([sessionStorage.snapshot(), localStorage.snapshot()], before);
 });
+test('test_logout_preserves_legacy_local_partitions', async () => {
+  const e = await setup();
+  const previous = JSON.stringify(['signed-in-local', 'old-uuid']);
+  sessionStorage.setItem('edu-signed-in-local-scope-v1', previous);
+  sessionStorage.setItem('edu-context-exam-draft-v1:' + previous, 'draft');
+  const keys = ['edu-context-exam-saved-v1:', 'edu-retest-bank-v1:'].map(prefix => prefix + 'signed-in-local:' + previous);
+  for (const key of keys) localStorage.setItem(key, 'unsynced');
+  e.guard.checkedLessonScope();
+  for (const key of keys) assert.equal(localStorage.getItem(key), 'unsynced');
+  assert.equal(sessionStorage.getItem('edu-context-exam-draft-v1:' + previous), null);
+});
 test('test_public_hub_without_family_bridge_guest_valid', async () => {
   const env = await setup();
   delete window.EduFamilyLearning; delete window.EduFamilySync;

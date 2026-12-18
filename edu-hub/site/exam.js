@@ -1,9 +1,9 @@
 import { mountContextExam } from '/context-exam-ui.js';
 import { makeExam } from '/zh-worksheet/examData.mjs';
 import { makeWord } from '/zh-worksheet/vocabularyData.mjs';
-import { checkedLessonScope, captureToolScope, checkToolScope } from '/lesson-transfer.js';
+import { checkedLessonScope, captureToolScope, checkToolScope, toolScopeKey } from '/lesson-transfer.js';
 import { convertSingleCharsToPhrases, PHRASE_READINGS } from '/common-words.js';
-import { retestScopeKey, recordWrongItems, markMasteredItems, readRetestBankResult, toExamLines } from '/retest-store.js';
+import { retestId, recordWrongItems, markMasteredItems, readRetestBankResult, toExamLines } from '/retest-store.js';
 
 const $ = id => document.getElementById(id);
 let exam = null, part = 'child', editRevision = 0, sourceRevision = 0, photoControl = null, photoEntries = null, photoScope = null;
@@ -37,7 +37,7 @@ function hideRetestBank() {
   retestBankScope = null;
 }
 let activeRetestIds = [], pendingRetestFlag = false, lastLessonLabel = '';
-const currentRetestScope = () => retestScopeKey(checkedLessonScope(), window.EduFamilyLearning?.selection?.());
+const currentRetestScope = () => toolScopeKey();
 let retestPanelScope = null, retestBankScope = null;
 // Identity can expire while the page is idle: re-check before every action and drop panels that no longer match.
 function retestScopeStillValid(kind) {
@@ -237,6 +237,7 @@ const RETEST_BANK_READ_FAILED = '無法讀取錯題本，請確認瀏覽器儲�
 let retestBankReadError = false;
 const RETEST_STORAGE_FAILED = '錯題未能儲存（瀏覽器儲存空間不可用或錯題本資料損壞），錯題本未變更。';
 function retestStatus(message) { (context.active() ? $('ctx-status') : $('status')).textContent = message; }
+function retestFailure(result) { return result.reason === 'no-locks' ? '此瀏覽器無法安全儲存錯題本，錯題本未變更。' : result.reason === 'identity' ? RETEST_IDENTITY_UNKNOWN : RETEST_STORAGE_FAILED; }
 function retestEligibility(item) {
   try {
     makeWord({ id: 'retest', bookId: 'custom', lesson: 1, word: item.word, pronunciation: item.readings.join(' '), blanks: Array.from(item.word, (_, i) => i + 1), confirmed: true });
@@ -257,7 +258,7 @@ function runRetestExam(chosen, nextType, recorded) {
   appliedLesson = null;
   editRevision++;
   pendingRetestFlag = true;
-  activeRetestIds = chosen.map(item => `${item.word}|${item.readings.join('|')}`);
+  activeRetestIds = chosen.map(item => retestId(item.word, item.readings));
   $('generate').click();
   if (!exam) {
     pendingRetestFlag = false; activeRetestIds = [];
@@ -274,16 +275,19 @@ function renderRetestPanel(items, isRetestExam = false) {
   retestPanelScope = null;
   if (!Array.isArray(items) || !items.length) { panel.hidden = true; return; }
   retestPanelScope = currentRetestScope();
+  const scopeKey = retestPanelScope, token = captureToolScope();
+  const stillValid = () => details.isConnected && toolScopeKey() === scopeKey && checkToolScope(token).status === 'valid';
+  const versions = new Map(readRetestBankResult(scopeKey).items.map(item => [item.id, item.missVersion]));
   const details = el('details', ''); details.id = 'retest-details';
   details.open = $('answers')?.getAttribute('aria-pressed') === 'true';
   details.append(el('summary', '', `批改勾選錯題（共 ${items.length} 題，勾選後可一鍵重考）`));
   const list = el('div', 'retest-list');
   const recordedIds = new Set();
-  const recordOnce = (scopeKey, chosen) => {
-    const fresh = chosen.filter(item => !recordedIds.has(`${item.word}|${item.readings.join('|')}`));
-    if (!scopeKey || (fresh.length && !recordWrongItems(scopeKey, fresh))) return false;
-    fresh.forEach(item => recordedIds.add(`${item.word}|${item.readings.join('|')}`));
-    return true;
+  const recordOnce = async chosen => {
+    const fresh = chosen.filter(item => !recordedIds.has(retestId(item.word, item.readings)));
+    const result = fresh.length ? await recordWrongItems(scopeKey, fresh, {stillValid}) : {ok:true};
+    if (result.ok) fresh.forEach(item => recordedIds.add(retestId(item.word, item.readings)));
+    return result;
   };
   const checks = items.map((item, idx) => {
     const label = el('label', 'retest-item');
@@ -301,47 +305,48 @@ function renderRetestPanel(items, isRetestExam = false) {
   }
   const genBtn = el('button', '', '一鍵產生錯題複習卷（0 題）'); genBtn.id = 'retest-generate'; genBtn.type = 'button'; genBtn.disabled = true;
   const saveBtn = el('button', '', '只加入錯題本'); saveBtn.id = 'retest-save-only'; saveBtn.type = 'button'; saveBtn.disabled = true;
+  let busy = false;
   const updateButtons = () => {
     const count = checks.filter(c => c.box.checked).length;
     genBtn.textContent = `一鍵產生錯題複習卷（${count} 題）`;
-    genBtn.disabled = count === 0;
-    saveBtn.disabled = count === 0;
+    genBtn.disabled = busy || count === 0;
+    saveBtn.disabled = busy || count === 0;
   };
   checks.forEach(c => c.box.addEventListener('change', updateButtons));
   const selectedItems = () => checks.filter(c => c.box.checked).map(c => c.item);
-  saveBtn.addEventListener('click', () => {
-    if (!retestScopeStillValid('panel')) return;
-    const chosen = selectedItems(), scopeKey = currentRetestScope();
+  saveBtn.addEventListener('click', async () => {
+    if (!stillValid() || !retestScopeStillValid('panel')) return;
+    const chosen = selectedItems();
     if (!chosen.length) return;
-    if (!recordOnce(scopeKey, chosen)) {
-      retestStatus(scopeKey ? RETEST_STORAGE_FAILED : RETEST_IDENTITY_UNKNOWN);
-      return;
-    }
+    busy = true; const buttons = [...panel.querySelectorAll('button')]; buttons.forEach(b => b.disabled = true);
+    let result; try { result = await recordOnce(chosen); } finally { busy = false; buttons.forEach(b => b.disabled = false); updateButtons(); }
+    if (!result.ok) { retestStatus(retestFailure(result)); return; }
     const msg = `已將 ${chosen.length} 題錯題加入錯題本。`;
     retestStatus(msg);
   });
-  genBtn.addEventListener('click', () => {
-    if (!retestScopeStillValid('panel')) return;
-    const chosen = selectedItems(), scopeKey = currentRetestScope();
+  genBtn.addEventListener('click', async () => {
+    if (!stillValid() || !retestScopeStillValid('panel')) return;
+    const chosen = selectedItems();
     if (!chosen.length) return;
-    if (!runRetestExam(chosen, typeSelect.value, true)) return;
-    if (!recordOnce(scopeKey, chosen)) {
-      retestStatus(`複習卷已產生，但${scopeKey ? RETEST_STORAGE_FAILED : RETEST_IDENTITY_UNKNOWN}`);
-      return;
-    }
+    busy = true; const buttons = [...panel.querySelectorAll('button')]; buttons.forEach(b => b.disabled = true);
+    let result; try { result = await recordOnce(chosen); } finally { busy = false; buttons.forEach(b => b.disabled = false); updateButtons(); }
+    if (!result.ok) { retestStatus(retestFailure(result)); return; }
+    if (!stillValid() || !runRetestExam(chosen, typeSelect.value, true)) return;
     retestStatus(`已為 ${chosen.length} 題錯題產生複習卷，並加入錯題本。`);
   });
   controls.append(typeSelect, genBtn, saveBtn);
   if (isRetestExam) {
     const masterBtn = el('button', '', '未勾選題目已答對，標記熟練');
     masterBtn.id = 'retest-mark-mastered'; masterBtn.type = 'button';
-    masterBtn.addEventListener('click', () => {
-      if (!retestScopeStillValid('panel')) return;
-      const scopeKey = currentRetestScope();
-      const masteredIds = checks.filter(c => !c.box.checked).map(c => `${c.item.word}|${c.item.readings.join('|')}`);
+    masterBtn.addEventListener('click', async () => {
+      if (!stillValid() || !retestScopeStillValid('panel')) return;
+      const masteredIds = checks.filter(c => !c.box.checked).map(c => { const id = retestId(c.item.word, c.item.readings); return {id, missVersion:versions.get(id)}; });
       if (!scopeKey) { retestStatus('目前使用身分無法確認，未能更新熟練狀態。'); return; }
       if (!masteredIds.length) { retestStatus('全部題目皆已勾選為錯題，沒有可標記熟練的題目。'); return; }
-      if (!markMasteredItems(scopeKey, masteredIds)) { retestStatus('熟練狀態未能儲存（瀏覽器儲存空間不可用），錯題本未變更。'); return; }
+      busy = true; const buttons = [...panel.querySelectorAll('button')]; buttons.forEach(b => b.disabled = true);
+      let result; try { result = await markMasteredItems(scopeKey, masteredIds, {stillValid}); } finally { busy = false; buttons.forEach(b => b.disabled = false); updateButtons(); }
+      if (!result.ok) { retestStatus(retestFailure(result)); return; }
+      if (result.rejected?.length) { retestStatus('另一個分頁剛記錄了新的錯誤，已保留待複習'); return; }
       retestStatus(`已將 ${masteredIds.length} 題標記為已熟練並移出待複習清單。`);
       if (activeSource === 'review') renderRetestBank();
     });
@@ -356,6 +361,8 @@ function renderRetestBank() {
   if (!panel) return false;
   panel.replaceChildren();
   const scopeKey = currentRetestScope();
+  const token = captureToolScope();
+  const stillValid = () => list.isConnected && toolScopeKey() === scopeKey && checkToolScope(token).status === 'valid';
   retestBankReadError = false;
   if (!scopeKey) { panel.hidden = true; return false; }
   const result = readRetestBankResult(scopeKey);
@@ -365,6 +372,7 @@ function renderRetestBank() {
   if (!items.length) { panel.hidden = true; return false; }
   retestBankScope = scopeKey;
   panel.append(el('strong', '', `跨課錯題本（${items.length} 題待複習）`));
+  if (result.invalid) panel.append(el('p', 'hint', `有 ${result.invalid} 筆錯題資料無法讀取，已略過`));
   if (items.length > 60) panel.append(el('p', 'hint', '一張考卷最多 60 題，已預先勾選前 60 題。'));
   const list = el('div', 'retest-list');
   let checksSoFar = 0;
@@ -376,11 +384,12 @@ function renderRetestBank() {
     const tag = item.lessonLabels?.length ? item.lessonLabels.join('、') : (item.lessonLabel || '自訂詞語');
     label.append(box, el('span', '', `${item.word}（${item.readings.join(' ')}）· ${tag} · 錯 ${item.missCount} 次${eligibility.ok ? '' : ` · 不符合字詞考卷規格（${eligibility.reason}）`}`));
     const doneBtn = el('button', '', '已熟練'); doneBtn.type = 'button'; doneBtn.dataset.retestMaster = item.id;
-    doneBtn.addEventListener('click', () => {
-      if (!retestScopeStillValid('bank')) return;
-      const key = currentRetestScope();
-      if (!key) return;
-      if (!markMasteredItems(key, [item.id])) { retestStatus('熟練狀態未能儲存（瀏覽器儲存空間不可用），錯題本未變更。'); return; }
+    doneBtn.addEventListener('click', async () => {
+      if (!stillValid() || !retestScopeStillValid('bank')) return;
+      bankBusy = true; const buttons = [...panel.querySelectorAll('button')], disabled = buttons.map(b => b.disabled); buttons.forEach(b => b.disabled = true);
+      let result; try { result = await markMasteredItems(scopeKey, [{id:item.id, missVersion:item.missVersion}], {stillValid}); } finally { bankBusy = false; buttons.forEach((b, i) => b.disabled = disabled[i]); syncCount(); }
+      if (!result.ok) { retestStatus(retestFailure(result)); return; }
+      if (result.rejected?.length) { retestStatus('另一個分頁剛記錄了新的錯誤，已保留待複習'); renderRetestBank(); return; }
       retestStatus(`已將「${item.word}」標記熟練並移出待複習清單。`);
       renderRetestBank();
     });
@@ -391,15 +400,16 @@ function renderRetestBank() {
   const actions = el('div', 'retest-actions');
   const genBtn = el('button', '', `用勾選錯題產生複習卷（${Math.min(items.length, 60)} 題）`);
   genBtn.id = 'retest-bank-generate'; genBtn.type = 'button';
+  let bankBusy = false;
   const syncCount = () => {
     const n = checks.filter(c => c.box.checked).length;
     genBtn.textContent = `用勾選錯題產生複習卷（${n} 題）`;
-    genBtn.disabled = n === 0;
+    genBtn.disabled = bankBusy || n === 0;
   };
   checks.forEach(c => c.box.addEventListener('change', syncCount));
   syncCount();
   genBtn.addEventListener('click', () => {
-    if (!retestScopeStillValid('bank')) return;
+    if (!stillValid() || !retestScopeStillValid('bank')) return;
     const chosen = checks.filter(c => c.box.checked).map(c => c.item);
     if (!chosen.length) return;
     runRetestExam(chosen, 'same', false);
@@ -409,6 +419,7 @@ function renderRetestBank() {
   panel.hidden = false;
   return true;
 }
+window.addEventListener('storage', e => { if (e.key === 'edu-retest-bank-v1:' + toolScopeKey() && !$('retest-bank-panel')?.hidden) renderRetestBank(); });
 const context = mountContextExam({loadReadings, phraseReadings:PHRASE_READINGS, invalidate, editorScopeValid, getWords:() => $('words').value, onGenerated:() => renderRetestPanel(context.retestItems(), false)});
 const picker = $('exam-picker');
 const summary = document.querySelector('.lesson-summary');
