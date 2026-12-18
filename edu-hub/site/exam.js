@@ -1,7 +1,7 @@
 import { mountContextExam } from '/context-exam-ui.js';
 import { makeExam } from '/zh-worksheet/examData.mjs';
 import { makeWord } from '/zh-worksheet/vocabularyData.mjs';
-import { checkedLessonScope } from '/lesson-transfer.js';
+import { checkedLessonScope, captureToolScope, checkToolScope } from '/lesson-transfer.js';
 import { convertSingleCharsToPhrases, PHRASE_READINGS } from '/common-words.js';
 import { retestScopeKey, recordWrongItems, markMasteredItems, readRetestBankResult, toExamLines } from '/retest-store.js';
 
@@ -14,6 +14,7 @@ const sameScope = (a, b) => a?.ok && b?.ok && a.value === b.value;
 // For async guards: an identity that was never valid and still is not has not changed.
 const unchangedScope = (a, b) => sameScope(a, b) || (!a?.ok && !b?.ok);
 let sourceScope = getScope();
+let editorToken = captureToolScope();
 const el = (tag, cls, value) => { const n = document.createElement(tag); if (cls) n.className = cls; if (value !== undefined) n.textContent = value; return n; };
 const tryMixed = el('button', '', '改用混合題型出卷');
 tryMixed.type = 'button';
@@ -67,6 +68,7 @@ const photoToWorksheet = el('button', '', '用這批詞語製作生字練習紙'
 photoToWorksheet.id = 'photo-to-worksheet'; photoToWorksheet.type = 'button'; photoToWorksheet.hidden = true;
 $('words').after(photoToWorksheet);
 photoToWorksheet.addEventListener('click', () => {
+  if (!editorScopeValid()) return;
   const scope = checkedLessonScope();
   if (!scope || !photoEntries?.length) return;
   try {
@@ -407,7 +409,7 @@ function renderRetestBank() {
   panel.hidden = false;
   return true;
 }
-const context = mountContextExam({loadReadings, phraseReadings:PHRASE_READINGS, invalidate, getWords:() => $('words').value, onGenerated:() => renderRetestPanel(context.retestItems(), false)});
+const context = mountContextExam({loadReadings, phraseReadings:PHRASE_READINGS, invalidate, editorScopeValid, getWords:() => $('words').value, onGenerated:() => renderRetestPanel(context.retestItems(), false)});
 const picker = $('exam-picker');
 const summary = document.querySelector('.lesson-summary');
 picker.addEventListener('change', () => { sourceRevision++; if (!context.active()) { convertRevision++; clearConversionUndo(); } summary.replaceChildren(); });
@@ -590,10 +592,18 @@ function clearFamilyEditor() {
 // True only when the identity the content belongs to really changed (not when it was never valid).
 function scopeTransitioned() { const c = getScope(); return !sameScope(c, sourceScope) && (c.ok || sourceScope.ok); }
 function editorScopeValid() {
-  const current = getScope();
-  if (sameScope(current, sourceScope)) return true;
-  if (current.ok || sourceScope.ok) clearFamilyEditor();
+  if (!editorToken) {
+    editorToken = captureToolScope();
+    if (editorToken) return true;
+  }
+  const result = checkToolScope(editorToken);
+  if (result.status === 'valid') return true;
   const status = context.active() ? $('ctx-status') : $('status');
+  if (result.status === 'transient') {
+    status.textContent = '身分確認中，暫停輸出';
+    return false;
+  }
+  if (editorToken) { editorToken = null; clearFamilyEditor(); }
   status.textContent = '使用身分已變更或過期，內容已清除，請重新確認身分';
   return false;
 }
@@ -705,6 +715,7 @@ $('generate').addEventListener('click', () => {
   } catch (error) { $('status').textContent = error.message; }
 });
 for (const id of ['child', 'answers']) $(id).addEventListener('click', () => {
+  if (!editorScopeValid()) return;
   const details = $('retest-details');
   if (details) details.open = id === 'answers';
   if (context.active()) { context.render(id); return; }

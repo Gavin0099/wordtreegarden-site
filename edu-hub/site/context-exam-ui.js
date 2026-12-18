@@ -5,7 +5,7 @@ import {renderContextExamSheet} from '/context-exam-layout.js';
 import {contextExamSamples} from '/context-exam-samples.js';
 import {contextExamLessonStories, findLessonStory} from '/context-exam-lesson-stories.js';
 
-export function mountContextExam({loadReadings, phraseReadings, invalidate, getWords, onGenerated}) {
+export function mountContextExam({loadReadings, phraseReadings, invalidate, editorScopeValid, getWords, onGenerated}) {
   const $ = id => document.getElementById(id), panel = $('context-exam-panel');
   panel.innerHTML = `<section class="ctx-step"><h3>步驟 1｜選擇或貼上文章</h3>
   <p>目前已提供專屬原創故事：二年級上學期（康軒、南一、翰林共 35 課）；其他年級可貼入自備文章或複製 AI 寫作提示詞。</p>
@@ -27,6 +27,7 @@ export function mountContextExam({loadReadings, phraseReadings, invalidate, getW
   function clearEditor() { $('ctx-confirm-partial').hidden=true; $('ctx-confirm-partial').textContent=''; pendingGenerate=false; lessonMeta=null; lessonStory=null; $('ctx-use-lesson-story').hidden=true; $('ctx-title').value=''; $('ctx-article').value=''; $('ctx-targets-input').value=''; $('ctx-sample').value=''; $('ctx-mode').value='writing'; $('ctx-body-zhuyin').checked=false; sample=null; savedId=null; occurrences=[]; lastTargets=[]; scan(); sourceLabel(); revision++; snapshot=null; invalidate(); }
   function showSaved() { const root=$('ctx-saved-list'); root.replaceChildren(); root.hidden=scopeKey===null; $('ctx-save-article').disabled=$('ctx-save-copy').disabled=scopeKey===null; if(scopeKey===null) return; for(const item of records()) { const row=document.createElement('div'), open=document.createElement('button'), del=document.createElement('button'); open.type=del.type='button'; open.textContent=item.title || '未命名文章'; del.textContent='刪除'; open.addEventListener('click',()=>{if(currentKey(checkedLessonScope())!==scopeKey)return; loadState(item); dirty();}); del.addEventListener('click',()=>{if(currentKey(checkedLessonScope())!==scopeKey)return; try { localStorage.setItem(storageKey(),JSON.stringify(records().filter(x=>x.id!==item.id))); if(savedId===item.id) savedId=null; showSaved(); saveDraft(); } catch {} }); row.append(open,del); root.append(row); } }
   function validScope() {
+    if (!editorScopeValid()) return false;
     const current=checkedLessonScope(), nextKey=currentKey(current);
     if (!current?.ok || nextKey===null) {
       if (scopeKey?.startsWith('child:') || scopeKey?.startsWith('signed-in-local:')) {
