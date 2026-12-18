@@ -193,7 +193,7 @@ def scenario(page, base, number, context):
         page.wait_for_function("sessionStorage.getItem('edu-lesson-draft-v1-exam')?.includes('草稿')")
         page.clock.fast_forward(21000)
         assert page.evaluate("JSON.parse(sessionStorage.getItem('edu-family-scope-v1')).expires * 1000 <= Date.now()")
-        expect(page.locator('html')).to_have_class(re.compile(r'\bidentity-paused\b'))
+        expect(page.locator('html')).not_to_have_class(re.compile(r'\bprivate-visible\b'))
         expect(page.locator('#pages')).to_be_hidden()
         expect(page.locator('#words')).to_have_value('草稿 ㄘㄠˇ ㄍㄠˇ')
         assert '草稿' in page.evaluate("sessionStorage.getItem('edu-lesson-draft-v1-exam')")
@@ -229,7 +229,7 @@ def scenario(page, base, number, context):
         page.clock.fast_forward(21000)
         assert page.evaluate("EduFamilySync.getToolIdentity().status") == 'refreshing'
         assert page.locator('#pages .sheet').count() > 0
-        expect(page.locator('html')).to_have_class(re.compile(r'\bidentity-paused\b'))
+        expect(page.locator('html')).not_to_have_class(re.compile(r'\bprivate-visible\b'))
         expect(page.locator('#pages')).to_be_hidden()
         page.locator('#print').evaluate('(el) => el.click()')
         assert page.evaluate('window.printCalls') == 0

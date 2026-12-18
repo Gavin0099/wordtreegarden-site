@@ -66,7 +66,7 @@ def photo_transfer(browser, base):
     with browser.new_context(locale="zh-TW") as context:
         page = context.new_page()
         page.goto(base + '/tools/chinese-exam/')
-        seed = """(age) => sessionStorage.setItem('edu-zh-worksheet-photo-transfer', JSON.stringify({photoEntries:[{word:'學校',pronunciation:['ㄒㄩㄝˊ','ㄒㄧㄠˋ'],blanks:[2]}],scope:EduWeek.readScope().value,identityKey:'guest',createdAt:Date.now()-age}))"""
+        seed = """(age) => sessionStorage.setItem('edu-zh-worksheet-photo-transfer', JSON.stringify({photoEntries:[{word:'學校',pronunciation:['ㄒㄩㄝˊ','ㄒㄧㄠˋ'],blanks:[2]}],scope:EduWeek.readScope().value,identityKey:'guest',bindingKey:'guest',createdAt:Date.now()-age}))"""
         page.evaluate(seed, 600001)
         page.goto(base + '/tools/chinese-worksheet/')
         expect(page.locator('#zh-input')).to_have_value('')

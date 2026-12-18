@@ -1,8 +1,9 @@
 import { mountContextExam } from '/context-exam-ui.js';
 import { makeExam } from '/zh-worksheet/examData.mjs';
 import { makeWord } from '/zh-worksheet/vocabularyData.mjs';
-import { checkedLessonScope, captureToolScope, checkToolScope, readToolScope, toolScopeKey } from '/lesson-transfer.js';
+import { checkedLessonScope, captureToolScope, checkToolScope, readToolScope, toolScopeKey, scopedPayloadBinding } from '/lesson-transfer.js';
 import { convertSingleCharsToPhrases, PHRASE_READINGS } from '/common-words.js';
+import { createPrivateSurface } from '/private-surface.js';
 import { retestId, recordWrongItems, markMasteredItems, readRetestBankResult, toExamLines } from '/retest-store.js';
 
 const $ = id => document.getElementById(id);
@@ -15,6 +16,8 @@ const sameScope = (a, b) => a?.ok && b?.ok && a.value === b.value;
 const unchangedScope = (a, b) => sameScope(a, b) || (!a?.ok && !b?.ok);
 let sourceScope = getScope();
 let editorToken = captureToolScope();
+// One lifecycle controller owns showing, pausing and clearing private content (R12B Wave 6).
+let surface = null;
 const el = (tag, cls, value) => { const n = document.createElement(tag); if (cls) n.className = cls; if (value !== undefined) n.textContent = value; return n; };
 const tryMixed = el('button', '', '改用混合題型出卷');
 tryMixed.type = 'button';
@@ -50,10 +53,6 @@ function retestScopeStillValid(kind) {
   if ((!panelOk || !bankOk) && kind) retestStatus('使用身分已變更或過期，錯題面板已關閉，請重新確認身分後再試。');
   return kind === 'bank' ? bankOk : kind === 'panel' ? panelOk : panelOk && bankOk;
 }
-setInterval(() => retestScopeStillValid(), 5000);
-document.addEventListener('visibilitychange', () => retestScopeStillValid());
-window.addEventListener('focus', () => retestScopeStillValid());
-window.addEventListener('pageshow', () => retestScopeStillValid());
 function invalidate() {
   tryMixed.hidden = true;
   exam = null;
@@ -68,11 +67,11 @@ const photoToWorksheet = el('button', '', '用這批詞語製作生字練習紙'
 photoToWorksheet.id = 'photo-to-worksheet'; photoToWorksheet.type = 'button'; photoToWorksheet.hidden = true;
 $('words').after(photoToWorksheet);
 photoToWorksheet.addEventListener('click', () => {
-  if (!editorScopeValid()) return;
+  if (!editorScopeValid() || !surface?.allowPrivateRead()) return;
   const scope = checkedLessonScope();
   if (!scope || !photoEntries?.length || photoScope !== scope.value || checkToolScope(editorToken).status !== 'valid') { $('status').textContent = '使用身分已變更，未轉送'; return; }
   try {
-    sessionStorage.setItem('edu-zh-worksheet-photo-transfer', JSON.stringify({photoEntries, scope:scope.value, identityKey:editorToken.identityKey, createdAt:Date.now()}));
+    sessionStorage.setItem('edu-zh-worksheet-photo-transfer', JSON.stringify({photoEntries, scope:scope.value, identityKey:editorToken.identityKey, bindingKey:editorToken.bindingKey, createdAt:Date.now()}));
     location.href = '/tools/chinese-worksheet/';
   } catch (_) { $('status').textContent = '無法帶入練習紙，請檢查瀏覽器儲存設定。'; }
 });
@@ -92,7 +91,7 @@ function classTransferAvailable() {
 }
 photoToClass.addEventListener('click', () => {
   // The class library is a private output: it needs a valid shared guard, not only the raw scope.
-  if (!editorScopeValid() || !classTransferAvailable()) { $('status').textContent = '目前家庭或班級無法確認，請重新操作。'; return; }
+  if (!editorScopeValid() || !surface?.allowPrivateRead() || !classTransferAvailable()) { $('status').textContent = '目前家庭或班級無法確認，請重新操作。'; return; }
   try {
     const entries = photoEntries.map(({word, pronunciation, blanks}) => ({word, pronunciation, blanks}));
     sessionStorage.setItem('edu-teacher-photo-transfer', JSON.stringify({entries, scope:getScope().value, createdAt: Date.now()}));
@@ -153,6 +152,7 @@ convertButton.addEventListener('click', async () => {
   $('status').textContent = `已將 ${result.convertedCount} 個單字轉成詞語（保留原有詞語 ${result.keptCount} 題；${result.unmatchedCount} 個字未配到詞語，已保留單字）；請核對注音後產生。`;
 });
 importButton.addEventListener('click', () => {
+  if (!surface?.allowPrivateRead()) return;
   if ($('words').value.trim() && !window.confirm('目前已有輸入內容，帶入本週國字會取代它。確定繼續嗎？')) return;
   try {
     const recipe = window.EduWeek.readChineseForExam();
@@ -389,6 +389,7 @@ function renderRetestBank() {
       if (!stillValid() || !retestScopeStillValid('bank')) return;
       bankBusy = true; const buttons = [...panel.querySelectorAll('button')], disabled = buttons.map(b => b.disabled); buttons.forEach(b => b.disabled = true);
       let result; try { result = await markMasteredItems(scopeKey, [{id:item.id, missVersion:item.missVersion}], {stillValid}); } finally { bankBusy = false; buttons.forEach((b, i) => b.disabled = disabled[i]); syncCount(); }
+      if (!stillValid()) return;
       if (!result.ok) { retestStatus(retestFailure(result)); return; }
       if (result.rejected?.length) { retestStatus('另一個分頁剛記錄了新的錯誤，已保留待複習'); renderRetestBank(); return; }
       retestStatus(`已將「${item.word}」標記熟練並移出待複習清單。`);
@@ -448,6 +449,7 @@ const sourceDrafts = new Map();
 function markSource(source) { sourceButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.source === source))); }
 
 async function selectSource(button) {
+  if (button.dataset.source === 'review' && readToolScope().status !== 'valid') return;
   // Clear stale content on an identity change, but keep source pickers usable: applying
   // material still re-checks the identity and fails closed there.
   editorScopeValid();
@@ -512,6 +514,7 @@ async function selectSource(button) {
     try {
       if (window.EduFamilyLearning?.ready) await window.EduFamilyLearning.ready;
       if (request !== sourceRevision || reviewEdit !== editRevision || wasContext !== context.active() || beforeCtxRev !== context.modeRevision() || beforeCtxTargets !== $('ctx-targets-input')?.value || !sameScope(scope, getScope())) return;
+      if (!surface?.allowPrivateRead()) return;
       const hasBank = renderRetestBank();
       const recipe = window.EduWeek.readChineseReview();
       const readings = Array.isArray(recipe?.readings) ? recipe.readings : [];
@@ -566,7 +569,8 @@ async function receiveWorksheetTransfer(scope, current) {
     sessionStorage.removeItem('edu-zh-exam-transfer');
     if (!raw || !current()) return false;
     const transfer = JSON.parse(raw);
-    if (transfer.identityKey != null && transfer.identityKey === toolScopeKey() && transfer.scope === scope.value && Number.isFinite(transfer.createdAt) && transfer.createdAt <= Date.now() && Date.now() - transfer.createdAt <= 600000 && Array.isArray(transfer.readings) && transfer.readings.every(x => x && /^\p{Script=Han}$/u.test(x.char) && typeof x.zhuyin === 'string')) {
+    const binding = surface?.allowPrivateRead() ? scopedPayloadBinding() : null;
+    if (binding && transfer.identityKey === binding.identityKey && transfer.bindingKey === binding.bindingKey && transfer.scope === scope.value && Number.isFinite(transfer.createdAt) && transfer.createdAt <= Date.now() && Date.now() - transfer.createdAt <= 600000 && Array.isArray(transfer.readings) && transfer.readings.every(x => x && /^\p{Script=Han}$/u.test(x.char) && typeof x.zhuyin === 'string')) {
       if (Array.isArray(transfer.photoEntries) && transfer.photoEntries.length && transfer.photoEntries.length <= 60) {
         const checked = transfer.photoEntries.map((item, i) => makeWord({id:String(i), bookId:'custom', lesson:1, word:item.word, pronunciation:item.pronunciation.join(' '), blanks:item.blanks, confirmed:true}));
         const flat = checked.flatMap(item => [...item.word].map((char, i) => ({char, zhuyin:item.pronunciation[i]})));
@@ -582,8 +586,9 @@ async function receiveWorksheetTransfer(scope, current) {
   } catch (_) { $('status').textContent = '無法帶入練習紙，請自行輸入。'; }
   return false;
 }
-function clearFamilyEditor() {
-  for (const key of ['edu-lesson-draft-v1-exam', 'edu-context-exam-draft-v1']) {
+function clearFamilyEditor({keepDrafts = false} = {}) {
+  // Drafts are owned by their scope and are never restored for another one; the surface keeps them.
+  if (!keepDrafts) for (const key of ['edu-lesson-draft-v1-exam', 'edu-context-exam-draft-v1']) {
     try {
       const storageKey = sourceScope.mode === 'signed-in-local' ? key + ':' + sourceScope.value : key;
       const record = JSON.parse(sessionStorage.getItem(storageKey));
@@ -620,27 +625,12 @@ function editorScopeValid() {
   return checkEditorScope();
 }
 function checkEditorScope() {
-  if (!editorToken) {
-    editorToken = captureToolScope();
-    if (editorToken) { document.documentElement.classList.remove('identity-paused'); return true; }
-  }
-  const result = editorToken ? checkToolScope(editorToken) : readToolScope();
-  if (result.status === 'valid') { document.documentElement.classList.remove('identity-paused'); return true; }
-  document.documentElement.classList.remove('print-allowed');
-  const status = context.active() ? $('ctx-status') : $('status');
-  if (result.status === 'transient') {
-    document.documentElement.classList.add('identity-paused');
-    status.textContent = '身分確認中，暫停輸出';
-    return false;
-  }
-  document.documentElement.classList.remove('identity-paused');
-  if (editorToken) { editorToken = null; clearFamilyEditor(); }
-  status.textContent = '使用身分已變更或過期，內容已清除，請重新確認身分';
-  return false;
+  // Output needs a visible surface; after an invalid identity the page only holds fresh input.
+  if (!surface || !surface.allowOutput()) return false;
+  if (surface.state() === 'ephemeral') return true;
+  if (!editorToken) editorToken = captureToolScope();
+  return !!editorToken && checkToolScope(editorToken).status === 'valid';
 }
-window.addEventListener('edu-family-sync-changed', () => {
-  editorScopeValid();
-});
 function render() {
   $('child').setAttribute('aria-pressed', String(part === 'child'));
   $('answers').setAttribute('aria-pressed', String(part === 'answers'));
@@ -753,15 +743,22 @@ for (const id of ['child', 'answers']) $(id).addEventListener('click', () => {
   part = id; render();
 });
 function allowPrint() {
-  const allowed = editorScopeValid() && (context.active() ? context.canPrint() : !!exam);
-  document.documentElement.classList.toggle('print-allowed', allowed);
-  return allowed;
+  return editorScopeValid() && (context.active() ? context.canPrint() : !!exam);
 }
-window.addEventListener('beforeprint', allowPrint);
-window.addEventListener('afterprint', () => document.documentElement.classList.remove('print-allowed'));
-$('print').addEventListener('click', () => { if (allowPrint()) { try { window.print(); } finally { document.documentElement.classList.remove('print-allowed'); } } });
+$('print').addEventListener('click', () => { if (allowPrint()) surface.print(() => window.print()); });
 $('ctx-generate').addEventListener('click', e => { if (!editorScopeValid()) e.stopImmediatePropagation(); }, true);
 $('ctx-confirm-partial').addEventListener('click', e => { if (!editorScopeValid()) e.stopImmediatePropagation(); }, true);
+
+surface = createPrivateSurface({name:'exam', clear(reason) {
+  editorToken = null;
+  clearFamilyEditor({keepDrafts:true});
+  const message = reason === 'invalid' ? '使用身分已變更或過期，內容已清除，請重新確認身分' : '使用身分已切換，已清除上一位使用者的內容。';
+  $('status').textContent = message;
+  if ($('ctx-status')) $('ctx-status').textContent = message;
+}});
+for (const node of [document.querySelector('.lesson-summary'), $('exam-picker'), $('retest-bank-panel'), $('word-exam-panel'),
+  $('context-exam-panel'), $('retest-panel'), $('pages')]) if (node) surface.root(node);
+surface.check();
 
 (async () => {
   const initial = sourceRevision;

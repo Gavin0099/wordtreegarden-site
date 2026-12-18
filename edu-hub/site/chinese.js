@@ -89,7 +89,7 @@ window.EduChinese = {
     const engine = $(".zh-engine");
     const preview = $("[data-zh-preview]");
     const pagination = $(".zh-pagination");
-    let scopeApi = null, outputToken = null;
+    let scopeApi = null, outputToken = null, surface = null;
     import('/lesson-transfer.js').then(api => { scopeApi = api; updateOutputControls(); }).catch(() => {});
     const mobile = matchMedia("(max-width: 768px)");
     const focusedEditorField = () => document.activeElement?.matches(
@@ -312,43 +312,18 @@ window.EduChinese = {
       return checkWorksheetScope();
     }
     function checkWorksheetScope() {
-      if (!scopeApi) { root.classList.add('identity-paused'); root.classList.remove('print-allowed'); status.textContent = '身分確認中，暫停輸出'; return false; }
+      if (!surface || !surface.allowOutput()) return false;
+      if (surface.state() === 'ephemeral') return true;
+      if (!scopeApi) return false;
       if (!outputToken) outputToken = scopeApi.captureToolScope();
       const result = outputToken ? scopeApi.checkToolScope(outputToken) : scopeApi.readToolScope();
-      if (result.status === 'valid') { root.classList.remove('identity-paused'); if (pdfFallback) pdfFallback.hidden = false; return true; }
-      root.classList.remove('print-allowed');
-      if (result.status === 'transient') { root.classList.add('identity-paused'); if (pdfFallback) pdfFallback.hidden = true; status.textContent = '身分確認中，暫停輸出'; return false; }
-      root.classList.remove('identity-paused');
-      if (outputToken) {
-        outputToken = null;
-        revision++;
-        activeExport?.abort();
-        closePendingPdfWindow();
-        clearPdfFallback();
-        resizeObserver?.disconnect();
-        preview.querySelectorAll('iframe').forEach(frame => { frame.srcdoc = ''; });
-        preview.replaceChildren();
-        generated = null; pages = []; page = 0;
-        pagination.hidden = true;
-        $('.zh-page-number').textContent = '';
-        download.disabled = print.disabled = true;
-      }
-      status.textContent = '使用身分已變更或過期，內容已清除，請重新確認身分';
-      return false;
+      return result.status === 'valid';
     }
     function updateOutputControls() {
-      const allowed = !!outputToken && scopeApi?.checkToolScope(outputToken).status === 'valid';
+      const allowed = worksheetScopeValid();
       download.disabled = print.disabled = busy || !outputCurrent() || !allowed;
       host.classList.toggle("zh-has-output", !busy && !!outputCurrent() && allowed);
     }
-    const recheckWorksheet = () => { if (pages.length || generated || busy) { worksheetScopeValid(); updateOutputControls(); } };
-    window.addEventListener('edu-family-sync-changed', recheckWorksheet);
-    document.addEventListener('visibilitychange', recheckWorksheet);
-    window.addEventListener('focus', recheckWorksheet);
-    window.addEventListener('pageshow', recheckWorksheet);
-    setInterval(recheckWorksheet, 5000);
-    window.addEventListener('beforeprint', () => root.classList.toggle('print-allowed', worksheetScopeValid() && !!outputCurrent()));
-    window.addEventListener('afterprint', () => root.classList.remove('print-allowed'));
 
     function showPage() {
       const doc = win.document;
@@ -419,10 +394,6 @@ window.EduChinese = {
       $(".zh-page-number").textContent = ""; pagination.hidden = true;
       sourceStatus.textContent = "孩子已切換，請重新選擇教材。";
     }
-    window.addEventListener("edu-family-sync-changed", () => {
-      const next = getScope();
-      if (!tabDraft && (next.ok !== currentScope.ok || next.value !== currentScope.value)) clearFamilyEditor();
-    });
     const sourceButtons = [...host.querySelectorAll("[data-source]")];
     function markSource(source) { sourceButtons.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.source === source))); }
     markSource("custom");
@@ -490,9 +461,11 @@ window.EduChinese = {
         if (interactive && matchMedia("(max-width: 700px)").matches) picker.scrollIntoView({block:"start", behavior:"smooth"});
       } else if (source === "review") {
         try {
+          const reviewToken = scopeApi?.captureToolScope();
+          if (!reviewToken || !surface?.allowPrivateRead()) return;
           if (window.EduFamilyLearning?.ready) await window.EduFamilyLearning.ready;
           const now = getScope();
-          if (!scope.ok || !now.ok || scope.value !== now.value || request !== sourceRevision || before !== input.value) return;
+          if (scopeApi?.checkToolScope(reviewToken).status !== 'valid' || !scope.ok || !now.ok || scope.value !== now.value || request !== sourceRevision || before !== input.value) return;
           const recipe = window.EduWeek.readChineseReview();
           if (!recipe) { sourceStatus.textContent = "目前沒有勾選的國語重練項目。"; return; }
           if (input.value.trim() && !confirm("載入重練項目會取代目前輸入，確定繼續嗎？")) return;
@@ -519,6 +492,7 @@ window.EduChinese = {
       if (!entries.length || entries.some(entry => !validReading(entry.zhuyin))) { sourceStatus.textContent = "請先輸入國字並確認注音格式。"; return; }
       try {
         // Bind the transfer to the identity at click time (or the preview's, when one exists).
+        if (!surface?.allowPrivateRead()) { sourceStatus.textContent = '使用身分確認中，未轉送'; return; }
         const token = outputToken ?? scopeApi?.captureToolScope();
         const scopeBefore = scopeApi?.checkedLessonScope();
         const readings = entries.map(({char, zhuyin}) => ({char, zhuyin}));
@@ -528,7 +502,7 @@ window.EduChinese = {
         if (!scopeBefore || !scope || scopeBefore.value !== scope.value || scopeApi?.checkToolScope(token).status !== 'valid') { sourceStatus.textContent = '使用身分已變更，未轉送'; return; }
         const photoReadings = copiedPhoto?.flatMap(item => [...item.word].map((char, i) => ({char, zhuyin:item.pronunciation[i]})));
         const intactPhoto = photoReadings && JSON.stringify(photoReadings) === JSON.stringify(readings);
-        sessionStorage.setItem("edu-zh-exam-transfer", JSON.stringify({readings, ...(intactPhoto ? {photoEntries:copiedPhoto} : {}), scope: scopeBefore.value, identityKey:token.identityKey, createdAt: Date.now()}));
+        sessionStorage.setItem("edu-zh-exam-transfer", JSON.stringify({readings, ...(intactPhoto ? {photoEntries:copiedPhoto} : {}), scope: scopeBefore.value, identityKey:token.identityKey, bindingKey:token.bindingKey, createdAt: Date.now()}));
         location.href = "/tools/chinese-exam/";
       } catch (_) { sourceStatus.textContent = "無法帶入考卷，請檢查瀏覽器儲存設定。"; }
     });
@@ -804,6 +778,7 @@ window.EduChinese = {
               pdfWindow.location.replace(blobUrl);
               opened = true;
               pendingPdfWindow = null;
+              surface?.track({window: pdfWindow, url: blobUrl});
               const cleanup = setInterval(() => {
                 if (pdfWindow.closed) { clearInterval(cleanup); URL.revokeObjectURL(blobUrl); }
               }, 5000);
@@ -820,6 +795,7 @@ window.EduChinese = {
             pdfFallback.rel = "noopener";
             pdfFallback.textContent = "開啟完整 PDF 列印";
             actionStatus.insertAdjacentElement("afterend", pdfFallback);
+            surface?.root(pdfFallback); surface?.track({url: blobUrl});
           }
           status.textContent = opened
             ? `已開啟完整 ${outcome.pageCount} 頁 PDF，請點瀏覽器分享圖示 → 列印。`
@@ -847,6 +823,7 @@ window.EduChinese = {
       }
     }
     download.addEventListener("click", () => output("download"));
+    // Printing runs inside the engine frame; guardedSignal re-checks the surface before it prints.
     print.addEventListener("click", () => output("print"));
     function restoreEditor(recipe) {
       cleared = null;
@@ -879,7 +856,8 @@ window.EduChinese = {
       sessionStorage.removeItem('edu-zh-worksheet-photo-transfer');
       if (raw) {
         const transfer = JSON.parse(raw), scope = checkedLessonScope(), items = transfer.photoEntries;
-        if (scope && transfer.identityKey != null && transfer.identityKey === scopeApi?.toolScopeKey() && transfer.scope === scope.value && Number.isFinite(transfer.createdAt) && transfer.createdAt <= Date.now() && Date.now() - transfer.createdAt <= 600000 && Array.isArray(items) && items.length > 0 && items.length <= 60 && items.every(item => item && typeof item.word === 'string' && /^\p{Script=Han}{1,10}$/u.test(item.word) && Array.isArray(item.pronunciation) && item.pronunciation.length === [...item.word].length && item.pronunciation.every(value => typeof value === 'string' && validReading(value) && value) && Array.isArray(item.blanks) && item.blanks.length > 0 && item.blanks.every(n => Number.isInteger(n) && n > 0 && n <= [...item.word].length))) {
+        const binding = surface?.allowPrivateRead() ? scopeApi?.scopedPayloadBinding?.() : null;
+        if (scope && binding && transfer.identityKey === binding.identityKey && transfer.bindingKey === binding.bindingKey && transfer.scope === scope.value && Number.isFinite(transfer.createdAt) && transfer.createdAt <= Date.now() && Date.now() - transfer.createdAt <= 600000 && Array.isArray(items) && items.length > 0 && items.length <= 60 && items.every(item => item && typeof item.word === 'string' && /^\p{Script=Han}{1,10}$/u.test(item.word) && Array.isArray(item.pronunciation) && item.pronunciation.length === [...item.word].length && item.pronunciation.every(value => typeof value === 'string' && validReading(value) && value) && Array.isArray(item.blanks) && item.blanks.length > 0 && item.blanks.every(n => Number.isInteger(n) && n > 0 && n <= [...item.word].length))) {
           const readings = items.flatMap(item => [...item.word].map((char, i) => ({char, zhuyin:item.pronunciation[i]})));
           adapter.loadRecipe({text:readings.map(item => item.char).join(''), readings});
           photoEntries = items; localOnly = true; host.dispatchEvent(new Event('edu-local-only-source'));
@@ -958,7 +936,26 @@ window.EduChinese = {
       } catch { sourceStatus.textContent = '無法讀取傳入教材，請重新選課。'; }
       finally { host.removeEventListener('input', noteInput, true); }
     }
-    void receive();
+    import('/private-surface.js').then(({createPrivateSurface}) => {
+      surface = createPrivateSurface({name:'worksheet', clear() {
+        outputToken = null; revision++; sourceRevision++;
+        activeExport?.abort(); closePendingPdfWindow(); clearPdfFallback();
+        photoControl?.destroy(); photoControl = null; photoEntries = null;
+        photoHost.replaceChildren(); photoHost.hidden = true;
+        pickerApi?.clearSelection(); picker.replaceChildren(); picker.hidden = true;
+        summary.replaceChildren(); sourceStatus.textContent = '';
+        appliedLesson = null; localOnly = false; cleared = null; composing = false;
+        input.value = ''; entries = []; draft = parseDraft('');
+        $('.zh-reading-list').replaceChildren(); setOptions(defaults); settingsTouched = false;
+        resizeObserver?.disconnect(); preview.replaceChildren();
+        pages = []; page = 0; generated = null; pagination.hidden = true;
+        $('.zh-page-number').textContent = ''; status.textContent = ''; warning.textContent = '';
+        validateDraft();
+      }, onState() { if (surface) updateOutputControls(); }});
+      for (const selector of ['.zh-editor', '.lesson-summary', '.zh-picker', '.zh-photo', '.zh-source-status', '.zh-preview', '.zh-status', '.zh-warning', '.zh-action-status']) { const el = $(selector); if (el) surface.root(el); }
+      surface.check(); updateOutputControls();
+      void receive();
+    });
     return adapter;
   },
 };

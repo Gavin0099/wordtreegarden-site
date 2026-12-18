@@ -28,7 +28,7 @@ def identity(page, owner='owner-a', child='child-a'):
 
 
 def expire(page):
-    page.evaluate("""() => { const x=JSON.parse(sessionStorage.getItem('edu-family-scope-v1')); x.expires=Date.now()/1000-1; sessionStorage.setItem('edu-family-scope-v1',JSON.stringify(x)); }""")
+    page.evaluate("""() => { const x=JSON.parse(sessionStorage.getItem('edu-family-scope-v1')); x.expires=Date.now()/1000-31; /* beyond the 30s selection-refresh grace */ sessionStorage.setItem('edu-family-scope-v1',JSON.stringify(x)); }""")
 
 
 def prepare(page):
