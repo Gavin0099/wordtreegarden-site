@@ -114,7 +114,7 @@ test('test_row_throwing_during_normalize_isolated', () => {
     JSON.parse = () => [bad, {word:'good', readings:['y']}];
     const r = readRetestBankResult('guest', {getItem:() => '[]'});
     assert.equal(r.ok, true); assert.equal(r.items.length, 1); assert.equal(r.items[0].word, 'good');
-    assert.equal(r.invalid, 1); assert.equal(r.raw[0], bad);
+    assert.equal(r.invalid, 1); assert.equal(r.raw.length, 0); assert.equal(r.droppedInvalid, 1);
   } finally { JSON.parse = original; }
   const s = storage();
   s.setItem('edu-retest-bank-v1:guest', '[{"word":"bad","readings":["x"],"missCount":1e400},{"word":"good","readings":["y"]}]');
@@ -129,4 +129,13 @@ test('test_raw_bad_rows_capped_at_200', async () => {
   const saved = await recordWrongItems('guest', [], {storage:s, locks:locks()});
   assert.equal(saved.ok, true); assert.equal(saved.droppedInvalid, 50);
   assert.equal(persisted(s).length, 201); assert.equal(persisted(s).filter(x => x === null).length, 200);
+});
+test('invalid rows obey the UTF-8 byte budget and later small rows survive', async () => {
+  const s = storage();
+  s.setItem('edu-retest-bank-v1:guest', JSON.stringify([{bad:'x'.repeat(100 * 1024)}, {bad:'字'.repeat(10000)}, null, {word:'good', readings:['x']}]));
+  const r = readRetestBankResult('guest', s);
+  assert.equal(r.invalid, 3); assert.equal(r.droppedInvalid, 1); assert.equal(r.raw.length, 2);
+  assert.ok(new TextEncoder().encode(JSON.stringify(r.raw)).length <= 65536);
+  const saved = await recordWrongItems('guest', [], {storage:s, locks:locks()});
+  assert.equal(saved.ok, true); assert.equal(saved.droppedInvalid, 1); assert.equal(persisted(s).length, 3);
 });

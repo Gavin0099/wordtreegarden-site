@@ -801,8 +801,20 @@ export async function initialize(bridge) {
     previewLegacyBackup, downloadLegacyBackup,
   };
 
+  function refreshPendingSameAuth() {
+    try {
+      const session = JSON.parse(localStorage.getItem(storageKey));
+      const part = session?.access_token?.split('.')[1]?.replaceAll('-', '+').replaceAll('_', '/');
+      const token = JSON.parse(atob(part));
+      return Boolean(session.refresh_token && token.sub === session.user.id && uuid.test(token.sub) &&
+        uuid.test(token.session_id) && Number.isSafeInteger(token.exp) &&
+        localStorage.getItem(revokingKey) !== token.session_id &&
+        sameAuth(verified, {owner:token.sub, session:token.session_id}) &&
+        Date.now() < token.exp * 1000 + refreshGraceMs);
+    } catch { return false; }
+  }
   function storageChanged() {
-    if (verified && !sameAuth(verified, localIdentity())) {
+    if (verified && !sameAuth(verified, localIdentity()) && !refreshPendingSameAuth()) {
       const old = verified;
       if (queue && localStorage.getItem(revokingKey) !== old.session) {
         void navigator.locks.request(ownerLock(old), async () => {

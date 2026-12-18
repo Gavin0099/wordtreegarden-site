@@ -1,4 +1,4 @@
-import {checkedLessonScope, readToolScope, normalizeLessonSelection, localPracticeNote} from '/lesson-transfer.js';
+import {checkedLessonScope, readToolScope, checkToolScope, normalizeLessonSelection, localPracticeNote} from '/lesson-transfer.js';
 import {draftKey, onLessonScopeCheck, readLessonState, writeLessonState} from '/lesson-session.js';
 
 const reasons = {
@@ -182,11 +182,11 @@ export async function receiveLesson(transfer, {card, openPicker, status, editor,
     }
     return;
   }
-  if (checkedLessonScope()?.value !== transfer.scope) return;
+  if (checkToolScope(transfer.token).status !== 'valid' || checkedLessonScope()?.value !== transfer.scope) return;
   const saved = restoreDraft && draft.editedRecord();
   if (saved && !await draft.restore(saved)) return;
   let api, result, request = sourceRevision();
-  const current = () => request === sourceRevision() && checkedLessonScope()?.value === transfer.scope;
+  const current = () => request === sourceRevision() && checkToolScope(transfer.token).status === 'valid' && checkedLessonScope()?.value === transfer.scope;
   async function mountPicker() {
     const mounting = openPicker();
     request = sourceRevision();
@@ -200,7 +200,7 @@ export async function receiveLesson(transfer, {card, openPicker, status, editor,
   if (transfer.selection && !saved) {
     result = api ? await api.restoreSelection(transfer.selection, {scope:transfer.scope})
       : {reason:'catalog_unavailable'};
-    if (request !== sourceRevision()) return;
+    if (!current()) return;
     if (['superseded', 'scope_mismatch'].includes(result.reason)) {
       status.textContent = reasons[result.reason] + '，請重新選課。';
       return;

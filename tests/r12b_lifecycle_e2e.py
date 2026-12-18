@@ -132,7 +132,22 @@ def expired(page):
 
 
 def scenario(page, base, number, context):
-    login(page, base, child=number in (3, 4, 5, 6, 9))
+    login(page, base, child=number in (3, 4, 5, 6, 9, 11))
+    if number == 11:
+        exam(page)
+        page.locator('#words').fill('draft')
+        page.wait_for_function("sessionStorage.getItem('edu-lesson-draft-v1-exam')?.includes('draft')")
+        page.clock.fast_forward(21000)
+        page.evaluate("Object.defineProperty(document, 'visibilityState', {value:'visible', configurable:true}); document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new StorageEvent('storage', {key:'write-practice-auth:' + " + json.dumps(PROJECT) + "}));")
+        assert page.evaluate("EduFamilySync.getToolIdentity().status") == 'refreshing'
+        assert page.evaluate("EduFamilySync.getState().activeChild") == CHILD_A
+        expect(page.locator('#words')).to_have_value('draft')
+        assert 'draft' in page.evaluate("sessionStorage.getItem('edu-lesson-draft-v1-exam')")
+        page.evaluate('window.fixtureRefresh()')
+        wait_state(page, 's.authenticated')
+        assert page.evaluate('EduFamilySync.getState().activeChild') == CHILD_A
+        expect(page.locator('#words')).to_have_value('draft')
+        return
     if number in (8, 10):
         if number == 8:
             page.locator('[data-exam-mode="context"]').click()
@@ -319,7 +334,7 @@ def main():
         with sync_playwright() as pw:
             browser = pw.chromium.launch(channel=None if args.channel == 'chromium' else args.channel)
             base = f'http://127.0.0.1:{server.server_port}'
-            for number in range(1, 11):
+            for number in range(1, 12):
                 context = browser.new_context(service_workers='block', locale='zh-TW')
                 context._fixture_owner = [OWNER_A]
                 context.route('**/*', make_routes(base, context._fixture_owner))
@@ -343,7 +358,7 @@ def main():
         thread.join()
     if failures:
         raise SystemExit('Failed scenarios: ' + ', '.join(map(str, failures)))
-    print('PASS R12B lifecycle 10/10')
+    print('PASS R12B lifecycle 11/11')
 
 
 if __name__ == '__main__':

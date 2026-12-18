@@ -61,7 +61,7 @@ test('test_refreshing_transient', async () => {
   const e = await setup('local'), token = e.guard.captureToolScope();
   e.auth = {...e.auth, status:'refreshing', session:'new-session'};
   assert.deepEqual(e.guard.readToolScope(), {status:'transient', reason:'refreshing', identityKey:localValid.identityKey, bindingKey:'["account","new-session"]'});
-  assert.deepEqual(e.guard.checkToolScope(token), {status:'transient', reason:'refreshing'});
+  assert.deepEqual(e.guard.checkToolScope(token), {status:'invalid', reason:'changed'});
   assert.equal(e.guard.captureToolScope(), null); assert.equal(e.guard.toolScopeKey(), null);
 });
 test('test_child_valid', async () => {
@@ -74,7 +74,12 @@ test('test_same_child_pending_transient', async () => {
   assert.deepEqual(e.guard.readToolScope(), {...childValid, status:'transient', reason:'syncing'});
   assert.deepEqual(e.guard.checkToolScope(token), {status:'transient', reason:'syncing'});
 });
-test('test_selection_expired_invalid', async () => {
+test('test_selection_expired_within_grace_transient', async () => {
+  const e = await setup('child'); e.selection.expires = Math.floor(Date.now() / 1000) - 5;
+  sessionStorage.setItem('edu-family-scope-v1', JSON.stringify(e.selection));
+  assert.deepEqual(e.guard.readToolScope(), {...childValid, status:'transient', reason:'selection-refresh'});
+});
+test('test_selection_expired_beyond_grace_invalid', async () => {
   const e = await setup('child'); e.selection.expires = 1;
   sessionStorage.setItem('edu-family-scope-v1', JSON.stringify(e.selection));
   assert.deepEqual(e.guard.readToolScope(), {status:'invalid', reason:'expired'});
@@ -179,4 +184,22 @@ test('test_session_switch_back_old_token_stays_invalid', async () => {
   assert.equal(e.guard.readToolScope().status, 'valid');
   e.select('A', 'account', 'session');
   assert.equal(e.guard.checkToolScope(token).status, 'invalid');
+});
+
+test('test_transfer_binding_and_legacy_guest_only', async () => {
+  const e = await setup('child');
+  e.state.activeChild = 'A';
+  window.EduFamilyLearning.store = {curriculumPreference() {}};
+  globalThis.location = {pathname:'/tools/chinese-exam/'};
+  const key = 'edu-lesson-tool-transfer-v1';
+  const payload = {version:1, target:'exam', scope:JSON.stringify(['account','session','family','A']),
+    createdAt:Date.now(), text:'中文', kind:'writing'};
+  const consume = async value => { sessionStorage.setItem(key, JSON.stringify(value)); return e.guard.consumeLessonForTool('exam'); };
+  const binding = e.guard.scopedPayloadBinding();
+  assert.equal((await consume({...payload, ...binding, bindingKey:'wrong'})).reason, 'scope_mismatch');
+  assert.equal((await consume(payload)).reason, 'scope_mismatch');
+  assert.equal((await consume({...payload, ...binding})).ok, true);
+  e.selection = null; e.auth = {status:'guest'}; e.state = {authenticated:false, phase:'guest', enabled:false, pending:false};
+  sessionStorage.removeItem('edu-family-scope-v1');
+  assert.equal((await consume({...payload, scope:null})).ok, true);
 });

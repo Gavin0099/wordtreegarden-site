@@ -49,13 +49,17 @@ function inspectToolScope() {
     const auth = typeof sync?.getToolIdentity === 'function' ? sync.getToolIdentity() : legacyToolIdentity(state, bridge);
     if (['unavailable', 'disabled'].includes(state?.phase)) return {status:'invalid', reason:'denied'};
     if (!scope?.ok) {
-      if (auth?.status !== 'refreshing') return {status:'invalid', reason:'expired'};
+      if (!['refreshing', 'valid'].includes(auth?.status)) return {status:'invalid', reason:'expired'};
       const selection = JSON.parse(sessionStorage.getItem('edu-family-scope-v1') || 'null');
       const picked = bridge?.selection?.();
+      if (auth.status === 'valid' && (!Number.isFinite(auth.expires) || auth.expires * 1000 <= Date.now() ||
+          !Number.isFinite(selection?.expires) || selection.expires * 1000 > Date.now() ||
+          // A selection that is not refreshed within the grace window is expired, not pending.
+          Date.now() >= selection.expires * 1000 + 30000)) return {status:'invalid', reason:'expired'};
       if (!selection || ![selection.owner, selection.session, selection.family, selection.child, auth.account, auth.session].every(id) ||
           selection.owner !== auth.account || selection.session !== auth.session || auth.child?.family !== selection.family || auth.child?.child !== selection.child ||
           !picked || ['owner','session','family','child'].some(key => picked[key] !== selection[key])) return {status:'invalid', reason:'mismatch'};
-      return {status:'transient', reason:'refreshing', identityKey:'child:' + JSON.stringify([selection.owner, selection.family, selection.child]), bindingKey:JSON.stringify([auth.account, auth.session, selection.family, selection.child])};
+      return {status:'transient', reason:auth.status === 'valid' ? 'selection-refresh' : 'refreshing', identityKey:'child:' + JSON.stringify([selection.owner, selection.family, selection.child]), bindingKey:JSON.stringify([auth.account, auth.session, selection.family, selection.child])};
     }
     // The public hub build ships no family bootstrap: no bridge means no accounts exist here.
     if (!bridge) return scope.value === null && !sync ? {status:'valid', identityKey:'guest', bindingKey:'guest'} : {status:'invalid', reason:'unverified'};
@@ -102,9 +106,9 @@ export function readToolScope() {
     lastToolBinding = null;
   } else {
     if (lastToolIdentity !== null && lastToolIdentity !== current.identityKey) toolEpoch++;
-    else if (current.status === 'valid' && lastToolBinding !== null && lastToolBinding !== current.bindingKey) toolEpoch++;
+    else if (current.bindingKey != null && lastToolBinding !== null && lastToolBinding !== current.bindingKey) toolEpoch++;
     lastToolIdentity = current.identityKey;
-    if (current.status === 'valid') lastToolBinding = current.bindingKey;
+    if (current.bindingKey != null) lastToolBinding = current.bindingKey;
   }
   return current;
 }
@@ -117,13 +121,17 @@ export function captureToolScope() {
   if (current.status !== 'valid') return null;
   return {identityKey:current.identityKey, bindingKey:current.bindingKey, epoch:toolEpoch};
 }
+export function scopedPayloadBinding() {
+  const token = captureToolScope();
+  return token ? {identityKey:token.identityKey, bindingKey:token.bindingKey} : null;
+}
 export function checkToolScope(token) {
   const current = readToolScope();
   if (current.status === 'invalid') return current;
   if (!token || token.epoch !== toolEpoch || token.identityKey !== current.identityKey)
     return {status:'invalid', reason:'changed'};
-  if (current.status === 'transient') return {status:'transient', reason:current.reason};
   if (token.bindingKey !== current.bindingKey) return {status:'invalid', reason:'changed'};
+  if (current.status === 'transient') return {status:'transient', reason:current.reason};
   return current;
 }
 
@@ -211,7 +219,7 @@ export async function sendLessonToTool(selection, target, current = () => true) 
   if (!normalized || !current()) return reject('invalid');
   try {
     const transferId = crypto.randomUUID();
-    sessionStorage.setItem(KEY, JSON.stringify({version: 2, transferId, target, scope: before.value, identityKey: token.identityKey,
+    sessionStorage.setItem(KEY, JSON.stringify({version: 2, transferId, target, scope: before.value, identityKey: token.identityKey, bindingKey: token.bindingKey,
       createdAt: Date.now(), selection: normalized}));
     location.assign(ROUTES[target]);
     return {ok: true, transferId};
@@ -240,24 +248,27 @@ export async function consumeLessonForTool(target) {
     if (!Object.hasOwn(ROUTES, target) || location.pathname !== ROUTES[target] || value.target !== target)
       return reject('target_mismatch');
     const rawBefore = window.EduWeek?.readScope();
+    const token = captureToolScope();
     checkedLessonScope(); // Start observing bridge readiness before awaiting it.
     await window.EduFamilyLearning?.ready;
     const scope = checkedLessonScope();
     // Payloads from sendLessonToTool carry the sender's guard identity; older payloads keep the scope checks below.
-    if (!rawBefore?.ok || !scope || (value.identityKey !== undefined && value.identityKey !== toolScopeKey()) || value.scope !== scope.value ||
+    if (!rawBefore?.ok || !scope || !token || checkToolScope(token).status !== 'valid' ||
+        (token.identityKey === 'guest' ? ((value.identityKey !== undefined && value.identityKey !== 'guest') || (value.bindingKey !== undefined && value.bindingKey !== 'guest')) :
+          (value.identityKey !== token.identityKey || value.bindingKey !== token.bindingKey)) || value.scope !== scope.value ||
         (scope.mode === 'signed-in-local' ? rawBefore.value !== null : value.scope !== rawBefore.value)) return reject('scope_mismatch');
     const age = Date.now() - value.createdAt;
     if (age < 0) return reject('invalid');
     if (age > TTL) return reject('expired');
     if (value.version === 1) {
       if (!validText(value.text, value.kind)) return reject('invalid');
-      return {ok: true, version: 1, scope: scope.value, selection: null, text: value.text, kind: value.kind,
+      return {ok: true, version: 1, scope: scope.value, token, selection: null, text: value.text, kind: value.kind,
         message: '舊版教材只帶入文字，請重新選擇課次。'};
     }
     const selection = normalizeLessonSelection(value.selection);
     if (!id(value.transferId) || !selection) return reject('invalid');
     if (!markConsumed(value.transferId, value.createdAt)) return reject('replayed');
-    return {ok: true, version: 2, transferId: value.transferId, scope: scope.value, selection,
+    return {ok: true, version: 2, transferId: value.transferId, scope: scope.value, token, selection,
       text: selection.text, kind: selection.contentKind, original: selection.sourceType === 'original-practice'};
   } catch { return reject('invalid'); }
 }

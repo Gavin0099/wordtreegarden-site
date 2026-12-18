@@ -19,8 +19,16 @@ export function readRetestBankResult(scopeKey, storage) {
     const rows = JSON.parse((storage ?? globalThis.localStorage).getItem(key(scopeKey)) ?? '[]');
     if (!Array.isArray(rows)) return failed;
     const bank = new Map(), raw = [];
-    let invalid = 0;
-    const preserveInvalid = row => { invalid++; if (raw.length < 200) raw.push(row); };
+    let invalid = 0, rawBytes = 2;
+    const preserveInvalid = row => {
+      invalid++;
+      try {
+        const serialized = JSON.stringify(row);
+        if (serialized === undefined) return;
+        const bytes = new TextEncoder().encode(serialized).length + (raw.length ? 1 : 0);
+        if (raw.length < 200 && rawBytes + bytes <= 64 * 1024) { raw.push(row); rawBytes += bytes; }
+      } catch { /* An unserializable invalid row cannot be preserved. */ }
+    };
     for (const row of rows) {
       try {
       if (!row || typeof row !== 'object' || Array.isArray(row) || typeof row.word !== 'string' || !row.word.trim() || !Array.isArray(row.readings) || !row.readings.every(x => typeof x === 'string') || !Number.isInteger(row.missCount ?? 0) || (row.missCount ?? 0) < 0 || typeof (row.mastered ?? false) !== 'boolean' || !Number.isInteger(row.missVersion ?? 0) || (row.missVersion ?? 0) < 0 || row.missCount === null || row.mastered === null || row.missVersion === null) { preserveInvalid(row); continue; }
