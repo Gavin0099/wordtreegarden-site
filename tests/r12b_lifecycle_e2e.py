@@ -11,13 +11,17 @@ from urllib.parse import parse_qs, urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 from r11p_google import QuietHandler
-from r11ux_family_browser import SDK, PROJECT, OWNER_A, FAMILY_A, CHILD_A, CHILD_B, SDK_FIXTURE
+from r11ux_family_browser import SDK, PROJECT, OWNER_A, OWNER_B, FAMILY_A, FAMILY_B, CHILD_A, CHILD_B, SDK_FIXTURE
 
 
 # Keep the same PKCE and RPC implementation as the family browser test, but
 # expose the provider's refresh callback and a controllable short-lived JWT.
 SDK_LIFECYCLE = SDK_FIXTURE.replace(
     'exp:Math.floor(Date.now()/1000)+7200', 'exp:Math.floor(Date.now()/1000)+20'
+).replace(
+    'const exchange = (code, flowId) => {', "const exchange = (code, flowId) => { sessionStorage.removeItem('fixture-guest');"
+).replace(
+    'getSession:async () => result({session:read()}),', "getSession:async () => result({session:sessionStorage.getItem('fixture-guest') ? null : read()}),"
 ).replace(
     'const session = {user,access_token:', 'const session = {user,refresh_token:"fixture-refresh",access_token:'
 ).replace(
@@ -36,7 +40,7 @@ SDK_LIFECYCLE = SDK_FIXTURE.replace(
 ).replace('onAuthStateChange:() => {},', 'onAuthStateChange:(fn) => { callback = fn; },')
 
 
-def make_routes(base):
+def make_routes(base, owner):
     records = {}
     headers = {'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'x-fixture-owner',
                'Access-Control-Allow-Methods': 'POST, OPTIONS'}
@@ -49,14 +53,15 @@ def make_routes(base):
             return r.fulfill(content_type='text/javascript', headers=headers, body=SDK_LIFECYCLE)
         if req.url.startswith(PROJECT + '/auth/v1/authorize?'):
             assert parse_qs(urlsplit(req.url).query)['next'] == [base + '/account/sync.html']
-            return r.fulfill(status=302, headers={'Location': base + '/account/sync.html?code=' + OWNER_A})
+            return r.fulfill(status=302, headers={'Location': base + '/account/sync.html?code=' + owner[0]})
         if req.url.startswith(PROJECT + '/rest/v1/rpc/'):
             if req.method == 'OPTIONS':
                 return r.fulfill(status=204, headers=headers)
             name, data = req.url.rsplit('/', 1)[1], req.post_data_json or {}
-            assert req.headers.get('x-fixture-owner') == OWNER_A
+            current_owner = req.headers.get('x-fixture-owner')
+            assert current_owner in (OWNER_A, OWNER_B)
             if name == 'hub_family_children_v1':
-                reply = {'familyId': FAMILY_A, 'children': [{'id': CHILD_A, 'primary': True}, {'id': CHILD_B, 'primary': False}]}
+                reply = {'familyId': FAMILY_A if current_owner == OWNER_A else FAMILY_B, 'children': [{'id': CHILD_A, 'primary': True}, {'id': CHILD_B, 'primary': False}]}
             elif name == 'read_family_backup':
                 return r.fulfill(status=503, headers=headers, content_type='application/json', body='{"code":"PGRST202"}')
             else:
@@ -127,7 +132,62 @@ def expired(page):
 
 
 def scenario(page, base, number, context):
-    login(page, base, child=number in (3, 4, 5, 6))
+    login(page, base, child=number in (3, 4, 5, 6, 9))
+    if number in (8, 10):
+        if number == 8:
+            page.locator('[data-exam-mode="context"]').click()
+            page.locator('#ctx-sample').select_option('0')
+            page.locator('#ctx-title').fill('私人文章測試甲')
+            page.locator('#ctx-save-article').click()
+            expect(page.locator('#ctx-saved-list')).to_contain_text('私人文章測試甲')
+        else:
+            page.goto(base + '/tools/chinese-worksheet/?new=1')
+            wait_state(page, "s.phase === 'ready'")
+            page.locator('#zh-input').fill('山')
+            page.evaluate('''async () => {
+              const m = await import('/lesson-transfer.js');
+              sessionStorage.setItem('edu-zh-exam-transfer', JSON.stringify({readings:[{char:'山',zhuyin:'ㄕㄢ'}],
+                scope:m.checkedLessonScope().value, identityKey:m.captureToolScope().identityKey, createdAt:Date.now()}));
+            }''')
+        sibling = context.new_page()
+        sibling.goto(base + '/account/')
+        wait_state(sibling, "s.phase === 'ready' && s.authenticated")
+        sibling.evaluate("sessionStorage.setItem('fixture-guest', '1')")
+        owner = context._fixture_owner
+        owner[0] = OWNER_B
+        login(sibling, base)
+        assert sibling.evaluate('(key) => JSON.parse(localStorage.getItem(key)).user.id', 'write-practice-auth:' + PROJECT) == OWNER_B
+        if number == 10:
+            assert page.evaluate("sessionStorage.getItem('edu-zh-exam-transfer')")
+        page.goto(base + '/tools/chinese-exam/')
+        wait_state(page, "s.phase === 'ready' && s.authenticated")
+        if number == 8:
+            page.locator('[data-exam-mode="context"]').click()
+            expect(page.locator('#ctx-saved-list')).not_to_contain_text('私人文章測試甲')
+            assert page.evaluate("Object.keys(localStorage).some(k => k.startsWith('edu-context-exam-saved-v1:') && localStorage.getItem(k).includes('私人文章測試甲'))")
+            # The signed-in-local partition is derived from the verified account (Wave 5, F1).
+            scope = page.evaluate("import('/lesson-transfer.js').then(m => m.checkedLessonScope()?.value)")
+            assert scope and OWNER_B in scope and OWNER_A not in scope, f'Expected B local scope, got {scope!r}'
+        else:
+            assert '山' not in page.locator('#words').input_value()
+            assert page.evaluate("sessionStorage.getItem('edu-zh-exam-transfer')") is None
+        return
+    if number == 9:
+        exam(page)
+        page.locator('#words').fill('草稿 ㄘㄠˇ ㄍㄠˇ')
+        page.wait_for_function("sessionStorage.getItem('edu-lesson-draft-v1-exam')?.includes('草稿')")
+        page.clock.fast_forward(21000)
+        assert page.evaluate("JSON.parse(sessionStorage.getItem('edu-family-scope-v1')).expires * 1000 <= Date.now()")
+        expect(page.locator('html')).to_have_class(re.compile(r'\bidentity-paused\b'))
+        expect(page.locator('#pages')).to_be_hidden()
+        expect(page.locator('#words')).to_have_value('草稿 ㄘㄠˇ ㄍㄠˇ')
+        assert '草稿' in page.evaluate("sessionStorage.getItem('edu-lesson-draft-v1-exam')")
+        page.evaluate('window.fixtureRefresh()')
+        page.clock.fast_forward(5000)
+        expect(page.locator('#pages')).to_be_visible()
+        expect(page.locator('#words')).to_have_value('草稿 ㄘㄠˇ ㄍㄠˇ')
+        assert '草稿' in page.evaluate("sessionStorage.getItem('edu-lesson-draft-v1-exam')")
+        return
     if number == 7:
         page.goto(base + '/tools/chinese-worksheet/?new=1')
         wait_state(page, "s.phase === 'ready'")
@@ -259,9 +319,10 @@ def main():
         with sync_playwright() as pw:
             browser = pw.chromium.launch(channel=None if args.channel == 'chromium' else args.channel)
             base = f'http://127.0.0.1:{server.server_port}'
-            for number in range(1, 8):
+            for number in range(1, 11):
                 context = browser.new_context(service_workers='block', locale='zh-TW')
-                context.route('**/*', make_routes(base))
+                context._fixture_owner = [OWNER_A]
+                context.route('**/*', make_routes(base, context._fixture_owner))
                 context.add_init_script('window.printCalls = 0; window.print = () => window.printCalls++;')
                 page = context.new_page()
                 page.set_default_timeout(8000)
@@ -282,7 +343,7 @@ def main():
         thread.join()
     if failures:
         raise SystemExit('Failed scenarios: ' + ', '.join(map(str, failures)))
-    print('PASS R12B lifecycle 7/7')
+    print('PASS R12B lifecycle 10/10')
 
 
 if __name__ == '__main__':

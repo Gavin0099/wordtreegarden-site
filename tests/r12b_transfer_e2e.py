@@ -96,6 +96,18 @@ def t6_clearing_during_photo_is_an_edit(page):
     expect(page.locator('#words')).to_have_value('')
 
 
+def t7_worksheet_exam_payload_identity_key_mismatch_refused(page):
+    # Same scope value but another identity: only identityKey tells them apart (Wave 5, F4).
+    identity(page)
+    page.evaluate("""() => { const s=JSON.parse(sessionStorage.getItem('edu-family-scope-v1'));
+      sessionStorage.setItem('edu-zh-exam-transfer', JSON.stringify({readings:[{char:'山',zhuyin:'ㄕㄢ'}],
+        scope:JSON.stringify([s.owner,s.session,s.family,s.child]), identityKey:'child:other', createdAt:Date.now()})); }""")
+    page.goto(page.url.split('/tools/')[0] + '/tools/chinese-exam/')
+    page.wait_for_function("sessionStorage.getItem('edu-zh-exam-transfer') === null")
+    page.wait_for_timeout(300)
+    assert '山' not in page.locator('#words').input_value()
+
+
 def main():
     root = Path(sys.argv[1]).resolve()
     channel = sys.argv[2]
@@ -103,7 +115,8 @@ def main():
     threading.Thread(target=server.serve_forever, daemon=True).start()
     scenarios = [t1_worksheet_to_exam_identity_change_refused, t2_worksheet_to_exam_same_identity_ok,
                  t3_lesson_transfer_identity_key_mismatch_refused, t4_photo_result_does_not_overwrite_edit,
-                 t5_photo_confirmation_rechecks_identity, t6_clearing_during_photo_is_an_edit]
+                 t5_photo_confirmation_rechecks_identity, t6_clearing_during_photo_is_an_edit,
+                 t7_worksheet_exam_payload_identity_key_mismatch_refused]
     try:
         with sync_playwright() as pw:
             browser = pw.chromium.launch(channel=channel)
