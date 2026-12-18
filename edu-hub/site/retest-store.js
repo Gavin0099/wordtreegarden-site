@@ -7,18 +7,20 @@ export function retestScopeKey(scope, selection) {
   if (!selection || !['owner', 'family', 'child'].every(k => typeof selection[k] === 'string' && selection[k].trim())) return null;
   let parsed;
   try { parsed = JSON.parse(scope.value); } catch { return null; }
-  if (!Array.isArray(parsed) || parsed.length !== 4 || parsed[0] !== selection.owner || parsed[2] !== selection.family || parsed[3] !== selection.child) return null;
+  if (!Array.isArray(parsed) || parsed.length !== 4 || !parsed.every(v => typeof v === 'string' && v.trim()) || parsed[0] !== selection.owner || parsed[2] !== selection.family || parsed[3] !== selection.child) return null;
   return 'child:' + JSON.stringify([selection.owner, selection.family, selection.child]);
 }
 const key = scopeKey => typeof scopeKey === 'string' && (scopeKey === 'guest' || scopeKey.startsWith('child:') || scopeKey.startsWith('signed-in-local:')) ? 'edu-retest-bank-v1:' + scopeKey : null;
-export function readRetestBank(scopeKey, storage = globalThis.localStorage) {
-  const k = key(scopeKey); if (!k) return [];
-  try { const value = JSON.parse(storage.getItem(k) || '[]'); return Array.isArray(value) ? value : []; } catch { return []; }
+export function readRetestBankResult(scopeKey, storage) {
+  const k = key(scopeKey); if (!k) return {ok:false, items:[]};
+  try { const value = JSON.parse((storage ?? globalThis.localStorage).getItem(k) ?? '[]'); return Array.isArray(value) ? {ok:true, items:value} : {ok:false, items:[]}; } catch { return {ok:false, items:[]}; }
 }
-function write(scopeKey, items, storage) { const k = key(scopeKey); if (!k) return false; try { storage.setItem(k, JSON.stringify(items)); return true; } catch { return false; } }
-export function recordWrongItems(scopeKey, items, storage = globalThis.localStorage) {
+export function readRetestBank(scopeKey, storage) { return readRetestBankResult(scopeKey, storage).items; }
+function write(scopeKey, items, storage) { const k = key(scopeKey); if (!k) return false; try { (storage ?? globalThis.localStorage).setItem(k, JSON.stringify(items)); return true; } catch { return false; } }
+export function recordWrongItems(scopeKey, items, storage) {
   if (!key(scopeKey)) return false;
-  const bank = readRetestBank(scopeKey, storage);
+  const result = readRetestBankResult(scopeKey, storage); if (!result.ok) return false;
+  const bank = result.items;
   for (const item of items) {
     if (!item?.word || !Array.isArray(item.readings)) continue;
     const id = item.word + '|' + item.readings.join('|');
@@ -30,7 +32,7 @@ export function recordWrongItems(scopeKey, items, storage = globalThis.localStor
   }
   return write(scopeKey, bank, storage);
 }
-export function markMasteredItems(scopeKey, ids, storage = globalThis.localStorage) { if (!key(scopeKey)) return false; const bank = readRetestBank(scopeKey, storage); for (const x of bank) if (ids.includes(x.id)) { x.mastered = true; x.updatedAt = new Date().toISOString(); } return write(scopeKey, bank, storage); }
-export function removeRetestItems(scopeKey, ids, storage = globalThis.localStorage) { if (!key(scopeKey)) return false; return write(scopeKey, readRetestBank(scopeKey, storage).filter(x => !ids.includes(x.id)), storage); }
-export function pendingRetestItems(scopeKey, storage = globalThis.localStorage) { return readRetestBank(scopeKey, storage).filter(x => !x.mastered); }
+export function markMasteredItems(scopeKey, ids, storage) { const result = readRetestBankResult(scopeKey, storage); if (!result.ok) return false; for (const x of result.items) if (ids.includes(x.id)) { x.mastered = true; x.updatedAt = new Date().toISOString(); } return write(scopeKey, result.items, storage); }
+export function removeRetestItems(scopeKey, ids, storage) { const result = readRetestBankResult(scopeKey, storage); return result.ok && write(scopeKey, result.items.filter(x => !ids.includes(x.id)), storage); }
+export function pendingRetestItems(scopeKey, storage) { return readRetestBank(scopeKey, storage).filter(x => !x.mastered); }
 export function toExamLines(items) { return items.map(x => `${x.word} ${x.readings.join(' ')}`).join('\n'); }

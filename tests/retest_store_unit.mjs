@@ -12,6 +12,7 @@ test('identity isolation and invalid scope', () => {
   // Contradictory or unconfirmed identities never fall back to guest or another child.
   assert.equal(retestScopeKey({ok:true,value:null}, {owner:'u',family:'f',child:'A'}), null);
   assert.equal(retestScopeKey({ok:true,value:JSON.stringify(['u','s','f','B'])}, {owner:'u',family:'f',child:'A'}), null);
+  for (const session of [null, '']) assert.equal(retestScopeKey({ok:true,value:JSON.stringify(['u',session,'f','A'])}, {owner:'u',family:'f',child:'A'}), null);
   assert.equal(retestScopeKey({ok:true,value:'u'}, {owner:'u',family:'f',child:'A'}), null);
   assert.equal(retestScopeKey({ok:true,mode:'signed-in-local',value:'u'}, {owner:'u',family:'f',child:'A'}), null);
   // A new session for the same child keeps the same bank.
@@ -24,6 +25,24 @@ test('write failure is reported', () => {
   const broken = {getItem:() => null, setItem:() => { throw new Error('quota'); }};
   assert.equal(recordWrongItems('guest', [item('行','ㄒㄧㄥˊ')], broken), false);
   assert.equal(markMasteredItems('guest', ['行|ㄒㄧㄥˊ'], broken), false);
+});
+test('storage access errors and corrupt JSON never overwrite data', () => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  try {
+    Object.defineProperty(globalThis, 'localStorage', {configurable:true, get() { throw new Error('SecurityError'); }});
+    assert.equal(recordWrongItems('guest', []), false);
+    assert.deepEqual(pendingRetestItems('guest'), []);
+  } finally {
+    if (original) Object.defineProperty(globalThis, 'localStorage', original);
+    else delete globalThis.localStorage;
+  }
+  let raw = '{broken';
+  const s = {getItem:() => raw, setItem:(_k, v) => { raw = v; }};
+  assert.equal(recordWrongItems('guest', [] , s), false);
+  assert.equal(markMasteredItems('guest', [], s), false);
+  assert.equal(raw, '{broken');
+  const quota = {getItem:() => null, setItem:() => { throw new DOMException('full', 'QuotaExceededError'); }};
+  assert.equal(recordWrongItems('guest', [], quota), false);
 });
 test('readings, lessons, mastery and recurrence', () => {
   const s = storage(), k = 'guest';
