@@ -1,0 +1,120 @@
+name: Verify PUB-02 Hub candidate
+on:
+  pull_request:
+    paths:
+      - .github/workflows/pub02-hub.yml
+      - tools/pub02_candidate.py
+      - tools/run_catalog_check.sh
+      - tests/pub02_https.py
+      - tests/r11p_photo_flow.py
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Set verification paths
+        run: |
+          {
+            echo "CANDIDATE=$RUNNER_TEMP/hub"
+            echo "LEGACY=$RUNNER_TEMP/legacy"
+            echo "RECEIPTS=$RUNNER_TEMP/pub02-receipts"
+          } >> "$GITHUB_ENV"
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Check out the PUB-01 source
+        uses: actions/checkout@v6
+        with:
+          ref: ca90f660b8ab95c9fd756acc4105c644b2d27efd
+          fetch-depth: 2
+          persist-credentials: false
+          path: hub-source
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12.16'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.13.0'
+      - name: Require the pinned English source credential
+        env:
+          ENGLISH_REPO_READ_TOKEN: ${{ secrets.ENGLISH_REPO_READ_TOKEN }}
+        run: test -n "$ENGLISH_REPO_READ_TOKEN"
+      - name: Check out the pinned English source
+        uses: actions/checkout@v6
+        with:
+          repository: Gavin0099/english-vocab-trainer
+          ref: e20a3280b48439ac861e013cb7c1749d3edcecc8
+          token: ${{ secrets.ENGLISH_REPO_READ_TOKEN }}
+          persist-credentials: false
+          path: english-source
+      - name: Build and verify the English trial
+        run: |
+          python hub-source/tools/verify_english_trial.py source english-source
+          pin=hub-source/edu-hub/english-trial-pin.json
+          app_url=$(python -c "import json; print(json.load(open('$pin'))['app_url'])")
+          test "$(node --version)" = "v$(python -c "import json; print(json.load(open('$pin'))['node'])")"
+          test "$(npm --version)" = "$(python -c "import json; print(json.load(open('$pin'))['npm'])")"
+          (
+            cd english-source
+            npm ci
+            TRIAL_APP_HREF="$app_url" npx --no-install vite build --mode portable-trial --outDir "$RUNNER_TEMP/english-trial"
+          )
+          python hub-source/tools/verify_english_trial.py output "$RUNNER_TEMP/english-trial"
+      - name: Install acceptance dependencies
+        run: |
+          python -m pip install -r hub-source/requirements-test.txt
+          python -m playwright install --with-deps chromium
+      - name: Build the public candidate and verify the reviewed ZIP hashes
+        run: |
+          python hub-source/tools/fetch_photo_assets.py "$RUNNER_TEMP/photo-assets"
+          python hub-source/tools/build_site.py --out "$CANDIDATE" --mode hub \
+            --photo-assets "$RUNNER_TEMP/photo-assets" \
+            --english-trial-dir "$RUNNER_TEMP/english-trial" --english-trial-pin \
+            --english-trial-presentation linked
+          python hub-source/tools/build_site.py --out "$LEGACY" --mode legacy
+          cp -a "$CANDIDATE" "$RUNNER_TEMP/stock-hub"
+          bash tools/run_catalog_check.sh pub02-catalog python hub-source/tools/include_115_catalog.py "$CANDIDATE" --practice
+          bash tools/run_catalog_check.sh pub02-build-boundaries python hub-source/tools/check_site_build.py "$CANDIDATE" "$LEGACY"
+          bash tools/run_catalog_check.sh pub02-zip-digests python tools/pub02_candidate.py --source hub-source --site "$CANDIDATE" \
+            --archive-directory "$RUNNER_TEMP/candidate-package" --receipts "$RECEIPTS"
+          cat >> "$GITHUB_STEP_SUMMARY" <<'EOF'
+          PUB-01 reproduced with the English trial linked from public pages.
+          Production release remains pending explicit approval of that entrance under deployment/R11_RELEASE.md.
+          EOF
+      - name: Check public browser behavior, parity, SEO and curriculum
+        working-directory: hub-source
+        run: |
+          check() { bash "$GITHUB_WORKSPACE/tools/run_catalog_check.sh" "$@"; }
+          check pub02-browser python tests/r11_acceptance.py --directory "$CANDIDATE" --channel chromium --receipt "$RUNNER_TEMP/browser.json"
+          check pub02-parity python tools/check_feature_parity.py "$CANDIDATE" "$RUNNER_TEMP/browser.json" \
+            --base-ref HEAD^1 --report "$RUNNER_TEMP/feature-parity.json"
+          check pub02-discovery python tests/funnel01_discovery_audit.py "$CANDIDATE" chromium
+          check pub02-pwa python tests/d3b_site_pwa.py "$CANDIDATE" chromium
+          check pub02-curriculum python tests/cat300_release.py --directory "$CANDIDATE" --channel chromium
+          python tests/r11p_lesson_flow.py --directory "$RUNNER_TEMP/stock-hub" \
+            --channel chromium --receipt "$RUNNER_TEMP/lesson-flow.json"
+      - name: Check the actual candidate with local OCR
+        run: |
+          bash tools/run_catalog_check.sh pub02-ocr python tests/r11p_photo_flow.py --included-catalog --directory "$CANDIDATE" \
+            --browser chromium --receipt "$RUNNER_TEMP/photo-flow.json"
+      - name: Verify direct URLs and worker transition over loopback HTTPS
+        run: |
+          cp -a "$CANDIDATE" "$RUNNER_TEMP/previous-family"
+          bash tools/run_catalog_check.sh pub02-worker-fixture env SUPABASE_URL=https://ejsjuyrpoqybpombxwsx.supabase.co \
+            SUPABASE_PUBLISHABLE_KEY=sb_publishable_synthetic_family \
+            node hub-source/tools/build_chinese_account_preview.mjs "$RUNNER_TEMP/previous-family" --family-production
+          bash tools/run_catalog_check.sh pub02-https python tests/pub02_https.py "$CANDIDATE" "$RUNNER_TEMP/previous-family" "$RECEIPTS/https.json"
+      - name: Preserve verification receipts
+        uses: actions/upload-artifact@v4
+        with:
+          name: pub02-reproduction-receipt
+          path: |
+            ${{ runner.temp }}/pub02-receipts/candidate.json
+            ${{ runner.temp }}/pub02-receipts/HUB-files.sha256
+            ${{ runner.temp }}/pub02-receipts/https.json
+          if-no-files-found: error
