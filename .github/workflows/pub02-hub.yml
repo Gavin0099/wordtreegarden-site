@@ -16,6 +16,16 @@ jobs:
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - presentation: linked
+            site_commit: ca90f660b8ab95c9fd756acc4105c644b2d27efd
+          - presentation: direct
+            site_commit: f89215800bb91fd2e2cb98c08a78e5f475860b61
+    env:
+      ENGLISH_PRESENTATION: ${{ matrix.presentation }}
     steps:
       - name: Set verification paths
         run: |
@@ -27,10 +37,10 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - name: Check out the PUB-01 source
+      - name: Check out the pinned Hub source
         uses: actions/checkout@v6
         with:
-          ref: ca90f660b8ab95c9fd756acc4105c644b2d27efd
+          ref: ${{ matrix.site_commit }}
           fetch-depth: 2
           persist-credentials: false
           path: hub-source
@@ -40,7 +50,7 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '24.13.0'
-      - name: Read the PUB-01 English source pin
+      - name: Read the pinned English revision
         id: english-pin
         run: |
           commit=$(python -c 'import json; print(json.load(open("hub-source/edu-hub/english-trial-pin.json", encoding="utf-8"))["commit"])')
@@ -81,17 +91,19 @@ jobs:
           python hub-source/tools/build_site.py --out "$CANDIDATE" --mode hub \
             --photo-assets "$RUNNER_TEMP/photo-assets" \
             --english-trial-dir "$RUNNER_TEMP/english-trial" --english-trial-pin \
-            --english-trial-presentation linked
+            --english-trial-presentation "$ENGLISH_PRESENTATION"
           python hub-source/tools/build_site.py --out "$LEGACY" --mode legacy
           cp -a "$CANDIDATE" "$RUNNER_TEMP/stock-hub"
           bash tools/run_catalog_check.sh pub02-catalog python hub-source/tools/include_115_catalog.py "$CANDIDATE" --practice
           bash tools/run_catalog_check.sh pub02-build-boundaries python hub-source/tools/check_site_build.py "$CANDIDATE" "$LEGACY"
           bash tools/run_catalog_check.sh pub02-zip-digests python tools/pub02_candidate.py --source hub-source --site "$CANDIDATE" \
-            --archive-directory "$RUNNER_TEMP/candidate-package" --receipts "$RECEIPTS"
-          cat >> "$GITHUB_STEP_SUMMARY" <<'EOF'
-          PUB-01 reproduced with the English trial linked from public pages.
-          Production release remains pending explicit approval of that entrance under deployment/R11_RELEASE.md.
-          EOF
+            --archive-directory "$RUNNER_TEMP/candidate-package" --receipts "$RECEIPTS" \
+            --english-presentation "$ENGLISH_PRESENTATION"
+          if [[ "$ENGLISH_PRESENTATION" == linked ]]; then
+            printf '%s\n' 'Historical PUB-01 reproduced with the linked English trial.' >> "$GITHUB_STEP_SUMMARY"
+          else
+            printf '%s\n' 'Revised Hub candidate reproduced with the English trial in direct mode.' >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Check public browser behavior, parity, SEO and curriculum
         working-directory: hub-source
         run: |
@@ -118,7 +130,7 @@ jobs:
       - name: Preserve verification receipts
         uses: actions/upload-artifact@v4
         with:
-          name: pub02-reproduction-receipt
+          name: pub02-reproduction-${{ matrix.presentation }}-receipt
           path: |
             ${{ runner.temp }}/pub02-receipts/candidate.json
             ${{ runner.temp }}/pub02-receipts/HUB-files.sha256
