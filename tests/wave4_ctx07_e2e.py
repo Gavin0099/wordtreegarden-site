@@ -111,7 +111,10 @@ try:
   assert lp.evaluate("async () => { const m=await import('/context-exam-lesson-stories.js'); const s=m.findLessonStory({publisher:'康軒',grade:2,semester:1,lessons:[{number:1}]}); return m.contextExamLessonStories.length === 35 && Object.isFrozen(s) && Object.isFrozen(s.paragraphs) && m.findLessonStory({publisher:'康軒',grade:2,semester:1,lessons:[{number:1},{number:2}]}) === null; }")
   lesson.close()
   mobile = browser.new_context(service_workers='block', viewport={'width':375,'height':812})
-  mobile.add_init_script("""window.EduFamilySync={getState:()=>({authenticated:true,enabled:false,phase:'ready'})}; window.EduFamilyLearning={ready:new Promise(resolve=>window.resolveLearning=resolve),active:()=>false,selection:()=>null};""")
+  mobile.add_init_script("""window.EduFamilySync={
+    getState:()=>({authenticated:true,enabled:false,phase:'ready'}),
+    getToolIdentity:()=>({status:'valid',account:'fixture-owner',session:'fixture-session',expires:Date.now()/1000+3600,child:null})
+  }; window.EduFamilyLearning={ready:new Promise(resolve=>window.resolveLearning=resolve),active:()=>false,selection:()=>null};""")
   mp=mobile.new_page(); mp.goto(base+'/tools/chinese-exam/'); mp.locator('[data-exam-mode=context]').click()
   mp.locator('#ctx-sample').select_option('0')
   expect(mp.locator('#ctx-targets-input')).to_have_value('陽光、長大'); expect(mp.locator('#ctx-coverage')).to_contain_text('2 / 2')

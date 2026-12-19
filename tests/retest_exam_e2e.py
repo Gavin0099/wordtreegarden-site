@@ -89,10 +89,12 @@ def main():
             iso = browser.new_context(service_workers='block', viewport={'width': 1280, 'height': 900}, locale='zh-TW')
             iso.route('**/account/family-bootstrap.js', lambda route: route.fulfill(content_type='text/javascript', body=''))
             iso.add_init_script("""(() => {
+              if (location.origin === 'null') return;
               const selection = () => { try { return JSON.parse(sessionStorage.getItem('edu-family-scope-v1')); } catch { return null; } };
-              window.EduFamilyLearning = {selection, active:() => !!selection(), ready:Promise.resolve(),
+              const bridge = window.EduFamilyLearning = {selection, active:() => !!selection(),
                 store:{subjects:() => ({zh:null, en:null}), curriculumPreference:() => { if (!selection() || sessionStorage.getItem('test-verified') !== 'yes') throw Error('unverified'); return null; }, saveCurriculumPreference:async()=>{}}};
               window.EduFamilySync = {getState:() => ({authenticated: sessionStorage.getItem('test-verified') === 'yes', enabled:!!selection(), activeChild:selection()?.child})};
+              bridge.ready = import('/lesson-transfer.js').then(({readToolScope}) => { bridge.readToolScope = readToolScope; });
             })()""")
             ip = iso.new_page()
             ip.on('pageerror', lambda e: errors.append(str(e)))

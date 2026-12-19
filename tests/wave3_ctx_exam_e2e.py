@@ -100,8 +100,20 @@ try:
   assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
   page.locator('#ctx-generate').scroll_into_view_if_needed()
   assert page.locator('#ctx-generate').evaluate("e => { const r=e.getBoundingClientRect(), n=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2); return e===n || e.contains(n); }")
-  page.locator('#ctx-targets-input').fill('\u6728'); page.locator('#ctx-title').fill('mobile'); page.locator('#ctx-article').fill('\u6728')
+  characters = '冬冷夜季待春期梨火煙相臺貨雛雪飯木林'
+  page.locator('#ctx-targets-input').fill('、'.join(characters))
+  page.locator('#ctx-title').fill('行動考卷')
+  page.locator('#ctx-article').fill(characters)
+  list_box = page.locator('#ctx-occurrences')
+  expect(list_box.locator('fieldset')).to_have_count(18)
+  assert list_box.evaluate('(list) => list.scrollHeight > list.clientHeight && list.clientHeight <= 256')
+  for row in list_box.locator('input[data-index]').all():
+   if not row.input_value(): row.fill('ㄇㄨˋ')
   page.locator('#ctx-generate').click(); expect(page.locator('#print')).to_be_enabled()
+  expect(list_box).to_be_hidden()
+  page.locator('#ctx-occurrence-editor summary').click()
+  expect(list_box.locator('input[type=checkbox]:checked')).to_have_count(18)
+  page.locator('#ctx-occurrence-editor summary').click()
   for selector in ('#ctx-generate','#print'):
    element=page.locator(selector); element.scroll_into_view_if_needed()
    assert element.evaluate("e => {const r=e.getBoundingClientRect(), t=document.querySelector('.mobile-tabbar').getBoundingClientRect(); return r.bottom <= t.top || r.top >= t.bottom || r.right <= t.left || r.left >= t.right;}")

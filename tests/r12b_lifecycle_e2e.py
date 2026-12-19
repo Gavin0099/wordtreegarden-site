@@ -131,7 +131,53 @@ def expired(page):
     assert page.evaluate("EduFamilySync.getToolIdentity().status") == 'invalid'
 
 
+def mobile_print_lifecycle(page, base):
+    login(page, base, child=True)
+    page.evaluate('window.fixtureRefresh()')
+    page.goto(base + '/tools/chinese-worksheet/')
+    wait_state(page, "s.phase === 'ready' && s.enabled")
+    page.wait_for_function("typeof document.querySelector('.zh-engine')?.contentWindow?.renderSheets === 'function'")
+    page.locator('#zh-input').fill('山水')
+    page.locator('#zh-generate').click()
+    expect(page.locator('#zh-print')).to_be_enabled(timeout=60000)
+
+    page.evaluate('''() => {
+        window.open = () => null;
+        window.revokedPrintUrls = [];
+        const revoke = URL.revokeObjectURL;
+        URL.revokeObjectURL = url => {
+            window.revokedPrintUrls.push(url);
+            revoke(url);
+        };
+    }''')
+    page.locator('#zh-print').click()
+    fallback = page.get_by_role('button', name='開啟完整 PDF 列印')
+    expect(fallback).to_be_visible(timeout=100000)
+    page.evaluate('''() => {
+        window.open = () => (window.pdfPreview = {
+            document: {body: {}}, closed: false,
+            location: {replace(url) { window.previewBlob = url; }},
+            close() { this.closed = true; },
+        });
+    }''')
+    fallback.click()
+    assert page.evaluate("window.previewBlob?.startsWith('blob:')")
+    assert not page.evaluate('window.pdfPreview.closed')
+
+    remaining = page.evaluate('EduFamilySync.getToolIdentity().expires * 1000 - Date.now()')
+    assert remaining > 0
+    page.clock.fast_forward(int(remaining) + 1000)
+    assert page.evaluate("EduFamilySync.getToolIdentity().status") == 'refreshing'
+    assert page.evaluate('window.pdfPreview.closed && window.revokedPrintUrls.includes(window.previewBlob)')
+    expect(page.locator('.zh-pdf-print-fallback')).to_have_count(0)
+    page.evaluate('window.fixtureRefresh()')
+    expect(page.locator('#zh-print')).to_be_enabled()
+    expect(page.locator('#zh-input')).to_have_value('山水')
+
+
 def scenario(page, base, number, context):
+    if number == 12:
+        return mobile_print_lifecycle(page, base)
     login(page, base, child=number in (3, 4, 5, 6, 9, 11))
     if number == 11:
         exam(page)
@@ -226,11 +272,17 @@ def scenario(page, base, number, context):
         expired(page)
         assert page.evaluate('(key) => localStorage.getItem(key)', 'write-practice-auth:' + PROJECT) == auth
     elif number == 2:
+        page.evaluate("window.dispatchEvent(new Event('beforeprint'))")
+        expect(page.locator('html')).to_have_class(re.compile(r'\bprint-allowed\b'))
+        page.emulate_media(media='print')
+        expect(page.locator('#pages')).to_be_visible()
         page.clock.fast_forward(21000)
         assert page.evaluate("EduFamilySync.getToolIdentity().status") == 'refreshing'
         assert page.locator('#pages .sheet').count() > 0
+        expect(page.locator('html')).not_to_have_class(re.compile(r'\bprint-allowed\b'))
         expect(page.locator('html')).not_to_have_class(re.compile(r'\bprivate-visible\b'))
         expect(page.locator('#pages')).to_be_hidden()
+        page.emulate_media(media='screen')
         page.locator('#print').evaluate('(el) => el.click()')
         assert page.evaluate('window.printCalls') == 0
         page.evaluate('window.fixtureRefresh()')
@@ -334,8 +386,9 @@ def main():
         with sync_playwright() as pw:
             browser = pw.chromium.launch(channel=None if args.channel == 'chromium' else args.channel)
             base = f'http://127.0.0.1:{server.server_port}'
-            for number in range(1, 12):
-                context = browser.new_context(service_workers='block', locale='zh-TW')
+            for number in range(1, 13):
+                options = pw.devices['iPhone 13'] if number == 12 else {}
+                context = browser.new_context(service_workers='block', locale='zh-TW', **options)
                 context._fixture_owner = [OWNER_A]
                 context.route('**/*', make_routes(base, context._fixture_owner))
                 context.add_init_script('window.printCalls = 0; window.print = () => window.printCalls++;')
@@ -358,7 +411,7 @@ def main():
         thread.join()
     if failures:
         raise SystemExit('Failed scenarios: ' + ', '.join(map(str, failures)))
-    print('PASS R12B lifecycle 11/11')
+    print('PASS R12B lifecycle 12/12')
 
 
 if __name__ == '__main__':

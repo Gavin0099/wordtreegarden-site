@@ -76,7 +76,7 @@ def exercise(browser, base, evidence):
     payload, seen_errors, unexpected = {}, [], []
     sent_snapshots, findings = [], {}
     calls = []
-    result = {"next_owner": OWNER_A, "lost_ack": False, "block_sdk":False, "sdk_count":0}
+    result = {"next_owner": OWNER_A, "lost_ack": False, "block_sdk":False, "sdk_count":0, "delay_picker_sdk":False}
     auth_login = base + "/account/sync.html"
     headers = {"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "x-fixture-owner",
                "Access-Control-Allow-Methods": "POST, OPTIONS"}
@@ -92,7 +92,11 @@ def exercise(browser, base, evidence):
             if result["block_sdk"]:
                 route.abort()
                 return
-            route.fulfill(content_type="text/javascript", headers=headers, body=SDK_FIXTURE)
+            sdk = SDK_FIXTURE
+            if result["delay_picker_sdk"] and request.frame.url.endswith("/tools/chinese-worksheet/?new=1&source=textbook"):
+                result["delay_picker_sdk"] = False
+                sdk = "await new Promise(resolve => { window.__resumePickerAccount = resolve; });\n" + sdk
+            route.fulfill(content_type="text/javascript", headers=headers, body=sdk)
             return
         if url.startswith(PROJECT + "/auth/v1/authorize?"):
             details = parse_qs(urlsplit(url).query)
@@ -394,12 +398,16 @@ def exercise(browser, base, evidence):
         assert first.evaluate("localStorage.getItem('edu-r11p-curricula-v1')") is None
 
         # Exercise the new worksheet picker, not only the standalone lookup.
-        second.goto(base + worksheet + "?new=1&source=textbook")
+        result["delay_picker_sdk"] = True
+        second.goto(base + worksheet + "?new=1&source=textbook", wait_until="domcontentloaded")
+        second.wait_for_function("() => window.__resumePickerAccount && document.querySelector('.zh-picker[data-private-root]')")
+        second.evaluate("window.__resumePickerAccount()")
         wait(second, "s.phase === 'ready' && s.activeChild === " + json.dumps(CHILD_A))
         picker = second.locator('.zh-picker')
         expect(picker.locator('[data-field="publisher"]')).to_have_value('康軒')
         expect(picker.locator('[data-field="grade"]')).to_have_value('2')
         lesson = picker.locator('[data-list] input[value="1"]')
+        expect(lesson).to_be_visible()
         expect(lesson).to_be_checked()
         lesson.uncheck()
         expect(picker.locator('[data-preference]')).to_be_disabled()
@@ -408,7 +416,25 @@ def exercise(browser, base, evidence):
         expect(picker.locator('[data-result]')).to_contain_text('已保留')
         wait(second, "s.phase === 'ready' && s.revision === 8")
         expect(lesson).to_be_checked()
-        second.evaluate("window.dispatchEvent(new Event('edu-family-sync-changed'))")
+        # Freeze the same synthetic session during renewal without changing its owner or child.
+        second.evaluate("""key => {
+            window.pickerSession = localStorage.getItem(key);
+            const session = JSON.parse(window.pickerSession);
+            const claim = JSON.parse(atob(session.access_token.split('.')[1]));
+            claim.exp = Math.floor(Date.now() / 1000) - 1;
+            session.access_token = 'fixture.' + btoa(JSON.stringify(claim)) + '.fixture';
+            session.refresh_token = 'fixture-refresh';
+            localStorage.setItem(key, JSON.stringify(session));
+            window.dispatchEvent(new StorageEvent('storage', {key}));
+        }""", 'write-practice-auth:' + PROJECT)
+        expect(picker).to_be_hidden()
+        expect(lesson).to_be_checked()
+        second.evaluate("""key => {
+            localStorage.setItem(key, window.pickerSession);
+            delete window.pickerSession;
+            window.dispatchEvent(new StorageEvent('storage', {key}));
+        }""", 'write-practice-auth:' + PROJECT)
+        expect(lesson).to_be_visible()
         expect(lesson).to_be_checked()
         picker.locator('[data-apply]').click()
         expect(second.locator('#zh-input')).to_have_value('木')

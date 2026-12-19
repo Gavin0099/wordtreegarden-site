@@ -1,21 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {retestScopeKey, retestId, readRetestBankResult, recordWrongItems, markMasteredItems, pendingRetestItems} from '../edu-hub/site/retest-store.js';
+import {retestId, readRetestBankResult, recordWrongItems, markMasteredItems, pendingRetestItems} from '../edu-hub/site/retest-store.js';
 const locks = () => { let chain = Promise.resolve(); return {request:(name, fn) => (chain = chain.then(fn, fn))}; };
 const storage = () => { const m = new Map(); return {getItem:k => m.get(k) ?? null, setItem:(k,v) => m.set(k,v)}; };
 const item = (word, reading, lessonLabel = '一') => ({word, readings:[reading], lessonLabel});
 const persisted = s => JSON.parse(s.getItem('edu-retest-bank-v1:guest'));
 test('identity isolation and invalid scope', async () => {
   const s = storage(), o = {storage:s, locks:locks()};
-  const keys = [retestScopeKey({ok:true,value:null}), retestScopeKey({ok:true,mode:'signed-in-local',value:'u'}), ...['A','B'].map(child => retestScopeKey({ok:true,value:JSON.stringify(['u','s','f',child])}, {owner:'u',family:'f',child}))];
-  assert.equal(new Set(keys).size, 4);
-  assert.equal(retestScopeKey({ok:false}), null);
-  assert.equal(retestScopeKey({ok:true,value:null}, {owner:'u',family:'f',child:'A'}), null);
-  assert.equal(retestScopeKey({ok:true,value:JSON.stringify(['u','s','f','B'])}, {owner:'u',family:'f',child:'A'}), null);
-  for (const session of [null, '']) assert.equal(retestScopeKey({ok:true,value:JSON.stringify(['u',session,'f','A'])}, {owner:'u',family:'f',child:'A'}), null);
-  assert.equal(retestScopeKey({ok:true,value:'u'}, {owner:'u',family:'f',child:'A'}), null);
-  assert.equal(retestScopeKey({ok:true,mode:'signed-in-local',value:'u'}, {owner:'u',family:'f',child:'A'}), null);
-  assert.equal(retestScopeKey({ok:true,value:JSON.stringify(['u','s2','f','A'])}, {owner:'u',family:'f',child:'A'}), keys[2]);
+  const keys = ['guest', 'signed-in-local:u', 'child:["u","f","A"]', 'child:["u","f","B"]'];
   assert.equal((await recordWrongItems(null, [item('山','ㄕㄢ')], o)).reason, 'read');
   for (const [i,k] of keys.entries()) await recordWrongItems(k, [item(String(i), 'ㄕㄢ')], o);
   keys.forEach((k,i) => assert.equal(pendingRetestItems(k,s)[0].word, String(i)));
@@ -138,4 +130,19 @@ test('invalid rows obey the UTF-8 byte budget and later small rows survive', asy
   assert.ok(new TextEncoder().encode(JSON.stringify(r.raw)).length <= 65536);
   const saved = await recordWrongItems('guest', [], {storage:s, locks:locks()});
   assert.equal(saved.ok, true); assert.equal(saved.droppedInvalid, 1); assert.equal(persisted(s).length, 3);
+});
+
+test('legacy extras do not consume capacity, and an oversized write leaves the bank intact', async () => {
+  const s = storage(), options = {storage:s, locks:locks()};
+  const key = 'edu-retest-bank-v1:guest';
+  const extra = '資料'.repeat(150_000);
+  s.setItem(key, JSON.stringify([{...item('木', 'ㄇㄨˋ'), legacyPayload:extra}]));
+
+  assert.equal((await recordWrongItems('guest', [item('林', 'ㄌㄧㄣˊ')], options)).ok, true);
+  assert.deepEqual(persisted(s).map(row => row.word), ['木', '林']);
+  assert.equal(persisted(s)[0].legacyPayload, undefined);
+
+  const saved = s.getItem(key);
+  assert.deepEqual(await recordWrongItems('guest', [item('水', 'ㄕㄨㄟˇ', extra)], options), {ok:false, reason:'capacity'});
+  assert.equal(s.getItem(key), saved);
 });

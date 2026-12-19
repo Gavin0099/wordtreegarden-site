@@ -1,4 +1,4 @@
-import { checkedLessonScope, normalizeLessonSelection, localPracticeNote } from '/lesson-transfer.js';
+import { checkedLessonScope, readToolScope, normalizeLessonSelection, localPracticeNote } from '/lesson-transfer.js';
 import {onLessonScopeCheck, readLessonState, writeLessonState, returnKey} from '/lesson-session.js';
 import { courseKey, isVerifiedLesson } from '/zh-worksheet/characterLookup.js';
 import { mergeCourses } from '/zh-worksheet/learningData.js';
@@ -97,7 +97,7 @@ export function mountLessonPicker(container, { onApply, management = false, edit
   function currentScopeIdentity() {
     return checkedLessonScope()?.value;
   }
-  let scopeIdentity = currentScopeIdentity();
+  let scopeIdentity = currentScopeIdentity(), scopeBinding = readToolScope().bindingKey;
   let rawScope = window.EduWeek?.readScope();
   let bridgePending = Boolean(window.EduFamilyLearning?.ready);
   Promise.resolve(window.EduFamilyLearning?.ready).then(() => {
@@ -807,7 +807,14 @@ export function mountLessonPicker(container, { onApply, management = false, edit
   }
 
   function familyChanged() {
+    const authorization = readToolScope();
+    const paused = authorization.status === 'transient';
+    container.toggleAttribute('data-lesson-scope-paused', paused);
+    container.inert = paused;
+    if (paused && (!scopeBinding || authorization.bindingKey === scopeBinding)) return;
     const next = currentScopeIdentity();
+    const bindingChanged = scopeBinding !== undefined && scopeBinding !== authorization.bindingKey;
+    scopeBinding = authorization.bindingKey;
     const raw = window.EduWeek?.readScope();
     const rawChanged = !rawScope?.ok || !raw?.ok || rawScope.value !== raw.value;
     // A bridge can become verified without a change event. Adopt only the same
@@ -815,7 +822,7 @@ export function mountLessonPicker(container, { onApply, management = false, edit
     if (!rawChanged && scopeIdentity === undefined && next !== undefined) {
       scopeIdentity = next;
     }
-    if (rawChanged || next !== scopeIdentity) {
+    if (bindingChanged || rawChanged || next !== scopeIdentity) {
       scopeIdentity = next;
       scopeToken++;
       sending = false;
@@ -869,6 +876,7 @@ export function mountLessonPicker(container, { onApply, management = false, edit
   }
   load();
   let catalogReady = loadCatalog();
+  familyChanged();
   if (management) container.addEventListener('change', event => {
     if (event.target.matches('[data-field], [data-kind], [data-list] input, [data-extensions] input')) rememberReturn();
   });
