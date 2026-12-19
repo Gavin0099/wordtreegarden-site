@@ -18,8 +18,8 @@ CANDIDATES = {
     'direct': {
         'commit': 'f89215800bb91fd2e2cb98c08a78e5f475860b61',
         'archive': 'HUB-f892158-direct.zip',
-        'manifest_sha256': 'df17faa99de1796ceca9c868ed04e9dd2039ef567c27099e9235cd946f20ccf8',
-        'archive_sha256': '3a874c587d4b92863c8f6600aebffe9a587336d5792681c1615f39d93bcfe406',
+        'manifest_sha256': 'fb8ce800a5949c5ad236d00245444fd4250e5ec86440e6a011e8d4e0f153a224',
+        'archive_sha256': '41afb74616a8ab946286de36128153b257b2663fce087b29188296aeb9e796fe',
     },
 }
 
