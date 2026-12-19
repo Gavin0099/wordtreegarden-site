@@ -186,7 +186,7 @@ jobs:
         run: |
           mkdir "$RUNNER_TEMP/checked-lessons"
           cp "$RUNNER_TEMP/family/lesson-catalog.js" "$RUNNER_TEMP/checked-lessons/"
-          python tools/include_115_catalog.py "$RUNNER_TEMP/checked-lessons" --practice
+          bash tools/run_catalog_check.sh pages-catalog python tools/include_115_catalog.py "$RUNNER_TEMP/checked-lessons" --practice
       - name: Check public feature parity
         if: github.event_name == 'pull_request' || inputs.target != 'legacy'
         env:
@@ -288,22 +288,23 @@ jobs:
       - name: Check 194 existing lessons and 195 original practice sets on the final family artifacts
         if: github.event_name == 'pull_request' || contains(fromJSON('["family","family-beta","family-beta-paused"]'), inputs.target)
         run: |
+          check() { bash tools/run_catalog_check.sh "$@"; }
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
-            cmp "$RUNNER_TEMP/family/lesson-catalog.js" "$RUNNER_TEMP/paused-family/lesson-catalog.js"
+            check pages-catalog-compare cmp "$RUNNER_TEMP/family/lesson-catalog.js" "$RUNNER_TEMP/paused-family/lesson-catalog.js"
           fi
           cp "$RUNNER_TEMP/checked-lessons/lesson-catalog.js" "$RUNNER_TEMP/family/lesson-catalog.js"
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             cp "$RUNNER_TEMP/family/lesson-catalog.js" "$RUNNER_TEMP/paused-family/lesson-catalog.js"
-            diff -qr --exclude=english-trial "$RUNNER_TEMP/family" "$RUNNER_TEMP/paused-family"
-            python tests/r11ux_family_production.py "$RUNNER_TEMP/beta-hub" "$RUNNER_TEMP/family"
-            python tests/r11ux_family_production.py "$RUNNER_TEMP/paused-hub" "$RUNNER_TEMP/paused-family"
-            python tests/cat300_release.py --directory "$RUNNER_TEMP/paused-family" --channel chromium
-            python tests/ux300_cur01_repro.py "$RUNNER_TEMP/family" --channel chromium
+            check pages-family-compare diff -qr --exclude=english-trial "$RUNNER_TEMP/family" "$RUNNER_TEMP/paused-family"
+            check pages-family-boundaries python tests/r11ux_family_production.py "$RUNNER_TEMP/beta-hub" "$RUNNER_TEMP/family"
+            check pages-paused-boundaries python tests/r11ux_family_production.py "$RUNNER_TEMP/paused-hub" "$RUNNER_TEMP/paused-family"
+            check pages-paused-curriculum python tests/cat300_release.py --directory "$RUNNER_TEMP/paused-family" --channel chromium
+            check pages-curriculum-selection python tests/ux300_cur01_repro.py "$RUNNER_TEMP/family" --channel chromium
           else
-            python tests/r11ux_family_production.py "$RUNNER_TEMP/hub" "$RUNNER_TEMP/family"
+            check pages-family-boundaries python tests/r11ux_family_production.py "$RUNNER_TEMP/hub" "$RUNNER_TEMP/family"
           fi
-          python tests/d3b_site_pwa.py "$RUNNER_TEMP/family" chromium
-          python tests/cat300_release.py --directory "$RUNNER_TEMP/family" --channel chromium
+          check pages-family-pwa python tests/d3b_site_pwa.py "$RUNNER_TEMP/family" chromium
+          check pages-family-curriculum python tests/cat300_release.py --directory "$RUNNER_TEMP/family" --channel chromium
       - name: Preserve the PR build for HTTPS preview checks
         if: github.event_name == 'pull_request'
         uses: actions/upload-pages-artifact@v4
