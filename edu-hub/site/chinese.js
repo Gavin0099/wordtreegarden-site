@@ -348,12 +348,12 @@ window.EduChinese = {
 
     const sourceStatus = $(".zh-source-status"), picker = $(".zh-picker");
     const summary = $(".lesson-summary");
-    let appliedLesson = null, tabDraft = null;
-    input.addEventListener("input", () => { appliedLesson = null; });
+    let appliedLesson = null, appliedSelection = null, tabDraft = null;
+    input.addEventListener("input", () => { appliedLesson = appliedSelection = null; });
     picker.addEventListener("lesson-edition-change", () => {
       if (appliedLesson === null) return;
       const edited = appliedLesson !== input.value || entries.some(entry => entry.zhuyin);
-      appliedLesson = null;
+      appliedLesson = appliedSelection = null;
       if (!edited) {
         input.value = "";
         input.dispatchEvent(new Event("input", {bubbles:true}));
@@ -397,22 +397,39 @@ window.EduChinese = {
       photoControl?.destroy(); photoControl = null; photoHost.hidden = source !== "photo";
       markSource(source); picker.hidden = source !== "textbook";
       if (source === "photo") {
+        let photoSnapshot = before, photoRevision = revision;
+        function photoCurrent() {
+          const now = getScope();
+          return request === sourceRevision && scope.ok && now.ok && scope.value === now.value;
+        }
         photoHost.textContent = "正在開啟拍照辨識…";
         try {
           const {mountPhotoSource} = await import('/photo-source.js');
           if (request !== sourceRevision) return;
           const control = await mountPhotoSource(photoHost, {onApply(items) {
-            if (request !== sourceRevision) return false;
+            if (!photoCurrent()) return false;
+            if (revision !== photoRevision || input.value !== photoSnapshot) {
+              sourceStatus.textContent = "辨識完成，但你在辨識期間修改了內容。";
+              const button = document.createElement("button");
+              button.type = "button"; button.textContent = "改用辨識結果";
+              button.addEventListener("click", () => applyPhoto(items));
+              sourceStatus.append(" ", button);
+              return false;
+            }
             if (input.value.trim() && !confirm("帶入照片內容會取代目前輸入，確定繼續嗎？")) return false;
-            const now = getScope();
-            if (request !== sourceRevision || !scope.ok || !now.ok || scope.value !== now.value) return false;
+            return applyPhoto(items);
+          }});
+          function applyPhoto(items) {
+            if (!photoCurrent()) return false;
             const readings = items.flatMap(item => [...item.word].map((char, i) => ({char, zhuyin: item.pronunciation[i]})));
             try { adapter.loadRecipe({text: readings.map(item => item.char).join(''), readings}); }
             catch (_) { sourceStatus.textContent = "詞語或注音格式不符，原有輸入未變更。"; return false; }
             photoEntries = items.map(item => ({word:item.word, pronunciation:[...item.pronunciation], blanks:[...item.blanks]}));
             localOnly = true; host.dispatchEvent(new Event("edu-local-only-source"));
+            photoSnapshot = input.value;
+            photoRevision = revision;
             sourceStatus.textContent = "已帶入確認的文字與注音，僅限本機使用。"; return true;
-          }});
+          }
           if (request !== sourceRevision) control.destroy(); else photoControl = control;
         } catch (_) {
           if (request === sourceRevision) photoHost.textContent = "照片來源無法載入。請再選一次拍照辨識。";
@@ -428,6 +445,7 @@ window.EduChinese = {
             localOnly = true; host.dispatchEvent(new Event("edu-local-only-source"));
             input.value = text; input.dispatchEvent(new Event("input", {bubbles:true}));
             appliedLesson = input.value;
+            appliedSelection = metadata;
             tabDraft?.accepted(metadata);
             sourceStatus.textContent = metadata.kind === "extension" ? "已帶入所選詞語，請核對每個字的讀音。僅限本機使用。" : metadata.original ? "已帶入字樹主題練習字，請核對字音。" : "已帶入課本生字，這份內容僅限本機使用。";
             if (metadata.localPracticeNote) sourceStatus.textContent += ' ' + metadata.localPracticeNote;
@@ -469,12 +487,19 @@ window.EduChinese = {
       if (!entries.length || entries.some(entry => !validReading(entry.zhuyin))) { sourceStatus.textContent = "請先輸入國字並確認注音格式。"; return; }
       try {
         const readings = entries.map(({char, zhuyin}) => ({char, zhuyin}));
-        const {checkedLessonScope} = await import('/lesson-transfer.js');
-        const scope = checkedLessonScope();
+        const request = revision, source = sourceRevision, before = getScope();
+        const {checkedLessonScope, normalizeLessonSelection} = await import('/lesson-transfer.js');
+        const scope = checkedLessonScope(), now = getScope();
+        if (request !== revision || source !== sourceRevision || !before.ok || !now.ok || before.value !== now.value) return;
         if (!scope) throw Error("無法確認孩子");
+        const textbook = sourceButtons.some(button => button.dataset.source === 'textbook' && button.getAttribute('aria-pressed') === 'true');
+        const lessonSelection = textbook && appliedLesson === input.value ? normalizeLessonSelection(appliedSelection) : null;
         const photoReadings = photoEntries?.flatMap(item => [...item.word].map((char, i) => ({char, zhuyin:item.pronunciation[i]})));
         const intactPhoto = photoReadings && JSON.stringify(photoReadings) === JSON.stringify(readings);
-        sessionStorage.setItem("edu-zh-exam-transfer", JSON.stringify({readings, ...(intactPhoto ? {photoEntries} : {}), scope: scope.value, createdAt: Date.now()}));
+        sessionStorage.setItem("edu-zh-exam-transfer", JSON.stringify({
+          readings, ...(intactPhoto ? {photoEntries} : lessonSelection ? {lessonSelection} : {}),
+          scope: scope.value, createdAt: Date.now(),
+        }));
         location.href = "/tools/chinese-exam/";
       } catch (_) { sourceStatus.textContent = "無法帶入考卷，請檢查瀏覽器儲存設定。"; }
     });
@@ -798,7 +823,7 @@ window.EduChinese = {
         if (chars.length !== recipe.readings.length || recipe.readings.some((item, i) => !item || item.char !== chars[i] || typeof item.zhuyin !== "string" || !validReading(item.zhuyin))) throw new TypeError("國語教材與注音不相符");
         if (invalid.size || overflow) throw new TypeError("無效的國語教材");
         tabDraft?.reset();
-        appliedLesson = null;
+        appliedLesson = appliedSelection = null;
         if (provenance) localOnly = provenance.localOnly;
         restoreEditor(recipe);
         tabDraft?.save();
@@ -857,6 +882,7 @@ window.EduChinese = {
                 !validOptions(recipe)) return false;
             restoreEditor(recipe);
             appliedLesson = baseline === input.value ? baseline : null;
+            appliedSelection = appliedLesson ? pickerApi?.getSelection() : null;
             localOnly = content !== null && content.localOnly !== false;
             if (localOnly) host.dispatchEvent(new Event('edu-local-only-source'));
             photoEntries = content?.photoEntries ?? null;
@@ -882,6 +908,7 @@ window.EduChinese = {
               input.dispatchEvent(new Event('input', {bubbles:true}));
             }
             appliedLesson = input.value;
+            appliedSelection = material.selection;
             sourceStatus.textContent = '教材已帶入本次練習，請核對字音。';
             return true;
           }});

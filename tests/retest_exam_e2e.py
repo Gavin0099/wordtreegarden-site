@@ -62,7 +62,9 @@ def main():
 
             # 2. Context mode -> generate -> check 1 wrong item -> one-click retest
             page.locator('[data-exam-mode="context"]').click()
-            page.locator('#ctx-sample').select_option('0')
+            page.locator('#ctx-title').fill('操場上')
+            page.locator('#ctx-article').fill('操場上有陽光。')
+            page.locator('#ctx-targets-input').fill('陽光')
             page.locator('#ctx-generate').click()
             expect(page.locator('#print')).to_be_enabled()
             page.locator('#answers').click()

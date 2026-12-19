@@ -218,10 +218,53 @@ def run(b,base):
         assert page.locator('#words').input_value()==recorded
         receipt.update(a4_and_blanks=True,source_change_preserves_current_exam=True)
         assert not off and not err and not failures,(off,err,failures)
+def photo_after_clear(browser, base):
+    photo_frame = '''<!doctype html><button type="button">套用測試照片</button><script>
+    document.querySelector('button').addEventListener('click', () => {
+        parent.postMessage({type:'photo-apply', id:1, entries:[
+            {word:'森林', pronunciation:['ㄙㄣ','ㄌㄧㄣˊ'], blanks:[2]}
+        ]}, location.origin);
+    });
+    </script>'''
+    with browser.new_context(service_workers='block', locale='zh-TW') as context:
+        context.route('**/photo/index.html', lambda route: route.fulfill(content_type='text/html', body=photo_frame))
+        page = context.new_page()
+        for tool, field, transferred in (
+            ('chinese-worksheet', '#zh-input', '森林'),
+            ('chinese-exam', '#words', '森林 ㄙㄣ ㄌㄧㄣˊ'),
+        ):
+            for starts_empty in (False, True):
+                page.goto(base + '/tools/' + tool + '/?starts-empty=' + str(starts_empty).lower())
+                editor = page.locator(field)
+                if not starts_empty:
+                    editor.fill('原有草稿')
+                page.locator('button[data-source=photo]').click()
+                apply = page.frame_locator('iframe[title="照片匯入詞語"]').get_by_role('button', name='套用測試照片')
+                expect(apply).to_be_enabled()
+                if starts_empty:
+                    editor.fill('暫時草稿')
+                if tool == 'chinese-worksheet':
+                    page.locator('.zh-clear').click()
+                else:
+                    editor.fill('')
+                apply.click()
+                choice = page.get_by_role('button', name='改用辨識結果')
+                expect(choice).to_be_visible()
+                expect(editor).to_have_value('')
+                choice.click()
+                expect(editor).to_have_value(transferred)
+                expect(choice).to_be_hidden(timeout=5000)
+    receipt['clear_during_photo_preserved'] = ['chinese-worksheet', 'chinese-exam']
+
+
 try:
     with host(BUILD) as base, sync_playwright() as pw:
         b=pw.chromium.launch(channel=args.browser, headless=True)
         receipt['browser']=b.version
-        try:run(b,base);receipt['status']='passed'
-        finally:b.close()
+        try:
+            photo_after_clear(b, base)
+            run(b, base)
+            receipt['status'] = 'passed'
+        finally:
+            b.close()
 finally:save()
