@@ -20,7 +20,8 @@ if (lesson) {
   passages = lesson.passages;
   questions = lesson.questions;
   document.querySelector('.hero h1').textContent = title;
-  document.querySelector('.hero .eyebrow').textContent = `${{low:'低年級', middle:'中年級', high:'高年級'}[lesson.gradeBand || 'low']}閱讀 · ${lesson.genre}`;
+  const genreLabel = lesson.genre === "科學" ? "科普" : lesson.genre;
+  document.querySelector('.hero .eyebrow').textContent = `${{low:'低年級', middle:'中年級', high:'高年級'}[lesson.gradeBand || 'low']}閱讀 · ${genreLabel}`;
   document.querySelector('.hero div > p:not(.eyebrow)').textContent = lesson.intro;
   const art = ReadingArt.visual(lesson);
   art.classList.add('hero-art');

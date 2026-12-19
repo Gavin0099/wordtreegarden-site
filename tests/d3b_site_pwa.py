@@ -10,7 +10,7 @@ channel = sys.argv[2]
 family = (root / "account/family-bootstrap.js").is_file()
 if family:
     guard = (root / "account/family-bootstrap.js").read_bytes()
-    assert hashlib.sha256(guard).hexdigest() == "a318a827111931a418aef3c13d07d4aa1a2f5dac1a81a8faec0742b269b16eef"
+    assert hashlib.sha256(guard).hexdigest() == "0fcfb81f808c3d64560ea88827275c27ef689b828d3b7845aef28a8117542a2a"
 class Handler(SimpleHTTPRequestHandler):
     upgraded = False
     def do_GET(self):

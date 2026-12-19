@@ -34,6 +34,17 @@ try:
         page.on('response', lambda response: errors.append(response.url) if response.status == 404 and '/assets/' in response.url else None)
         page.goto(base + '/reading/library/')
         assert page.locator('.lesson-card').count() == 21
+        expect(page.locator('.lesson-card:visible')).to_have_count(9)
+        page.locator('#library-more').click()
+        expect(page.locator('.lesson-card:visible')).to_have_count(18)
+        search = page.get_by_role('searchbox', name='搜尋文章標題')
+        search.fill('小書架')
+        expect(page.locator('.lesson-card:visible')).to_have_count(1)
+        expect(page.locator('.lesson-card:visible h2')).to_have_text('小書架，站起來了')
+        search.fill('沒有這篇文章')
+        page.locator('#library-reset').click()
+        expect(search).to_be_focused()
+        expect(page.locator('.lesson-card:visible')).to_have_count(9)
         for band in ('low', 'middle', 'high'):
             page.locator(f'[data-band="{band}"]').click()
             for genre in ('故事', '科學', '生活資訊'):

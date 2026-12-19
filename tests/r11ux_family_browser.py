@@ -553,7 +553,7 @@ def exercise(browser, base, evidence):
         wait(sibling, "s.phase === 'ready' && s.enabled")
         seed_lesson_state(sibling)
         second.goto(base + "/resources/")
-        expect(second.get_by_role("link", name="帳號（已登入）")).to_be_visible()
+        expect(second.get_by_role("navigation", name="主要導覽").get_by_role("link", name="帳號", exact=True)).to_be_visible()
         second.goto(base + "/zh-worksheet/index.html")
         expect(second.get_by_role("link", name="字樹學習園地帳號")).to_have_attribute("href", "/account/")
         assert second.evaluate("typeof window.EduFamilySync") == "undefined"

@@ -137,15 +137,13 @@
   flex: 1;
   text-align: center;
   padding: 12px;
-  background: #e3ece1;
+  background: transparent;
+  border: 1px solid #779489;
   border-radius: 10px;
   font-weight: 700;
 }
-.resource-tabs a:nth-child(2) {
-  background: #e1eaf1;
-}
-.resource-tabs a:nth-child(3) {
-  background: #f1e9d6;
+.resource-tabs a:is(:hover,:focus-visible) {
+  background: #e3ece1;
 }
 .resource-section {
   padding: 25px 0;
@@ -485,12 +483,6 @@
     color: var(--wtg-ink);
     letter-spacing: normal;
   }
-  .parent-surface .resource-tabs a:nth-child(2) {
-    border-bottom: 3px solid var(--wtg-subject-english);
-  }
-  .parent-surface .resource-tabs a:nth-child(3) {
-    border-bottom: 3px solid var(--wtg-subject-reading);
-  }
 }
 
 /* Keep the umbrella and service legible within the mobile header. */
@@ -582,9 +574,9 @@
   .home-example-grid img {
     display: block;
     width: 100%;
-    height: auto;
-    aspect-ratio: 210 / 297;
-    object-fit: contain;
+    height: clamp(100px, 16vw, 190px);
+    object-fit: cover;
+    object-position: center 12%;
     background: white;
   }
   .home-example-grid span {
@@ -648,3 +640,7 @@
   }
 }
  .tool-seo-guide { max-width: 72rem; margin: 3rem auto; padding: 0 1.25rem; }
+
+#home-title { text-spacing-trim: trim-end; }
+.unified-footer nav a { display:inline-flex; min-height:44px; align-items:center; }
+.unified-footer [aria-current="page"] { text-decoration:underline; text-underline-offset:.25em; }

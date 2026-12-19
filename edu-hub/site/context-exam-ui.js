@@ -77,7 +77,7 @@ export function mountContextExam({loadReadings, phraseReadings, invalidate, getW
   const overlaps = (a,b) => a.paragraphIndex === b.paragraphIndex && a.start < b.start + b.text.length && b.start < a.start + a.text.length;
   const valid = v => /^(?:˙(?:[\u3105-\u3119][\u3127-\u3129]?[\u311a-\u3126]?|[\u3127-\u3129][\u311a-\u3126]?|[\u311a-\u3126])|(?:[\u3105-\u3119][\u3127-\u3129]?[\u311a-\u3126]?|[\u3127-\u3129][\u311a-\u3126]?|[\u311a-\u3126])[ˊˇˋ]?)$/u.test(v);
   const readings = char => [...new Set((Array.isArray(db?.[char]?.zhuyin) ? db[char].zhuyin : [db?.[char]?.zhuyin]).filter(x => typeof x === 'string').flatMap(x => x.split('<br>')).map(x => x.trim().replace(/ˉ$/u,'')).filter(valid))];
-  const dirty = () => { pendingGenerate=false; $('ctx-confirm-partial').hidden=true; revision++; snapshot = null; lastTargets = []; invalidate(); $('ctx-status').textContent = ''; saveDraft(); };
+  const dirty = () => { pendingGenerate=false; $('ctx-confirm-partial').hidden=true; revision++; snapshot = null; lastTargets = []; invalidate(); delete $('ctx-status').dataset.tone; $('ctx-status').textContent = ''; saveDraft(); };
   const paragraphs = () => $('ctx-article').value.split(/\r?\n/u).filter(x => x.trim());
   const targets = () => [...new Set($('ctx-targets-input').value.split(/[\s,，、]+/u).filter(x => /^\p{Script=Han}+$/u.test(x)))];
   function scan() {
@@ -217,6 +217,7 @@ export function mountContextExam({loadReadings, phraseReadings, invalidate, getW
   function applyTargets(items){$('ctx-targets-input').value=items.join('、');dirty();scan();}
   function render(role='child') {if(!validScope()) return; if(!snapshot || snapshot.revision!==revision) return; $('child').setAttribute('aria-pressed',String(role==='child'));$('answers').setAttribute('aria-pressed',String(role==='answers'));$('pages').replaceChildren(renderContextExamSheet(snapshot,{role:role==='child'?'student':'answers',showBodyZhuyin:$('ctx-body-zhuyin').checked,bodyReadings:Object.fromEntries(Array.from(new Set(paragraphs().join(''))).map(c=>[c,readings(c)]).filter(([,r])=>r.length===1).map(([c,r])=>[c,r[0]]))}));}
   function runGenerate(allowPartial=false){
+    delete $('ctx-status').dataset.tone;
     if(scopeKey===null && owner===undefined && checkedLessonScope()===null) { pendingGenerate=true; $('ctx-status').textContent='正在確認使用身分，確認後將自動產生考卷…'; Promise.resolve().then(scopeCheck); return; }
     if(!validScope()) return;
     if(!$('ctx-title').value.trim()) { $('ctx-status').textContent='請填寫文章標題。'; return; }
@@ -230,7 +231,7 @@ export function mountContextExam({loadReadings, phraseReadings, invalidate, getW
     if(missing.length){$('ctx-occurrence-editor').open=true;$('ctx-status').textContent=`請確認讀音：${missing.map(o=>`第 ${o.paragraphIndex+1} 段「${o.text}」#${o.number}`).join('、')}`;return;}
     const spec={version:1,id:lessonStory?.id || 'custom-context',title:$('ctx-title').value.trim(),gradeBand:sample?.gradeBand || (lessonStory ? (lessonStory.grade<=2?'low':lessonStory.grade<=4?'middle':'high') : 'middle'),source:(sample || lessonStory)?'original-sample':'user-pasted',paragraphs:paragraphs(),targets:selected.map((o,i)=>({id:`target-${i}`,paragraphIndex:o.paragraphIndex,start:o.start,length:o.text.length,text:o.text,readings:o.readings,promptType:'mixed'}))};
     const check=validateContextExamSpec(spec);if(!check.valid){$('ctx-status').textContent='請填寫標題、文章並選擇至少一個有效題項。';return;}
-    $('ctx-confirm-partial').hidden=true; snapshot=buildContextExamSnapshot(spec,$('ctx-mode').value,1,{revision,showBodyZhuyin:$('ctx-body-zhuyin').checked});lastTargets=spec.targets.map(t=>({text:t.text,readings:[...t.readings]}));render();for(const id of ['child','answers','print']) $(id).disabled=false;$('ctx-occurrence-editor').open=false;$('ctx-status').textContent='已產生，請核對讀音後列印。'; onGenerated?.();
+    $('ctx-confirm-partial').hidden=true; snapshot=buildContextExamSnapshot(spec,$('ctx-mode').value,1,{revision,showBodyZhuyin:$('ctx-body-zhuyin').checked});lastTargets=spec.targets.map(t=>({text:t.text,readings:[...t.readings]}));render();for(const id of ['child','answers','print']) $(id).disabled=false;$('ctx-occurrence-editor').open=false;$('ctx-status').dataset.tone='success';$('ctx-status').textContent='已產生，請核對讀音後列印。'; onGenerated?.();
   }
   $('ctx-generate').addEventListener('click',()=>runGenerate());
   $('ctx-confirm-partial').addEventListener('click',()=>runGenerate(true));

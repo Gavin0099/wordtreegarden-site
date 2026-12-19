@@ -308,17 +308,17 @@ function workbench() {
     <div><h1>我的練習桌</h1><p id="dashboard-intro">免登入即可在本裝置保存與接續練習。</p></div>
     <a class="dashboard-start wtg-action wtg-primary" href="/teacher/vocabulary.html">班級詞庫與歷史考卷 <span aria-hidden="true">→</span></a>
   </header>
-  <section class="family-status" id="family-status" aria-live="polite"></section>
   <section class="dashboard-empty" hidden aria-label="開始使用練習桌"><h2>一起開始今天的練習</h2><p>還沒有練習進度也沒關係，先選一個喜歡的方式開始吧。</p><nav class="workbench-links" aria-label="快速開始"><a href="/tools/chinese-worksheet/">製作國字練習紙</a><a href="/tools/chinese-exam/">製作國語考卷</a><a href="/reading/library/">逛閱讀圖書館</a></nav></section>
   <section aria-labelledby="dashboard-continue">
-    <h2 id="dashboard-continue">接著練習</h2>
+    <h2 id="dashboard-continue">選擇練習</h2>
     <div class="dashboard-tasks">
-      <a href="/tools/chinese-worksheet/?resume=1"><strong>國語</strong><span data-subject="chinese">查看保留教材</span><small>接續國語練字 →</small></a>
-      <a href="/tools/english-dictation/?resume=1"><strong>英文</strong><span data-subject="english">查看保留教材</span><small>接續英文聽寫 →</small></a>
+      <a href="/tools/chinese-worksheet/"><strong>國語</strong><span data-subject="chinese">國字練習紙</span><small>開始國語練字 →</small></a>
+      <a href="/tools/english-dictation/"><strong>英文</strong><span data-subject="english">英文單字聽寫卷</span><small>開始英文聽寫 →</small></a>
       <a href="/reading/library/"><strong>閱讀</strong><span data-subject="reading">查看保留進度</span><small>選擇文章 →</small></a>
     </div>
     <details class="dashboard-details"><summary>重練標記與閱讀進度</summary><section class="week-home" id="week-home"></section></details>
   </section>
+  <section class="family-status" id="family-status" aria-live="polite"></section>
   <section id="curriculum-management" aria-labelledby="curriculum-management-title">
     <h2 id="curriculum-management-title">${editMaterials ? '自備教材管理' : '教材管理'}</h2>
     <a class="wtg-text" href="${editMaterials ? '/workbench/#curriculum-management' : '/workbench/?materials=1#curriculum-management'}">${editMaterials ? '返回教材選擇' : '管理自備教材'}</a>
@@ -356,7 +356,7 @@ ${title}
 <a class="${tool === "en" ? "selected" : ""}" href="/tools/english-dictation/">英文聽寫卷</a>
 <a class="${tool === "spelling" ? "selected" : ""}" href="/tools/english-spelling/">英文拼字練習單</a>
 <a href="/tools/chinese-exam/">國語考卷</a>
-<a href="/tools/english-flashcards/">英文單字卡</a>
+<a class="${tool === "cards" ? "selected" : ""}" href="/tools/english-flashcards/"${tool === "cards" ? ' aria-current="page"' : ""}>英文單字卡</a>
 <p>用自己的內容，準備適合今天的練習。</p>
 </aside>
 <div class="tool-content">
@@ -604,10 +604,22 @@ if (isWorkbench) {
   let currentScope;
   let userAdjusted = false;
   details.querySelector("summary").addEventListener("click", () => { userAdjusted = true; });
+  const tasks = [
+    ["chinese", "/tools/chinese-worksheet/", "國語練字"],
+    ["english", "/tools/english-dictation/", "英文聽寫"],
+  ].map(([key, href, label]) => ({key, href, label, link: document.querySelector(".dashboard-tasks [data-subject=" + key + "]").closest("a")}));
+  const updateTaskLinks = (counts) => {
+    for (const {key, href, label, link} of tasks) {
+      const resume = counts?.[key] > 0;
+      link.setAttribute("href", href + (resume ? "?resume=1" : ""));
+      link.querySelector("small").textContent = (resume ? "接續" : "開始") + label + " →";
+    }
+  };
   const updateContinuation = () => {
     const family = window.EduFamilySync?.getState();
     if (family?.configured && (family.phase === "loading" || family.phase === "syncing" || family.pending)) {
       empty.hidden = true;
+      updateTaskLinks();
       return;
     }
     const scope = family?.authenticated
@@ -623,6 +635,7 @@ if (isWorkbench) {
       const saved = family?.authenticated && family.enabled
         ? family.counts
         : window.EduWeek?.dashboardSummary();
+      updateTaskLinks(saved);
       if (!saved) {
         empty.hidden = true;
         return;
@@ -633,6 +646,7 @@ if (isWorkbench) {
       if (!userAdjusted) details.open = hasProgress;
     } catch (_) {
       empty.hidden = true;
+      updateTaskLinks();
     }
   };
   new MutationObserver(updateContinuation).observe(document.getElementById("week-home"), {childList:true, subtree:true});

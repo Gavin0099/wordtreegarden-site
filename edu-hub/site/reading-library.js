@@ -1,21 +1,31 @@
 'use strict';
 const groups = document.querySelectorAll('.library-filters');
-const container = document.querySelector('#library-result');
+const search = document.querySelector('#library-query');
+search.closest('.library-search').hidden = false;
 const empty = document.querySelector('.library-empty');
 const count = document.querySelector('#library-count');
 const items = document.querySelectorAll('[data-grade]');
+const more = document.querySelector('#library-more');
+const batchSize = 9;
+let limit = batchSize;
 
 count.hidden = false;
 function updateResults() {
   const band = document.querySelector('[data-band][aria-pressed="true"]').dataset.band;
   const genre = document.querySelector('[data-genre-filter][aria-pressed="true"]').dataset.genreFilter;
-  let visibleCount = 0;
+  const query = search.value.trim().normalize('NFKC').toLowerCase();
+  let matches = 0;
   for (const item of items) {
-    item.hidden = (band && item.dataset.grade !== band) || Boolean(genre && item.dataset.genre !== genre);
-    if (!item.hidden) visibleCount++;
+    const title = item.querySelector('h2').textContent.normalize('NFKC').toLowerCase();
+    const matchesFilters = (!band || item.dataset.grade === band) &&
+      (!genre || item.dataset.genre === genre) && title.includes(query);
+    if (matchesFilters) matches++;
+    item.hidden = !matchesFilters || matches > limit;
   }
-  empty.hidden = visibleCount > 0;
-  count.textContent = `顯示 ${visibleCount} 篇`;
+  const visibleCount = Math.min(matches, limit);
+  empty.hidden = matches > 0;
+  more.hidden = visibleCount === matches;
+  count.textContent = `顯示 ${visibleCount} / ${matches} 篇`;
 }
 for (const group of groups) {
   group.hidden = false;
@@ -25,9 +35,25 @@ for (const group of groups) {
     for (const button of group.querySelectorAll('button')) {
       button.setAttribute('aria-pressed', String(button === selected));
     }
+    limit = batchSize;
     updateResults();
   });
 }
+search.addEventListener('input', () => {
+  limit = batchSize;
+  updateResults();
+});
+more.addEventListener('click', () => {
+  const firstNewCard = [...items].filter(item => !item.hidden).length;
+  limit += batchSize;
+  updateResults();
+  [...items].filter(item => !item.hidden)[firstNewCard]?.querySelector('a').focus();
+});
+document.querySelector('#library-reset').addEventListener('click', () => {
+  search.value = '';
+  for (const group of groups) group.querySelector('button').click();
+  search.focus();
+});
 updateResults();
 
 for (const card of items) {

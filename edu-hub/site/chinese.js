@@ -7,7 +7,7 @@ window.EduChinese = {
           <div class="lesson-summary"></div><div class="zh-picker" hidden><p role="status">正在準備課次…</p></div><div class="zh-photo" hidden></div><p class="zh-source-status" role="status"></p>
           <label for="zh-input">本次練習生字</label>
           <p id="zh-format">選課帶入或直接貼上。空格、換行、頓號、逗號和分號都可以分隔，重複字照原順序保留。</p>
-          <textarea id="zh-input" rows="3" aria-describedby="zh-format zh-count zh-problem" placeholder="例如：蘋果、學校、朋友"></textarea>
+          <textarea id="zh-input" rows="3" autocomplete="off" aria-describedby="zh-format zh-count zh-problem" placeholder="例如：蘋果、學校、朋友"></textarea>
           <div class="zh-draft-actions">
             <span id="zh-count"></span>
             <button type="button" class="zh-sample">填入範例</button>
@@ -31,6 +31,7 @@ window.EduChinese = {
             <label class="zh-large-option"><input type="checkbox" id="zh-large-strokes"> <span class="zh-large-option-text"></span></label>
             <p>20 筆以上且有完整筆順資料的字，每種字加一頁。</p>
           </div>
+          <p class="zh-capacity" hidden></p>
           <div class="zh-actions" role="group" aria-label="練習紙操作">
             <button id="zh-generate" type="button" disabled>產生練習紙</button>
             <button id="zh-download" type="button" disabled>下載 PDF</button>
@@ -136,6 +137,7 @@ window.EduChinese = {
       }
       return { chars, invalid, overflow: chars.length > maxChars || text.length > maxRaw };
     }
+    let restoringDraft = true;
     let draft = parseDraft(input.value);
     const validReading = value => !value || /^(?:˙[\u3105-\u312f\u31a0-\u31bf]{1,3}|[\u3105-\u312f\u31a0-\u31bf]{1,3}[ˊˇˋ˙]?)$/.test(value);
     function validateDraft() {
@@ -146,7 +148,7 @@ window.EduChinese = {
         invalid.size ? "請修改或移除非國字：" + [...invalid].slice(0, 12).join("、") + (invalid.size > 12 ? "…" : "") :
         badReading >= 0 ? "請檢查第 " + (badReading + 1) + " 字的注音。" :
         !chars.length && input.value ? "請至少輸入一個國字。" : "";
-      $("#zh-count").textContent = chars.length + " / 4,000 字";
+      $("#zh-count").textContent = restoringDraft && !chars.length ? "正在還原草稿…" : chars.length + " / 4,000 字";
       $("#zh-problem").textContent = problem;
       input.setAttribute("aria-invalid", String(!composing && !!(overflow || invalid.size)));
       $(".zh-clean").hidden = !invalid.size || composing;
@@ -155,6 +157,12 @@ window.EduChinese = {
       $(".zh-undo").hidden = cleared === null;
       const usable = !composing && !!chars.length && !problem;
       generate.disabled = busy || !usable;
+      const limit = win?.worksheetCharsPerPage;
+      const capacity = $(".zh-capacity");
+      capacity.hidden = !limit;
+      if (limit) capacity.textContent = usable
+        ? "每頁最多 " + limit + " 字，目前預計 " + Math.ceil(chars.length / limit) + " 頁基本練習紙。"
+        : "每頁最多 " + limit + " 字。";
       $(".zh-to-exam").disabled = !usable;
       return usable;
     }
@@ -292,7 +300,7 @@ window.EduChinese = {
         pages = []; page = 0;
         const empty = document.createElement("p");
         empty.className = "zh-empty";
-        empty.textContent = "產生練習紙後，會在這裡顯示本次預覽。";
+        empty.textContent = input.value ? "已更新練習內容，請重新產生練習紙。" : "輸入生字後，就能產生新的練習紙。";
         preview.replaceChildren(empty);
         $(".zh-page-number").textContent = "";
         pagination.hidden = true;
@@ -854,8 +862,13 @@ window.EduChinese = {
           {readLessonState, writeLessonState, worksheetSettingsKey}] = await Promise.all([
           import('/lesson-transfer.js'), import('/lesson-receiver.js'), import('/lesson-session.js')]);
         const transfer = await consumeLessonForTool('worksheet');
+        const query = new URLSearchParams(location.search);
+        const useExplicitRecipe = ['resume', 'practice', 'new', 'example', 'from'].some(key => query.has(key)) ||
+          initialSource === 'review';
+        const regularEntry = !useExplicitRecipe && !initialSource;
         await window.EduFamilyLearning?.ready;
         await receivePhotoTransfer(checkedLessonScope);
+        const photoApplied = !!photoEntries;
         persistSettings = (resumeTextbook = false) => writeLessonState(worksheetSettingsKey,
           {...options(), ...(resumeTextbook ? {resumeTextbook:true} : {})}, checkedLessonScope()?.value);
         const savedSettings = readLessonState(worksheetSettingsKey);
@@ -865,7 +878,8 @@ window.EduChinese = {
           invalidate();
         }
         const openPicker = () => selectSource('textbook', {interactive:false});
-        tabDraft = lessonDraft('worksheet', {picker, card:summary, status:sourceStatus, editor:input, openPicker, transferReason:transfer.reason,
+        tabDraft = lessonDraft('worksheet', {picker, card:summary, status:sourceStatus, editor:input, openPicker, transferReason:transfer.reason, allowInitialSave:!useExplicitRecipe,
+          draftEntry:useExplicitRecipe ? location.search : 'worksheet',
           getSource:() => sourceButtons.find(b => b.getAttribute('aria-pressed') === 'true')?.dataset.source,
           setCustom:() => selectSource('custom', {interactive:false}), clearPicker:() => pickerApi?.clearSelection(),
           clearFamilyEditor, sourceRevision:() => sourceRevision, editRevision:() => revision,
@@ -898,7 +912,8 @@ window.EduChinese = {
           persistSettings();
           void openPicker();
         }
-        await receiveLesson(transfer, {card:summary, openPicker, draft:tabDraft, restoreDraft:!editing && !cleared,
+        await receiveLesson(transfer, {card:summary, openPicker, draft:tabDraft, restoreDraft:!editing && !cleared && !photoApplied,
+          allowWorksheetReturn:regularEntry,
           status:sourceStatus, editor:input, sourceRevision:() => sourceRevision, openLegacyPicker:true,
           apply(material) {
             localOnly = true;
@@ -914,7 +929,11 @@ window.EduChinese = {
           }});
         tabDraft.finishInitialization();
       } catch { sourceStatus.textContent = '無法讀取傳入教材，請重新選課。'; }
-      finally { host.removeEventListener('input', noteInput, true); }
+      finally {
+        restoringDraft = false;
+        validateDraft();
+        host.removeEventListener('input', noteInput, true);
+      }
     }
     void receive();
     return adapter;

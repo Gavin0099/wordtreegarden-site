@@ -32,12 +32,13 @@
       <button type="button" data-genre-filter="科學" aria-pressed="false">科普</button>
       <button type="button" data-genre-filter="生活資訊" aria-pressed="false">生活資訊</button>
     </div>
+    <div class="library-search" hidden><label for="library-query">搜尋文章標題</label><input id="library-query" type="search"></div>
     <p id="library-count" role="status" hidden></p>
     <div id="library-result" aria-live="polite">
       <article class="lesson-card" data-grade="low" data-genre="故事" data-slug="bookshelf">
         <img src="/assets/story-bookshelf.png" alt="小安和小禾在教室看見歪斜的書架">
         <div>
-          <p class="eyebrow">低年級 · 原創短篇</p>
+          <p class="eyebrow">低年級 · 故事</p>
           <h2>小書架，站起來了</h2>
           <p>圖畫書掉下來了。小安和小禾想到什麼辦法？</p>
           <a class="primary" href="/reading/">開始閱讀 →</a>
@@ -45,10 +46,11 @@
       </article>
       <div class="library-empty" hidden>
         <h2>這裡還沒有符合條件的文章</h2>
-        <p>試試其他年級或文章類型，也可以先讀低年級故事。</p>
-        <a href="/reading/">先讀低年級故事 →</a>
+        <p>可以清除搜尋及篩選條件，再挑一篇文章。</p>
+        <button type="button" id="library-reset">清除篩選</button>
       </div>
     </div>
+    <button type="button" id="library-more" aria-controls="library-result" hidden>顯示更多文章</button>
   </main>
 </body>
 </html>

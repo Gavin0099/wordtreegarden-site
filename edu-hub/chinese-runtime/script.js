@@ -50,6 +50,7 @@ function showLineGuide() {
 })();
 
 const CHARS_PER_PAGE = 6;
+window.worksheetCharsPerPage = CHARS_PER_PAGE;
 const WORKSHEET_ASSET_TIMEOUT_MS = 3000;
 const WORKSHEET_PDF_ASSET_TIMEOUT_MS = 6000;
 const STROKE_COORDINATE_PAIR = '-?\\d{1,4} -?\\d{1,4}';
