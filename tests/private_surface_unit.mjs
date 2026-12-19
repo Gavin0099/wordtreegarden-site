@@ -63,6 +63,45 @@ test('test_track_invalid_closes_and_revokes', () => {
   try { e.surface.check(); e.surface.track({window:{close:() => closed++}, url:'blob:test'}); e.set({status:'invalid'}); e.surface.check();
     assert.equal(closed, 1); assert.deepEqual(revoked, ['blob:test']); } finally { URL.revokeObjectURL = original; }
 });
+test('native print permission is removed on restriction and never restored when the surface resumes', () => {
+  const e = setup();
+  e.surface.check();
+  for (const restricted of [{...valid(), status:'transient'}, {status:'invalid'}, valid('B', 'new-session')]) {
+    window.dispatch('beforeprint');
+    assert.ok(classes.has('print-allowed'));
+    e.set(restricted);
+    window.dispatch('edu-family-sync-changed');
+    assert.equal(classes.has('print-allowed'), false);
+    assert.equal(e.scheduled.size, 0);
+    e.set(valid());
+    window.dispatch('edu-family-sync-changed');
+    assert.equal(classes.has('print-allowed'), false);
+  }
+  window.dispatch('beforeprint');
+  assert.ok(classes.has('print-allowed'));
+  window.dispatch('pagehide');
+  assert.equal(classes.has('print-allowed'), false);
+});
+test('PDF cleanup disposes the preview, its affordance and its pending work once', () => {
+  const e = setup();
+  e.surface.check();
+  const original = URL.revokeObjectURL;
+  const fallback = document.createElement('button');
+  document.body.appendChild(fallback);
+  const closed = [], revoked = [], cleaned = [];
+  URL.revokeObjectURL = url => revoked.push(url);
+  try {
+    const release = e.surface.track({window:{close:() => closed.push('tab')}, url:'blob:test',
+      element:e.surface.root(fallback), cleanup:() => cleaned.push('poll')});
+    e.set({...valid(), status:'transient'});
+    window.dispatch('edu-family-sync-changed');
+    release();
+    assert.deepEqual(closed, ['tab']);
+    assert.deepEqual(revoked, ['blob:test']);
+    assert.deepEqual(cleaned, ['poll']);
+    assert.equal(fallback.parentNode, null);
+  } finally { URL.revokeObjectURL = original; }
+});
 test('test_expiry_timers_scheduled', () => {
   window.EduFamilySync = {getToolIdentity:() => ({expires:110})};
   const e = setup(); e.surface.check(); assert.deepEqual([...e.scheduled.values()].map(x => x.delay).sort((a,b) => a-b), [10000, 40000]);

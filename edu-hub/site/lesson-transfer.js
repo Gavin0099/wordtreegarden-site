@@ -10,6 +10,14 @@ const word = value => typeof value === 'string' && /^\p{Script=Han}{2,6}$/u.test
 const id = value => typeof value === 'string' && Boolean(value.trim());
 const reject = reason => ({ok: false, reason});
 
+function hasAuthStorage() {
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if ((/^sb-.*-auth-token$/.test(key) || /^write-practice-auth:.+$/.test(key)) && localStorage.getItem(key)) return true;
+  }
+  return false;
+}
+
 // Tool guards never mutate persisted data. A captured binding remains invalid
 // after any observed invalid state or transition, even if it later returns.
 let toolEpoch = 0, lastToolIdentity = null, lastToolBinding = null;
@@ -33,21 +41,32 @@ function legacyToolIdentity(state, bridge) {
   if (state.authenticated !== false) return {status:'invalid', reason:'unverified'};
   if (selection || state.enabled || bridge?.active() || state.phase === 'ready' || sessionStorage.getItem(LOCAL_SCOPE))
     return {status:'invalid', reason:'expired'};
-  for (let i = 0; i < localStorage.length; i++) {
-    const key = localStorage.key(i);
-    if ((/^sb-.*-auth-token$/.test(key) || /^write-practice-auth:.+$/.test(key)) && localStorage.getItem(key))
-      return {status:'invalid', reason:'unverified'};
-  }
+  if (hasAuthStorage()) return {status:'invalid', reason:'unverified'};
   return {status:'guest'};
+}
+function storedLessonScope() {
+  if (window.EduWeek?.readScope) return window.EduWeek.readScope();
+  const raw = sessionStorage.getItem('edu-family-scope-v1');
+  if (raw === null) return {ok:true, value:null};
+  const {owner, session, family, child, expires} = JSON.parse(raw) ?? {};
+  const identity = [owner, session, family, child];
+  if (!identity.every(id) || !Number.isFinite(expires) || expires * 1000 <= Date.now()) return {ok:false, value:null};
+  return {ok:true, value:JSON.stringify(identity)};
 }
 function inspectToolScope() {
   try {
-    const scope = window.EduWeek?.readScope();
+    const scope = storedLessonScope();
     const bridge = window.EduFamilyLearning;
     const sync = window.EduFamilySync;
     const state = sync?.getState?.();
     const auth = typeof sync?.getToolIdentity === 'function' ? sync.getToolIdentity() : legacyToolIdentity(state, bridge);
+    if (bridge?.loadFailed) {
+      return scope?.ok && scope.value === null && !hasAuthStorage() && !sessionStorage.getItem(LOCAL_SCOPE) &&
+        !bridge.active() && (!lastToolIdentity || lastToolIdentity === 'guest')
+        ? {status:'valid', identityKey:'guest', bindingKey:'guest'} : {status:'invalid', reason:'denied'};
+    }
     if (['unavailable', 'disabled'].includes(state?.phase)) return {status:'invalid', reason:'denied'};
+    if ((bridge && !sync) || auth?.status === 'initializing') return {status:'transient', reason:'initializing'};
     if (!scope?.ok) {
       if (!['refreshing', 'valid'].includes(auth?.status)) return {status:'invalid', reason:'expired'};
       const selection = JSON.parse(sessionStorage.getItem('edu-family-scope-v1') || 'null');
@@ -63,8 +82,6 @@ function inspectToolScope() {
     }
     // The public hub build ships no family bootstrap: no bridge means no accounts exist here.
     if (!bridge) return scope.value === null && !sync ? {status:'valid', identityKey:'guest', bindingKey:'guest'} : {status:'invalid', reason:'unverified'};
-    // Family build whose account module has not initialized yet: keep content, pause output.
-    if (!sync) return {status:'transient', reason:'initializing'};
     if (auth?.status === 'signed-out') return {status:'invalid', reason:'signed-out'};
     if (auth?.status === 'invalid') return {status:'invalid', reason:['expired', 'mismatch', 'unverified'].includes(auth.reason) ? auth.reason : 'unverified'};
     if (auth?.status === 'guest') {
@@ -82,7 +99,7 @@ function inspectToolScope() {
       if (!selection || ![selection.owner, selection.session, selection.family, selection.child].every(id) ||
           scope.value !== JSON.stringify([selection.owner, selection.session, selection.family, selection.child]) ||
           selection.owner !== auth.account || auth.child?.family !== selection.family || auth.child?.child !== selection.child ||
-          (auth.status === 'valid' && selection.session !== auth.session))
+          selection.session !== auth.session)
         return {status:'invalid', reason:'mismatch'};
       identityKey = 'child:' + JSON.stringify([selection.owner, selection.family, selection.child]);
       bindingKey = JSON.stringify([auth.account, auth.session, selection.family, selection.child]);
@@ -104,7 +121,7 @@ export function readToolScope() {
     if (lastToolIdentity !== null) toolEpoch++;
     lastToolIdentity = null;
     lastToolBinding = null;
-  } else {
+  } else if (current.identityKey != null) {
     if (lastToolIdentity !== null && lastToolIdentity !== current.identityKey) toolEpoch++;
     else if (current.bindingKey != null && lastToolBinding !== null && lastToolBinding !== current.bindingKey) toolEpoch++;
     lastToolIdentity = current.identityKey;
@@ -137,9 +154,11 @@ export function checkToolScope(token) {
 
 export function checkedLessonScope() {
   try {
-    const scope = window.EduWeek?.readScope();
+    const scope = storedLessonScope();
     const bridge = window.EduFamilyLearning;
     const state = window.EduFamilySync?.getState?.();
+    const tool = readToolScope();
+    if (tool.status === 'transient') return null;
     if ((state?.authenticated === false && !state.pending && state.phase !== 'loading') || state?.enabled || bridge?.active() || (scope?.ok && scope.value !== null)) {
       const previous = sessionStorage.getItem(LOCAL_SCOPE);
       if (previous) {
@@ -148,8 +167,8 @@ export function checkedLessonScope() {
       }
       sessionStorage.removeItem(LOCAL_SCOPE);
     }
-    if (!scope?.ok) return null;
-    if (state?.pending) return null;
+    if (!scope?.ok || tool.status !== 'valid') return null;
+    if (bridge?.loadFailed) return scope;
     if (scope.value !== null) {
       if (['unavailable', 'disabled', 'conflict', 'loading'].includes(state?.phase)) return null;
       const identity = bridge?.selection?.();
@@ -172,10 +191,7 @@ export function checkedLessonScope() {
       }
       if (bridge?.active() || state?.enabled || state?.authenticated ||
           (bridge && state?.authenticated !== false) || (state?.configured && state.phase !== 'guest')) return null;
-      for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if ((/^sb-.*-auth-token$/.test(key) || /^write-practice-auth:.+$/.test(key)) && localStorage.getItem(key)) return null;
-      }
+      if (hasAuthStorage()) return null;
     }
     return scope;
   } catch { return null; }

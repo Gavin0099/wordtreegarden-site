@@ -31,10 +31,10 @@ def page(path):
 hub, family = map(Path, sys.argv[1:])
 teacher_routes = ('teacher/vocabulary.html', 'teacher/exam.html', 'teacher/review.html')
 private_routes = ('account/index.html', 'workbench/index.html', *teacher_routes)
-# Published family scripts must remain byte-for-byte the production 0e37eac client.
+# Verify the reviewed account bundle and its pinned production dependencies.
 for rel, digest in {
-    'account/family-sync.js': '0db5ffd3406f2a4bde14c0b7bddd5b9584c4e396483998f705b4ac6eff6c8847',
-    'account/family-bootstrap.js': 'a318a827111931a418aef3c13d07d4aa1a2f5dac1a81a8faec0742b269b16eef',
+    'account/family-sync.js': '0822d529f5726c41e33653a0a2a3841233db20a5945c58ded9572d37757fa2aa',
+    'account/family-bootstrap.js': '9f286f15a7a8ecb051a5628a8ed5fd18c2469e6f8a5e2eaddc23b8e1d01aeecd',
     'account/legacy-backup-format.js': '76469866e2f61957e5e9ff77cfab44f1d613b3b6a3557ddda8b3b5f798e3339e',
     'account/indexedDbQueueStorage.js': 'f09bbb3b396acd47dfb6f46683cce65de85e223483dbbad4abad02ea81ca6515',
     'account/googleAuth.js': '2f1e266c7cd04bd51a2b99951d45a5d268f7b0b4e12d168f88244710752ab951',

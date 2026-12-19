@@ -139,3 +139,18 @@ test('invalid rows obey the UTF-8 byte budget and later small rows survive', asy
   const saved = await recordWrongItems('guest', [], {storage:s, locks:locks()});
   assert.equal(saved.ok, true); assert.equal(saved.droppedInvalid, 1); assert.equal(persisted(s).length, 3);
 });
+
+test('legacy extras do not consume capacity, and an oversized write leaves the bank intact', async () => {
+  const s = storage(), options = {storage:s, locks:locks()};
+  const key = 'edu-retest-bank-v1:guest';
+  const extra = '資料'.repeat(150_000);
+  s.setItem(key, JSON.stringify([{...item('木', 'ㄇㄨˋ'), legacyPayload:extra}]));
+
+  assert.equal((await recordWrongItems('guest', [item('林', 'ㄌㄧㄣˊ')], options)).ok, true);
+  assert.deepEqual(persisted(s).map(row => row.word), ['木', '林']);
+  assert.equal(persisted(s)[0].legacyPayload, undefined);
+
+  const saved = s.getItem(key);
+  assert.deepEqual(await recordWrongItems('guest', [item('水', 'ㄕㄨㄟˇ', extra)], options), {ok:false, reason:'capacity'});
+  assert.equal(s.getItem(key), saved);
+});
