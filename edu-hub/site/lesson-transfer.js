@@ -33,9 +33,8 @@ function legacyToolIdentity(state, bridge) {
   if (state.authenticated) {
     // Selection expiry is already enforced by EduWeek.readScope(); getState() exposes no token expiry.
     if (selection) return {status:'valid', account:selection.owner, session:selection.session, expires:Number.MAX_SAFE_INTEGER, child, pending};
-    // No session id is observable here; the per-tab local partition id is created lazily by
-    // checkedLessonScope(), so binding to it would make fresh content look like an identity change.
-    return {status:'valid', account:'legacy-local', session:'legacy-local', expires:Number.MAX_SAFE_INTEGER, child:null, pending};
+    // A getState-only bridge exposes no account or session ID without a verified child.
+    return {status:'invalid', reason:'unverified'};
   }
   if (pending) return selection ? {status:'refreshing', account:selection.owner, session:selection.session, child, pending} : {status:'invalid', reason:'unverified'};
   if (state.authenticated !== false) return {status:'invalid', reason:'unverified'};
@@ -61,7 +60,8 @@ function inspectToolScope() {
     const state = sync?.getState?.();
     const auth = typeof sync?.getToolIdentity === 'function' ? sync.getToolIdentity() : legacyToolIdentity(state, bridge);
     if (bridge?.loadFailed) {
-      return scope?.ok && scope.value === null && !hasAuthStorage() && !sessionStorage.getItem(LOCAL_SCOPE) &&
+      return scope?.ok && scope.value === null && state?.authenticated !== true &&
+        !hasAuthStorage() && !sessionStorage.getItem(LOCAL_SCOPE) &&
         !bridge.active() && (!lastToolIdentity || lastToolIdentity === 'guest')
         ? {status:'valid', identityKey:'guest', bindingKey:'guest'} : {status:'invalid', reason:'denied'};
     }
@@ -185,8 +185,8 @@ export function checkedLessonScope() {
           if (!bridges.get(bridge)) return null;
         }
         const identity = window.EduFamilySync?.getToolIdentity?.();
-        const account = identity?.status === 'valid' && id(identity.account) ? identity.account : 'legacy-local';
-        const value = JSON.stringify(['signed-in-local', account]);
+        if (identity?.status !== 'valid' || !id(identity.account)) return null;
+        const value = JSON.stringify(['signed-in-local', identity.account]);
         return {ok:true, value, mode:'signed-in-local'};
       }
       if (bridge?.active() || state?.enabled || state?.authenticated ||

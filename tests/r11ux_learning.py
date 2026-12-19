@@ -127,7 +127,11 @@ def check_family_loading(browser, base, zh, en):
         }, curriculumPreference:() => null, readings:() => ({})}};
       window.EduFamilySync = {getState:() => ({configured:true, authenticated:fakeFamily.authenticated,
         enabled:fakeFamily.selected, phase:fakeFamily.authenticated ? fakeFamily.phase : 'guest', activeChild:fakeFamily.child,
-        counts:{chinese:2,english:2,reading:0,review:0}, children:[]})};
+        counts:{chinese:2,english:2,reading:0,review:0}, children:[]}),
+        getToolIdentity:() => fakeFamily.authenticated ? {
+          status:'valid', account:'fixture-owner', session:'fixture-session', expires:Date.now()/1000+3600,
+          child:fakeFamily.selected ? {family:'fixture-family', child:fakeFamily.child} : null
+        } : {status:'guest'}};
       updateFakeFamily({});
       bridge.ready = import('/lesson-transfer.js').then(({readToolScope}) => {
         bridge.readToolScope = readToolScope;

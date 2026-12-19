@@ -1,17 +1,4 @@
-import {checkedLessonScope} from './lesson-transfer.js';
-
-export function retestScopeKey(scope, selection) {
-  if (!scope?.ok) return null;
-  const hasChild = Boolean(selection && typeof selection.child === 'string' && selection.child.trim());
-  if (scope.mode === 'signed-in-local') return !hasChild && typeof scope.value === 'string' && scope.value.trim() ? `signed-in-local:${scope.value}` : null;
-  if (scope.value === null) return hasChild ? null : 'guest';
-  if (typeof scope.value !== 'string' || !scope.value.trim()) return null;
-  if (!selection || !['owner', 'family', 'child'].every(k => typeof selection[k] === 'string' && selection[k].trim())) return null;
-  let parsed;
-  try { parsed = JSON.parse(scope.value); } catch { return null; }
-  if (!Array.isArray(parsed) || parsed.length !== 4 || !parsed.every(v => typeof v === 'string' && v.trim()) || parsed[0] !== selection.owner || parsed[2] !== selection.family || parsed[3] !== selection.child) return null;
-  return 'child:' + JSON.stringify([selection.owner, selection.family, selection.child]);
-}
+import {checkedLessonScope, toolScopeKey} from './lesson-transfer.js';
 const key = s => typeof s === 'string' && (s === 'guest' || s.startsWith('child:') || s.startsWith('signed-in-local:')) ? 'edu-retest-bank-v1:' + s : null;
 const byteLength = text => new TextEncoder().encode(text).length;
 const maxBankBytes = 512 * 1024;
@@ -19,8 +6,7 @@ export const retestId = (word, readings) => JSON.stringify([word, readings]);
 export function readRetestBankResult(scopeKey, storage) {
   const failed = {ok:false, items:[], invalid:0};
   if (!key(scopeKey)) return failed;
-  if (typeof window !== 'undefined' &&
-      scopeKey !== retestScopeKey(checkedLessonScope(), window.EduFamilyLearning?.selection?.())) return failed;
+  if (typeof window !== 'undefined' && (!checkedLessonScope()?.ok || scopeKey !== toolScopeKey())) return failed;
   try {
     const saved = (storage ?? globalThis.localStorage).getItem(key(scopeKey)) ?? '[]';
     const rows = JSON.parse(saved);

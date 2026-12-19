@@ -99,7 +99,12 @@ test('test_a_b_a_old_token_invalid', async () => {
 });
 test('test_legacy_getstate_mapping_conservative', async () => {
   const e = await setup('local'); delete window.EduFamilySync.getToolIdentity;
-  assert.deepEqual(e.guard.readToolScope(), {status:'valid', identityKey:'signed-in-local:legacy-local', bindingKey:'["legacy-local","legacy-local"]'});
+  assert.deepEqual(e.guard.readToolScope(), {status:'invalid', reason:'unverified'});
+  assert.equal(e.guard.checkedLessonScope(), null);
+  assert.equal(e.guard.captureToolScope(), null);
+  window.EduFamilyLearning.loadFailed = true;
+  assert.deepEqual(e.guard.readToolScope(), {status:'invalid', reason:'denied'});
+  window.EduFamilyLearning.loadFailed = false;
   for (const state of [{phase:'loading', pending:true}, {}, {authenticated:false, phase:'guest', pending:true}]) {
     e.state = state; assert.deepEqual(e.guard.readToolScope(), {status:'invalid', reason:'unverified'});
   }

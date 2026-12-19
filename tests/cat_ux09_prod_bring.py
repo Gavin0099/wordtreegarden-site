@@ -5,63 +5,112 @@ from r11ux_curriculum_private_helper import loopback
 from ux300_cur_picker import fixture_catalog, restrict_to_loopback
 
 
+def mount_picker(context, base):
+    context.route('**/picker-test', lambda route: route.fulfill(content_type='text/html', body="""
+        <meta charset="utf-8"><link rel="stylesheet" href="/lesson-picker.css">
+        <script src="/week.js"></script><main></main>"""))
+    page = context.new_page()
+    page.goto(base + '/picker-test')
+    page.evaluate("""async () => {
+      const {mountLessonPicker} = await import('/lesson-picker.js');
+      window.applied = '';
+      window.api = mountLessonPicker(document.querySelector('main'), {
+        onApply(text) { window.applied = text; return true; }
+      });
+      await api.ready;
+    }""")
+    return page
+
+
+def expect_picker_paused(page):
+    expect(page.locator('main')).to_have_js_property('inert', True)
+    expect(page.locator('[data-field=publisher]')).to_be_hidden()
+    assert page.evaluate('api.getSelection()') is None
+    assert not page.evaluate('applied')
+
+
+def select_first_lesson(page):
+    expect(page.locator('main')).to_have_js_property('inert', False)
+    page.locator('[data-field=publisher]').select_option('康軒')
+    page.locator('[data-list] input[value="1"]').check()
+
+
 def check_pending_child(browser, base, directory, switch):
     with browser.new_context(service_workers='block') as ctx:
         restrict_to_loopback(ctx, base)
         ctx.route('**/lesson-catalog.js', lambda route: route.fulfill(content_type='text/javascript', body=fixture_catalog(directory)))
         ctx.add_init_script("""(() => {
-          window.child = {owner:'o',session:'s',family:'f',child:'a',expires:4102444800};
-          sessionStorage.setItem('edu-family-scope-v1', JSON.stringify(child));
-          window.verified = false;
-          window.EduFamilyLearning = {active:()=>verified, selection:()=>verified ? child : null,
-            store:{curriculumPreference:()=>null}, ready:new Promise(resolve => window.verify = () => {verified=true; resolve();})};
-          window.EduFamilySync = {getState:()=>({authenticated:verified,enabled:verified,activeChild:child.child,configured:true,phase:'ready'})};
+          const child = {owner:'o',session:'s',family:'f',child:'a',expires:4102444800};
+          const select = () => sessionStorage.setItem('edu-family-scope-v1', JSON.stringify(child));
+          select();
+          let refreshing = false;
+          const notify = () => window.dispatchEvent(new Event('edu-family-sync-changed'));
+          window.EduFamilyLearning = {
+            active:()=>true, selection:()=>child, ready:Promise.resolve(),
+            store:{curriculumPreference:()=>null}
+          };
+          window.EduFamilySync = {
+            getState:()=>({authenticated:true, enabled:true, activeChild:child.child, configured:true, phase:'ready', pending:refreshing}),
+            getToolIdentity:()=>({
+              status:refreshing ? 'refreshing' : 'valid', account:child.owner, session:child.session,
+              child:{family:child.family, child:child.child}, expires:child.expires, pending:refreshing
+            })
+          };
+          window.beginRefresh = () => {refreshing = true; notify();};
+          window.finishRefresh = () => {refreshing = false; notify();};
+          window.switchChild = () => {child.child = 'b'; select(); notify();};
         })()""")
-        ctx.route('**/picker-test', lambda route: route.fulfill(content_type='text/html', body='<meta charset="utf-8"><script src="/week.js"></script><main></main>'))
-        page = ctx.new_page()
-        page.goto(base + '/picker-test')
-        page.evaluate("""async () => {const {mountLessonPicker}=await import('/lesson-picker.js'); window.applied=''; window.api=mountLessonPicker(document.querySelector('main'),{onApply:text=>{window.applied=text; return true}}); await api.ready;}""")
-        page.locator('[data-field=publisher]').select_option('\u5eb7\u8ed2')
-        page.locator('[data-list] input[value="1"]').check()
+        page = mount_picker(ctx, base)
+        select_first_lesson(page)
+        expect(page.locator('[data-list] input:checked')).to_have_count(1)
+        page.evaluate('beginRefresh()')
+        expect_picker_paused(page)
         if switch:
-            page.evaluate("child.child='b'; sessionStorage.setItem('edu-family-scope-v1', JSON.stringify(child)); window.dispatchEvent(new Event('edu-family-scope-change'))")
-        page.evaluate('verify()')
-        page.evaluate('EduFamilyLearning.ready')
+            page.evaluate('switchChild()')
+        page.evaluate('finishRefresh()')
+        expect(page.locator('main')).to_have_js_property('inert', False)
         if switch:
             assert page.evaluate('api.getSelection()') is None
-            assert page.locator('[data-list] input:checked').count() == 0
+            expect(page.locator('[data-list] input:checked')).to_have_count(0)
             assert not page.evaluate('applied')
         else:
+            expect(page.locator('[data-list] input[value="1"]')).to_be_checked()
             page.locator('[data-apply]').click()
-            expect(page.locator('[data-result]')).to_contain_text('\u5df2\u5e36\u5165')
-            assert page.evaluate('applied')
+            expect(page.locator('[data-result]')).to_contain_text('已帶入')
+            assert page.evaluate('applied') == '木'
 
 
 def check(browser, base, directory):
     with browser.new_context(service_workers='block') as ctx:
         restrict_to_loopback(ctx, base)
         ctx.route('**/lesson-catalog.js', lambda route: route.fulfill(content_type='text/javascript', body=fixture_catalog(directory)))
-        ctx.add_init_script('window.testBarrier = new Promise(resolve => window.releaseFamily = resolve);')
-        # A bridge initially exists without its sync state, as in the bootstrap.
-        ctx.route('**/picker-test', lambda route: route.fulfill(content_type='text/html', body='<meta charset="utf-8"><script src="/week.js"></script><script>window.EduFamilyLearning={active:()=>false,selection:()=>null,ready:window.testBarrier.then(()=>{window.EduFamilySync={getState:()=>({authenticated:false,enabled:false,configured:false,phase:"disabled"})}})}</script><main></main>'))
-        page = ctx.new_page()
-        page.goto(base + '/picker-test')
-        page.evaluate("""async () => {const {mountLessonPicker}=await import('/lesson-picker.js'); window.applied=''; window.api=mountLessonPicker(document.querySelector('main'),{onApply:text=>{window.applied=text; return true}}); await api.ready;}""")
-        page.locator('[data-field=publisher]').select_option('康軒')
-        page.locator('[data-list] input[value="1"]').check()
-        page.locator('[data-apply]').click()
-        expect(page.locator('[data-result]')).to_contain_text('\u6b63\u5728\u78ba\u8a8d')
-        assert not page.evaluate('applied')
+        # The real Family bootstrap exposes its bridge before the account module is ready.
+        ctx.add_init_script("""(() => {
+          window.EduFamilyLearning = {
+            active:()=>false, selection:()=>null,
+            ready:new Promise(resolve => window.releaseFamily = () => {
+              window.EduFamilySync = {
+                getState:()=>({authenticated:false, enabled:false, configured:true, phase:'guest'}),
+                getToolIdentity:()=>({status:'guest', pending:false})
+              };
+              resolve();
+            })
+          };
+        })()""")
+        page = mount_picker(ctx, base)
+        expect_picker_paused(page)
         page.evaluate('releaseFamily()')
-        page.evaluate('EduFamilyLearning.ready')
+        select_first_lesson(page)
         page.locator('[data-apply]').click()
         expect(page.locator('[data-result]')).to_contain_text('已帶入')
-        assert page.evaluate('applied')
-        page.evaluate("sessionStorage.setItem('edu-family-scope-v1', JSON.stringify({owner:'o',session:'s',family:'f',child:'b',expires:4102444800})); window.applied=''")
+        assert page.evaluate('applied') == '木'
+        page.evaluate("""() => {
+          sessionStorage.setItem('edu-family-scope-v1', JSON.stringify({owner:'o',session:'s',family:'f',child:'b',expires:4102444800}));
+          window.applied='';
+        }""")
         assert page.evaluate('api.getSelection()') is None
         page.locator('[data-apply]').click()
         assert not page.evaluate('applied')
-
 
 
 def check_local_isolation(browser, base, directory):
@@ -69,17 +118,26 @@ def check_local_isolation(browser, base, directory):
         restrict_to_loopback(ctx, base)
         ctx.route('**/lesson-catalog.js', lambda route: route.fulfill(content_type='text/javascript', body=fixture_catalog(directory)))
         ctx.add_init_script("""(() => {
+          if (location.origin === 'null') return;
           window.mode = 'guest';
           const child = {owner:'o',session:'s',family:'f',child:'a',expires:4102444800};
-          window.EduFamilyLearning = {active:()=>mode === 'child', selection:()=>mode === 'child' ? child : null,
-            ready:Promise.resolve(), store:{curriculumPreference:()=>null, saveCurriculumPreference:()=>{throw Error('unexpected sync')}}};
-          window.EduFamilySync = {getState:()=>({authenticated:mode !== 'guest',enabled:mode === 'child',
-            activeChild:mode === 'child' ? 'a' : null,phase:mode === 'guest' ? 'guest' : 'ready'})};
+          const bridge = window.EduFamilyLearning = {active:()=>mode === 'child', selection:()=>mode === 'child' ? child : null,
+            store:{curriculumPreference:()=>null, saveCurriculumPreference:()=>{throw Error('unexpected sync')}}};
+          bridge.ready = import('/lesson-transfer.js').then(({readToolScope}) => { bridge.readToolScope = readToolScope; });
+          window.EduFamilySync = {
+            getState:()=>({authenticated:mode !== 'guest', enabled:mode === 'child',
+              activeChild:mode === 'child' ? child.child : null, phase:mode === 'guest' ? 'guest' : 'ready'}),
+            getToolIdentity:()=>mode === 'guest' ? {status:'guest', pending:false} : {
+              status:'valid', account:child.owner, session:child.session, expires:child.expires, pending:false,
+              child:mode === 'child' ? {family:child.family, child:child.child} : null
+            }
+          };
           window.changeMode = next => {mode=next; if(next === 'child') sessionStorage.setItem('edu-family-scope-v1', JSON.stringify(child));
             else sessionStorage.removeItem('edu-family-scope-v1'); window.dispatchEvent(new Event('edu-family-sync-changed'));};
         })()""")
         page = ctx.new_page()
         page.goto(base + '/tools/chinese-worksheet/')
+        page.evaluate('EduFamilyLearning.ready')
         editor = page.locator('#zh-input')
         editor.fill('山')
         page.evaluate("localStorage.setItem('test-guest-curriculum-preference', 'guest-value')")
@@ -137,6 +195,9 @@ def check_pages(browser, base, directory):
                   window.EduFamilyLearning = {{active:()=>active, selection:()=>active ? identity : null,
                     ready:Promise.resolve(), store:{{curriculumPreference:()=>null}}}};
                   window.EduFamilySync = {{getState:()=>({{authenticated:mode === 'local' || (active && !['invalid','missing'].includes(mode)),enabled:active,activeChild:['invalid','mismatch'].includes(mode) ? 'b':'a', configured:true,phase:mode === 'offlinechild'?'unavailable':active || mode === 'local'?'ready':'guest'}})}};
+                  if (mode === 'local') EduFamilySync.getToolIdentity = () => ({{
+                    status:'valid', account:identity.owner, session:identity.session, child:null, expires:identity.expires, pending:false
+                  }});
                 }})()''')
             page = ctx.new_page()
             for target, path, editor in [('worksheet','/tools/chinese-worksheet/','#zh-input'),('exam','/tools/chinese-exam/','#words')]:
