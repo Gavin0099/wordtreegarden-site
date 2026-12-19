@@ -263,12 +263,13 @@ FAMILY = """(() => {
     window.dispatchEvent(new Event(event));
   };
   window.EduFamilySync = {getState:() => ({authenticated:!!owner(), enabled:!!selection(), activeChild:selection()?.child})};
-  window.EduFamilyLearning = {active:() => !!selection(), selection, ready:Promise.resolve(), store:{
+  const bridge = window.EduFamilyLearning = {active:() => !!selection(), selection, store:{
     curriculumPreference:() => {if (owner() !== selection()?.owner) throw Error('unverified'); return null;},
     subjects:() => ({en:null, zh:null}), changeSubjects:async change => {
       change({en:null, zh:null}); sessionStorage.setItem('test-snapshot-written','yes');
     }
   }};
+  bridge.ready = import('/lesson-transfer.js').then(({readToolScope}) => { bridge.readToolScope = readToolScope; });
 })()"""
 
 
