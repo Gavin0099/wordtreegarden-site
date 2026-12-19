@@ -61,7 +61,7 @@ function gardenHome() {
   return `<main id="main" class="garden-home wrap">
   <div class="garden-opening">
     <section class="garden-welcome" id="learning" aria-labelledby="home-title">
-      <h1 id="home-title">每天一小步，<span>陪孩子慢慢學習。</span></h1>
+      <h1 id="home-title">每天一小步，<span>陪孩子慢慢學習<span class="home-stop">。</span></span></h1>
       <p>國小國語、英文與閱讀的免費學習資源。製作練習單、讀故事和作答都免登入。</p>
       <div class="garden-actions">
         <a class="wtg-action wtg-primary" href="#tools">開始製作練習單 <span aria-hidden="true">→</span></a>
