@@ -389,9 +389,27 @@ function renderRetestBank() {
   panel.hidden = false;
   return true;
 }
-const context = mountContextExam({loadReadings, phraseReadings:PHRASE_READINGS, invalidate, getWords:() => $('words').value, onGenerated:() => renderRetestPanel(context.retestItems(), false)});
 const picker = $('exam-picker');
 const summary = document.querySelector('.lesson-summary');
+const pickerDisclosure = el('details', 'exam-picker-disclosure');
+const pickerToggle = el('summary', '', '更換課次');
+pickerToggle.hidden = true;
+pickerDisclosure.open = true;
+picker.before(pickerDisclosure);
+pickerDisclosure.append(pickerToggle, picker);
+function showAppliedLesson(applied) {
+  const moveFocus = applied && picker.contains(document.activeElement);
+  summary.hidden = applied;
+  if (applied) picker.hidden = false;
+  else if (summary.childElementCount) picker.hidden = true;
+  pickerToggle.hidden = !applied;
+  pickerDisclosure.open = !applied;
+  if (moveFocus) pickerToggle.focus({preventScroll:true});
+}
+const context = mountContextExam({
+  loadReadings, phraseReadings:PHRASE_READINGS, invalidate, getWords:() => $('words').value,
+  onGenerated:() => renderRetestPanel(context.retestItems(), false), onLessonChange:showAppliedLesson,
+});
 picker.addEventListener('change', () => { sourceRevision++; if (!context.active()) { convertRevision++; clearConversionUndo(); } summary.replaceChildren(); });
 let appliedLesson = null, tabDraft = null;
 $('words').addEventListener('input', () => { appliedLesson = null; context.applyLesson(null); tabDraft?.save(!$('words').value); });
@@ -433,6 +451,7 @@ async function selectSource(button) {
   photoControl?.destroy(); photoControl = null; $('exam-photo').hidden = source !== 'photo';
   summary.replaceChildren();
   markSource(source); picker.hidden = source !== 'textbook';
+  if (source === 'textbook') pickerDisclosure.open = true;
   const status = $('status');
   if (status.querySelector('[data-use-photo-result]')) status.textContent = '';
   if (source === 'photo') {
@@ -566,6 +585,9 @@ async function receiveWorksheetTransfer(scope, isEditing, openPicker, initialSou
         appliedLesson = $('words').value;
         tabDraft.accepted(selection);
         picker.hidden = false;
+        const targets = selection.contentKind === 'extension'
+          ? selection.text.split('\n') : transfer.readings.map(item => item.char);
+        context.applyLesson(selection, targets);
       } else {
         tabDraft.save();
         if (selection) $('status').textContent += ' 教材選課無法還原，請重新確認課次。';

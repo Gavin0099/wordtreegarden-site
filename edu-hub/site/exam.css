@@ -67,8 +67,25 @@
 .retest-panel button { min-height:44px; max-width:100%; }
 
 @media screen {
-  #ctx-occurrence-editor { margin-top: 8px; }
-  #ctx-occurrence-summary { cursor: pointer; padding: 6px 0; }
+  .editor:has(#context-exam-panel:not([hidden])) .exam-sources { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .exam-picker-disclosure:has(> #exam-picker[hidden]) { display: none; }
+  .exam-picker-disclosure > summary,
+  .ctx-library > summary,
+  #ctx-occurrence-summary { min-height: 44px; padding: 10px 0; cursor: pointer; }
+  .exam-picker-disclosure > summary { padding-inline: 12px; border: 1px solid #dce8e1; border-radius: 10px; }
+  .ctx-step { margin: 8px 0; padding: 12px; }
+  #context-exam-panel label { margin-block: 6px 4px; }
+  #ctx-article, #ctx-targets-input { resize: vertical; }
+  #ctx-article { min-height: 6.5rem; }
+  #ctx-targets-input { min-height: 3.25rem; }
+  #ctx-source, #ctx-lesson-status, #ctx-coverage, #ctx-status { margin-block: 6px; }
+  #ctx-coverage:empty, #ctx-status:empty,
+  .ctx-fallback-actions:not(:has(> button:not([hidden]))) { margin: 0; }
+  #ctx-source { color: #245b49; font-weight: 600; }
+  .ctx-library { margin-top: 4px; padding: 0; background: transparent; }
+  #ctx-occurrence-editor { margin-block: 4px; }
+  #ctx-generate { margin-top: 8px; }
+  .layout:has(#context-exam-panel:not([hidden])) .retest-list { max-block-size: min(12rem, 35vh); overflow-y: auto; }
   #ctx-occurrences { max-block-size: min(15rem, 45vh); overflow-y: auto; scrollbar-gutter: stable; padding: 4px 8px; border: 1px solid #dce8e1; border-radius: 8px; }
   #ctx-occurrences fieldset { margin: 0; padding: 4px 0; border: 0; }
   #ctx-occurrences fieldset + fieldset { border-top: 1px solid #dce8e1; }

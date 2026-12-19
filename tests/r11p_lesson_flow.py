@@ -180,6 +180,10 @@ def run(browser, base):
         expect(page.locator('#pages .character')).not_to_have_text('行')
         page.locator('#answers').click()
         expect(page.locator('#pages .character')).to_have_text('行')
+        page.locator('[data-exam-mode=context]').click()
+        expect(page.locator('#ctx-title')).to_have_value('公園裡的白雲噴泉')
+        expect(page.locator('#ctx-targets-input')).to_have_value('行')
+        expect(exam_picker).to_be_hidden()
         page.reload()
         expect(page.locator('#words')).to_have_value('行 ㄒㄧㄥˊ')
         assert page.evaluate("sessionStorage.getItem('edu-zh-exam-transfer')") is None
