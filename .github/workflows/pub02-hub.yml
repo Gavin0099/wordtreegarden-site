@@ -96,7 +96,7 @@ jobs:
           cp -a "$CANDIDATE" "$RUNNER_TEMP/stock-hub"
           bash tools/run_catalog_check.sh pub02-catalog python hub-source/tools/include_115_catalog.py "$CANDIDATE" --practice
           bash tools/run_catalog_check.sh pub02-build-boundaries python hub-source/tools/check_site_build.py "$CANDIDATE" "$LEGACY"
-          bash tools/run_catalog_check.sh pub02-zip-digests python tools/pub02_candidate.py --source hub-source --site "$CANDIDATE" \
+          python tools/pub02_candidate.py --source hub-source --site "$CANDIDATE" \
             --archive-directory "$RUNNER_TEMP/candidate-package" --receipts "$RECEIPTS" \
             --english-presentation "$ENGLISH_PRESENTATION"
           if [[ "$ENGLISH_PRESENTATION" == linked ]]; then
