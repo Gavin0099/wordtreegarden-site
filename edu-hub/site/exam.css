@@ -58,10 +58,21 @@
 .ctx-fallback-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
 .ctx-fallback-actions button { min-height:44px; }
 
-@media screen { .ctx-step { min-width:0; margin:16px 0; padding:16px; border:1px solid #dce8e1; border-radius:12px; } .ctx-step h3 { margin:0; } .ctx-library { margin-top:16px; padding:12px; background:#f4f8f5; } .ctx-library-actions, #ctx-saved-list > div { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; } .ctx-library-actions button, #ctx-saved-list button, #ctx-sync, #ctx-generate { min-height:44px; } #ctx-occurrences > * { margin-block:8px; } #generate:not(:disabled), #ctx-generate:not(:disabled), #print:not(:disabled) { background:#245b49; color:white; } body:has(#print:not(:disabled)) #generate:not(:disabled), body:has(#print:not(:disabled)) #ctx-generate:not(:disabled) { background:#fff; color:#245b49; border:1px solid #245b49; } .convert-actions button { min-height:44px; } }
+@media screen { .ctx-step { min-width:0; margin:16px 0; padding:16px; border:1px solid #dce8e1; border-radius:12px; } .ctx-step h3 { margin:0; } .ctx-library { margin-top:16px; padding:12px; background:#f4f8f5; } .ctx-library-actions, #ctx-saved-list > div { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; } .ctx-library-actions button, #ctx-saved-list button, #ctx-sync, #ctx-generate { min-height:44px; } #generate:not(:disabled), #ctx-generate:not(:disabled), #print:not(:disabled) { background:#245b49; color:white; } body:has(#print:not(:disabled)) #generate:not(:disabled), body:has(#print:not(:disabled)) #ctx-generate:not(:disabled) { background:#fff; color:#245b49; border:1px solid #245b49; } .convert-actions button { min-height:44px; } }
 #ctx-confirm-partial { min-height: 44px; margin-block-start: 8px; }
 
 .retest-panel { min-width:0; max-width:100%; margin:16px 0; padding:16px; border:1px solid #dce8e1; border-radius:12px; background:#f4f8f5; overflow-wrap:anywhere; }
 .retest-panel label { display:flex; align-items:center; gap:8px; min-height:44px; }
 .retest-panel .retest-actions { display:flex; flex-wrap:wrap; gap:8px; }
 .retest-panel button { min-height:44px; max-width:100%; }
+
+@media screen {
+  #ctx-occurrence-editor { margin-top: 8px; }
+  #ctx-occurrence-summary { cursor: pointer; padding: 6px 0; }
+  #ctx-occurrences { max-block-size: min(15rem, 45vh); overflow-y: auto; scrollbar-gutter: stable; padding: 4px 8px; border: 1px solid #dce8e1; border-radius: 8px; }
+  #ctx-occurrences fieldset { margin: 0; padding: 4px 0; border: 0; }
+  #ctx-occurrences fieldset + fieldset { border-top: 1px solid #dce8e1; }
+  #ctx-occurrences fieldset label { margin: 2px 0; }
+  #ctx-occurrences fieldset input:not([type=checkbox]) { width: min(7em, 38vw); }
+  .ctx-reading-row, .ctx-reading-row [data-choices] { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+}

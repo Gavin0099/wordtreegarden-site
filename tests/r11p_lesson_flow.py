@@ -99,6 +99,7 @@ def photo_transfer(browser, base):
         page.locator('.zh-to-exam').click()
         expect(page.locator('#words')).to_have_value('學 ㄒㄩㄝˊ\n校 ㄒㄧㄠˋ')
         expect(page.locator('#photo-to-worksheet')).to_be_hidden()
+        expect(page.locator('#exam-picker [data-list] input:checked')).to_have_count(0)
 
 
 def run(browser, base):
@@ -166,6 +167,11 @@ def run(browser, base):
         page.locator('.zh-to-exam').click()
         expect(page).to_have_url(base + '/tools/chinese-exam/')
         expect(page.locator('#words')).to_have_value('行 ㄒㄧㄥˊ')
+        exam_picker = page.locator('#exam-picker')
+        expect(exam_picker).to_be_visible()
+        for field, value in (('publisher', '南一'), ('year', '115'), ('grade', '2'), ('semester', '1')):
+            expect(exam_picker.locator(f'[data-field={field}]')).to_have_value(value)
+        expect(exam_picker.locator('[data-list] input[value="1"]')).to_be_checked()
         draft = page.evaluate("JSON.parse(sessionStorage.getItem('edu-lesson-draft-v1-exam'))")
         assert draft and draft['scope'] is None and draft['data']['content']['words'] == '行 ㄒㄧㄥˊ'
         page.locator('#generate').click()
