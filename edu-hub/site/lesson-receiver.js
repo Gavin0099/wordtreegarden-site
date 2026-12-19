@@ -66,7 +66,7 @@ export function lessonDraft(target, {picker, card, status, editor, openPicker, t
       }
       explicitlyCleared ||= cleared === true;
       writeLessonState(key, explicitlyCleared ? {
-        cleared:true, ...(draftEntry ? {entry:draftEntry} : {}), ...(target === 'worksheet' && getSource() !== 'textbook' ? {source:getSource()} : {})
+        cleared:true, ...(!allowInitialSave && draftEntry ? {entry:draftEntry} : {}), ...(target === 'worksheet' && getSource() !== 'textbook' ? {source:getSource()} : {})
       } : null, owner);
       return;
     }
