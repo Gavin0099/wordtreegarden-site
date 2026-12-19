@@ -40,6 +40,12 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '24.13.0'
+      - name: Read the PUB-01 English source pin
+        id: english-pin
+        run: |
+          commit=$(python -c 'import json; print(json.load(open("hub-source/edu-hub/english-trial-pin.json", encoding="utf-8"))["commit"])')
+          [[ "$commit" =~ ^[0-9a-f]{40}$ ]]
+          printf 'commit=%s\n' "$commit" >> "$GITHUB_OUTPUT"
       - name: Require the pinned English source credential
         env:
           ENGLISH_REPO_READ_TOKEN: ${{ secrets.ENGLISH_REPO_READ_TOKEN }}
@@ -48,7 +54,7 @@ jobs:
         uses: actions/checkout@v6
         with:
           repository: Gavin0099/english-vocab-trainer
-          ref: e20a3280b48439ac861e013cb7c1749d3edcecc8
+          ref: ${{ steps.english-pin.outputs.commit }}
           token: ${{ secrets.ENGLISH_REPO_READ_TOKEN }}
           persist-credentials: false
           path: english-source
