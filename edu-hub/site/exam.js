@@ -7,6 +7,7 @@ import { retestScopeKey, recordWrongItems, markMasteredItems, pendingRetestItems
 
 const $ = id => document.getElementById(id);
 let exam = null, part = 'child', editRevision = 0, sourceRevision = 0, photoControl = null, photoEntries = null, photoScope = null;
+let activeSource = 'textbook';
 let previousBeforeConvert = null, convertRevision = 0;
 function clearConversionUndo() { previousBeforeConvert = null; if ($('undo-convert-words')) $('undo-convert-words').hidden = true; }
 const getScope = () => window.EduWeek?.readScope() ?? {ok:false, value:null};
@@ -48,13 +49,18 @@ function retestScopeStillValid(kind) {
 setInterval(() => retestScopeStillValid(), 5000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) retestScopeStillValid(); });
 function invalidate() {
+  $('generate').disabled = activeSource === 'review' && !$('words').value.trim();
+  const hadPreview = $('pages').querySelector('.sheet, .ctx-sheet, [data-edited-preview]');
   tryMixed.hidden = true;
   exam = null;
   activeRetestIds = [];
   hideRetestPanel();
   for (const id of ['child', 'answers', 'print']) $(id).disabled = true;
-  $('pages').replaceChildren(el('div', 'empty', '內容已修改，請重新產生考卷。'));
+  const empty = el('div', 'empty', hadPreview ? '內容已更新，請重新產生考卷。' : '選擇教材或填入詞語，為孩子準備一份練習。');
+  if (hadPreview) empty.dataset.editedPreview = '';
+  $('pages').replaceChildren(empty);
   $('status').textContent = '';
+  delete $('status').dataset.tone;
 }
 for (const id of ['words', 'type']) $(id).addEventListener('input', () => { if (id === 'words') { clearConversionUndo(); photoEntries = null; $('photo-to-worksheet').hidden = true; } editRevision++; invalidate(); });
 const photoToWorksheet = el('button', '', '用這批詞語製作生字練習紙');
@@ -248,6 +254,7 @@ function runRetestExam(chosen, nextType, recorded) {
   $('words').value = toExamLines(chosen);
   appliedLesson = null;
   editRevision++;
+  invalidate();
   pendingRetestFlag = true;
   activeRetestIds = chosen.map(item => `${item.word}|${item.readings.join('|')}`);
   $('generate').click();
@@ -429,9 +436,14 @@ picker.addEventListener('lesson-edition-change', () => {
 });
 let pickerApi = null;
 const sourceButtons = [...document.querySelectorAll('.exam-sources [data-source]')];
-let activeSource = 'textbook';
 const sourceDrafts = new Map();
 function markSource(source) { sourceButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.source === source))); }
+$('exam-example').addEventListener('click', () => {
+  if ($('words').value.trim() && !confirm('目前已有詞語。確定換成範例？')) return;
+  void selectSource(sourceButtons.find(button => button.dataset.source === 'custom'));
+  $('words').value = '晴天 ㄑㄧㄥˊ ㄊㄧㄢ\n學校 ㄒㄩㄝˊ ㄒㄧㄠˋ\n白雲 ㄅㄞˊ ㄩㄣˊ';
+  $('words').dispatchEvent(new Event('input', {bubbles:true}));
+});
 
 async function selectSource(button) {
   const source = button.dataset.source, request = ++sourceRevision, scope = getScope(), before = editRevision;
@@ -724,8 +736,9 @@ $('generate').addEventListener('click', () => {
     const isRetest = pendingRetestFlag; pendingRetestFlag = false;
     const lessonTag = summary.textContent.trim().slice(0, 32) || lastLessonLabel || '自訂詞語';
     renderRetestPanel(exam.questions.map(q => ({ word: q.word, readings: [...q.pronunciation], lessonLabel: lessonTag })), isRetest);
+    $('status').dataset.tone = 'success';
     $('status').textContent = `已產生 ${exam.count} 題。${words.length !== unique.length ? `已合併 ${words.length - unique.length} 筆相同詞語與注音。` : ''}請核對注音後列印。`;
-  } catch (error) { $('status').textContent = error.message; }
+  } catch (error) { $('status').dataset.tone = 'error'; $('status').textContent = error.message; }
 });
 for (const id of ['child', 'answers']) $(id).addEventListener('click', () => {
   const details = $('retest-details');

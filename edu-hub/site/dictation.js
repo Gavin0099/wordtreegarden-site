@@ -3,7 +3,8 @@
   const PAGE_SIZE = 8, SPELLING_PAGE_SIZE = 6, MAX_WORDS = 120, MAX_WORD = 48, MAX_HINT = 60;
   function mount(host, options = {}) {
     const spelling = options.mode === "spelling", cards = options.mode === "cards";
-    host.innerHTML = `<section class="dictation" aria-label="${spelling ? '英文拼字練習單' : '英文單字聽寫卷'}製作工具">
+    const toolLabel = cards ? '英文單字卡' : spelling ? '英文拼字練習單' : '英文單字聽寫卷';
+    host.innerHTML = `<section class="dictation" aria-label="${toolLabel}製作工具">
       <div class="dictation-editor">
       <div class="english-pack-picker"><button type="button" id="english-example">一鍵使用範例</button><label for="english-pack">選擇現成字包</label><select id="english-pack"><option value="">請選擇年段與主題</option></select></div>
       <label for="dictation-input">輸入英文單字</label>
@@ -17,8 +18,8 @@
         <label>重現出題順序的號碼 <input id="dictation-seed" type="number" min="0" max="4294967295" value="1"></label>
         <p>依輸入順序出題時，保留大小寫、連字號、空格及重複項目。最多 120 題，英文每項 48 字、提示 60 字。</p>
       </details>
-      <button type="button" id="dictation-shuffle">重新抽題</button>
-      <label>出題數（留白為全部） <input id="dictation-question-count" type="number" min="1" max="120" placeholder="全部"></label>
+      <button type="button" id="dictation-shuffle">${cards ? '重新排序' : '重新抽題'}</button>
+      <label>${cards ? '卡片張數' : '出題數'}（留白為全部） <input id="dictation-question-count" type="number" min="1" max="120" placeholder="全部"></label>
       <span id="dictation-count" aria-live="polite">0 項</span>
       <button type="button" id="dictation-generate">產生預覽</button>
       <span id="dictation-status" role="status" aria-live="polite">請先輸入單字，產生預覽。</span>
@@ -44,6 +45,7 @@
       </div>
       <aside class="english-app-card"><strong>想讓孩子繼續練習英文？</strong><p>下載字樹花園 App，陪孩子一起學習。</p><a href="https://apps.apple.com/tw/app/id6797821317">下載字樹花園 App</a></aside>
       </div>
+      ${cards ? '<section class="cards-empty" aria-label="單字卡預覽"><h2>單字卡預覽</h2><p>輸入英文單字或使用範例，按「產生預覽」就能查看卡片。</p></section>' : ''}
       </section>`;
     const input = host.querySelector('#dictation-input');
     const status = host.querySelector('#dictation-status');
@@ -72,7 +74,7 @@
     let previousMaterialCount = 0, countEdited = false;
     const questionCount = host.querySelector('#dictation-question-count');
     function selectedCount() {
-      if (questionCount.value === '') { if (cards && materials.length > 30) throw Error('單字卡最多 30 張，請填寫出題數。'); return materials.length; }
+      if (questionCount.value === '') { if (cards && materials.length > 30) throw Error('單字卡最多 30 張，請填寫卡片張數。'); return materials.length; }
       const count = Number(questionCount.value);
       if (!Number.isInteger(count) || count < 1 || count > materials.length || (cards && count > 30))
         throw Error(`出題數請填 1 至 ${cards ? Math.min(30, materials.length) : materials.length}，或留白使用全部。`);
@@ -125,7 +127,7 @@
       if(recipe.order.length!==parsed.length || new Set(recipe.order).size!==parsed.length || recipe.order.some(i=>!Number.isInteger(i)||i<0||i>=parsed.length) || !Number.isInteger(recipe.seed)||recipe.seed<0||recipe.seed>4294967295 || typeof recipe.shuffled!=='boolean' || !Number.isInteger(recipe.count) || recipe.count<1 || recipe.count>parsed.length) { input.value=old; throw Error('練習順序格式錯誤。'); }
       const projectedCount = cards ? Math.min(recipe.count, 30) : recipe.count;
       materials=parsed; order=[...recipe.order]; shuffled=recipe.shuffled; questionCount.value=projectedCount===parsed.length?'':projectedCount; seedInput.value=recipe.seed; host.querySelector('#dictation-random').checked=shuffled; applyOrder(); acceptSettings(); results.hidden=false; updateCount(); render();
-      if (cards) status.textContent = `已載入 ${materials.length} 項教材，依原順序選取 ${projectedCount} 張${recipe.count > 30 ? `（原出題數 ${recipe.count}，單字卡最多 30 張）` : ''}。可修改出題數或調整文字，再重新產生預覽；原保留教材不會自動變更。`;
+      if (cards) status.textContent = `已載入 ${materials.length} 項教材，依原順序選取 ${projectedCount} 張${recipe.count > 30 ? `（原出題數 ${recipe.count}，單字卡最多 30 張）` : ''}。可修改張數或調整文字，再重新產生預覽；原保留教材不會自動變更。`;
     }
     function updateCount(){host.querySelector('#dictation-count').textContent=`${input.value.split(/\r\n|\r|\n/).filter(x=>x.trim()).length} 項`;}
 
@@ -141,6 +143,8 @@
         const word = parts[0].trim();
         const hint = (parts[1] || '').trim();
         if(!word) throw Error(`第 ${i+1} 行缺少英文單字或詞組。`);
+        if(cards && !/\p{Script=Latin}/u.test(word))
+          throw Error('第 ' + (i + 1) + ' 行請輸入英文單字或片語，例如 ice cream。');
         if(word.length>MAX_WORD || hint.length>MAX_HINT) throw Error(`第 ${i+1} 行太長：英文最多 ${MAX_WORD} 字，提示最多 ${MAX_HINT} 字。`);
         rows.push({word,hint});
       }
@@ -151,7 +155,7 @@
     function cardPage(slice, pageIndex, totalPages) {
       return `<div class="dictation-page-frame"><article class="dictation-page cards-page" data-sheet="cards" aria-label="單字卡 第 ${pageIndex+1} 頁">
       <header class="cards-head">英文單字卡 · 字樹花園 · 字樹學習園地 · wordtreegarden.com <span>沿線剪下 · ${pageIndex+1} / ${totalPages}</span></header>
-      <div class="cards-grid">${slice.map(item => `<div class="word-card"><strong>${escape(item.word)}</strong><span>${item.hint ? escape(item.hint) : '未提供中文提示'}</span></div>`).join('')}</div>
+      <div class="cards-grid">${slice.map(item => `<div class="word-card"><strong>${escape(item.word)}</strong>${item.hint ? '<span>' + escape(item.hint) + '</span>' : ''}</div>`).join('')}</div>
       <div class="print-brand-footer"><img src="/assets/qr-wordtreegarden.svg" alt=""><span>字樹花園 wordtreegarden.com · 免費國小國語、英文與閱讀練習單</span></div></article></div>`;
     }
     function page(role, slice, pageIndex, totalPages, offset = pageIndex * (spelling ? SPELLING_PAGE_SIZE : PAGE_SIZE), columns = false) {
@@ -226,9 +230,9 @@
       radio.addEventListener('change', render);
     });
     host.querySelector('#dictation-shuffle').addEventListener('click', () => {
-      try { materials=parse(); const adjustment=adjustInheritedCount(); const next=(seedValue()+1)>>>0; seedInput.value=next; shuffled=true; host.querySelector('#dictation-random').checked=true; order=ordered(next); applyOrder(); acceptSettings(); results.hidden=false; render(); status.textContent=`${adjustment}已重新抽題。`; } catch(e){ dirty=true; items=[]; results.hidden=true; preview.replaceChildren(); status.textContent=e.message; }
+      try { materials=parse(); const adjustment=adjustInheritedCount(); const next=(seedValue()+1)>>>0; seedInput.value=next; shuffled=true; host.querySelector('#dictation-random').checked=true; order=ordered(next); applyOrder(); acceptSettings(); results.hidden=false; render(); status.textContent=`${adjustment}已${cards ? '重新排序' : '重新抽題'}。`; } catch(e){ dirty=true; items=[]; results.hidden=true; preview.replaceChildren(); status.textContent=e.message; }
     });
-    questionCount.addEventListener('input',()=>{countEdited=true; dirty=true; if(items.length){items=[];results.hidden=true;preview.replaceChildren();status.textContent='出題數已變更，請重新產生預覽。';}});
+    questionCount.addEventListener('input',()=>{countEdited=true; dirty=true; if(items.length){items=[];results.hidden=true;preview.replaceChildren();status.textContent=(cards ? '卡片張數' : '出題數') + '已變更，請重新產生預覽。';}});
     host.querySelector('#dictation-random').addEventListener('change',()=>{dirty=true; if(items.length){items=[];results.hidden=true;preview.replaceChildren();status.textContent='排序設定已變更，請重新產生預覽。';}});
     seedInput.addEventListener('input',()=>{ dirty=true; if(items.length){items=[];results.hidden=true;preview.replaceChildren();status.textContent='設定已變更，請重新產生預覽。';} });
     if(spelling || cards){host.querySelector('.dictation-toolbar fieldset').hidden=true; host.querySelector('label[for="dictation-input"]').textContent=cards?'輸入單字卡內容':'輸入拼字練習單字';}

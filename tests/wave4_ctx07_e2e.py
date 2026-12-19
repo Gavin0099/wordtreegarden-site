@@ -22,7 +22,7 @@ try:
   rp.locator('[data-source=review]').click()
   expect(rp.locator('#words')).to_have_value(''); expect(rp.locator('#print')).to_be_disabled()
   expect(rp.locator('#status')).to_contain_text('目前沒有勾選的國語重練項目')
-  rp.locator('#generate').click(); expect(rp.locator('#pages')).not_to_contain_text('天空')
+  expect(rp.locator('#generate')).to_be_disabled(); expect(rp.locator('#pages')).not_to_contain_text('天空')
   rp.locator('[data-source=textbook]').click(); expect(rp.locator('#words')).to_have_value('天空')
   print('RETEST-G0B/G0C PASS', flush=True)
   rp.locator('[data-exam-mode=context]').click(); rp.locator('#ctx-targets-input').fill('天空')
