@@ -66,6 +66,58 @@ for html_file in [root / urlparse(u).path.strip('/') / 'index.html' for u in url
 worksheet = (root / 'zh-worksheet/index.html').read_text(encoding='utf-8')
 assert 'moedict-data-csld' in worksheet and '教育部權威資料庫' not in (root / 'zh-worksheet/script.js').read_text(encoding='utf-8')
 assert 'hanzi-writer' in (root / 'vendor/LICENSES.txt').read_text(encoding='utf-8')
+# GROW-F01: static article content, image weight, structured data, FAQs and sitemap lastmod.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'edu-hub/site'))
+import pages as site_pages
+html_by_url = {u: (root / urlparse(u).path.strip('/') / 'index.html').read_text(encoding='utf-8') for u in urls}
+for url, html in html_by_url.items():
+    assert 'story-bookshelf.png' not in html and '<img hidden class="hero-art"' not in html, url
+    for src in re.findall(r'<img\b[^>]*\bsrc="(/assets/[^"]+)"', html):
+        assert (root / src[1:]).stat().st_size <= 300 * 1024, (url, src)
+    description = re.search(r'<meta name="description" content="([^"]*)"', html).group(1)
+    assert description and not description.startswith('字樹花園。'), url
+    assert '<meta name="twitter:card" content="summary_large_image">' in html, url
+    parsed = Page(); parsed.feed(html)
+    types = [entry.get('@type') for entry in parsed.data]
+    if url == origin + '/':
+        site, org = parsed.data[0], parsed.data[1]
+        assert site['@type'] == 'WebSite' and site['name'] == '字樹花園' and site['url'] == origin + '/'
+        assert org['@type'] == 'Organization' and org['@id'] == origin + '/#organization' and org['logo'].endswith('/assets/brand-512.png')
+        assert '字樹花園' in description
+    else:
+        assert 'WebSite' not in types and 'Organization' not in types, (url, types)
+reading = {'reading': ('bookshelf', None)} | {'reading/' + slug: (slug, lesson) for slug, lesson in site_pages.READING_LESSONS.items()}
+for route, (slug, lesson) in reading.items():
+    url = origin + '/' + route + '/'; html = html_by_url[url]
+    art = site_pages.READING_ART[slug]
+    hero = re.search(r'<img class="hero-art"[^>]*>', html).group(0)
+    assert f'src="{art["src"]}"' in hero and f'alt="{art["alt"]}"' in hero and 'width="960" height="640"' in hero, (route, hero)
+    title = re.search(r'<title>([^<]+)</title>', html).group(1)
+    description = re.search(r'<meta name="description" content="([^"]*)"', html).group(1)
+    assert '閱讀理解' in title and title.endswith('｜字樹花園'), title
+    assert '年級' in description and '4 題' in description and '列印' in description, description
+    parsed = Page(); parsed.feed(html); article = parsed.data[0]
+    assert article['@type'] == 'Article' and article['headline'] and article['inLanguage'] == 'zh-Hant-TW', route
+    assert article['publisher']['@id'] == origin + '/#organization' and article['image'] == origin + art['src'], route
+    if lesson:
+        band, genre = site_pages.reading_labels(lesson)
+        assert f'<p class="eyebrow">{band}閱讀 · {genre}</p>' in html, route
+        stems = re.findall(r'<li>([^<]+)</li>', re.search(r'<section class="question-preview".*?</section>', html, re.S).group(0))
+        assert stems == [item['q'] for item in lesson['questions']], route
+        assert 'data-check' not in html and 'class="feedback"' not in html, route
+faq_sets = []
+for tool in ('chinese-worksheet', 'chinese-exam', 'english-dictation', 'english-spelling', 'english-flashcards'):
+    parsed = Page(); parsed.feed(html_by_url[origin + '/tools/' + tool + '/'])
+    faq, = [entry for entry in parsed.data if entry.get('@type') == 'FAQPage']
+    questions = tuple(q['name'] for q in faq['mainEntity'])
+    assert len(questions) > 3 and all(q in html_by_url[origin + '/tools/' + tool + '/'] for q in questions), tool
+    faq_sets.append(questions)
+assert len(set(faq_sets)) == len(faq_sets)
+sitemap_entries = ET.fromstring(raw['sitemap.xml']).findall('{http://www.sitemaps.org/schemas/sitemap/0.9}url')
+lastmods = [entry.findtext('{http://www.sitemaps.org/schemas/sitemap/0.9}lastmod') for entry in sitemap_entries]
+assert all(value is None or re.fullmatch(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:Z|[+-]\d\d:\d\d)', value) for value in lastmods), lastmods
+if any(lastmods):
+    assert all(lastmods), 'lastmod must be present for every URL or none'
 for name in ('sitemap.xml', 'llms.txt', 'resources.json'):
     for forbidden in ('/account', '/workbench', '/sync', '/teacher', '/english-trial', '/beta'):
         assert forbidden not in raw[name], (name, forbidden)

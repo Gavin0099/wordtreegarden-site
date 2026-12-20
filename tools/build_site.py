@@ -7,6 +7,7 @@ from html.parser import HTMLParser
 import json
 from pathlib import Path
 import re
+import subprocess
 import sys
 from urllib.parse import urlsplit, urlunsplit
 from xml.etree.ElementTree import Element, SubElement, indent, tostring
@@ -40,6 +41,71 @@ STUBS = {
     'cloudStorage.js': b"// Local-only adapter.\nexport function openPageStorage() { return null; }\nexport function cloudPageUrl() { return '/tools/chinese-worksheet/'; }\n",
     'googleAuth.js': b"// No authentication.\nexport function syncPageUrl() { return '/tools/chinese-worksheet/'; }\n",
 }
+
+ORGANIZATION_ID = ORIGIN + '/#organization'
+ORGANIZATION = {'@type': 'Organization', '@id': ORGANIZATION_ID, 'name': '字樹花園', 'url': ORIGIN + '/',
+                'logo': ORIGIN + '/assets/brand-512.png', 'email': 'hello@wordtreegarden.com'}
+PAGE_TEMPLATES = {'resources': 'resources.html', 'privacy': 'privacy.html', 'credits': 'credits.html', 'exam': 'exam.html',
+                  'reading': 'reading.html', 'reading-library': 'reading-library.html'}
+
+
+def page_sources(route):
+    """Files whose committed changes alter a public page's main content."""
+    if route == 'app':
+        return ['edu-hub/site/app.html']
+    page = pages.PAGES[route]
+    sources = ['edu-hub/site/' + PAGE_TEMPLATES.get(page.subject, 'index.html')]
+    if page.subject in ('reading', 'reading-library'):
+        sources += ['edu-hub/site/reading-lessons.js', 'edu-hub/site/reading-art.js']
+    if not route or route.startswith(('tools/', 'reading')):
+        sources.append('edu-hub/site/pages.py')
+    return sources
+
+
+def git_lastmod(paths):
+    """Commit time of the newest change, or None when the history cannot say."""
+    try:
+        shallow = subprocess.run(['git', 'rev-parse', '--is-shallow-repository'], cwd=ROOT,
+                                 capture_output=True, text=True, check=True).stdout.strip()
+        if shallow != 'false':
+            return None
+        stamp = subprocess.run(['git', 'log', '-1', '--format=%cI', '--', *paths], cwd=ROOT,
+                               capture_output=True, text=True, check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return stamp or None
+
+
+def structured_data(item, route, page):
+    """Schema.org data for one public page; WebSite and Organization only on the home page."""
+    base = {'@context': 'https://schema.org', 'name': item['title'], 'description': item['summary'], 'url': item['url'],
+            'inLanguage': 'zh-Hant-TW'}
+    if item['id'] == 'home':
+        return [{'@context': 'https://schema.org', '@type': 'WebSite', 'name': '字樹花園',
+                 'alternateName': ['Word Tree Garden', 'wordtreegarden.com'], 'url': ORIGIN + '/',
+                 'inLanguage': 'zh-Hant-TW', 'publisher': {'@id': ORGANIZATION_ID}},
+                {'@context': 'https://schema.org', **ORGANIZATION}]
+    if item['category'] == 'tool':
+        return [{**base, '@type': 'WebApplication', 'applicationCategory': 'EducationalApplication', 'operatingSystem': 'Any',
+                 'isAccessibleForFree': True, 'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'TWD'}}]
+    if item['category'] == 'article':
+        slug = route.removeprefix('reading/') if route.startswith('reading/') else 'bookshelf'
+        lesson = pages.READING_LESSONS.get(slug, {'gradeBand': 'low'})
+        art = pages.READING_ART.get(slug)
+        article = {**base, '@type': 'Article', 'headline': page.heading,
+                   'author': {'@type': 'Organization', '@id': ORGANIZATION_ID, 'name': '字樹花園', 'url': ORIGIN + '/'},
+                   'publisher': {'@type': 'Organization', '@id': ORGANIZATION_ID, 'name': '字樹花園', 'url': ORIGIN + '/',
+                                 'logo': {'@type': 'ImageObject', 'url': ORIGIN + '/assets/brand-512.png'}},
+                   'isAccessibleForFree': True,
+                   'educationalLevel': '國小' + pages.READING_BANDS[lesson.get('gradeBand', 'low')],
+                   'genre': '閱讀理解'}
+        if art:
+            article['image'] = ORIGIN + art['src']
+        return [article]
+    kind = 'CollectionPage' if route in ('resources', 'reading/library') else 'WebPage'
+    return [{**base, '@type': kind, 'isPartOf': {'@type': 'WebSite', 'name': '字樹花園', 'url': ORIGIN + '/'},
+             'publisher': {'@id': ORGANIZATION_ID}}]
+
 
 def checked(path, digest):
     data = path.read_bytes()
@@ -227,18 +293,15 @@ def build_hub(photo_assets=None, english_trial_dir=None, english_app_url=None,
             meta = re.sub(r'<meta name="(?:description|robots)"[^>]*>\s*', '', meta)
             meta = re.sub(r'<link rel="canonical"[^>]*>\s*', '', meta)
             html = html.replace('</head>', meta + '</head>', 1)
-        kind = {'article': 'Article', 'tool': 'WebApplication', 'website': 'WebSite'}[item['category']]
-        structured = {'@context': 'https://schema.org', '@type': kind, 'name': item['title'],
-                      'description': item['summary'], 'url': item['url']}
-        if kind == 'WebApplication':
-            structured.update({'applicationCategory': 'EducationalApplication', 'operatingSystem': 'Any',
-                               'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'TWD'}})
-        data = json.dumps(structured, ensure_ascii=False).replace('<', '\\u003c')
-        html = html.replace('</head>', '<script type="application/ld+json">' + data + '</script>\n</head>', 1)
+        route = '' if item['id'] == 'home' else item['id']
+        page = pages.PAGES.get(route)
+        for structured in structured_data(item, route, page):
+            data = json.dumps(structured, ensure_ascii=False).replace('<', '\\u003c')
+            html = html.replace('</head>', '<script type="application/ld+json">' + data + '</script>\n</head>', 1)
         if item['id'] in pages.PAGES and pages.PAGES[item['id']].subject in pages.GUIDE_TOPICS:
             faq = {'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity': [
                 {'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}}
-                for q, a in pages.GUIDE_FAQ]}
+                for q, a in pages.tool_faq(pages.PAGES[item['id']].subject)]}
             html = html.replace('</head>', '<script type="application/ld+json">' + json.dumps(faq, ensure_ascii=False).replace('<', '\\u003c') + '</script>\n</head>', 1)
         if item['category'] in ('article', 'tool'):
             html = html.replace('</head>', '<script defer src="/share.js"></script>\n</head>', 1)
@@ -248,7 +311,11 @@ def build_hub(photo_assets=None, english_trial_dir=None, english_app_url=None,
     files['share.js'] = (SITE / 'share.js').read_bytes()
     xml = Element('urlset', xmlns='http://www.sitemaps.org/schemas/sitemap/0.9')
     for item in catalog:
-        SubElement(SubElement(xml, 'url'), 'loc').text = item['url']
+        entry = SubElement(xml, 'url')
+        SubElement(entry, 'loc').text = item['url']
+        lastmod = git_lastmod(page_sources('' if item['id'] == 'home' else item['id']))
+        if lastmod:
+            SubElement(entry, 'lastmod').text = lastmod
     indent(xml)
     files['sitemap.xml'] = tostring(xml, encoding='utf-8', xml_declaration=True) + b'\n'
     files['robots.txt'] = f'User-agent: *\nDisallow:\nSitemap: {ORIGIN}/sitemap.xml\n'.encode()
