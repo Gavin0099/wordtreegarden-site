@@ -93,16 +93,14 @@ jobs:
             --english-trial-dir "$RUNNER_TEMP/english-trial" --english-trial-pin \
             --english-trial-presentation "$ENGLISH_PRESENTATION"
           python hub-source/tools/build_site.py --out "$LEGACY" --mode legacy
-          cp -a "$CANDIDATE" "$RUNNER_TEMP/stock-hub"
-          bash tools/run_catalog_check.sh pub02-catalog python hub-source/tools/include_115_catalog.py "$CANDIDATE" --practice
           bash tools/run_catalog_check.sh pub02-build-boundaries python hub-source/tools/check_site_build.py "$CANDIDATE" "$LEGACY"
           python tools/pub02_candidate.py --source hub-source --site "$CANDIDATE" \
             --archive-directory "$RUNNER_TEMP/candidate-package" --receipts "$RECEIPTS" \
             --english-presentation "$ENGLISH_PRESENTATION"
           if [[ "$ENGLISH_PRESENTATION" == linked ]]; then
-            printf '%s\n' 'Hub candidate 3b371b2 reproduced with the linked English trial.' >> "$GITHUB_STEP_SUMMARY"
+            printf '%s\n' 'Hub candidate 3b371b2 without the lesson catalog reproduced with the linked English trial.' >> "$GITHUB_STEP_SUMMARY"
           else
-            printf '%s\n' 'Revised Hub candidate reproduced with the English trial in direct mode.' >> "$GITHUB_STEP_SUMMARY"
+            printf '%s\n' 'Hub candidate 3b371b2 without the lesson catalog reproduced with the English trial in direct mode.' >> "$GITHUB_STEP_SUMMARY"
           fi
       - name: Check public browser behavior, parity, SEO and curriculum
         working-directory: hub-source
@@ -113,12 +111,11 @@ jobs:
             --base-ref HEAD^1 --report "$RUNNER_TEMP/feature-parity.json"
           check pub02-discovery python tests/funnel01_discovery_audit.py "$CANDIDATE" chromium
           check pub02-pwa python tests/d3b_site_pwa.py "$CANDIDATE" chromium
-          check pub02-curriculum python tests/cat300_release.py --directory "$CANDIDATE" --channel chromium
-          python tests/r11p_lesson_flow.py --directory "$RUNNER_TEMP/stock-hub" \
+          python tests/r11p_lesson_flow.py --directory "$CANDIDATE" \
             --channel chromium --receipt "$RUNNER_TEMP/lesson-flow.json"
       - name: Check the actual candidate with local OCR
         run: |
-          bash tools/run_catalog_check.sh pub02-ocr python tests/r11p_photo_flow.py --included-catalog --directory "$CANDIDATE" \
+          bash tools/run_catalog_check.sh pub02-ocr python tests/r11p_photo_flow.py --directory "$CANDIDATE" \
             --browser chromium --receipt "$RUNNER_TEMP/photo-flow.json"
       - name: Verify direct URLs and worker transition over loopback HTTPS
         run: |
