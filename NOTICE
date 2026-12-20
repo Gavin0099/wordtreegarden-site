@@ -1,0 +1,82 @@
+字樹花園 wordtreegarden.com — Third-party data and software notice
+==================================================================
+
+The reading passages, context stories, 114-2 theme practice words, illustrations
+and site code are written or produced by Word Tree Garden. The site also uses the
+third-party data and software listed below under their own terms. The public
+version of this notice is https://wordtreegarden.com/credits/ .
+
+Fonts
+-----
+- 教育部標準楷書 4.0 (TW-MOE-Std-Kai), © 中華民國教育部 (Ministry of Education, ROC).
+  CC BY-ND 3.0 TW. Distributed unmodified.
+  edu-hub/chinese-runtime/fonts/edukai-4.0.ttf, see fonts/README.md.
+  https://language.moe.gov.tw/material/info?m=9fe3fe82-8bbf-44c0-961d-873ea079e284
+
+Stroke outlines
+---------------
+- AnimCJK (pinned commit), Make Me a Hanzi, Hanzi Writer Data 2.0.1, all derived
+  from Arphic PL KaitiM GB / Big5. Arphic Public License; full text in
+  edu-hub/chinese-runtime/stroke-data/ARPHICPL.txt. Modifications are recorded in
+  edu-hub/chinese-runtime/stroke-data/README.md.
+- Stroke order is checked against the MOE stroke-order site
+  https://stroke-order.learningweb.moe.edu.tw/ (reference only; no data copied).
+
+Character readings, radicals and stroke counts (db_core.js)
+------------------------------------------------------------
+- edu-hub/chinese-runtime/db_core.js (window.MOE_DATA, 4,807 characters).
+  Readings (zhuyin), radicals and total stroke counts come from 中華語文知識庫
+  dictionary data, obtained through the moedict project's g0v/moedict-data-csld
+  (dict-csld.json), which is labelled CC BY-NC-ND 4.0.
+  https://github.com/g0v/moedict-data-csld
+  The character set follows the MOE 4,808 common-character list as compiled in
+  ButTaiwan/cjktables (edu_standard_1.txt; no license file in that repository).
+  Note: the variable name MOE_DATA is historical. This data is NOT published by
+  the Ministry of Education.
+- Fallback readings: Unicode Unihan 17.0.0, © Unicode, Inc., Unicode License v3.
+  See edu-hub/site/PHONETIC-NOTICE.md.
+
+Lesson character lists and lesson titles
+----------------------------------------
+- 115-1 per-lesson writing and reading characters for 康軒, 南一 and 翰林 are
+  compiled from the Academia Sinica Brain and Language Laboratory workbook
+  「115上114下學期生字表」(2026-07-23). Only publisher, grade, lesson number and
+  characters are kept. The workbook is not stored in Git; CI downloads it and
+  verifies its hash (tools/include_115_catalog.py). Rights analysis:
+  deployment/CAT-300-rights.md.
+- Lesson titles reference 教育部教育百科 (https://pedia.cloud.edu.tw/),
+  fetched by tools/lesson_references.py.
+- 114-2 theme practice words (tools/garden_practice_114.txt) are written by
+  Word Tree Garden and mapped to lessons by number and title only.
+- 康軒, 南一 and 翰林 are names of their respective publishers. Word Tree Garden
+  is not affiliated with or endorsed by them or by the institutions above.
+
+Photo text recognition
+----------------------
+- PaddleOCR PP-OCRv5 mobile recognition model and character list, Apache-2.0,
+  converted to ONNX by RapidOCR. License text shipped as
+  photo/photo-ocr-assets/paddleocr-license.txt.
+- ONNX Runtime Web 1.22.0, © Microsoft Corporation, MIT. License text shipped as
+  photo/photo-ocr-assets/onnxruntime-license.txt.
+  Both are downloaded and hash-checked by tools/fetch_photo_assets.py.
+
+Browser libraries (edu-hub/site/vendor, full texts in LICENSES.txt)
+-------------------------------------------------------------------
+- Bootstrap 5.3.0 — MIT
+- html2canvas 1.4.1 — MIT
+- jsPDF 2.5.1 — MIT
+- cnchar, cnchar-order, cnchar-draw, cnchar-trad 3.2.6 — MIT
+- hanzi-writer (bundled in cnchar-draw) — MIT, © David Chanin
+
+English trial
+-------------
+- Built from Gavin0099/english-vocab-trainer at the pinned commit in
+  edu-hub/english-trial-pin.json; see that repository's THIRD_PARTY_NOTICES.md.
+  Word audio is generated with Google Cloud Text-to-Speech.
+
+Trademarks
+----------
+- App Store and the Apple logo are trademarks of Apple Inc. The App Store badge
+  is used unmodified according to Apple's marketing guidelines.
+
+Contact for rights questions: hello@wordtreegarden.com

@@ -62,10 +62,12 @@ const STROKE_PATH = new RegExp(
 let charDB = {};
 
 // Direct Load from db_core.js (Silver Bullet Solution)
+// window.MOE_DATA is a legacy variable name. The readings, radicals and stroke counts in
+// db_core.js come from 中華語文知識庫 via g0v/moedict-data-csld (CC BY-NC-ND 4.0), not the Ministry of Education.
 function loadCharDatabase() {
     if (window.MOE_DATA) {
         charDB = window.MOE_DATA;
-        console.log("✅ 教育部權威資料庫已掛載，字數：", Object.keys(charDB).length);
+        console.log("✅ 單字注音資料庫（中華語文知識庫，萌典專案整理）已掛載，字數：", Object.keys(charDB).length);
     } else {
         console.error("❌ 嚴重錯誤：找不到 window.MOE_DATA，請確認 db_core.js 有正確載入！");
         // Fallback to empty to prevent crash
@@ -918,7 +920,7 @@ function createCharColumn(char, pronunciationOverride) {
         // Try MOE DB first (Global Variable)
         if (charDB[char]) {
             const entry = charDB[char];
-            console.log('📚 使用教育部資料:', char);
+            console.log('📚 使用單字注音資料庫:', char);
 
             // Zhuyin: Use the first pronunciation from the array
             charData.zhuyin = (Array.isArray(entry.zhuyin) && entry.zhuyin.length > 0)

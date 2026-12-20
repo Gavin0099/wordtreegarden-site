@@ -37,7 +37,7 @@ items = json.loads(raw['resources.json'])
 urls = {item['url'] for item in items}
 sitemap = {x.text for x in ET.fromstring(raw['sitemap.xml']).iter('{http://www.sitemaps.org/schemas/sitemap/0.9}loc')}
 links = {angle or plain for angle, plain in re.findall(r'\]\(\s*(?:<([^>]*)>|([^\s)]*))(?:\s+[^)]*)?\)', raw['llms.txt'])}
-assert len(items) == len(urls) == 31 and urls == sitemap == links
+assert len(items) == len(urls) == 32 and urls == sitemap == links
 assert set(re.findall(r'https?://[^\s)>"]+', raw['llms.txt'])) == urls
 check_robots(raw['robots.txt'])
 for item in items:
@@ -48,6 +48,24 @@ for url in urls:
     page = Page(); page.feed((root / path.strip('/') / 'index.html').read_text(encoding='utf-8'))
     assert page.canonical == [url] and all(page.meta.get('og:' + x) for x in ('title', 'description', 'url', 'image', 'type'))
     assert page.meta['og:url'] == url and page.data and page.data[0]['url'] == url
+# REL-C01: public data source and license credits, linked from every shared footer.
+assert origin + '/credits/' in urls
+credits = (root / 'credits/index.html').read_text(encoding='utf-8')
+for term in ('教育部標準楷書', 'CC BY-ND', 'Arphic Public License', 'AnimCJK', 'Unihan', 'Unicode License',
+             '中華語文知識庫', 'g0v/moedict-data-csld', '姓名標示－非商業性－禁止改作 4.0', '並非教育部發布',
+             '中央研究院大腦與語言實驗室', '115上114下學期生字表', '教育百科', '字樹花園自編',
+             'PP-OCRv5', 'Apache License 2.0', 'ONNX Runtime Web', 'MIT License', 'Hanzi Writer',
+             'Google Cloud Text-to-Speech', 'hello@wordtreegarden.com'):
+    assert term in credits, term
+for claim in ('已取得授權', '經授權', '授權使用本站'):
+    assert claim not in credits, claim
+for local in re.findall(r'href="(/[^"#]+)"', credits):
+    assert (root / local.strip('/')).is_file() or (root / local.strip('/') / 'index.html').is_file(), local
+for html_file in [root / urlparse(u).path.strip('/') / 'index.html' for u in urls] + [root / 'zh-worksheet/index.html', root / '404.html']:
+    assert '<a href="/credits/">資料來源與授權</a>' in html_file.read_text(encoding='utf-8'), html_file
+worksheet = (root / 'zh-worksheet/index.html').read_text(encoding='utf-8')
+assert 'moedict-data-csld' in worksheet and '教育部權威資料庫' not in (root / 'zh-worksheet/script.js').read_text(encoding='utf-8')
+assert 'hanzi-writer' in (root / 'vendor/LICENSES.txt').read_text(encoding='utf-8')
 for name in ('sitemap.xml', 'llms.txt', 'resources.json'):
     for forbidden in ('/account', '/workbench', '/sync', '/teacher', '/english-trial', '/beta'):
         assert forbidden not in raw[name], (name, forbidden)
