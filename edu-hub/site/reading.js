@@ -285,7 +285,7 @@ if (!['student', 'parent'].includes(params.get('print')) && (!slug || lesson)) {
   });
   window.addEventListener('edu-reading-changed', refresh);
 }
-const student=`<article class="sheet student-sheet"><div class="print-brand">字樹花園 · 字樹學習園地 · wordtreegarden.com</div><h1>${title}</h1><p class="sheet-meta">閱讀練習單　　姓名：____________　　日期：____________</p><div class="sheet-story">${passages.map(p=>`<p>${p}</p>`).join('')}</div><h2>讀一讀，圈出一個答案</h2>${questions.map((q,i)=>`<div class="sheet-question"><strong>${i+1}．${q.q}</strong><div class="sheet-options">${q.options.map((o,j)=>`<div class="sheet-option"><span class="option-mark">（${labels[j]}）</span><span>${o}</span></div>`).join('')}</div></div>`).join('')}<p class="provenance">原創文章與題目</p><div class="print-brand-footer"><img src="/assets/qr-wordtreegarden.svg" alt=""><span>字樹花園 wordtreegarden.com · 免費國小國語、英文與閱讀練習單</span></div></article>`;
+const student=`<article class="sheet student-sheet"><div class="print-brand">字樹花園 · 字樹學習園地 · wordtreegarden.com</div><h1>${title}</h1><p class="sheet-meta">閱讀練習單　　姓名：____________　　日期：____________</p><div class="sheet-story">${passages.map(p=>`<p>${p}</p>`).join('')}</div><h2>讀一讀，圈出一個答案</h2>${questions.map((q,i)=>`<div class="sheet-question"><strong>${i+1}．${q.q}</strong><div class="sheet-options">${q.options.map((o,j)=>`<div class="sheet-option"><span class="option-mark">（${labels[j]}）</span><span>${o}</span></div>`).join('')}</div></div>`).join('')}<p class="provenance">原創文章與題目</p><div class="print-brand-footer"><img src="/assets/qr-print-r.svg" alt=""><span>字樹花園 wordtreegarden.com · 免費國小國語、英文與閱讀練習單</span></div></article>`;
 const parent = `
   <article class="sheet parent-sheet">
     <div class="print-brand">字樹花園 · 字樹學習園地 · wordtreegarden.com</div>
@@ -299,6 +299,6 @@ const parent = `
         <p>${q.why[q.correct]}</p>
       </section>`).join('')}
     <p class="provenance">閱讀理解 · 家長用　｜　原創教材</p>
-    <div class="print-brand-footer"><img src="/assets/qr-wordtreegarden.svg" alt=""><span>字樹花園 wordtreegarden.com · 免費國小國語、英文與閱讀練習單</span></div>
+    <div class="print-brand-footer"><img src="/assets/qr-print-r.svg" alt=""><span>字樹花園 wordtreegarden.com · 免費國小國語、英文與閱讀練習單</span></div>
   </article>`;
-const mode=new URLSearchParams(location.search).get('print');document.querySelector('#print-content').innerHTML=mode==='parent'?parent:student;if(mode==='student'||mode==='parent'){document.querySelector('#reading-app').hidden=true;document.querySelector('#print-view').hidden=false}document.querySelector('#print-button').addEventListener('click',()=>window.print());
+const mode=new URLSearchParams(location.search).get('print');document.querySelector('#print-content').innerHTML=mode==='parent'?parent:student;if(mode==='student'||mode==='parent'){document.querySelector('#reading-app').hidden=true;document.querySelector('#print-view').hidden=false}document.querySelector('#print-button').addEventListener('click',()=>{window.wtgTrack?.('print_request',{tool:'reading',method:'print_dialog'});window.print()});

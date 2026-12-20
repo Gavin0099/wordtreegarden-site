@@ -738,6 +738,7 @@ window.EduChinese = {
         const missingReading = settings.showZhuyin ? win.document.querySelectorAll("#sheets-container .zhuyin-missing").length : 0;
         warning.textContent = [missing.length ? `以下字目前沒有可用筆順資料：${missing.join("、")}。請參考教育部筆順資料。` : "", missingReading ? `有 ${missingReading} 字缺少注音，請逐字填寫。` : ""].filter(Boolean).join(" ");
         status.textContent = `已產生 ${pages.length} 頁。請確認預覽內容。`;
+        window.wtgTrack?.("tool_generate", { tool: "zh_worksheet", source: photoEntries ? "photo" : undefined });
       } catch (error) {
         if (current()) {
           invalidate();
@@ -809,6 +810,7 @@ window.EduChinese = {
       // engine checks the same signal immediately before saving or printing.
       const timer = setTimeout(() => controller.abort(), 90000);
       if (pdf) status.textContent = `正在產生完整 ${pages.length} 頁列印 PDF…`;
+      if (printing) window.wtgTrack?.("print_request", { tool: "zh_worksheet", method: mobilePrint ? "mobile_pdf" : "print_dialog" });
       try {
         const stopped = new Promise((_, reject) => {
           if (signal.aborted) reject(new Error("stopped"));
@@ -851,7 +853,7 @@ window.EduChinese = {
           keepPdf = true;
           return;
         }
-        if (outcome === "download") status.textContent = "PDF 已產生，請確認瀏覽器下載。";
+        if (outcome === "download") { status.textContent = "PDF 已產生，請確認瀏覽器下載。"; window.wtgTrack?.("pdf_saved", { tool: "zh_worksheet" }); }
         else if (outcome === "print-closed") status.textContent = "列印畫面已關閉，請確認是否已儲存或列印。";
         else throw new Error("Unknown export result");
       } catch (error) {

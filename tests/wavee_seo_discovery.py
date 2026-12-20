@@ -62,8 +62,11 @@ def main():
           assert guide.count() == 1 and len(guide.text_content().strip()) >= 150
           page.emulate_media(media='print'); assert guide.evaluate("el => getComputedStyle(el).display") == 'none'; page.emulate_media(media='screen')
         line_share_routes = ('/tools/chinese-worksheet/', '/tools/chinese-exam/')
+        share_utm = lambda route: ('utm_source=site_share&utm_medium=share_button&utm_campaign=share&utm_content='
+                                   + ('reading' if route == '/reading/' else route.removeprefix('/tools/').strip('/').replace('-', '_')))
         for route in (*line_share_routes, '/tools/english-dictation/', '/reading/'):
-          suffix = '?openExternalBrowser=1' if route in line_share_routes else ''
+          # GROW-E01 D2: shared copies carry fixed site_share UTM after openExternalBrowser.
+          suffix = ('?openExternalBrowser=1&' if route in line_share_routes else '?') + share_utm(route)
           expected_url = 'https://wordtreegarden.com' + route + suffix
           for width in (360,375,1440):
             page.set_viewport_size({'width':width,'height':900}); page.goto(base+route+'?share-test=local-only#main')
@@ -74,7 +77,7 @@ def main():
             page.emulate_media(media='print'); assert not button.is_visible(); page.emulate_media(media='screen')
         page.set_viewport_size({'width':390,'height':844})
         for route in line_share_routes:
-          expected_url = 'https://wordtreegarden.com' + route + '?openExternalBrowser=1'
+          expected_url = 'https://wordtreegarden.com' + route + '?openExternalBrowser=1&' + share_utm(route)
           page.goto(base + route + '?share-test=local-only#main')
           page.evaluate("""Object.defineProperty(navigator, 'share', {value: async data => { window.shared = data; }});""")
           button = page.locator('.public-share button')
