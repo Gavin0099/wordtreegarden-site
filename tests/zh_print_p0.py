@@ -4,6 +4,10 @@ from playwright.sync_api import sync_playwright, expect
 from r11ux_curriculum_private_helper import loopback
 
 
+IPHONE_UA = ('Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 '
+             '(KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1')
+
+
 def verify(data, count):
     assert data.startswith(b'%PDF-')
     assert len(re.findall(rb'/Type\s*/Page\b', data)) == count
@@ -14,7 +18,7 @@ def verify(data, count):
 with loopback(Path(sys.argv[1]).resolve()) as base, sync_playwright() as pw:
     browser = pw.chromium.launch(**({'channel': sys.argv[2]} if len(sys.argv) > 2 else {}))
     for mobile in (False, True):
-        page = browser.new_page(user_agent=('Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1' if mobile else None), accept_downloads=True)
+        page = browser.new_page(user_agent=IPHONE_UA if mobile else None, accept_downloads=True)
         page.goto(base + '/tools/chinese-worksheet/')
         page.wait_for_function("() => typeof document.querySelector('.zh-engine')?.contentWindow?.renderSheets === 'function'", timeout=30000)
         page.locator('#zh-input').fill('天地玄黃宇宙洪荒日月盈昃辰宿列張寒來暑往秋收冬藏閏餘成歲律呂調陽')
@@ -59,5 +63,52 @@ with loopback(Path(sys.argv[1]).resolve()) as base, sync_playwright() as pw:
             data = page.evaluate("async url => Array.from(new Uint8Array(await (await fetch(url)).arrayBuffer()))", fallback_url)
             verify(bytes(data), count)
         page.close()
+
+    line = browser.new_page(viewport={'width': 390, 'height': 844}, user_agent=IPHONE_UA + ' Line/15.20.0')
+    line.add_init_script("""Object.defineProperty(navigator, 'clipboard', {
+        value: {writeText: async () => { throw new Error('Mock unavailable clipboard'); }}
+    });""")
+    for route, buttons in (
+        ('/tools/chinese-worksheet/', ('#zh-download', '#zh-print')),
+        ('/tools/chinese-exam/', ('#print',)),
+    ):
+        line.goto(base + route + '?test=local-draft#main')
+        if len(buttons) == 2:
+            line.locator('#zh-input').fill('日月')
+            line.locator('#zh-generate').click()
+        else:
+            line.locator('#exam-example').click()
+            line.locator('#generate').click()
+        guide = line.locator('[data-inapp-print-hint]')
+        expect(guide).to_have_count(0)
+        for selector in buttons:
+            button = line.locator(selector)
+            expect(button).to_be_enabled(timeout=60000)
+            button.evaluate("node => node.addEventListener('click', () => { window.outputHandlerRan = true; })")
+            button.click()
+            expect(guide).to_have_count(1)
+            expect(guide).to_be_focused()
+            expect(guide.get_by_role('link')).to_have_attribute('href', base + route + '?openExternalBrowser=1')
+            assert not line.evaluate('window.outputHandlerRan')
+        guide.get_by_role('button', name='複製網址').click()
+        expect(guide.get_by_role('textbox')).to_be_visible()
+        expect(guide.get_by_role('textbox')).to_have_value(base + route)
+        line.emulate_media(media='print')
+        expect(guide).to_be_hidden()
+        line.emulate_media(media='screen')
+        guide.get_by_role('button', name='關閉').click()
+        expect(guide).to_have_count(0)
+        expect(line.locator(buttons[-1])).to_be_focused()
+    line.close()
+
+    chrome = browser.new_page(user_agent=IPHONE_UA.replace('Version/17.5', 'CriOS/131.0.0.0'))
+    chrome.add_init_script('window.print = () => { window.printRequested = true; };')
+    chrome.goto(base + '/tools/chinese-exam/')
+    chrome.locator('#exam-example').click()
+    chrome.locator('#generate').click()
+    chrome.locator('#print').click()
+    assert chrome.evaluate('window.printRequested')
+    expect(chrome.locator('[data-inapp-print-hint]')).to_have_count(0)
+    chrome.close()
     browser.close()
-print('PASS multi-page PDF and mobile fallback')
+print('PASS multi-page PDF, mobile fallback and iOS LINE external-browser guide')
