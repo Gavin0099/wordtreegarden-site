@@ -415,7 +415,7 @@ function showAppliedLesson(applied) {
 }
 const context = mountContextExam({
   loadReadings, phraseReadings:PHRASE_READINGS, invalidate, getWords:() => $('words').value,
-  onGenerated:() => renderRetestPanel(context.retestItems(), false), onLessonChange:showAppliedLesson,
+  onGenerated:() => { window.wtgTrack?.('tool_generate', {tool: 'zh_exam', source: 'context'}); renderRetestPanel(context.retestItems(), false); }, onLessonChange:showAppliedLesson,
 });
 picker.addEventListener('change', () => { sourceRevision++; if (!context.active()) { convertRevision++; clearConversionUndo(); } summary.replaceChildren(); });
 let appliedLesson = null, tabDraft = null;
@@ -662,7 +662,7 @@ function render() {
       row.append(word); list.append(row);
     }
     page.append(list, el('div', 'sheet-footer', `共 ${exam.count} 題　・　第 ${offset / perPage + 1} 頁，共 ${Math.ceil(exam.count / perPage)} 頁`)); const footer = el('div', 'print-brand-footer');
-    const qr = document.createElement('img'); qr.src = '/assets/qr-wordtreegarden.svg'; qr.alt = '';
+    const qr = document.createElement('img'); qr.src = '/assets/qr-print-e.svg'; qr.alt = '';
     footer.append(qr, el('span', '', '字樹花園 wordtreegarden.com · 免費國小國語、英文與閱讀練習單'));
     page.append(footer); pages.append(page);
   }
@@ -737,6 +737,7 @@ $('generate').addEventListener('click', () => {
     const lessonTag = summary.textContent.trim().slice(0, 32) || lastLessonLabel || '自訂詞語';
     renderRetestPanel(exam.questions.map(q => ({ word: q.word, readings: [...q.pronunciation], lessonLabel: lessonTag })), isRetest);
     $('status').dataset.tone = 'success';
+    window.wtgTrack?.('tool_generate', {tool: 'zh_exam', source: activeSource});
     $('status').textContent = `已產生 ${exam.count} 題。${words.length !== unique.length ? `已合併 ${words.length - unique.length} 筆相同詞語與注音。` : ''}請核對注音後列印。`;
   } catch (error) { $('status').dataset.tone = 'error'; $('status').textContent = error.message; }
 });
@@ -746,7 +747,7 @@ for (const id of ['child', 'answers']) $(id).addEventListener('click', () => {
   if (context.active()) { context.render(id); return; }
   part = id; render();
 });
-$('print').addEventListener('click', () => { if (context.active() ? context.canPrint() : !!exam) window.print(); });
+$('print').addEventListener('click', () => { if (context.active() ? context.canPrint() : !!exam) { window.wtgTrack?.('print_request', {tool: 'zh_exam', method: 'print_dialog'}); window.print(); } });
 
 (async () => {
   const initial = sourceRevision;

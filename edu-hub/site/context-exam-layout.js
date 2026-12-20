@@ -60,7 +60,7 @@ export function renderContextExamSheet(snapshot, options={}) {
       }
       body.append(column);
     }
-    const footer=el('footer','ctx-footer',`字樹花園 · ${page+1} / ${pages}`); const qr=el('img','ctx-qr'); qr.src='/assets/qr-wordtreegarden.svg'; qr.alt=''; footer.append(qr); sheet.append(body,footer); root.append(sheet);
+    const footer=el('footer','ctx-footer',`字樹花園 · ${page+1} / ${pages}`); const qr=el('img','ctx-qr'); qr.src='/assets/qr-print-e.svg'; qr.alt=''; footer.append(qr); sheet.append(body,footer); root.append(sheet);
   }
   return root;
 }

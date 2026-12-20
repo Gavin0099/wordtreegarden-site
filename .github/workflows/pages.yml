@@ -167,6 +167,7 @@ jobs:
           python tests/d3b_site_pwa.py "$RUNNER_TEMP/hub" chromium
           python tests/funnel07_reading_isolation.py "$RUNNER_TEMP/hub" chromium
           python tests/funnel01_discovery_audit.py "$RUNNER_TEMP/hub" chromium
+          python tests/grow_e01_measure.py "$RUNNER_TEMP/hub" chromium
           python tests/funnel04_app_page.py "$RUNNER_TEMP/hub" chromium
           python tests/ux_cleanup_pr1.py "$RUNNER_TEMP/hub" chromium
           node --test tests/exam_word_to_phrase_unit.mjs
@@ -303,6 +304,7 @@ jobs:
             python tests/r11ux_family_production.py "$RUNNER_TEMP/hub" "$RUNNER_TEMP/family"
           fi
           python tests/d3b_site_pwa.py "$RUNNER_TEMP/family" chromium
+          python tests/grow_e01_measure.py "$RUNNER_TEMP/family" chromium
           python tests/cat300_release.py --directory "$RUNNER_TEMP/family" --channel chromium
       - name: Preserve the PR build for HTTPS preview checks
         if: github.event_name == 'pull_request'

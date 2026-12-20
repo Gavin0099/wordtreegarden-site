@@ -91,8 +91,9 @@
     card.append(close); main.append(card);
   };
   addEventListener('beforeinstallprompt', event => {
-    event.preventDefault(); show('安裝到主畫面，離線也能開工具。', async () => { await event.prompt(); const choice = await event.userChoice; if (choice.outcome === 'dismissed') { try { localStorage.setItem('pwa-install-dismissed', '1'); } catch {} } document.querySelector('[data-pwa-install]')?.remove(); });
+    event.preventDefault(); show('安裝到主畫面，離線也能開工具。', async () => { await event.prompt(); const choice = await event.userChoice; window.wtgTrack?.('pwa_install', {outcome: choice.outcome === 'accepted' ? 'accepted' : 'dismissed'}); if (choice.outcome === 'dismissed') { try { localStorage.setItem('pwa-install-dismissed', '1'); } catch {} } document.querySelector('[data-pwa-install]')?.remove(); });
   });
+  addEventListener('appinstalled', () => window.wtgTrack?.('pwa_install', {outcome: 'installed'}));
   if (ios) {
     show('安裝到主畫面：點底部「分享」→「加入主畫面」。');
   }

@@ -243,8 +243,11 @@ def build_hub(photo_assets=None, english_trial_dir=None, english_app_url=None,
         if item['category'] in ('article', 'tool'):
             html = html.replace('</head>', '<script defer src="/share.js"></script>\n</head>', 1)
         html = html.replace('</head>', '<script defer src="/pwa-install.js"></script>\n</head>', 1)
+        # GROW-E01 D1: network-free event dispatcher, public catalog pages only.
+        html = html.replace('</head>', '<script defer src="/measure.js"></script>\n</head>', 1)
         files[name] = html.encode('utf-8')
     files['pwa-install.js'] = (SITE / 'pwa-install.js').read_bytes()
+    files['measure.js'] = (SITE / 'measure.js').read_bytes().replace(b'\r\n', b'\n')
     files['share.js'] = (SITE / 'share.js').read_bytes()
     xml = Element('urlset', xmlns='http://www.sitemaps.org/schemas/sitemap/0.9')
     for item in catalog:
@@ -253,6 +256,7 @@ def build_hub(photo_assets=None, english_trial_dir=None, english_app_url=None,
     files['sitemap.xml'] = tostring(xml, encoding='utf-8', xml_declaration=True) + b'\n'
     files['robots.txt'] = f'User-agent: *\nDisallow:\nSitemap: {ORIGIN}/sitemap.xml\n'.encode()
     files['.nojekyll'] = old['.nojekyll']
+    files.update(print_redirects())
     files['404.html'] = (
         '<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">'
@@ -275,9 +279,9 @@ def build_hub(photo_assets=None, english_trial_dir=None, english_app_url=None,
         files[verify_english_trial.TRIAL_PATH] = verify_english_trial.PAUSED_PAGE.read_bytes()
     public_paths = [pages.route_url(route) for route in public] + ['/app/']
     context_assets = {'context-exam-ui.js', 'context-exam-contract.js', 'context-exam-layout.js', 'context-exam-samples.js', 'context-exam-lesson-stories.js', 'context-exam.css'}
-    assets = ['/' + name for name in files if (name in context_assets or name in pages.SITE_FILES or name in ('pwa-install.js', 'share.js', 'styles.css', 'photo-source.js', 'photo-capability.js') or name.startswith(('zh-worksheet/', 'vendor/'))) and name not in ('zh-worksheet/stroke-data/verified-tw.js', 'lesson-catalog.js')]
+    assets = ['/' + name for name in files if (name in context_assets or name in pages.SITE_FILES or name in ('pwa-install.js', 'share.js', 'measure.js', 'styles.css', 'photo-source.js', 'photo-capability.js') or name.startswith(('zh-worksheet/', 'vendor/'))) and name not in ('zh-worksheet/stroke-data/verified-tw.js', 'lesson-catalog.js')]
     allowed = sorted(set(public_paths + assets))
-    core = {'unified.css', 'site.css', 'site.js', 'pwa-install.js', 'share.js', 'assets/brand.webmanifest',
+    core = {'unified.css', 'site.css', 'site.js', 'pwa-install.js', 'share.js', 'measure.js', 'assets/brand.webmanifest',
             'chinese.css', 'chinese.js', 'dictation.css', 'dictation.js', 'english-word-packs.js',
             'print-system.css', 'worksheet-print.css', 'lesson-import.js', 'lesson-transfer.js',
             'lesson-receiver.js', 'lesson-session.js', 'lesson-workbook.js',
@@ -293,6 +297,45 @@ def build_hub(photo_assets=None, english_trial_dir=None, english_app_url=None,
     revision = hashlib.sha256(b''.join(files[(path.strip('/') + '/index.html') if path.endswith('/') and path != '/' else ('index.html' if path == '/' else path[1:])] for path in precache)).hexdigest()[:16]
     worker = (SITE / 'sw.js').read_text(encoding='utf-8').replace('__PRECACHE__', json.dumps(precache)).replace('__ALLOWED__', json.dumps(allowed)).replace('__REVISION__', revision)
     files['sw.js'] = worker.encode('utf-8')
+    return files
+
+
+# GROW-E01 D3: short paths printed as per-tool QR codes. Each page sends the
+# visitor to the clean tool URL with fixed UTM values (edu-hub/utm-links.json).
+# GitHub Pages cannot issue HTTP 301s, so these are static meta-refresh pages:
+# noindex, no scripts, and never listed in sitemap.xml, llms.txt or resources.json.
+PRINT_REDIRECTS = {
+    'w': ('/tools/chinese-worksheet/', 'zh_worksheet', True),
+    'e': ('/tools/chinese-exam/', 'zh_exam', True),
+    'd': ('/tools/english-dictation/', 'en_dictation', False),
+    's': ('/tools/english-spelling/', 'en_spelling', False),
+    'c': ('/tools/english-flashcards/', 'en_cards', False),
+    'r': ('/reading/library/', 'reading', False),
+}
+
+
+def print_redirect_url(code):
+    path, content, external = PRINT_REDIRECTS[code]
+    query = ('openExternalBrowser=1&' if external else '') + (
+        'utm_source=print&utm_medium=qr&utm_campaign=worksheet_footer&utm_content=' + content)
+    return path + '?' + query
+
+
+def print_redirects():
+    files = {}
+    for code in PRINT_REDIRECTS:
+        target = escape(print_redirect_url(code), quote=True)
+        files[f'q/{code}/index.html'] = (
+            '<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">'
+            '<meta name="viewport" content="width=device-width,initial-scale=1">'
+            '<meta name="robots" content="noindex, nofollow, noarchive">'
+            '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; base-uri \'none\'; form-action \'none\'">'
+            '<meta name="referrer" content="no-referrer">'
+            f'<meta http-equiv="refresh" content="0; url={target}">'
+            '<title>字樹花園</title></head><body style="font-family:system-ui,sans-serif;padding:2rem">'
+            f'<p>正在前往字樹花園…</p><p><a href="{target}">如果沒有自動前往，請點這裡。</a></p>'
+            '</body></html>\n'
+        ).encode('utf-8')
     return files
 
 
