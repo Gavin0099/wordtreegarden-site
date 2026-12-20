@@ -32,10 +32,10 @@ window.EduChinese = {
             <p>20 筆以上且有完整筆順資料的字，每種字加一頁。</p>
           </div>
           <p class="zh-capacity" hidden></p>
-          <div class="zh-actions" role="group" aria-label="練習紙操作">
+          <div class="zh-actions" role="group" aria-label="練習紙操作" data-line-output-actions>
             <button id="zh-generate" type="button" disabled>產生練習紙</button>
-            <button id="zh-download" type="button" disabled>下載 PDF</button>
-            <button id="zh-print" type="button" disabled>列印</button>
+            <button id="zh-download" type="button" data-line-output disabled>下載 PDF</button>
+            <button id="zh-print" type="button" data-line-output disabled>列印</button>
           </div>
           <p class="zh-status" role="status" aria-live="polite">正在載入國字工具…</p>
           <button type="button" class="zh-retry" hidden>重新載入國字工具</button>
