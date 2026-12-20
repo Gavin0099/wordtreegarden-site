@@ -106,6 +106,7 @@ def photo_transfer(browser, base):
         page.locator('.zh-to-exam').click()
         expect(page.locator('#words')).to_have_value('學 ㄒㄩㄝˊ\n校 ㄒㄧㄠˋ')
         expect(page.locator('#photo-to-worksheet')).to_be_hidden()
+        expect(page.locator('#exam-picker [data-list] input:checked')).to_have_count(0)
 
 
 def run(browser, base):
@@ -173,6 +174,11 @@ def run(browser, base):
         page.locator('.zh-to-exam').click()
         expect(page).to_have_url(base + '/tools/chinese-exam/')
         expect(page.locator('#words')).to_have_value('行 ㄒㄧㄥˊ')
+        exam_picker = page.locator('#exam-picker')
+        expect(exam_picker).to_be_visible()
+        for field, value in (('publisher', '南一'), ('year', '115'), ('grade', '2'), ('semester', '1')):
+            expect(exam_picker.locator(f'[data-field={field}]')).to_have_value(value)
+        expect(exam_picker.locator('[data-list] input[value="1"]')).to_be_checked()
         draft = page.evaluate("JSON.parse(sessionStorage.getItem('edu-lesson-draft-v1-exam'))")
         assert draft and draft['scope'] is None and draft['data']['content']['words'] == '行 ㄒㄧㄥˊ'
         page.locator('#generate').click()
@@ -181,6 +187,10 @@ def run(browser, base):
         expect(page.locator('#pages .character')).not_to_have_text('行')
         page.locator('#answers').click()
         expect(page.locator('#pages .character')).to_have_text('行')
+        page.locator('[data-exam-mode=context]').click()
+        expect(page.locator('#ctx-title')).to_have_value('公園裡的白雲噴泉')
+        expect(page.locator('#ctx-targets-input')).to_have_value('行')
+        expect(exam_picker).to_be_hidden()
         page.reload()
         expect(page.locator('#words')).to_have_value('行 ㄒㄧㄥˊ')
         assert page.evaluate("sessionStorage.getItem('edu-zh-exam-transfer')") is None
@@ -613,6 +623,13 @@ def quick_start_flow(browser, base, directory):
         picker.locator('[data-list] input[value="6"]').check()
         picker.locator("[data-apply]").click()
         expect(page.locator("#zh-input")).to_have_value("木")
+        page.reload()
+        expect(page.locator("#zh-input")).to_have_value("木")
+        expect(page.locator("#zh-count")).to_have_text("1 / 4,000 字")
+        page.goto(base + "/resources/")
+        page.goto(base + "/tools/chinese-worksheet/")
+        expect(page.locator("#zh-input")).to_have_value("木")
+        expect(page.locator(".lesson-summary")).to_contain_text("翰林")
         page.get_by_role('button', name='修改選課').click()
         expect(picker.locator('[data-unavailable]')).to_contain_text('尚未收錄')
         assert picker.locator('[data-field=semester] option[value="2"]').evaluate('(e) => e.disabled')

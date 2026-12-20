@@ -1,0 +1,38 @@
+{
+  "receipt_version": "0.1",
+  "receipt_type": "ai_governance_update",
+  "tool": "f7_full_update",
+  "tool_mode": "apply",
+  "repo_root": "D:\\wtg-governance-20261220",
+  "framework_root": "D:\\wtg-governance-20261220\\additional\\ai-governance-framework",
+  "framework_before": "86fab1a6811ad42aa5556ef4abe25687664ce41a",
+  "framework_after": "e5b0c37babc426583cf2c4220478deb76db12341",
+  "lock_adopted_commit": "e5b0c37babc426583cf2c4220478deb76db12341",
+  "lock_matches_checkout": true,
+  "update_status": "partially_updated",
+  "generated_at_utc": "2026-12-20T10:44:54Z",
+  "claim_boundary": [
+    "receipt is review evidence, not proof",
+    "no fetch truth is implied unless explicitly recorded",
+    "consumer repo adoption is not proven complete"
+  ],
+  "not_claimed": [
+    "full governance adoption",
+    "hook/CI enforcement",
+    "memory completeness",
+    "domain correctness",
+    "release readiness"
+  ],
+  "remote_evidence": {
+    "target_ref": "origin/main",
+    "fetch_remote": "origin",
+    "fetch_ref": "main",
+    "target_source": "fresh_remote_fetch_head",
+    "target_fresh_upstream_verified": true,
+    "target_claim_boundary": "fresh upstream target verified; already_current/updated claims are allowed",
+    "target_head": "e5b0c37babc426583cf2c4220478deb76db12341"
+  },
+  "warnings": [
+    "Codex lifecycle configured; host trust and execution are separate."
+  ]
+}

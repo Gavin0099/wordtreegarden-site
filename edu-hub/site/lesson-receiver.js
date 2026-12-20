@@ -45,11 +45,11 @@ function showSummary(card, picker, s, edited) {
 }
 
 export function lessonDraft(target, {picker, card, status, editor, openPicker, transferReason, getSource, setCustom,
-    clearPicker, clearFamilyEditor, snapshot, load, legacyEdited, sourceRevision, editRevision}) {
+    clearPicker, clearFamilyEditor, snapshot, load, legacyEdited, sourceRevision, editRevision, allowInitialSave = true, draftEntry}) {
   const key = draftKey(target);
   let owner = checkedLessonScope()?.value, selection = null, baseline = '';
   let ownerIdentity = readToolScope().identityKey;
-  let initialized = false, paused = false, explicitlyCleared = false, edited = false, allowSave = true;
+  let initialized = false, paused = false, explicitlyCleared = false, edited = false, allowSave = allowInitialSave;
   function reset() {
     selection = null;
     baseline = '';
@@ -67,7 +67,7 @@ export function lessonDraft(target, {picker, card, status, editor, openPicker, t
       }
       explicitlyCleared ||= cleared === true;
       writeLessonState(key, explicitlyCleared ? {
-        cleared:true, ...(target === 'worksheet' && getSource() !== 'textbook' ? {source:getSource()} : {})
+        cleared:true, ...(!allowInitialSave && draftEntry ? {entry:draftEntry} : {}), ...(target === 'worksheet' && getSource() !== 'textbook' ? {source:getSource()} : {})
       } : null, owner);
       return;
     }
@@ -75,7 +75,7 @@ export function lessonDraft(target, {picker, card, status, editor, openPicker, t
     if (marker) marker.hidden = !edited;
     explicitlyCleared = false;
     const source = getSource();
-    writeLessonState(key, {selection, baseline, source, content:snapshot(),
+    writeLessonState(key, {selection, baseline, source, content:snapshot(), ...(draftEntry ? {entry:draftEntry} : {}),
       edited:edited || !baseline || editor.value !== baseline || (!!selection && source === 'custom')}, owner);
   }
   function save(cleared) {
@@ -102,11 +102,12 @@ export function lessonDraft(target, {picker, card, status, editor, openPicker, t
     const saved = readLessonState(key);
     return saved?.content && hasEdits(saved) ? saved : null;
   }
-  async function restore(incomingDraft) {
+  async function restore(incomingDraft, {allowWorksheetReturn = false} = {}) {
     const saved = incomingDraft || readLessonState(key);
     const navigation = performance.getEntriesByType('navigation')[0]?.type;
-    if (!saved || (!incomingDraft && navigation !== 'reload' &&
-        !(target === 'worksheet' && navigation === 'back_forward'))) return false;
+    const reopening = navigation === 'reload' || (target === 'worksheet' && navigation === 'back_forward');
+    if (!saved || (!incomingDraft && !reopening && !allowWorksheetReturn)) return false;
+    if (!incomingDraft && !allowWorksheetReturn && draftEntry && saved.entry && saved.entry !== draftEntry) return false;
     const scope = owner;
     if (scope === undefined || scope !== checkedLessonScope()?.value) return false;
     paused = true;
@@ -171,9 +172,11 @@ export function lessonDraft(target, {picker, card, status, editor, openPicker, t
 }
 
 export async function receiveLesson(transfer, {card, openPicker, status, editor, apply, sourceRevision, draft,
-    restoreDraft = true, openLegacyPicker = false}) {
+    restoreDraft = true, allowWorksheetReturn = false, openLegacyPicker = false}) {
   if (!transfer.ok) {
-    if (transfer.reason === 'empty') await draft.restore();
+    if (transfer.reason === 'empty') {
+      if (restoreDraft) await draft.restore(undefined, {allowWorksheetReturn});
+    }
     else {
       const restored = transfer.reason !== 'scope_mismatch' && restoreDraft && await draft.restore();
       if (!restored) await openPicker();

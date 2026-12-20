@@ -660,3 +660,15 @@ footer {
   #reading-app .reading-local-progress { margin-top:24px; }
   main#main > .public-share { width:calc(100% - 32px); max-width:720px; margin:0 auto; padding:0 0 24px; }
 }
+
+.library-search { display:grid; gap:.35rem; max-width:26rem; }
+.library-search input { width:100%; min-height:44px; }
+#library-result { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem; }
+#library-result .lesson-card { grid-template-columns:minmax(0,1fr); align-content:start; align-items:start; gap:.75rem; max-width:none; margin:0; }
+#library-result .lesson-card :is(img,.lesson-cover) { aspect-ratio:2/1; min-height:0; }
+#library-result .lesson-card h2 { font-size:1.2rem; }
+#library-result .lesson-card .primary { display:inline-flex; min-height:44px; align-items:center; }
+#library-result .library-empty { grid-column:1/-1; }
+@media (max-width:800px) { #library-result { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width:560px) { #library-result { grid-template-columns:minmax(0,1fr); } }
+#library-more { display:block; margin:1.25rem auto 0; min-height:44px; }

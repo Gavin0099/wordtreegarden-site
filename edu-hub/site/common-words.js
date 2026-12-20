@@ -700,6 +700,7 @@ export const PHRASE_READINGS = Object.freeze({
   '幾個': ['ㄐㄧˇ', '˙ㄍㄜ'], '幾乎': ['ㄐㄧ', 'ㄏㄨ'],
   '長大': ['ㄓㄤˇ', 'ㄉㄚˋ'], '重覆': ['ㄔㄨㄥˊ', 'ㄈㄨˋ'],
   '銀行': ['ㄧㄣˊ', 'ㄏㄤˊ'], '快樂': ['ㄎㄨㄞˋ', 'ㄌㄜˋ'],
+  '相反': ['ㄒㄧㄤ', 'ㄈㄢˇ'], '夜空': ['ㄧㄝˋ', 'ㄎㄨㄥ'], '音樂': ['ㄧㄣ', 'ㄩㄝˋ'],
 });
 
 export const COMMON_PHRASES = Object.freeze(WORDS.reduce((map, word) => {

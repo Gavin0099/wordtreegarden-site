@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {retestScopeKey, retestId, readRetestBankResult, recordWrongItems, markMasteredItems, pendingRetestItems} from '../edu-hub/site/retest-store.js';
+import {retestScopeKey, retestId, readRetestBankResult, recordWrongItems, markMasteredItems, removeRetestItems, pendingRetestItems} from '../edu-hub/site/retest-store.js';
 const locks = () => { let chain = Promise.resolve(); return {request:(name, fn) => (chain = chain.then(fn, fn))}; };
 const storage = () => { const m = new Map(); return {getItem:k => m.get(k) ?? null, setItem:(k,v) => m.set(k,v)}; };
 const item = (word, reading, lessonLabel = '一') => ({word, readings:[reading], lessonLabel});
@@ -24,6 +24,21 @@ test('write failure is reported', async () => {
   const o = {storage:{getItem:() => null, setItem:() => { throw new Error('quota'); }}, locks:locks()};
   assert.equal((await recordWrongItems('guest', [item('山','ㄕㄢ')], o)).reason, 'write');
   assert.equal((await markMasteredItems('guest', ['x'], o)).reason, 'write');
+});
+test('invalid saved guest data survives all write operations', async () => {
+  const key = 'edu-retest-bank-v1:guest';
+  const wrong = item('行', 'ㄒㄧㄥˊ');
+  const id = retestId('行', ['ㄒㄧㄥˊ']);
+  for (const damaged of ['[{"word":', '', 'null', '{"word":"行"}']) {
+    const s = storage();
+    s.setItem(key, damaged);
+    const o = {storage:s, locks:locks()};
+    assert.deepEqual(pendingRetestItems('guest', s), []);
+    assert.equal((await recordWrongItems('guest', [wrong], o)).reason, 'read');
+    assert.equal((await markMasteredItems('guest', [{id, missVersion:1}], o)).reason, 'read');
+    assert.equal((await removeRetestItems('guest', [id], o)).reason, 'read');
+    assert.equal(s.getItem(key), damaged);
+  }
 });
 test('storage access errors and corrupt JSON never overwrite data', async () => {
   const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');

@@ -140,10 +140,11 @@ def page_metadata(page, route, origin, static):
     verification = '<meta name="google-site-verification" content="Lh2o4K4UU-0QdsAYDrKFcJOTK_nnp_TlcvjgS2XaSfw">\n' if not route and origin else ""
     policy = f'<meta http-equiv="Content-Security-Policy" content="{escape(CSP, quote=True)}">\n' if static else ""
     referrer = '<meta name="referrer" content="no-referrer">\n' if static else ""
+    hero_preload = '<link rel="preload" as="image" href="/assets/garden-hero.webp" fetchpriority="high">\n' if not route else ""
     return (f'<title>{escape(page.title)}</title>\n'
             f'<meta name="description" content="{escape("字樹花園。" + page.description, quote=True)}">\n'
             f'<meta name="robots" content="{robots}">\n'
-            f'{verification}'
+            f'{verification}{hero_preload}'
             '<link rel="icon" href="/assets/brand-mark.svg" type="image/svg+xml">\n'
             '<link rel="apple-touch-icon" href="/assets/brand-180.png">\n'
             '<link rel="manifest" href="/assets/brand.webmanifest">\n'
@@ -223,12 +224,14 @@ def render_page(site, route, origin=None, *, static=False):
         return html
     if page.subject == "reading-library":
         bands = {"low": "低年級", "middle": "中年級", "high": "高年級"}
-        cards = "".join(f'<article class="lesson-card text-card" data-grade="{escape(item.get("gradeBand", "low"), quote=True)}" data-genre="{escape(item["genre"], quote=True)}" data-slug="{slug}"><div><p class="eyebrow">{bands[item.get("gradeBand", "low")]} · {escape(item["genre"])}</p><h2>{escape(item["title"])}</h2><p>{escape(item["intro"])}</p><a class="primary" href="/reading/{slug}/">開始閱讀 →</a></div></article>' for slug, item in READING_LESSONS.items())
+        genre_labels = {"科學": "科普"}
+        cards = "".join(f'<article class="lesson-card text-card" data-grade="{escape(item.get("gradeBand", "low"), quote=True)}" data-genre="{escape(item["genre"], quote=True)}" data-slug="{slug}"><div><p class="eyebrow">{bands[item.get("gradeBand", "low")]} · {escape(genre_labels.get(item["genre"], item["genre"]))}</p><h2>{escape(item["title"])}</h2><p>{escape(item["intro"])}</p><a class="primary" href="/reading/{slug}/">開始閱讀 →</a></div></article>' for slug, item in READING_LESSONS.items())
         return html.replace('      <div class="library-empty" hidden>', cards + '\n      <div class="library-empty" hidden>', 1)
     if page.subject == "exam":
         html = html.replace('<div class="layout">', '<ol class="tool-steps" aria-label="製作流程"><li>1 教材</li><li>2 設定</li><li>3 預覽</li><li>4 列印 / PDF</li></ol><div class="layout">', 1)
         html = html.replace('<!-- page tools -->', tool_guide(page.subject) + '<!-- page tools -->', 1)
-        return html.replace("<!-- page tools -->", f'<nav class="tool-navigation" aria-label="其他學習工具"><ul>{tool_links(route)}</ul></nav>', 1)
+        return html.replace("<!-- page tools -->", "", 1).replace(
+            '<ol class="tool-steps"', f'<details class="tool-navigation"><summary>其他學習工具</summary><nav aria-label="其他學習工具"><ul>{tool_links(route)}</ul></nav></details><ol class="tool-steps"', 1)
     html = html.replace('<html lang="zh-Hant">', f'<html lang="zh-Hant" data-tool="{page.subject}">', 1)
     tool_asset = "chinese" if page.subject == "zh" else "dictation" if page.subject in ("en", "spelling", "cards") else ""
     assets = (f'<link rel="stylesheet" href="/{tool_asset}.css">\n'

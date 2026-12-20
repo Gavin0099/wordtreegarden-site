@@ -534,8 +534,7 @@ select {
 /* INNER STYLING */
 /* INNER STYLING */
 .zhuyin-box {
-    width: 20%;
-    /* Narrowed to give more room for the character */
+    width: 23%;
     border-left: 1px solid var(--grid-blue);
     display: flex;
     flex-direction: row;
@@ -555,28 +554,25 @@ select {
 }
 
 .zhuyin-symbols div {
-    line-height: 0.85;
-    /* Tight vertical stack */
+    line-height: 1;
 }
 
 .zhuyin-tone {
-    margin-left: 0;
-    font-size: 12px;
-    display: flex;
-    align-items: center;
-    width: 8px;
-    /* Fixed tone width */
+    font-size: 14px;
+    line-height: 1;
+    flex: none;
+    width: 7px;
 }
 
 .tone-neutral {
     position: absolute;
-    top: 2px;
-    left: 40%;
+    top: 0;
+    left: 50%;
     transform: translateX(-50%);
 }
 
 .big-char-box {
-    width: 80%;
+    width: 77%;
     position: relative;
 }
 

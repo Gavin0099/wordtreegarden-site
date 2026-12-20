@@ -53,20 +53,42 @@ def main():
         browser=pw.chromium.launch(channel=channel); context=browser.new_context(); page=context.new_page(); errors=[]; external=[]
         page.on('pageerror',lambda e: errors.append(str(e)))
         page.on('request',lambda r: external.append(r.url) if not r.url.startswith(base) and not r.url.startswith(('data:','blob:')) else None)
-        context.add_init_script("Object.defineProperty(navigator, 'share', {value: undefined}); Object.defineProperty(navigator, 'clipboard', {value: {writeText: async value => {window.copiedLink = value}}});")
+        context.add_init_script("""Object.defineProperty(navigator, 'share', {configurable: true, value: undefined});
+          Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {writeText: async value => {window.copiedLink = value}}});""")
         for name in tools:
           static_title = re.search(r'<title>([^<]+)</title>', (root/'tools'/name/'index.html').read_text(encoding='utf8')).group(1)
           page.goto(base+f'/tools/{name}/'); guide=page.locator('.tool-seo-guide')
           assert page.title() == static_title, (name, page.title(), static_title)
           assert guide.count() == 1 and len(guide.text_content().strip()) >= 150
           page.emulate_media(media='print'); assert guide.evaluate("el => getComputedStyle(el).display") == 'none'; page.emulate_media(media='screen')
-        for route in ('/tools/chinese-worksheet/','/reading/'):
+        line_share_routes = ('/tools/chinese-worksheet/', '/tools/chinese-exam/')
+        for route in (*line_share_routes, '/tools/english-dictation/', '/reading/'):
+          suffix = '?openExternalBrowser=1' if route in line_share_routes else ''
+          expected_url = 'https://wordtreegarden.com' + route + suffix
           for width in (360,375,1440):
-            page.set_viewport_size({'width':width,'height':900}); page.goto(base+route); button=page.locator('.public-share button'); button.wait_for(); button.click()
-            assert page.evaluate('window.copiedLink')=='https://wordtreegarden.com'+route
+            page.set_viewport_size({'width':width,'height':900}); page.goto(base+route+'?share-test=local-only#main')
+            button=page.locator('.public-share button'); button.click()
+            assert page.evaluate('window.copiedLink') == expected_url
             assert '已複製' in page.locator('.public-share [role=status]').inner_text()
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
             page.emulate_media(media='print'); assert not button.is_visible(); page.emulate_media(media='screen')
+        page.set_viewport_size({'width':390,'height':844})
+        for route in line_share_routes:
+          expected_url = 'https://wordtreegarden.com' + route + '?openExternalBrowser=1'
+          page.goto(base + route + '?share-test=local-only#main')
+          page.evaluate("""Object.defineProperty(navigator, 'share', {value: async data => { window.shared = data; }});""")
+          button = page.locator('.public-share button')
+          button.click()
+          assert page.evaluate('window.shared') == {'title': page.title(), 'url': expected_url}
+          assert page.evaluate('window.copiedLink') is None
+
+          page.evaluate("""Object.defineProperty(navigator, 'share', {value: undefined});
+            Object.defineProperty(navigator, 'clipboard', {value: {writeText: async () => { throw new Error('Clipboard unavailable'); }}});""")
+          button.click()
+          manual = page.get_by_role('textbox', name='LINE 分享連結')
+          expect(manual).to_be_visible()
+          expect(manual).to_have_value(expected_url)
+          expect(manual).to_be_focused()
         page.goto(base+'/tools/chinese-worksheet/'); page.locator('#zh-input').fill('山、木'); page.locator('[data-save]').first.click()
         expect(page.locator('.week-status')).to_contain_text('已保留教材')
         page.goto(base+'/workbench/'); assert '免登入' in page.locator('body').inner_text()
