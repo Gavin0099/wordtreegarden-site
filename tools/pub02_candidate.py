@@ -10,10 +10,10 @@ CATALOG_SHA256 = '43bc098c2b558aba89d0ded5321e0a9a51b13554a0d7f3659967910349b0a4
 FILE_COUNT = 244
 CANDIDATES = {
     'linked': {
-        'commit': 'ca90f660b8ab95c9fd756acc4105c644b2d27efd',
-        'archive': 'HUB-ca90f66.zip',
-        'manifest_sha256': '3c483356db9a021d004398faa20ba839512118adee0142cab1c67441fd9addc7',
-        'archive_sha256': '98fc09ee86c68ada8097d57f713e6e87768a882848530c92ec6dca81c6dc17ff',
+        'commit': '3b371b2701eaec635fdc5fa4ac71b17558b80f90',
+        'archive': 'HUB-3b371b2.zip',
+        'manifest_sha256': 'b72aa70696d05d766afd959d6a3fc6748f7dccf9fb51421242d8aac44d7f1e13',
+        'archive_sha256': '52adc77a3c4b846f2482bfd42334dcda65bd961e299bfd61ad11d433594e21ab',
     },
     'direct': {
         'commit': '3b371b2701eaec635fdc5fa4ac71b17558b80f90',

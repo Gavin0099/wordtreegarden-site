@@ -21,7 +21,7 @@ jobs:
       matrix:
         include:
           - presentation: linked
-            site_commit: ca90f660b8ab95c9fd756acc4105c644b2d27efd
+            site_commit: 3b371b2701eaec635fdc5fa4ac71b17558b80f90
           - presentation: direct
             site_commit: 3b371b2701eaec635fdc5fa4ac71b17558b80f90
     env:
@@ -100,7 +100,7 @@ jobs:
             --archive-directory "$RUNNER_TEMP/candidate-package" --receipts "$RECEIPTS" \
             --english-presentation "$ENGLISH_PRESENTATION"
           if [[ "$ENGLISH_PRESENTATION" == linked ]]; then
-            printf '%s\n' 'Historical PUB-01 reproduced with the linked English trial.' >> "$GITHUB_STEP_SUMMARY"
+            printf '%s\n' 'Hub candidate 3b371b2 reproduced with the linked English trial.' >> "$GITHUB_STEP_SUMMARY"
           else
             printf '%s\n' 'Revised Hub candidate reproduced with the English trial in direct mode.' >> "$GITHUB_STEP_SUMMARY"
           fi
