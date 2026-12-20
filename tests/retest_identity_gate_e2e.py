@@ -149,7 +149,9 @@ def s07_owner_switch_isolates(page):
 def s10_context_mixed_retest(page):
     identity(page)
     page.locator('[data-exam-mode="context"]').click()
-    page.locator('#ctx-sample').select_option('0')
+    page.locator('#ctx-title').fill('操場上')
+    page.locator('#ctx-article').fill('操場上有陽光。')
+    page.locator('#ctx-targets-input').fill('陽光')
     page.locator('#ctx-mode').select_option('mixed')
     page.locator('#ctx-generate').click()
     expect(page.locator('#print')).to_be_enabled()

@@ -979,7 +979,8 @@ window.EduChinese = {
         activeExport?.abort(); closePendingPdfWindow(); clearPdfFallback();
         photoControl?.destroy(); photoControl = null; photoEntries = null;
         photoHost.replaceChildren(); photoHost.hidden = true;
-        pickerApi?.clearSelection(); picker.hidden = true; // keep the picker's own DOM: it clears itself on family changes
+        // Keep the picker's own DOM (it clears itself on family changes) and its visibility in step with the selected source.
+        pickerApi?.clearSelection(); picker.hidden = $('[data-source=textbook]').getAttribute('aria-pressed') !== 'true';
         summary.replaceChildren(); sourceStatus.textContent = '';
         appliedLesson = null; localOnly = false; cleared = null; composing = false;
         input.value = ''; entries = []; draft = parseDraft('');

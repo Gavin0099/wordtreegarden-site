@@ -151,8 +151,10 @@ def scenario(page, base, number, context):
     if number in (8, 10):
         if number == 8:
             page.locator('[data-exam-mode="context"]').click()
-            page.locator('#ctx-sample').select_option('0')
             page.locator('#ctx-title').fill('私人文章測試甲')
+            page.locator('#ctx-article').fill('操場上有陽光。')
+            page.locator('#ctx-targets-input').fill('陽光')
+            page.evaluate("document.querySelector('.ctx-library').open = true")
             page.locator('#ctx-save-article').click()
             expect(page.locator('#ctx-saved-list')).to_contain_text('私人文章測試甲')
         else:
@@ -249,8 +251,10 @@ def scenario(page, base, number, context):
         before = banks(page)
         assert len(before) == 1
         page.locator('[data-exam-mode="context"]').click()
-        page.locator('#ctx-sample').select_option('0')
         page.locator('#ctx-title').fill('孩子甲專用文章')
+        page.locator('#ctx-article').fill('操場上有陽光。')
+        page.locator('#ctx-targets-input').fill('陽光')
+        page.evaluate("document.querySelector('.ctx-library').open = true")
         page.locator('#ctx-save-article').click()
         expect(page.locator('#ctx-saved-list')).to_contain_text('孩子甲專用文章')
         page.locator('[data-exam-mode="words"]').click()
