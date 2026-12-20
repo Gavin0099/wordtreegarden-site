@@ -25,6 +25,7 @@ from urllib.parse import urlsplit
 import argparse,hashlib,json,re,time,io
 from PIL import Image, ImageDraw
 a=argparse.ArgumentParser()
+a.add_argument('--included-catalog',action='store_true')
 a.add_argument('--width',type=int,default=375)
 a.add_argument('--browser',choices=['chrome','msedge','chromium'],default='chrome')
 a.add_argument('--directory', type=Path, required=True)
@@ -63,19 +64,24 @@ def run(b,base):
             expect(page.locator('button[data-source=textbook]')).to_have_attribute('aria-pressed','true')
             picker=page.locator('.lesson-picker')
             expect(picker).to_be_visible()
-            expect(picker.locator('[data-empty-actions]')).to_be_visible()
-            expect(picker.locator('[data-filters]')).to_be_hidden()
-            expect(picker.locator('[data-empty-message]')).to_contain_text('目前沒有可使用的課本課次')
-            for action in ('photo','custom'):
-                expect(picker.locator(f'[data-empty-{action}]')).to_be_visible()
-            manage=picker.get_by_role('link',name='前往教材管理')
-            expect(manage).to_be_visible()
-            expect(manage).to_have_attribute('href','/workbench/#curriculum-management')
-            expect(picker.locator('.lp-advanced')).to_have_count(0)
+            if args.included_catalog:
+                expect(picker.locator('[data-empty-actions]')).to_be_hidden()
+                expect(picker.locator('[data-filters]')).to_be_visible()
+                expect(picker.locator('[data-term-note]')).to_be_visible()
+            else:
+                expect(picker.locator('[data-empty-actions]')).to_be_visible()
+                expect(picker.locator('[data-filters]')).to_be_hidden()
+                expect(picker.locator('[data-empty-message]')).to_contain_text('目前沒有可使用的課本課次')
+                for action in ('photo','custom'):
+                    expect(picker.locator(f'[data-empty-{action}]')).to_be_visible()
+                manage=picker.get_by_role('link',name='前往教材管理')
+                expect(manage).to_be_visible()
+                expect(manage).to_have_attribute('href','/workbench/#curriculum-management')
+                expect(picker.locator('.lp-advanced')).to_have_count(0)
             source_buttons=page.locator('.zh-sources button' if file=='chinese-worksheet' else '.exam-sources button')
             expect(source_buttons).to_have_count(4)
             boxes=[button.bounding_box() for button in source_buttons.all()]
-            receipt[tag]={'empty_actions':True,'filters_hidden':True,
+            receipt[tag]={'empty_actions':not args.included_catalog,'filters_hidden':not args.included_catalog,
                           'source_min_height':min(box['height'] for box in boxes),
                           'source_bottom':max(box['y']+box['height'] for box in boxes),
                           'overflow':page.evaluate('document.documentElement.scrollWidth > innerWidth+1'),
