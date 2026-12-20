@@ -16,10 +16,10 @@ CANDIDATES = {
         'archive_sha256': '98fc09ee86c68ada8097d57f713e6e87768a882848530c92ec6dca81c6dc17ff',
     },
     'direct': {
-        'commit': 'f89215800bb91fd2e2cb98c08a78e5f475860b61',
-        'archive': 'HUB-f892158-direct.zip',
-        'manifest_sha256': 'fb8ce800a5949c5ad236d00245444fd4250e5ec86440e6a011e8d4e0f153a224',
-        'archive_sha256': '41afb74616a8ab946286de36128153b257b2663fce087b29188296aeb9e796fe',
+        'commit': '3b371b2701eaec635fdc5fa4ac71b17558b80f90',
+        'archive': 'HUB-3b371b2-direct.zip',
+        'manifest_sha256': '1958f41afc9c94e92dde947ecbab802bf1710989f950bd6c3dd7d2bab189fa60',
+        'archive_sha256': '0bafafc5b249cd810b7614b49d7c9f86db7977db62a0d4759955eb36a7d73e4e',
     },
 }
 

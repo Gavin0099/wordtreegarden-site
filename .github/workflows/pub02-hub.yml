@@ -23,7 +23,7 @@ jobs:
           - presentation: linked
             site_commit: ca90f660b8ab95c9fd756acc4105c644b2d27efd
           - presentation: direct
-            site_commit: f89215800bb91fd2e2cb98c08a78e5f475860b61
+            site_commit: 3b371b2701eaec635fdc5fa4ac71b17558b80f90
     env:
       ENGLISH_PRESENTATION: ${{ matrix.presentation }}
     steps:
