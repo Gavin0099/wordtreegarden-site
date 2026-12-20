@@ -11,18 +11,18 @@
 # ── PROVENANCE ────────────────────────────────────────────────────────────────
 schema_version: "1"
 baseline_version: 1.0.0
-source_commit: 3b371b2701eaec635fdc5fa4ac71b17558b80f90
+source_commit: fa5bfbba738e297e2d7161c7428be60787154403
 framework_root: D:\wtg-governance-20261220\additional\ai-governance-framework
-initialized_at: 2026-12-20T04:51:20Z
+initialized_at: 2026-12-20T04:54:23Z
 initialized_by: governance_tools/adopt_governance.py
 
 # ── INTEGRITY ─────────────────────────────────────────────────────────────────
 # sha256.<file>: canonical-LF hash recorded at init/refresh time; "protected" files are hash-verified
 # overridable.<file>: protected = must not change | overridable = repo may extend freely
 sha256.AGENTS.base.md: f49e14ee4d7801b0f211e5f5ac82e43ba0e278f8bb8a3bdb03fcbdfc3f5dc126
-sha256.PLAN.md: 0265a12c09c44ea5bb2484ba79ff8416264605ead10fa306b35eb0e4a0bf1f81
-sha256.contract.yaml: 6c359841fed0d6413128e64e00feffa31da3bdf34284a3cffe15df5076da53d6
-sha256.AGENTS.md: 6b988ac7c70717b6b1f1a89d653596201b3b554688c39fb4b9643fcb51f91076
+sha256.PLAN.md: 60a5f8317eb159a8e39d333b9c5972f343cc38eb9763d15632386793e03473b0
+sha256.contract.yaml: c86b6515379299f7876dc3da4e5d610fae585f55cc4928515543ce2a714979f6
+sha256.AGENTS.md: 9c2c8a1031c94c88901eb02140fa9571552edb4f218de71b3e114a4f94edee01
 overridable.AGENTS.base.md: protected
 overridable.PLAN.md: overridable
 overridable.contract.yaml: overridable
@@ -49,5 +49,6 @@ plan_section_inventory:
   - "## Current Phase"
   - "## Active Sprint"
   - "## Backlog"
+  - "## Release Gates"
   - "## Decision Log"
   - "## Known Risks"
