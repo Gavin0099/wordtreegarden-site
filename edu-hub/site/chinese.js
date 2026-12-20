@@ -7,7 +7,7 @@ window.EduChinese = {
           <div class="lesson-summary"></div><div class="zh-picker" hidden><p role="status">正在準備課次…</p></div><div class="zh-photo" hidden></div><p class="zh-source-status" role="status"></p>
           <label for="zh-input">本次練習生字</label>
           <p id="zh-format">選課帶入或直接貼上。空格、換行、頓號、逗號和分號都可以分隔，重複字照原順序保留。</p>
-          <textarea id="zh-input" rows="3" aria-describedby="zh-format zh-count zh-problem" placeholder="例如：蘋果、學校、朋友"></textarea>
+          <textarea id="zh-input" rows="3" autocomplete="off" aria-describedby="zh-format zh-count zh-problem" placeholder="例如：蘋果、學校、朋友"></textarea>
           <div class="zh-draft-actions">
             <span id="zh-count"></span>
             <button type="button" class="zh-sample">填入範例</button>
@@ -31,10 +31,11 @@ window.EduChinese = {
             <label class="zh-large-option"><input type="checkbox" id="zh-large-strokes"> <span class="zh-large-option-text"></span></label>
             <p>20 筆以上且有完整筆順資料的字，每種字加一頁。</p>
           </div>
-          <div class="zh-actions" role="group" aria-label="練習紙操作">
+          <p class="zh-capacity" hidden></p>
+          <div class="zh-actions" role="group" aria-label="練習紙操作" data-line-output-actions>
             <button id="zh-generate" type="button" disabled>產生練習紙</button>
-            <button id="zh-download" type="button" disabled>下載 PDF</button>
-            <button id="zh-print" type="button" disabled>列印</button>
+            <button id="zh-download" type="button" data-line-output disabled>下載 PDF</button>
+            <button id="zh-print" type="button" data-line-output disabled>列印</button>
           </div>
           <p class="zh-status" role="status" aria-live="polite">正在載入國字工具…</p>
           <button type="button" class="zh-retry" hidden>重新載入國字工具</button>
@@ -138,6 +139,7 @@ window.EduChinese = {
       }
       return { chars, invalid, overflow: chars.length > maxChars || text.length > maxRaw };
     }
+    let restoringDraft = true;
     let draft = parseDraft(input.value);
     const validReading = value => !value || /^(?:˙[\u3105-\u312f\u31a0-\u31bf]{1,3}|[\u3105-\u312f\u31a0-\u31bf]{1,3}[ˊˇˋ˙]?)$/.test(value);
     function validateDraft() {
@@ -148,7 +150,7 @@ window.EduChinese = {
         invalid.size ? "請修改或移除非國字：" + [...invalid].slice(0, 12).join("、") + (invalid.size > 12 ? "…" : "") :
         badReading >= 0 ? "請檢查第 " + (badReading + 1) + " 字的注音。" :
         !chars.length && input.value ? "請至少輸入一個國字。" : "";
-      $("#zh-count").textContent = chars.length + " / 4,000 字";
+      $("#zh-count").textContent = restoringDraft && !chars.length ? "正在還原草稿…" : chars.length + " / 4,000 字";
       $("#zh-problem").textContent = problem;
       input.setAttribute("aria-invalid", String(!composing && !!(overflow || invalid.size)));
       $(".zh-clean").hidden = !invalid.size || composing;
@@ -157,6 +159,12 @@ window.EduChinese = {
       $(".zh-undo").hidden = cleared === null;
       const usable = !composing && !!chars.length && !problem;
       generate.disabled = busy || !usable;
+      const limit = win?.worksheetCharsPerPage;
+      const capacity = $(".zh-capacity");
+      capacity.hidden = !limit;
+      if (limit) capacity.textContent = usable
+        ? "每頁最多 " + limit + " 字，目前預計 " + Math.ceil(chars.length / limit) + " 頁基本練習紙。"
+        : "每頁最多 " + limit + " 字。";
       $(".zh-to-exam").disabled = !usable;
       return usable;
     }
@@ -310,7 +318,7 @@ window.EduChinese = {
         pages = []; page = 0;
         const empty = document.createElement("p");
         empty.className = "zh-empty";
-        empty.textContent = "產生練習紙後，會在這裡顯示本次預覽。";
+        empty.textContent = input.value ? "已更新練習內容，請重新產生練習紙。" : "輸入生字後，就能產生新的練習紙。";
         preview.replaceChildren(empty);
         $(".zh-page-number").textContent = "";
         pagination.hidden = true;
@@ -378,12 +386,12 @@ window.EduChinese = {
 
     const sourceStatus = $(".zh-source-status"), picker = $(".zh-picker");
     const summary = $(".lesson-summary");
-    let appliedLesson = null, tabDraft = null;
-    input.addEventListener("input", () => { appliedLesson = null; });
+    let appliedLesson = null, appliedSelection = null, tabDraft = null;
+    input.addEventListener("input", () => { appliedLesson = appliedSelection = null; });
     picker.addEventListener("lesson-edition-change", () => {
       if (appliedLesson === null) return;
       const edited = appliedLesson !== input.value || entries.some(entry => entry.zhuyin);
-      appliedLesson = null;
+      appliedLesson = appliedSelection = null;
       if (!edited) {
         input.value = "";
         input.dispatchEvent(new Event("input", {bubbles:true}));
@@ -424,30 +432,38 @@ window.EduChinese = {
       markSource(source); picker.hidden = source !== "textbook";
       if (source === "photo") {
         const photoToken = scopeApi?.captureToolScope();
-        let photoSnapshot = input.value;
+        let photoSnapshot = before, photoRevision = revision;
+        function photoCurrent() {
+          const now = getScope();
+          return request === sourceRevision && scope.ok && now.ok && scope.value === now.value &&
+            scopeApi?.checkToolScope(photoToken).status === 'valid';
+        }
         photoHost.textContent = "正在開啟拍照辨識…";
         try {
           const {mountPhotoSource} = await import('/photo-source.js');
           if (request !== sourceRevision) return;
           const control = await mountPhotoSource(photoHost, {onApply(items) {
-            if (request !== sourceRevision || scopeApi?.checkToolScope(photoToken).status !== 'valid') return false;
-            if (input.value !== photoSnapshot) {
+            if (!photoCurrent()) return false;
+            if (revision !== photoRevision || input.value !== photoSnapshot) {
               sourceStatus.textContent = "辨識完成，但你在辨識期間修改了內容。";
-              const button = document.createElement("button"); button.type = "button"; button.textContent = "改用辨識結果";
-              button.addEventListener("click", () => applyPhoto(items)); sourceStatus.append(" ", button);
+              const button = document.createElement("button");
+              button.type = "button"; button.textContent = "改用辨識結果";
+              button.addEventListener("click", () => applyPhoto(items));
+              sourceStatus.append(" ", button);
               return false;
             }
             if (input.value.trim() && !confirm("帶入照片內容會取代目前輸入，確定繼續嗎？")) return false;
             return applyPhoto(items);
           }});
           function applyPhoto(items) {
-            if (request !== sourceRevision || scopeApi?.checkToolScope(photoToken).status !== 'valid') return false;
+            if (!photoCurrent()) return false;
             const readings = items.flatMap(item => [...item.word].map((char, i) => ({char, zhuyin: item.pronunciation[i]})));
             try { adapter.loadRecipe({text: readings.map(item => item.char).join(''), readings}); }
             catch (_) { sourceStatus.textContent = "詞語或注音格式不符，原有輸入未變更。"; return false; }
             photoEntries = items.map(item => ({word:item.word, pronunciation:[...item.pronunciation], blanks:[...item.blanks]}));
             localOnly = true; host.dispatchEvent(new Event("edu-local-only-source"));
             photoSnapshot = input.value;
+            photoRevision = revision;
             sourceStatus.textContent = "已帶入確認的文字與注音，僅限本機使用。"; return true;
           }
           if (request !== sourceRevision || scopeApi?.checkToolScope(photoToken).status !== 'valid') control.destroy(); else photoControl = control;
@@ -465,6 +481,7 @@ window.EduChinese = {
             localOnly = true; host.dispatchEvent(new Event("edu-local-only-source"));
             input.value = text; input.dispatchEvent(new Event("input", {bubbles:true}));
             appliedLesson = input.value;
+            appliedSelection = metadata;
             tabDraft?.accepted(metadata);
             sourceStatus.textContent = metadata.kind === "extension" ? "已帶入所選詞語，請核對每個字的讀音。僅限本機使用。" : metadata.original ? "已帶入字樹主題練習字，請核對字音。" : "已帶入課本生字，這份內容僅限本機使用。";
             if (metadata.localPracticeNote) sourceStatus.textContent += ' ' + metadata.localPracticeNote;
@@ -512,19 +529,25 @@ window.EduChinese = {
         const token = outputToken ?? scopeApi?.captureToolScope();
         const scopeBefore = scopeApi?.checkedLessonScope();
         const transferRevision = revision, transferSource = sourceRevision;
-        const selection = $('[data-source=textbook]').getAttribute('aria-pressed') === 'true' ? tabDraft?.currentSelection() : null;
         const readings = entries.map(({char, zhuyin}) => ({char, zhuyin}));
         const copiedPhoto = photoEntries?.map(item => ({...item, pronunciation:[...item.pronunciation], blanks:[...item.blanks]}));
-        const {checkedLessonScope} = await import('/lesson-transfer.js');
-        const scope = checkedLessonScope();
+        const request = revision, source = sourceRevision, before = getScope();
+        const {checkedLessonScope, normalizeLessonSelection} = await import('/lesson-transfer.js');
+        const scope = checkedLessonScope(), now = getScope();
+        if (request !== revision || source !== sourceRevision || !before.ok || !now.ok || before.value !== now.value) return;
         if (!scopeBefore || !scope || scopeBefore.value !== scope.value || scopeApi?.checkToolScope(token).status !== 'valid' ||
           transferRevision !== revision || transferSource !== sourceRevision) {
           sourceStatus.textContent = '使用身分或教材已變更，請重新轉送。';
           return;
         }
+        const textbook = sourceButtons.some(button => button.dataset.source === 'textbook' && button.getAttribute('aria-pressed') === 'true');
+        const lessonSelection = textbook && appliedLesson === input.value ? normalizeLessonSelection(appliedSelection) : null;
         const photoReadings = copiedPhoto?.flatMap(item => [...item.word].map((char, i) => ({char, zhuyin:item.pronunciation[i]})));
         const intactPhoto = photoReadings && JSON.stringify(photoReadings) === JSON.stringify(readings);
-        sessionStorage.setItem("edu-zh-exam-transfer", JSON.stringify({readings, ...(intactPhoto ? {photoEntries:copiedPhoto} : selection ? {selection} : {}), scope: scopeBefore.value, identityKey:token.identityKey, bindingKey:token.bindingKey, createdAt: Date.now()}));
+        sessionStorage.setItem("edu-zh-exam-transfer", JSON.stringify({
+          readings, ...(intactPhoto ? {photoEntries:copiedPhoto} : lessonSelection ? {lessonSelection} : {}),
+          scope: scopeBefore.value, identityKey:token.identityKey, bindingKey:token.bindingKey, createdAt: Date.now(),
+        }));
         location.href = "/tools/chinese-exam/";
       } catch (_) { sourceStatus.textContent = "無法帶入考卷，請檢查瀏覽器儲存設定。"; }
     });
@@ -868,7 +891,7 @@ window.EduChinese = {
         if (chars.length !== recipe.readings.length || recipe.readings.some((item, i) => !item || item.char !== chars[i] || typeof item.zhuyin !== "string" || !validReading(item.zhuyin))) throw new TypeError("國語教材與注音不相符");
         if (invalid.size || overflow) throw new TypeError("無效的國語教材");
         tabDraft?.reset();
-        appliedLesson = null;
+        appliedLesson = appliedSelection = null;
         if (provenance) localOnly = provenance.localOnly;
         restoreEditor(recipe);
         tabDraft?.save();
@@ -900,8 +923,13 @@ window.EduChinese = {
           {readLessonState, writeLessonState, worksheetSettingsKey}] = await Promise.all([
           import('/lesson-transfer.js'), import('/lesson-receiver.js'), import('/lesson-session.js')]);
         const transfer = await consumeLessonForTool('worksheet');
+        const query = new URLSearchParams(location.search);
+        const useExplicitRecipe = ['resume', 'practice', 'new', 'example', 'from'].some(key => query.has(key)) ||
+          initialSource === 'review';
+        const regularEntry = !useExplicitRecipe && !initialSource;
         await window.EduFamilyLearning?.ready;
         await receivePhotoTransfer(checkedLessonScope);
+        const photoApplied = !!photoEntries;
         persistSettings = (resumeTextbook = false) => writeLessonState(worksheetSettingsKey,
           {...options(), ...(resumeTextbook ? {resumeTextbook:true} : {})}, checkedLessonScope()?.value);
         const savedSettings = readLessonState(worksheetSettingsKey);
@@ -911,7 +939,8 @@ window.EduChinese = {
           invalidate();
         }
         const openPicker = () => selectSource('textbook', {interactive:false});
-        tabDraft = lessonDraft('worksheet', {picker, card:summary, status:sourceStatus, editor:input, openPicker, transferReason:transfer.reason,
+        tabDraft = lessonDraft('worksheet', {picker, card:summary, status:sourceStatus, editor:input, openPicker, transferReason:transfer.reason, allowInitialSave:!useExplicitRecipe,
+          draftEntry:useExplicitRecipe ? location.search : 'worksheet',
           getSource:() => sourceButtons.find(b => b.getAttribute('aria-pressed') === 'true')?.dataset.source,
           setCustom:() => selectSource('custom', {interactive:false}), clearPicker:() => pickerApi?.clearSelection(),
           clearFamilyEditor, sourceRevision:() => sourceRevision, editRevision:() => revision,
@@ -928,6 +957,7 @@ window.EduChinese = {
                 !validOptions(recipe)) return false;
             restoreEditor(recipe);
             appliedLesson = baseline === input.value ? baseline : null;
+            appliedSelection = appliedLesson ? pickerApi?.getSelection() : null;
             localOnly = content !== null && content.localOnly !== false;
             if (localOnly) host.dispatchEvent(new Event('edu-local-only-source'));
             photoEntries = content?.photoEntries ?? null;
@@ -943,7 +973,8 @@ window.EduChinese = {
           persistSettings();
           void openPicker();
         }
-        await receiveLesson(transfer, {card:summary, openPicker, draft:tabDraft, restoreDraft:!editing && !cleared,
+        await receiveLesson(transfer, {card:summary, openPicker, draft:tabDraft, restoreDraft:!editing && !cleared && !photoApplied,
+          allowWorksheetReturn:regularEntry,
           status:sourceStatus, editor:input, sourceRevision:() => sourceRevision, openLegacyPicker:true,
           apply(material) {
             localOnly = true;
@@ -953,12 +984,17 @@ window.EduChinese = {
               input.dispatchEvent(new Event('input', {bubbles:true}));
             }
             appliedLesson = input.value;
+            appliedSelection = material.selection;
             sourceStatus.textContent = '教材已帶入本次練習，請核對字音。';
             return true;
           }});
         tabDraft.finishInitialization();
       } catch { sourceStatus.textContent = '無法讀取傳入教材，請重新選課。'; }
-      finally { host.removeEventListener('input', noteInput, true); }
+      finally {
+        restoringDraft = false;
+        validateDraft();
+        host.removeEventListener('input', noteInput, true);
+      }
     }
     import('/private-surface.js').then(({createPrivateSurface}) => {
       surface = createPrivateSurface({name:'worksheet', clear() {
@@ -966,7 +1002,8 @@ window.EduChinese = {
         activeExport?.abort(); clearMobilePdf();
         photoControl?.destroy(); photoControl = null; photoEntries = null;
         photoHost.replaceChildren(); photoHost.hidden = true;
-        pickerApi?.clearSelection(); picker.hidden = true; // keep the picker's own DOM: it clears itself on family changes
+        // Keep the picker's own DOM (it clears itself on family changes) and its visibility in step with the selected source.
+        pickerApi?.clearSelection(); picker.hidden = $('[data-source=textbook]').getAttribute('aria-pressed') !== 'true';
         summary.replaceChildren(); sourceStatus.textContent = '';
         appliedLesson = null; localOnly = false; cleared = null; composing = false;
         input.value = ''; entries = []; draft = parseDraft('');

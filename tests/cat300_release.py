@@ -96,6 +96,17 @@ def check(browser, base, tool, width, evidence):
         rows = sorted([pub, g, n, w, r] for pub, g, lessons in courses for n, w, r in lessons)
         raw = json.dumps(rows, ensure_ascii=False, separators=(',', ':')).encode()
         assert len(courses) == 18 and sha256(raw).hexdigest() == REFERENCE
+        if tool == 'exam' and width == 1366:
+            missing = page.evaluate("""async rows => {
+                const { findLessonStory } = await import('/context-exam-lesson-stories.js');
+                return rows.flatMap(([publisher, grade, lessonNumber, writing, recognition]) => {
+                    const story = findLessonStory({ publisher, academicYear: 115, grade, semester: 1, lessonNumber });
+                    const text = story?.paragraphs.join('') ?? '';
+                    const absent = [...new Set(writing + recognition)].filter(char => !text.includes(char));
+                    return absent.length ? [[publisher, grade, lessonNumber, absent.join('')]] : [];
+                });
+            }""", rows)
+            assert not missing, f'Original lesson stories missing target characters: {missing}'
         for publisher, count in EXPECTED.items():
             assert sum(row[0] == publisher for row in rows) == count
             for grade in range(1, 7):

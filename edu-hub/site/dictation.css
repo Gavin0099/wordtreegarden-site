@@ -243,3 +243,8 @@
 .english-app-card { margin:20px 0; padding:16px; border:1px solid #dce2d5; border-radius:12px; }
 .english-app-card a { display:inline-flex; align-items:center; }
 @media print { .english-app-card { display:none !important; } }
+
+.cards-empty { padding:clamp(1.25rem,4vw,2.5rem); border:1px solid var(--wtg-line); border-radius:12px; background:var(--wtg-paper,white); }
+.cards-empty h2 { margin-block:0 .5rem; }
+.cards-empty p { margin:0; }
+.dictation:has(.dictation-results:not([hidden])) .cards-empty { display:none; }

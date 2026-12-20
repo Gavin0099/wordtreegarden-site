@@ -198,7 +198,8 @@ def build_hub(photo_assets=None, english_trial_dir=None, english_app_url=None,
         files[name] = old[name]
     brochure = (SITE / 'app.html').read_text(encoding='utf-8')
     brochure = brochure.replace('<!-- shared header -->', pages.shell_header('app'), 1)
-    brochure = brochure.replace('<!-- shared footer -->', pages.SHELL_FOOTER, 1)
+    app_footer = pages.SHELL_FOOTER.replace('<a href="/app/">', '<a href="/app/" aria-current="page">', 1)
+    brochure = brochure.replace('<!-- shared footer -->', app_footer, 1)
     if english_trial_dir is None or english_trial_presentation != 'linked':
         brochure = brochure.replace('<!-- english-trial-app -->', '', 1)
     files['app/index.html'] = brochure.encode('utf-8')

@@ -5,35 +5,41 @@
   // PWA-RC-05A: LINE/Facebook/Instagram in-app browsers cannot install the PWA
   // and keep storage separate from the system browser, so guest progress may
   // not carry over. Show a transfer hint instead of the install card.
-  // LINE: ?openExternalBrowser=1 is a candidate pending real-device checks.
   // Facebook/Instagram have no reliable external-browser handoff from a web
   // page, so show manual steps plus copy-URL fallback instead of a same-URL
   // link that would falsely imply a transfer.
   const ua = navigator.userAgent || '';
+  const ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const inApp = /(?:^|[\s;])Line\//i.test(ua) ? 'LINE' : /Instagram/i.test(ua) ? 'Instagram' : /FBAN|FBAV|FB_IAB/i.test(ua) ? 'Facebook' : null;
   if (inApp) {
-    const main = document.querySelector('main');
-    if (main && !document.querySelector('[data-inapp-browser-hint]')) {
+    const browserGuide = (printButton) => {
       const card = document.createElement('section');
-      card.dataset.inappBrowserHint = '';
-      card.setAttribute('aria-label', '瀏覽器提示');
+      card.setAttribute('aria-label', printButton ? '列印與 PDF 提示' : '瀏覽器提示');
       card.style.cssText = 'margin:.5rem auto;padding:.75rem;max-width:40rem;border:1px solid #d8b25c;border-radius:12px;background:#fff8e8';
       const text = document.createElement('p');
       text.style.margin = '0 0 .5rem';
-      text.textContent = `你正在使用 ${inApp} 內建瀏覽器。不同瀏覽器的訪客進度可能不互通。可在選單選「在瀏覽器中開啟」，或複製網址貼到 Safari 或 Chrome。`;
+      text.textContent = printButton
+        ? '請用 Safari 或 Chrome 重新開啟工具後列印或儲存 PDF。若仍停在 LINE，請從 LINE 選單開啟外部瀏覽器，或複製網址。切換後請重新選課或貼上內容。'
+        : `你正在使用 ${inApp} 內建瀏覽器。不同瀏覽器的訪客進度可能不互通。可在選單選「在瀏覽器中開啟」，或複製網址貼到 Safari 或 Chrome。`;
       card.append(text);
       const actions = document.createElement('div');
       actions.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;gap:.5rem';
-        const actionStyle = 'display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:44px;padding:.5rem .75rem;border:1px solid #28513c;border-radius:8px;background:#28513c;color:#fff;font:inherit;text-decoration:none;cursor:pointer';
+      const actionStyle = 'display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:44px;padding:.5rem .75rem;border:1px solid #28513c;border-radius:8px;background:#28513c;color:#fff;font:inherit;text-decoration:none;cursor:pointer';
       const url = new URL(location.href);
-      if (inApp === 'LINE' && !url.searchParams.has('openExternalBrowser')) {
+      const alreadyTried = url.searchParams.has('openExternalBrowser');
+      if (printButton) {
+        url.search = '';
+        url.hash = '';
+      }
+      const copyUrl = url.href;
+      if (inApp === 'LINE' && !alreadyTried) {
         url.searchParams.set('openExternalBrowser', '1');
         const link = document.createElement('a');
         link.style.cssText = actionStyle; link.href = url.href; link.rel = 'noopener'; link.textContent = '嘗試外部開啟';
         actions.append(link);
       }
       const copy = document.createElement('button'); copy.type = 'button'; copy.style.cssText = actionStyle; copy.textContent = '複製網址';
-      const field = document.createElement('input'); field.type = 'text'; field.readOnly = true; field.hidden = true; field.value = location.href;
+      const field = document.createElement('input'); field.type = 'text'; field.readOnly = true; field.hidden = true; field.value = copyUrl;
       field.setAttribute('aria-label', '目前頁面網址');
       field.style.cssText = 'width:100%;box-sizing:border-box;margin-top:.5rem';
       field.onclick = () => field.select();
@@ -41,9 +47,34 @@
         try { await navigator.clipboard.writeText(field.value); copy.textContent = '已複製'; }
         catch { field.hidden = false; field.focus(); field.select(); copy.textContent = '請手動複製'; }
       };
-      const close = document.createElement('button'); close.type = 'button'; close.style.cssText = actionStyle; close.textContent = '繼續使用'; close.onclick = () => card.remove();
+      const close = document.createElement('button'); close.type = 'button'; close.style.cssText = actionStyle;
+      close.textContent = printButton ? '關閉' : '繼續使用';
+      close.onclick = () => { card.remove(); printButton?.focus(); };
       actions.append(copy, close); card.append(actions, field);
+      return card;
+    };
+    const main = document.querySelector('main');
+    if (main && !document.querySelector('[data-inapp-browser-hint]')) {
+      const card = browserGuide();
+      card.dataset.inappBrowserHint = '';
       main.prepend(card);
+    }
+    if (inApp === 'LINE' && ios) {
+      // Handle both export actions before invoking APIs that LINE may block.
+      document.addEventListener('click', event => {
+        const button = event.target.closest?.('button[data-line-output]:enabled');
+        const actions = button?.closest('[data-line-output-actions]');
+        if (!actions) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        const previous = actions.nextElementSibling;
+        const card = browserGuide(button);
+        card.dataset.inappPrintHint = '';
+        card.tabIndex = -1;
+        if (previous?.hasAttribute('data-inapp-print-hint')) previous.replaceWith(card);
+        else actions.after(card);
+        card.focus();
+      }, true);
     }
     return;
   }
@@ -62,7 +93,7 @@
   addEventListener('beforeinstallprompt', event => {
     event.preventDefault(); show('安裝到主畫面，離線也能開工具。', async () => { await event.prompt(); const choice = await event.userChoice; if (choice.outcome === 'dismissed') { try { localStorage.setItem('pwa-install-dismissed', '1'); } catch {} } document.querySelector('[data-pwa-install]')?.remove(); });
   });
-  if (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
+  if (ios) {
     show('安裝到主畫面：點底部「分享」→「加入主畫面」。');
   }
 })();

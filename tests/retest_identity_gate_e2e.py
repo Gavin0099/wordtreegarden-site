@@ -152,7 +152,9 @@ def s07_owner_switch_isolates(page):
 def s10_context_mixed_retest(page):
     identity(page)
     page.locator('[data-exam-mode="context"]').click()
-    page.locator('#ctx-sample').select_option('0')
+    page.locator('#ctx-title').fill('操場上')
+    page.locator('#ctx-article').fill('操場上有陽光。')
+    page.locator('#ctx-targets-input').fill('陽光')
     page.locator('#ctx-mode').select_option('mixed')
     page.locator('#ctx-generate').click()
     expect(page.locator('#print')).to_be_enabled()
@@ -400,6 +402,30 @@ def s14_same_child_sync_keeps_draft(page):
     expect(page.locator('#print')).to_be_enabled()
 
 
+def s16_same_child_sync_keeps_context_article(page):
+    # PR #60 review P1: a same-child background sync must not clear the context editor or its draft.
+    identity(page)
+    page.locator('[data-exam-mode="context"]').click()
+    page.locator('#ctx-title').fill('同步中的文章')
+    page.locator('#ctx-article').fill('操場上有陽光。')
+    page.locator('#ctx-targets-input').fill('陽光')
+    draft = "() => Object.keys(sessionStorage).filter(k => k.startsWith('edu-context-exam-draft-v1')).map(k => sessionStorage.getItem(k)).join('|')"
+    expect_draft = page.evaluate(draft)
+    assert '同步中的文章' in expect_draft, expect_draft
+    page.evaluate("""() => { window.EduFamilySync.getState = () => ({authenticated:true, enabled:true,
+      activeChild:'child-a', pending:true, phase:'syncing'}); dispatchEvent(new Event('edu-family-sync-changed')); }""")
+    page.wait_for_timeout(1500)  # past the private surface's 1s re-check
+    assert page.locator('#ctx-title').input_value() == '同步中的文章'
+    assert page.locator('#ctx-article').input_value() == '操場上有陽光。'
+    assert '同步中的文章' in page.evaluate(draft)
+    page.evaluate("""() => { window.EduFamilySync.getState = () => ({authenticated:true, enabled:true,
+      activeChild:'child-a', pending:false, phase:'ready'}); dispatchEvent(new Event('edu-family-sync-changed')); }""")
+    page.wait_for_timeout(1500)
+    assert page.locator('#ctx-article').input_value() == '操場上有陽光。'
+    page.locator('#ctx-generate').click()
+    expect(page.locator('#print')).to_be_enabled()
+
+
 def s15_child_switch_during_sync_clears(page):
     identity(page)
     page.locator('[data-source="custom"]').click()
@@ -426,7 +452,7 @@ def main():
                              s05_real_logout_clears, s08_logout_during_async_review,
                              s09_same_exam_recorded_once, s09b_retest_clicked_ten_times,
                              s10_context_mixed_retest, s11_word_length_contract, s12_storage_failures,
-                             s13_two_tabs_and_bad_rows, s14_same_child_sync_keeps_draft,
+                             s13_two_tabs_and_bad_rows, s14_same_child_sync_keeps_draft, s16_same_child_sync_keeps_context_article,
                              s15_child_switch_during_sync_clears]
             for scenario in scenarios:
                 ctx = browser.new_context(service_workers='block', locale='zh-TW')
