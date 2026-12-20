@@ -1,0 +1,17 @@
+name: wordtreegarden-site-contract
+plugin_version: "1.0.0"
+framework_interface_version: "1"
+framework_compatible: ">=1.0.0,<2.0.0"
+domain: wordtreegarden-site
+documents:
+  - AGENTS.base.md
+  - PLAN.md
+  - governance/TESTING.md
+  - governance/ARCHITECTURE.md
+ai_behavior_override:
+  - AGENTS.base.md
+rule_roots:
+  - governance/rules
+validators: []
+validator_applicability: not_applicable
+validator_applicability_reason: "Static education site; correctness is enforced by the PR CI in .github/workflows/pages.yml (tools/build_site.py, tools/check_site_build.py, node and Playwright suites under tests/). No domain validator plugin is declared."
