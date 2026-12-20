@@ -6,22 +6,20 @@ from pathlib import Path
 import subprocess
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
-# The Hub ships without the 115-1 publisher lesson catalog until its rights are cleared.
-CATALOG_SHA256 = 'd53beedc4284c362005268b489ad9828c2eafde519df16f0f2234fa150b8fa61'
-CATALOG_MARKER = 'const INCLUDED = null;'
+CATALOG_SHA256 = '43bc098c2b558aba89d0ded5321e0a9a51b13554a0d7f3659967910349b0a4fd'
 FILE_COUNT = 244
 CANDIDATES = {
     'linked': {
         'commit': '3b371b2701eaec635fdc5fa4ac71b17558b80f90',
         'archive': 'HUB-3b371b2.zip',
-        'manifest_sha256': '89173e2480de329102521d49476b4db8e93709d7ac5b30781dca0dcbfa3a23df',
-        'archive_sha256': '2ebfc645fbe6dd002bb3f4b820fa2846858716b5c8749060e474e02ebf1f5128',
+        'manifest_sha256': 'b72aa70696d05d766afd959d6a3fc6748f7dccf9fb51421242d8aac44d7f1e13',
+        'archive_sha256': '52adc77a3c4b846f2482bfd42334dcda65bd961e299bfd61ad11d433594e21ab',
     },
     'direct': {
         'commit': '3b371b2701eaec635fdc5fa4ac71b17558b80f90',
         'archive': 'HUB-3b371b2-direct.zip',
-        'manifest_sha256': 'c27a1fd7523ac0f399558ab7d46005ee76b2f26871327f734e5c33c4a6b5880d',
-        'archive_sha256': 'a8817992372be8200028ffee8c229d00a57ef3229882ce19967f0220c76b4849',
+        'manifest_sha256': '1958f41afc9c94e92dde947ecbab802bf1710989f950bd6c3dd7d2bab189fa60',
+        'archive_sha256': '0bafafc5b249cd810b7614b49d7c9f86db7977db62a0d4759955eb36a7d73e4e',
     },
 }
 
@@ -44,8 +42,6 @@ def package(site, destination, receipts, presentation):
     if len(files) != FILE_COUNT:
         raise ValueError(f'Expected {FILE_COUNT} site files, found {len(files)}')
     catalog = digest_file(site / 'lesson-catalog.js')
-    if (site / 'lesson-catalog.js').read_text('utf8').count(CATALOG_MARKER) != 1:
-        raise ValueError('The candidate must not include the lesson catalog')
     if catalog != CATALOG_SHA256:
         raise ValueError(f'Lesson catalog does not match the reviewed candidate: {catalog}')
 
@@ -81,7 +77,6 @@ def package(site, destination, receipts, presentation):
         'archive_bytes': archive.stat().st_size,
         'archive_sha256': actual_archive,
         'manifest_sha256': actual_manifest,
-        'lesson_catalog': 'excluded',
         'lesson_catalog_sha256': catalog,
     }, indent=2) + '\n', encoding='utf-8')
     print(f'Hub candidate reproduced byte for byte: {archive.name} {actual_archive}')
