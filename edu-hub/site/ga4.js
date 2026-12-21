@@ -4,9 +4,10 @@
 // titles or private URLs, and it loads nothing when measure.js is disabled.
 (() => {
   'use strict';
-  const MEASUREMENT_ID = '';  // Owner-provided GA4 ID, e.g. G-ABC123DEF4. Empty = adapter off.
+  const MEASUREMENT_ID = 'G-MDHX4CRM1E';  // Owner-provided GA4 ID, e.g. G-ABC123DEF4. Empty = adapter off.
+  const HOST = 'wordtreegarden.com';  // Only the production site reports; previews and local tests stay inert.
   const track = window.wtgTrack;
-  if (!/^G-[A-Z0-9]{6,12}$/.test(MEASUREMENT_ID) || !track || track.enabled !== true || window.__wtgGa4) return;
+  if (location.hostname !== HOST || !/^G-[A-Z0-9]{6,12}$/.test(MEASUREMENT_ID) || !track || track.enabled !== true || window.__wtgGa4) return;
   Object.defineProperty(window, '__wtgGa4', {value: true});
 
   // Only the public pathname plus UTM values that measure.js accepted on this pageview.

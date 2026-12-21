@@ -4,7 +4,7 @@ python tests/launch_l02_ga4.py SITE CHANNEL
 
 Positive: with a test measurement ID, public pages load gtag once, deny ad
 storage/signals, and send page_location = public path + accepted UTM only.
-Negative controls: the shipped build (no ID), DNT/GPC, and private / Family
+Negative controls: the shipped build off the production host, DNT/GPC, and private / Family
 routes never request googletagmanager; no secret from the URL, referrer or
 event props ever reaches dataLayer; private pages keep the GA-free CSP.
 """
@@ -23,6 +23,7 @@ GTM = 'googletagmanager.com'
 # --- static checks on the shipped build ---------------------------------------
 ga4 = (site / 'ga4.js').read_text(encoding='utf-8')
 assert re.search(r"const MEASUREMENT_ID = '(?:G-[A-Z0-9]{6,12})?';", ga4), 'MEASUREMENT_ID line must stay a single literal'
+assert "const HOST = 'wordtreegarden.com';" in ga4 and 'location.hostname !== HOST' in ga4, 'adapter must be limited to the production host'
 for forbidden in ('localStorage', 'sessionStorage', 'document.cookie', 'document.title', 'innerText', 'textContent',
                   '.value', 'user_id', 'set_user', 'XMLHttpRequest', 'sendBeacon', 'location.href', 'location.search', 'location.hash'):
     assert forbidden not in ga4, forbidden
@@ -90,14 +91,14 @@ def assert_clean(entries):
         assert secret not in blob, (secret, blob)
 
 
-# --- shipped build: no ID -> nothing loads -------------------------------------
+# --- shipped build served from another host -> nothing loads -------------------------------------
 def shipped(browser, base):
     gtm = []
     page = context(browser, base, gtm=gtm).new_page()
     page.goto(base + '/?utm_source=line&utm_medium=social&utm_campaign=202701_launch&utm_content=home')
     page.wait_for_load_state('networkidle')
     assert not gtm and page.evaluate('window.dataLayer === undefined'), gtm
-    print('PASS negative: shipped build without an ID loads nothing from Google')
+    print('PASS negative: shipped build off wordtreegarden.com loads nothing from Google')
 
 
 run(site, shipped)
@@ -107,7 +108,9 @@ tmp = Path(tempfile.mkdtemp(prefix='ga4-'))
 try:
     patched = tmp / 'site'
     shutil.copytree(site, patched)
-    (patched / 'ga4.js').write_text(re.sub(r"const MEASUREMENT_ID = '[^']*';", f"const MEASUREMENT_ID = '{TEST_ID}';", ga4), encoding='utf-8')
+    test_js = re.sub(r"const MEASUREMENT_ID = '[^']*';", f"const MEASUREMENT_ID = '{TEST_ID}';", ga4)
+    test_js = test_js.replace("const HOST = 'wordtreegarden.com';", "const HOST = '127.0.0.1';")
+    (patched / 'ga4.js').write_text(test_js, encoding='utf-8')
 
     def live(browser, base):
         gtm, outside = [], []
