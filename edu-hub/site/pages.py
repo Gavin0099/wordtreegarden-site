@@ -261,6 +261,7 @@ def shell_header(route):
 SHELL_FOOTER = ('<footer id="contact" class="unified-footer"><a class="unified-brand" href="/">'
                 '<img src="/assets/brand-mark.svg" width="32" height="32" alt="">字樹花園</a>'
                 '<nav aria-label="其他連結"><a href="/app/">字樹花園 App</a>'
+                '<a href="https://www.facebook.com/profile.php?id=61594719447092&amp;locale=zh_TW" target="_blank" rel="noopener noreferrer">Facebook 粉絲團 ↗</a>'
                 '<a href="/account/#support">使用支援</a>'
                 '<a href="/privacy/">隱私權政策</a>'
                 '<a href="/credits/">資料來源與授權</a>'

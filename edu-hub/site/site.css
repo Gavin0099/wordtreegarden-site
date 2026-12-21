@@ -1480,3 +1480,8 @@ footer p {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+.home-community-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin: 2rem 0; padding: 1.5rem; }
+.home-community-card h2 { margin: 0; }
+.home-community-card p { margin: .5rem 0 0; }
+.home-community-card .wtg-action { min-height: 44px; display: inline-flex; align-items: center; }
+@media print { .home-community-card { display: none !important; } }
