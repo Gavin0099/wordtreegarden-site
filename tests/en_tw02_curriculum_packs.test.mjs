@@ -6,6 +6,23 @@ const require = createRequire(import.meta.url);
 const { packs, topics, filterPacks, toText } = require('../edu-hub/site/english-word-packs.js');
 const pool = JSON.parse(readFileSync(new URL('../deployment/moe-108-basic-1200-pool.json', import.meta.url), 'utf8'));
 const basic = packs.filter(p => p.stage === 'basic-300');
+test('syllable divisions preserve spelling and avoid phoneme fragments', () => {
+  const entries = basic.flatMap(p => p.entries);
+  for (const {word, phonics} of entries) {
+    assert.equal(phonics.replaceAll('-', '').toLowerCase(), word.toLowerCase(), word);
+    for (const part of phonics.split(' ')) {
+      const segments = part.split('-');
+      for (const [index, segment] of segments.entries()) {
+        assert.ok(segment.length > 1 || (segments.length === 1 && /^[ai]$/i.test(segment)) || (index === 0 && /^[aeiou]$/i.test(segment)) || (index === 1 && ['elephant', 'animal', 'family', 'theater'].includes(word) && /^[aei]$/i.test(segment)), `${word}: ${phonics}`);
+      }
+    }
+  }
+  for (const word of ['rice', 'fish', 'cake', 'bread', 'shoe', 'book']) {
+    assert.equal(entries.find(e => e.word === word).phonics, word);
+  }
+  assert.equal(basic[0].phonicsNotation, 'syllable-division');
+  assert.ok(basic[0].phonicsNote.includes('教學參考 metadata'));
+});
 test('300 unique official-pool words and spelling coverage', () => {
   const entries = basic.flatMap(p => p.entries);
   const words = entries.map(e => e.word.toLowerCase());
