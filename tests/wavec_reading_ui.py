@@ -33,7 +33,9 @@ try:
         page.on('pageerror', lambda error: errors.append(str(error)))
         page.on('response', lambda response: errors.append(response.url) if response.status == 404 and '/assets/' in response.url else None)
         page.goto(base + '/reading/library/')
-        assert page.locator('.lesson-card').count() == 21
+        expected_total = page.evaluate('() => readingLessons.length + 1')
+        assert expected_total >= 24
+        assert page.locator('.lesson-card').count() == expected_total
         expect(page.locator('.lesson-card:visible')).to_have_count(9)
         page.locator('#library-more').click()
         expect(page.locator('.lesson-card:visible')).to_have_count(18)
