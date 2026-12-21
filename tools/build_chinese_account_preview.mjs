@@ -31,9 +31,12 @@ function wireFamilyPreview(hub, target, read, project, production) {
     const hashes = Array.from(html.matchAll(/<script(?: [^>]*)?>([\s\S]*?)<\/script>/gi))
       .map(match => match[1]).filter(Boolean)
       .map(script => "'sha256-" + createHash("sha256").update(script.replaceAll("\r\n","\n")).digest("base64") + "'");
-    const scriptPolicy = ["'self'", ...(project ? ["https://cdn.jsdelivr.net"] : []), ...hashes].join(" ");
-    const policy = `default-src 'self'; script-src ${scriptPolicy}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob:${project ? " " + project : ""}; frame-src 'self' blob:; object-src 'none'; form-action 'none'; base-uri 'none'`;
     const privateRoute = name === "account/index.html" || name === "workbench/index.html" || name.startsWith("teacher/");
+    // LAUNCH-L02: keep the GA4 hosts the hub build allowed, on public pages that load /ga4.js only.
+    const ga4 = !privateRoute && html.includes('src="/ga4.js"');
+    const ga4Hits = ga4 ? " https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com" : "";
+    const scriptPolicy = ["'self'", ...(project ? ["https://cdn.jsdelivr.net"] : []), ...(ga4 ? ["https://*.googletagmanager.com"] : []), ...hashes].join(" ");
+    const policy = `default-src 'self'; script-src ${scriptPolicy}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:${ga4Hits}; font-src 'self' data:; connect-src 'self' blob:${project ? " " + project : ""}${ga4Hits}; frame-src 'self' blob:; object-src 'none'; form-action 'none'; base-uri 'none'`;
     html = (production && !privateRoute ? html : html.replace(/<meta name="robots"[^>]*>/ig, ""))
       .replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/ig, "")
       .replace(/<head>/i, `<head>${!production || privateRoute ? '<meta name="robots" content="noindex, nofollow, noarchive">' : ""}<meta http-equiv="Content-Security-Policy" content="${policy}">` + bootstrap + helpers);
