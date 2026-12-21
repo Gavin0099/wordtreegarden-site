@@ -1,0 +1,60 @@
+// LAUNCH-L02 / FUNNEL-05 D4: GA4 adapter for the measure.js dispatcher.
+// It forwards only events that measure.js already validated (enum props, public
+// routes, DNT/GPC respected). It never reads page content, form values, storage,
+// titles or private URLs, and it loads nothing when measure.js is disabled.
+(() => {
+  'use strict';
+  const MEASUREMENT_ID = 'G-MDHX4CRM1E';  // Owner-provided GA4 ID, e.g. G-ABC123DEF4. Empty = adapter off.
+  const HOST = 'wordtreegarden.com';  // Only the production site reports; previews and local tests stay inert.
+  const track = window.wtgTrack;
+  if (location.hostname !== HOST || !/^G-[A-Z0-9]{6,12}$/.test(MEASUREMENT_ID) || !track || track.enabled !== true || window.__wtgGa4) return;
+  Object.defineProperty(window, '__wtgGa4', {value: true});
+
+  // Only the public pathname plus UTM values that measure.js accepted on this pageview.
+  const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content'];
+  const pageLocation = (event) => {
+    const query = new URLSearchParams();
+    for (const key of UTM_KEYS) if (event.props[key]) query.set(key, event.props[key]);
+    const qs = query.toString();
+    return location.origin + event.path + (qs ? '?' + qs : '');
+  };
+  let referrer = '';
+  try {
+    const ref = new URL(document.referrer);
+    if (ref.origin !== location.origin && /^https?:$/.test(ref.protocol)) referrer = ref.origin + '/';
+  } catch (_) {}
+
+  window.dataLayer = window.dataLayer || [];
+  function gtag() { window.dataLayer.push(arguments); }
+  gtag('consent', 'default', {ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'granted'});
+  gtag('set', {allow_google_signals: false, allow_ad_personalization_signals: false});
+  gtag('js', new Date());
+
+  let configured = false;
+  function forward(event) {
+    if (!event || typeof event.name !== 'string' || event.path !== location.pathname) return;
+    if (event.name === 'pageview') {
+      const loc = pageLocation(event);
+      // `set` overrides document.location for every later hit on this page, so
+      // other query strings (e.g. ?source=textbook) or hashes never reach GA4.
+      gtag('set', {page_location: loc, page_referrer: referrer});
+      if (!configured) {
+        configured = true;
+        gtag('config', MEASUREMENT_ID, {send_page_view: false});
+      }
+      gtag('event', 'page_view', {page_location: loc, page_referrer: referrer, route: event.props.route});
+      return;
+    }
+    if (!configured) return;
+    gtag('event', event.name, Object.assign({}, event.props));
+  }
+
+  // measure.js may have run first: replay its buffer, then follow live events.
+  for (const event of track.buffer) forward(event);
+  addEventListener('wtg:track', (e) => forward(e.detail));
+
+  const script = document.createElement('script');
+  script.async = true;
+  script.src = 'https://www.googletagmanager.com/gtag/js?id=' + MEASUREMENT_ID;
+  document.head.appendChild(script);
+})();

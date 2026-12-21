@@ -9,6 +9,14 @@ ROBOTS_PRIVATE = "noindex, nofollow, noarchive"
 CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
        "img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob:; frame-src 'self' blob:; "
        "object-src 'none'; form-action 'none'; base-uri 'none'")
+# Public, indexable pages only: CSP plus the GA4 hosts used by ga4.js (LAUNCH-L02).
+# Private and Family pages keep CSP above and never load the adapter.
+GA4_SRC = "https://*.googletagmanager.com"
+GA4_HITS = "https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com"
+PUBLIC_CSP = (CSP.replace("script-src 'self' 'unsafe-inline';", f"script-src 'self' 'unsafe-inline' {GA4_SRC};")
+              .replace("img-src 'self' data: blob:;", f"img-src 'self' data: blob: {GA4_HITS};")
+              .replace("connect-src 'self' blob:;", f"connect-src 'self' blob: {GA4_HITS};"))
+assert PUBLIC_CSP.count("googletagmanager") == 3
 
 
 @dataclass(frozen=True)
@@ -216,7 +224,7 @@ def page_metadata(page, route, origin, static):
           '<meta name="twitter:card" content="summary_large_image">\n') if origin else ""
     # Headers can enforce additional rules, but this policy also works on plain file hosting.
     verification = '<meta name="google-site-verification" content="Lh2o4K4UU-0QdsAYDrKFcJOTK_nnp_TlcvjgS2XaSfw">\n' if not route and origin else ""
-    policy = f'<meta http-equiv="Content-Security-Policy" content="{escape(CSP, quote=True)}">\n' if static else ""
+    policy = f'<meta http-equiv="Content-Security-Policy" content="{escape(PUBLIC_CSP if origin else CSP, quote=True)}">\n' if static else ""
     referrer = '<meta name="referrer" content="no-referrer">\n' if static else ""
     hero_preload = '<link rel="preload" as="image" href="/assets/garden-hero.webp" fetchpriority="high">\n' if not route else ""
     return (f'<title>{escape(page.title)}</title>\n'

@@ -1,0 +1,181 @@
+"""LAUNCH-L02: GA4 adapter forwards only validated, public, minimised events.
+
+python tests/launch_l02_ga4.py SITE CHANNEL
+
+Positive: with a test measurement ID, public pages load gtag once, deny ad
+storage/signals, and send page_location = public path + accepted UTM only.
+Negative controls: the shipped build off the production host, DNT/GPC, and private / Family
+routes never request googletagmanager; no secret from the URL, referrer or
+event props ever reaches dataLayer; private pages keep the GA-free CSP.
+"""
+import json, re, shutil, sys, tempfile, threading
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+site = Path(sys.argv[1]).resolve()
+channel = sys.argv[2] if len(sys.argv) > 2 else 'chromium'
+TEST_ID = 'G-TEST12345'
+SECRETS = ('SECRETCODE', 'FAMILYID', 'CHILDNAME', '小明', '%E5%B0%8F%E6%98%8E', 'textbook', '/groups/')
+GTM = 'googletagmanager.com'
+
+# --- static checks on the shipped build ---------------------------------------
+ga4 = (site / 'ga4.js').read_text(encoding='utf-8')
+assert re.search(r"const MEASUREMENT_ID = '(?:G-[A-Z0-9]{6,12})?';", ga4), 'MEASUREMENT_ID line must stay a single literal'
+assert "const HOST = 'wordtreegarden.com';" in ga4 and 'location.hostname !== HOST' in ga4, 'adapter must be limited to the production host'
+for forbidden in ('localStorage', 'sessionStorage', 'document.cookie', 'document.title', 'innerText', 'textContent',
+                  '.value', 'user_id', 'set_user', 'XMLHttpRequest', 'sendBeacon', 'location.href', 'location.search', 'location.hash'):
+    assert forbidden not in ga4, forbidden
+with_ga4, without = 0, 0
+for page in site.rglob('*.html'):
+    html = page.read_text(encoding='utf-8', errors='ignore')
+    rel = page.relative_to(site).as_posix()
+    if '/ga4.js' in html:
+        with_ga4 += 1
+        assert html.index('/measure.js') < html.index('/ga4.js'), rel
+        assert 'noindex' not in html, rel
+        csp = re.search(r'http-equiv="Content-Security-Policy" content="([^"]+)"', html)
+        assert csp is None or GTM in csp.group(1), rel  # /app/ ships without a CSP meta
+    else:
+        without += 1
+        assert GTM not in html, rel  # private pages: neither the adapter nor GA hosts in CSP
+assert with_ga4 >= 20, with_ga4
+print(f'PASS static: ga4.js on {with_ga4} public pages after measure.js; {without} other pages have no GA host')
+
+
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self, *args): pass
+
+
+def serve(root):
+    server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(root)))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server, f'http://127.0.0.1:{server.server_port}'
+
+
+def run(root, checks):
+    server, base = serve(root)
+    try:
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(**({'channel': channel} if channel != 'chromium' else {}))
+            checks(browser, base)
+            browser.close()
+    finally:
+        server.shutdown()
+
+
+def context(browser, base, init='', gtm=None, outside=None):
+    ctx = browser.new_context(service_workers='block')
+    if init: ctx.add_init_script(init)
+
+    def guard(route):
+        url = route.request.url
+        if url.startswith((base + '/', 'data:', 'blob:')): return route.continue_()
+        if GTM in url and gtm is not None:
+            gtm.append(url)
+            return route.fulfill(status=200, content_type='text/javascript', body='window.__gtagLoaded = true;')
+        if outside is not None: outside.append(url)
+        route.abort()
+    ctx.route('**/*', guard)
+    return ctx
+
+
+def layer(page):
+    return page.evaluate('JSON.parse(JSON.stringify((window.dataLayer || []).map(a => Array.from(a))))')
+
+
+def assert_clean(entries):
+    blob = json.dumps(entries, ensure_ascii=False)
+    for secret in SECRETS:
+        assert secret not in blob, (secret, blob)
+
+
+# --- shipped build served from another host -> nothing loads -------------------------------------
+def shipped(browser, base):
+    gtm = []
+    page = context(browser, base, gtm=gtm).new_page()
+    page.goto(base + '/?utm_source=line&utm_medium=social&utm_campaign=202701_launch&utm_content=home')
+    page.wait_for_load_state('networkidle')
+    assert not gtm and page.evaluate('window.dataLayer === undefined'), gtm
+    print('PASS negative: shipped build off wordtreegarden.com loads nothing from Google')
+
+
+run(site, shipped)
+
+# --- patched copy with a test ID -----------------------------------------------
+tmp = Path(tempfile.mkdtemp(prefix='ga4-'))
+try:
+    patched = tmp / 'site'
+    shutil.copytree(site, patched)
+    test_js = re.sub(r"const MEASUREMENT_ID = '[^']*';", f"const MEASUREMENT_ID = '{TEST_ID}';", ga4)
+    test_js = test_js.replace("const HOST = 'wordtreegarden.com';", "const HOST = '127.0.0.1';")
+    (patched / 'ga4.js').write_text(test_js, encoding='utf-8')
+
+    def live(browser, base):
+        gtm, outside = [], []
+        page = context(browser, base, gtm=gtm, outside=outside).new_page()
+        errors = []
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        page.goto(base + '/?utm_source=line&utm_medium=social&utm_campaign=202701_launch&utm_content=home&code=SECRETCODE#FAMILYID',
+                  referer='https://www.facebook.com/groups/CHILDNAME/posts/1?x=SECRETCODE')
+        page.wait_for_function('window.__gtagLoaded === true')
+        entries = layer(page)
+        assert len(gtm) == 1 and TEST_ID in gtm[0], gtm
+        assert ['consent', 'default', {'ad_storage': 'denied', 'ad_user_data': 'denied', 'ad_personalization': 'denied', 'analytics_storage': 'granted'}] in entries
+        assert ['set', {'allow_google_signals': False, 'allow_ad_personalization_signals': False}] in entries
+        loc = base + '/?utm_source=line&utm_medium=social&utm_campaign=202701_launch&utm_content=home'
+        assert ['set', {'page_location': loc, 'page_referrer': 'https://www.facebook.com/'}] in entries, entries
+        assert ['config', TEST_ID, {'send_page_view': False}] in entries
+        views = [e for e in entries if e[:2] == ['event', 'page_view']]
+        assert views == [['event', 'page_view', {'page_location': loc, 'page_referrer': 'https://www.facebook.com/', 'route': 'home'}]], views
+        assert_clean(entries)
+        print('PASS positive: home pageview = public path + accepted UTM, origin-only referrer, ads/signals off')
+
+        page.goto(base + '/tools/chinese-worksheet/?source=textbook&child=CHILDNAME#SECRETCODE')
+        page.wait_for_function('window.__gtagLoaded === true')
+        page.evaluate("""() => {
+            window.wtgTrack('tool_generate', {tool: 'zh_worksheet', source: 'custom', words: '小明', child: 'CHILDNAME'});
+            window.wtgTrack('tool_generate', {tool: 'zh_worksheet', source: 'SECRETCODE'});
+            window.wtgTrack('print_request', {tool: 'zh_worksheet', method: 'mobile_pdf'});
+            window.wtgTrack('not_an_event', {tool: 'zh_worksheet'});
+        }""")
+        entries = layer(page)
+        events = [e for e in entries if e[0] == 'event']
+        assert events == [
+            ['event', 'page_view', {'page_location': base + '/tools/chinese-worksheet/', 'page_referrer': '', 'route': 'chinese_worksheet'}],
+            ['event', 'tool_generate', {'tool': 'zh_worksheet', 'source': 'custom'}],
+            ['event', 'print_request', {'tool': 'zh_worksheet', 'method': 'mobile_pdf'}],
+        ], events
+        assert_clean(entries)
+        assert not errors, errors
+        assert not outside, outside
+        print('PASS positive: tool page drops its query/hash; only schema props are forwarded; invalid events dropped')
+
+        for name, init in (('DNT', "Object.defineProperty(navigator, 'doNotTrack', {get: () => '1'});"),
+                           ('GPC', "Object.defineProperty(navigator, 'globalPrivacyControl', {get: () => true});")):
+            hits = []
+            p = context(browser, base, init=init, gtm=hits).new_page()
+            p.goto(base + '/tools/chinese-exam/')
+            p.wait_for_load_state('networkidle')
+            assert not hits and p.evaluate('window.dataLayer === undefined'), (name, hits)
+        print('PASS negative: DNT and GPC load nothing from Google')
+
+        private = [r for r in ('/account/', '/workbench/', '/teacher/', '/photo/', '/zh-worksheet/', '/beta/')
+                   if (patched / r.strip('/') / 'index.html').is_file()]
+        assert private, 'no private routes found to check'
+        for route in private:
+            hits = []
+            p = context(browser, base, gtm=hits).new_page()
+            p.goto(base + route + '?family=FAMILYID#CHILDNAME')
+            p.wait_for_timeout(800)
+            # Even a hand-injected adapter must stay inert because measure.js is a no-op here.
+            p.add_script_tag(url=base + '/measure.js'); p.add_script_tag(url=base + '/ga4.js')
+            p.wait_for_timeout(300)
+            assert not hits and p.evaluate('window.dataLayer === undefined'), (route, hits)
+        print('PASS negative: private routes', ', '.join(private), 'never load gtag, even with the adapter injected')
+
+    run(patched, live)
+finally:
+    shutil.rmtree(tmp, ignore_errors=True)
+print('PASS launch_l02_ga4')
