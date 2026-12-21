@@ -314,13 +314,15 @@ def run(base, channel):
         result['pdf_pages']['cards']=pdf_check(data)
         page.goto(base+'/reading/library/')
         cards=page.locator('.lesson-card')
-        expect(cards).to_have_count(21)
+        expected_reading=page.evaluate('() => readingLessons.length + 1')
+        assert expected_reading >= 24
+        expect(cards).to_have_count(expected_reading)
         links=cards.locator('a')
         assert all(name.strip() for name in links.all_text_contents()), 'Reading links require accessible names'
         links.first.focus()
         assert links.first.evaluate('(el)=>document.activeElement===el')
         urls=links.evaluate_all('(es)=>es.map(e=>e.href)')
-        assert len(urls)==21 and len(set(urls))==21
+        assert len(urls)==expected_reading and len(set(urls))==expected_reading
         page.locator('[data-band="low"]').click()
         for name in ('故事','科學','生活資訊'):
             page.locator(f'[data-genre-filter="{name}"]').click()
@@ -346,7 +348,7 @@ def run(base, channel):
         page.locator('#return-question').click()
         q.locator('input').nth(lesson['questions'][0]['correct']).check()
         q.locator('[data-check]').click(); expect(q.locator('.feedback')).to_contain_text('找到了')
-        result['reading']={'lesson_links':21,'filters':3,'print_pdfs':24,'sample_hint_and_correct':True}
+        result['reading']={'lesson_links':expected_reading,'filters':3,'print_pdfs':24,'sample_hint_and_correct':True}
         page.goto(base+'/workbench/')
         page.evaluate("localStorage.clear(); localStorage.setItem('r11-unrelated-synthetic','keep')")
         page.reload()
