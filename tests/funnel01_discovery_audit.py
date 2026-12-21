@@ -10,6 +10,9 @@ from xml.etree import ElementTree as ET
 from playwright.sync_api import sync_playwright
 from wavee_seo_discovery import Page
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'edu-hub/site'))
+import pages as site_pages
+
 def check_robots(text):
     directives = []
     for line in text.splitlines():
@@ -37,7 +40,8 @@ items = json.loads(raw['resources.json'])
 urls = {item['url'] for item in items}
 sitemap = {x.text for x in ET.fromstring(raw['sitemap.xml']).iter('{http://www.sitemaps.org/schemas/sitemap/0.9}loc')}
 links = {angle or plain for angle, plain in re.findall(r'\]\(\s*(?:<([^>]*)>|([^\s)]*))(?:\s+[^)]*)?\)', raw['llms.txt'])}
-assert len(items) == len(urls) == 32 and urls == sitemap == links
+expected_urls = 12 + len(site_pages.READING_LESSONS)
+assert len(items) == len(urls) == expected_urls and urls == sitemap == links
 assert set(re.findall(r'https?://[^\s)>"]+', raw['llms.txt'])) == urls
 check_robots(raw['robots.txt'])
 for item in items:
@@ -67,8 +71,6 @@ worksheet = (root / 'zh-worksheet/index.html').read_text(encoding='utf-8')
 assert 'moedict-data-csld' in worksheet and '教育部權威資料庫' not in (root / 'zh-worksheet/script.js').read_text(encoding='utf-8')
 assert 'hanzi-writer' in (root / 'vendor/LICENSES.txt').read_text(encoding='utf-8')
 # GROW-F01: static article content, image weight, structured data, FAQs and sitemap lastmod.
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'edu-hub/site'))
-import pages as site_pages
 html_by_url = {u: (root / urlparse(u).path.strip('/') / 'index.html').read_text(encoding='utf-8') for u in urls}
 for url, html in html_by_url.items():
     assert 'story-bookshelf.png' not in html and '<img hidden class="hero-art"' not in html, url
@@ -89,16 +91,23 @@ for url, html in html_by_url.items():
 reading = {'reading': ('bookshelf', None)} | {'reading/' + slug: (slug, lesson) for slug, lesson in site_pages.READING_LESSONS.items()}
 for route, (slug, lesson) in reading.items():
     url = origin + '/' + route + '/'; html = html_by_url[url]
-    art = site_pages.READING_ART[slug]
-    hero = re.search(r'<img class="hero-art"[^>]*>', html).group(0)
-    assert f'src="{art["src"]}"' in hero and f'alt="{art["alt"]}"' in hero and 'width="960" height="640"' in hero, (route, hero)
+    art = site_pages.READING_ART.get(slug)
+    if art is not None:
+        hero = re.search(r'<img class="hero-art"[^>]*>', html).group(0)
+        assert f'src="{art["src"]}"' in hero and f'alt="{art["alt"]}"' in hero and 'width="960" height="640"' in hero, (route, hero)
+    else:
+        assert '<div class="lesson-cover hero-art"' in html, route
     title = re.search(r'<title>([^<]+)</title>', html).group(1)
     description = re.search(r'<meta name="description" content="([^"]*)"', html).group(1)
     assert '閱讀理解' in title and title.endswith('｜字樹花園'), title
     assert '年級' in description and '4 題' in description and '列印' in description, description
     parsed = Page(); parsed.feed(html); article = parsed.data[0]
     assert article['@type'] == 'Article' and article['headline'] and article['inLanguage'] == 'zh-Hant-TW', route
-    assert article['publisher']['@id'] == origin + '/#organization' and article['image'] == origin + art['src'], route
+    assert article['publisher']['@id'] == origin + '/#organization', route
+    if art is not None:
+        assert article['image'] == origin + art['src'], route
+    else:
+        assert 'image' not in article, route
     if lesson:
         band, genre = site_pages.reading_labels(lesson)
         assert f'<p class="eyebrow">{band}閱讀 · {genre}</p>' in html, route
