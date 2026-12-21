@@ -314,6 +314,7 @@ def build_hub(photo_assets=None, english_trial_dir=None, english_app_url=None,
     files['pwa-install.js'] = (SITE / 'pwa-install.js').read_bytes()
     files['measure.js'] = (SITE / 'measure.js').read_bytes().replace(b'\r\n', b'\n')
     files['ga4.js'] = (SITE / 'ga4.js').read_bytes().replace(b'\r\n', b'\n')
+    files['analytics-choice.js'] = (SITE / 'analytics-choice.js').read_bytes().replace(b'\r\n', b'\n')
     files['share.js'] = (SITE / 'share.js').read_bytes()
     xml = Element('urlset', xmlns='http://www.sitemaps.org/schemas/sitemap/0.9')
     for item in catalog:
@@ -349,7 +350,7 @@ def build_hub(photo_assets=None, english_trial_dir=None, english_app_url=None,
         files[verify_english_trial.TRIAL_PATH] = verify_english_trial.PAUSED_PAGE.read_bytes()
     public_paths = [pages.route_url(route) for route in public] + ['/app/']
     context_assets = {'context-exam-ui.js', 'context-exam-contract.js', 'context-exam-layout.js', 'context-exam-samples.js', 'context-exam-lesson-stories.js', 'context-exam.css'}
-    assets = ['/' + name for name in files if (name in context_assets or name in pages.SITE_FILES or name in ('private-surface.js', 'pwa-install.js', 'share.js', 'measure.js', 'ga4.js', 'styles.css', 'photo-source.js', 'photo-capability.js') or name.startswith(('zh-worksheet/', 'vendor/'))) and name not in ('zh-worksheet/stroke-data/verified-tw.js', 'lesson-catalog.js')]
+    assets = ['/' + name for name in files if (name in context_assets or name in pages.SITE_FILES or name in ('private-surface.js', 'pwa-install.js', 'share.js', 'measure.js', 'ga4.js', 'analytics-choice.js', 'styles.css', 'photo-source.js', 'photo-capability.js') or name.startswith(('zh-worksheet/', 'vendor/'))) and name not in ('zh-worksheet/stroke-data/verified-tw.js', 'lesson-catalog.js')]
     allowed = sorted(set(public_paths + assets))
     core = {'unified.css', 'site.css', 'site.js', 'pwa-install.js', 'share.js', 'measure.js', 'ga4.js', 'assets/brand.webmanifest',
             'chinese.css', 'chinese.js', 'dictation.css', 'dictation.js', 'english-word-packs.js',

@@ -6,8 +6,13 @@
   'use strict';
   const MEASUREMENT_ID = 'G-MDHX4CRM1E';  // Owner-provided GA4 ID, e.g. G-ABC123DEF4. Empty = adapter off.
   const HOST = 'wordtreegarden.com';  // Only the production site reports; previews and local tests stay inert.
+  const OPT_OUT_KEY = 'wtg-analytics-optout';  // Set by the switch on /privacy/ (analytics-choice.js).
   const track = window.wtgTrack;
-  if (location.hostname !== HOST || !/^G-[A-Z0-9]{6,12}$/.test(MEASUREMENT_ID) || !track || track.enabled !== true || window.__wtgGa4) return;
+  const chosenOff = () => {
+    // The only storage read here: this one per-browser choice, never page or family data.
+    try { return window.localStorage.getItem(OPT_OUT_KEY) === '1'; } catch (_) { return false; }
+  };
+  if (location.hostname !== HOST || !/^G-[A-Z0-9]{6,12}$/.test(MEASUREMENT_ID) || !track || track.enabled !== true || window.__wtgGa4 || chosenOff()) return;
   Object.defineProperty(window, '__wtgGa4', {value: true});
 
   // Only the public pathname plus UTM values that measure.js accepted on this pageview.
@@ -31,8 +36,9 @@
   gtag('js', new Date());
 
   let configured = false;
+  let stopped = false;
   function forward(event) {
-    if (!event || typeof event.name !== 'string' || event.path !== location.pathname) return;
+    if (stopped || !event || typeof event.name !== 'string' || event.path !== location.pathname) return;
     if (event.name === 'pageview') {
       const loc = pageLocation(event);
       // `set` overrides document.location for every later hit on this page, so
@@ -52,6 +58,8 @@
   // measure.js may have run first: replay its buffer, then follow live events.
   for (const event of track.buffer) forward(event);
   addEventListener('wtg:track', (e) => forward(e.detail));
+  // Turned off on /privacy/ while this page is open: stop at once, not only on the next page.
+  addEventListener('wtg:analytics-optout', () => { stopped = true; window['ga-disable-' + MEASUREMENT_ID] = true; });
 
   const script = document.createElement('script');
   script.async = true;
