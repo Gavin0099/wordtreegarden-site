@@ -322,7 +322,7 @@ def render_page(site, route, origin=None, *, static=False):
     if page.subject == "reading-library":
         bands = {"low": "低年級", "middle": "中年級", "high": "高年級"}
         genre_labels = {"科學": "科普"}
-        cards = "".join(f'<article class="lesson-card text-card" data-grade="{escape(item.get("gradeBand", "low"), quote=True)}" data-genre="{escape(item["genre"], quote=True)}" data-slug="{slug}"><div><p class="eyebrow">{bands[item.get("gradeBand", "low")]} · {escape(genre_labels.get(item["genre"], item["genre"]))}</p><h2>{escape(item["title"])}</h2><p>{escape(item["intro"])}</p><a class="primary" href="/reading/{slug}/">開始閱讀 →</a></div></article>' for slug, item in READING_LESSONS.items())
+        cards = "".join(f'<article class="lesson-card text-card" data-grade="{escape(item.get("gradeBand", "low"), quote=True)}" data-genre="{escape(item["genre"], quote=True)}" data-topic="{escape(item.get("topicGroup", ""), quote=True)}" data-slug="{slug}"><div><p class="eyebrow">{bands[item.get("gradeBand", "low")]} · {escape(genre_labels.get(item["genre"], item["genre"]))}</p><h2>{escape(item["title"])}</h2><p>{escape(item["intro"])}</p><a class="primary" href="/reading/{slug}/">開始閱讀 →</a></div></article>' for slug, item in READING_LESSONS.items())
         return html.replace('      <div class="library-empty" hidden>', cards + '\n      <div class="library-empty" hidden>', 1)
     if page.subject == "exam":
         html = html.replace('<div class="layout">', '<ol class="tool-steps" aria-label="製作流程"><li>1 教材</li><li>2 設定</li><li>3 預覽</li><li>4 列印 / PDF</li></ol><div class="layout">', 1)

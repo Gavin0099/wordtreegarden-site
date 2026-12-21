@@ -663,6 +663,9 @@ footer {
 
 .library-search { display:grid; gap:.35rem; max-width:26rem; }
 .library-search input { width:100%; min-height:44px; }
+.library-topic { display:grid; gap:.35rem; max-width:26rem; margin-bottom:1rem; }
+.library-topic select { width:100%; min-height:44px; }
+#library-reset { min-height:44px; }
 #library-result { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem; }
 #library-result .lesson-card { grid-template-columns:minmax(0,1fr); align-content:start; align-items:start; gap:.75rem; max-width:none; margin:0; }
 #library-result .lesson-card :is(img,.lesson-cover) { aspect-ratio:2/1; min-height:0; }
