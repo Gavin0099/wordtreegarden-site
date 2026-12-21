@@ -68,4 +68,6 @@ for file in family.rglob('*.html'):
 for rel in (*private_routes, 'account/sync.html'):
     assert any('noindex' in value for value in page(family / rel).robots), rel
 assert not page(family / 'account/sync.html').canonical
-print('PASS production client bytes, isolated teacher routes, metadata and inline CSP')
+for forbidden_source in ('moe-108-basic-1200-pool.json', 'EN-TW01-english-curriculum-rights.md', 'en-tw02-basic-300-spec.json'):
+    assert not list(family.rglob(forbidden_source)), f'Forbidden source artifact leaked into family: {forbidden_source}'
+print('PASS production client bytes, isolated teacher routes, metadata, source isolation and inline CSP')
