@@ -204,6 +204,49 @@ try:
         assert dnt.is_disabled('#analytics-choice') and not dnt.is_checked('#analytics-choice')
         print('PASS opt-out: privacy switch stops GA4 on this page and later pages; re-enabling restores it; GPC shows it as off')
 
+        # A choice in another tab immediately stops an already loaded adapter.
+        ctx = context(browser, base, gtm=[])
+        a, b = ctx.new_page(), ctx.new_page()
+        a.goto(base + '/tools/chinese-exam/')
+        a.wait_for_function('window.__gtagLoaded === true')
+        b.goto(base + '/privacy/')
+        b.uncheck('#analytics-choice')
+        a.wait_for_function(f"window['ga-disable-{TEST_ID}'] === true")
+        before = layer(a)
+        a.evaluate("window.wtgTrack('pwa_install', {outcome: 'accepted'})")
+        assert layer(a) == before
+        ctx.close()
+
+        # A failed persistence attempt must still stop this page immediately.
+        ctx = context(browser, base, gtm=[], init="""Storage.prototype.setItem = function() {
+          throw new DOMException('blocked', 'QuotaExceededError');
+        };""")
+        p = ctx.new_page()
+        errors = []
+        p.on('pageerror', lambda e: errors.append(str(e)))
+        p.goto(base + '/privacy/')
+        p.wait_for_function('window.__gtagLoaded === true')
+        p.uncheck('#analytics-choice')
+        assert p.evaluate(f"window['ga-disable-{TEST_ID}'] === true")
+        before = layer(p)
+        p.evaluate("window.wtgTrack('pwa_install', {outcome: 'accepted'})")
+        assert layer(p) == before
+        assert '無法在瀏覽器保存設定' in p.inner_text('#analytics-choice-status')
+        assert not errors, errors
+        ctx.close()
+
+        # Fail closed: if reading localStorage throws SecurityError, GA4 must not load.
+        read_hits = []
+        ctx = context(browser, base, gtm=read_hits, init="""Storage.prototype.getItem = function() {
+          throw new DOMException('denied', 'SecurityError');
+        };""")
+        p = ctx.new_page()
+        p.goto(base + '/tools/chinese-exam/')
+        p.wait_for_load_state('networkidle')
+        assert not read_hits and p.evaluate('window.dataLayer === undefined'), read_hits
+        ctx.close()
+        print('PASS negative: cross-tab opt-out, storage write failure, and storage read fail-closed')
+
         private = [r for r in ('/account/', '/workbench/', '/teacher/', '/photo/', '/zh-worksheet/', '/beta/')
                    if (patched / r.strip('/') / 'index.html').is_file()]
         assert private, 'no private routes found to check'
