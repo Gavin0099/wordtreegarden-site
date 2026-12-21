@@ -301,7 +301,7 @@
       {
         "word": "rainy",
         "zh": "下雨的",
-        "phonics": "rai-ny",
+        "phonics": "rain-y",
         "gradeBand": "高年級",
         "topic": "天氣與季節",
         "example": "It is rainy today."
@@ -309,7 +309,7 @@
       {
         "word": "windy",
         "zh": "多風的",
-        "phonics": "win-dy",
+        "phonics": "wind-y",
         "gradeBand": "高年級",
         "topic": "天氣與季節",
         "example": "It is windy today."
@@ -317,7 +317,7 @@
       {
         "word": "cloudy",
         "zh": "多雲的",
-        "phonics": "clou-dy",
+        "phonics": "cloud-y",
         "gradeBand": "高年級",
         "topic": "天氣與季節",
         "example": "It is cloudy today."
@@ -2583,7 +2583,7 @@
         "word": "rainy",
         "zh": "下雨的",
         "pos": "adj.",
-        "phonics": "rai-ny",
+        "phonics": "rain-y",
         "gradeBand": "中年級",
         "topic": "天氣與季節（二）",
         "coreSpelling": true,
@@ -2593,7 +2593,7 @@
         "word": "windy",
         "zh": "多風的",
         "pos": "adj.",
-        "phonics": "win-dy",
+        "phonics": "wind-y",
         "gradeBand": "中年級",
         "topic": "天氣與季節（二）",
         "coreSpelling": true,
@@ -2603,7 +2603,7 @@
         "word": "cloudy",
         "zh": "多雲的",
         "pos": "adj.",
-        "phonics": "clou-dy",
+        "phonics": "cloud-y",
         "gradeBand": "中年級",
         "topic": "天氣與季節（二）",
         "coreSpelling": true,

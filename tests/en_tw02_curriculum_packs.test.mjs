@@ -13,7 +13,7 @@ test('syllable divisions preserve spelling and avoid phoneme fragments', () => {
     for (const part of phonics.split(' ')) {
       const segments = part.split('-');
       for (const [index, segment] of segments.entries()) {
-        assert.ok(segment.length > 1 || (segments.length === 1 && /^[ai]$/i.test(segment)) || (index === 0 && /^[aeiou]$/i.test(segment)) || (index === 1 && ['elephant', 'animal', 'family', 'theater'].includes(word) && /^[aei]$/i.test(segment)), `${word}: ${phonics}`);
+        assert.ok(segment.length > 1 || (segments.length === 1 && /^[ai]$/i.test(segment)) || (index === 0 && /^[aeiou]$/i.test(segment)) || (index === segments.length - 1 && /^y$/i.test(segment)) || (index === 1 && ['elephant', 'animal', 'family', 'theater'].includes(word) && /^[aei]$/i.test(segment)), `${word}: ${phonics}`);
       }
     }
   }
