@@ -97,6 +97,29 @@ def _reading_lessons():
 
 
 READING_LESSONS = _reading_lessons()
+LEGACY_READING_TOPICS = {
+    "bookshelf": "校園生活",
+    "lost-glove": "品格與人際",
+    "seed-cup": "動物與自然",
+    "rainy-game": "校園生活",
+    "shadow": "科學與太空",
+    "magnet": "科學與太空",
+    "water-drops": "科學與太空",
+    "seeds-travel": "動物與自然",
+    "library-sign": "校園生活",
+    "rain-preparation": "生活知識",
+    "plant-care": "校園生活",
+    "crosswalk": "生活知識",
+    "low-story": "品格與人際",
+    "low-science": "科學與太空",
+    "low-life": "生活知識",
+    "middle-story": "冒險與推理",
+    "middle-science": "科學與太空",
+    "middle-life": "校園生活",
+    "high-story": "冒險與推理",
+    "high-science": "科學與太空",
+    "high-life": "生活知識",
+}
 READING_BANDS = {"low": "低年級", "middle": "中年級", "high": "高年級"}
 READING_GENRES = {"科學": "科普"}
 
@@ -322,7 +345,8 @@ def render_page(site, route, origin=None, *, static=False):
     if page.subject == "reading-library":
         bands = {"low": "低年級", "middle": "中年級", "high": "高年級"}
         genre_labels = {"科學": "科普"}
-        cards = "".join(f'<article class="lesson-card text-card" data-grade="{escape(item.get("gradeBand", "low"), quote=True)}" data-genre="{escape(item["genre"], quote=True)}" data-topic="{escape(item.get("topicGroup", ""), quote=True)}" data-slug="{slug}"><div><p class="eyebrow">{bands[item.get("gradeBand", "low")]} · {escape(genre_labels.get(item["genre"], item["genre"]))}</p><h2>{escape(item["title"])}</h2><p>{escape(item["intro"])}</p><a class="primary" href="/reading/{slug}/">開始閱讀 →</a></div></article>' for slug, item in READING_LESSONS.items())
+        html = html.replace('data-slug="bookshelf"', f'data-topic="{escape(LEGACY_READING_TOPICS["bookshelf"], quote=True)}" data-slug="bookshelf"', 1)
+        cards = "".join(f'<article class="lesson-card text-card" data-grade="{escape(item.get("gradeBand", "low"), quote=True)}" data-genre="{escape(item["genre"], quote=True)}" data-topic="{escape(item.get("topicGroup") or LEGACY_READING_TOPICS[slug], quote=True)}" data-slug="{slug}"><div><p class="eyebrow">{bands[item.get("gradeBand", "low")]} · {escape(genre_labels.get(item["genre"], item["genre"]))}</p><h2>{escape(item["title"])}</h2><p>{escape(item["intro"])}</p><a class="primary" href="/reading/{slug}/">開始閱讀 →</a></div></article>' for slug, item in READING_LESSONS.items())
         return html.replace('      <div class="library-empty" hidden>', cards + '\n      <div class="library-empty" hidden>', 1)
     if page.subject == "exam":
         html = html.replace('<div class="layout">', '<ol class="tool-steps" aria-label="製作流程"><li>1 教材</li><li>2 設定</li><li>3 預覽</li><li>4 列印 / PDF</li></ol><div class="layout">', 1)
