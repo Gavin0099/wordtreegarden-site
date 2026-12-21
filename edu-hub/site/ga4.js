@@ -10,7 +10,8 @@
   const track = window.wtgTrack;
   const chosenOff = () => {
     // The only storage read here: this one per-browser choice, never page or family data.
-    try { return window.localStorage.getItem(OPT_OUT_KEY) === '1'; } catch (_) { return false; }
+    // Fail closed when storage cannot be read so a saved opt-out is never bypassed.
+    try { return window.localStorage.getItem(OPT_OUT_KEY) === '1'; } catch (_) { return true; }
   };
   if (location.hostname !== HOST || !/^G-[A-Z0-9]{6,12}$/.test(MEASUREMENT_ID) || !track || track.enabled !== true || window.__wtgGa4 || chosenOff()) return;
   Object.defineProperty(window, '__wtgGa4', {value: true});

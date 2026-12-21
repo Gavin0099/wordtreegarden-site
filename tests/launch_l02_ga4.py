@@ -234,7 +234,18 @@ try:
         assert '無法在瀏覽器保存設定' in p.inner_text('#analytics-choice-status')
         assert not errors, errors
         ctx.close()
-        print('PASS negative: cross-tab opt-out and storage write failure stop analytics')
+
+        # Fail closed: if reading localStorage throws SecurityError, GA4 must not load.
+        read_hits = []
+        ctx = context(browser, base, gtm=read_hits, init="""Storage.prototype.getItem = function() {
+          throw new DOMException('denied', 'SecurityError');
+        };""")
+        p = ctx.new_page()
+        p.goto(base + '/tools/chinese-exam/')
+        p.wait_for_load_state('networkidle')
+        assert not read_hits and p.evaluate('window.dataLayer === undefined'), read_hits
+        ctx.close()
+        print('PASS negative: cross-tab opt-out, storage write failure, and storage read fail-closed')
 
         private = [r for r in ('/account/', '/workbench/', '/teacher/', '/photo/', '/zh-worksheet/', '/beta/')
                    if (patched / r.strip('/') / 'index.html').is_file()]
