@@ -10,20 +10,20 @@ const processes = ['提取訊息', '直接推論', '詮釋整合', '比較評估
 const ranges = { low: [80, 220], middle: [160, 380], high: [220, 550] };
 const nonempty = value => typeof value === 'string' && value.trim().length > 0;
 
-function checkTopic(lesson) {
-  if (Object.hasOwn(lesson, 'topicGroup')) assert.ok(topics.includes(lesson.topicGroup), `${lesson.slug}: invalid topicGroup`);
+function checkTopic(lesson, { requireTopicGroup = false } = {}) {
+  if (requireTopicGroup || Object.hasOwn(lesson, 'topicGroup')) assert.ok(topics.includes(lesson.topicGroup), `${lesson.slug}: invalid topicGroup`);
 }
 
 function checkEvidence(lesson, question) {
   assert.ok(nonempty(question.evidence) && lesson.passages.some(p => p.includes(question.evidence)), `${lesson.slug}: evidence is not verbatim`);
 }
 
-function checkLesson(lesson, legacy) {
+function checkLesson(lesson, legacy, requireTopicGroup) {
   const id = lesson.slug;
   assert.match(id, /^[a-z0-9]+(?:-[a-z0-9]+)*$/);
   assert.ok(nonempty(lesson.title) && nonempty(lesson.intro), id);
   assert.ok(['故事', '科學', '生活資訊'].includes(lesson.genre), id);
-  checkTopic(lesson);
+  checkTopic(lesson, { requireTopicGroup });
   const band = legacy && lesson.gradeBand === undefined ? 'low' : lesson.gradeBand;
   assert.ok(Object.hasOwn(ranges, band), `${id}: invalid gradeBand`);
   assert.ok(Array.isArray(lesson.passages) && lesson.passages.length > 0 && lesson.passages.every(nonempty), id);
@@ -50,9 +50,16 @@ test('legacy lessons retain their approved baseline', () => {
   assert.equal(digest, 'ab6e54a54d0b55177ec7b1d21bb75670be82c7d5ab42577a470fe15c880b051e');
 });
 
+test('existing twenty lessons and reading progress retain their baselines', () => {
+  const digest = value => createHash('sha256').update(value, 'utf8').digest('hex');
+  assert.equal(digest(JSON.stringify(lessons.slice(0, 20))), 'fea9c0485979ba619650bed045d3eb9b432a690b56620dae339571ba0265e035');
+  const progress = readFileSync('edu-hub/site/reading-progress.js', 'utf8').replace(/\r\n/g, '\n');
+  assert.equal(digest(progress), '7f06d71982cf65d3cc1dd4d1db0b8549c49aac58e5e3a27cdf142389c3b0d728');
+});
+
 test('reading lessons meet quality requirements and cover all grade bands', () => {
   assert.equal(new Set(lessons.map(l => l.slug)).size, lessons.length, 'duplicate slug');
-  const bands = new Set(lessons.map((lesson, index) => checkLesson(lesson, index < 11)));
+  const bands = new Set(lessons.map((lesson, index) => checkLesson(lesson, index < 11, index >= 20)));
   for (const band of Object.keys(ranges)) assert.ok(bands.has(band), `missing ${band}`);
 });
 
@@ -62,4 +69,9 @@ test('rejects evidence that is not verbatim', () => {
 
 test('rejects invalid topicGroup', () => {
   assert.throws(() => checkTopic({ slug: 'example', topicGroup: '不合法主題' }), /invalid topicGroup/);
+});
+
+test('rejects a new lesson without topicGroup', () => {
+  const { topicGroup, ...lesson } = lessons[0];
+  assert.throws(() => checkTopic(lesson, { requireTopicGroup: true }), /invalid topicGroup/);
 });
