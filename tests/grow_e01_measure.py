@@ -11,7 +11,7 @@ from functools import partial
 from html.parser import HTMLParser
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qsl, parse_qs, urlsplit
 from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -76,6 +76,25 @@ for code, entry in links['print_qr'].items():
 for channel_row in links['channels']:
     for key in ('utm_source', 'utm_medium'):
         assert re.fullmatch(r'[a-z0-9_]+', channel_row[key]), channel_row
+# LAUNCH-L06: every registered campaign link must be postable as-is and accepted by measure.js.
+pairs = {(row['utm_source'], row['utm_medium']) for row in links['channels']}
+route_keys = {v: k for k, v in links['route_keys'].items()}
+seen = set()
+for camp in links['campaigns']:
+    name = camp['utm_campaign']
+    assert re.fullmatch(r'20\d{4}_[a-z0-9_]{1,30}', name) and name not in seen, name
+    seen.add(name)
+    for url in camp['links']:
+        parts = urlsplit(url)
+        assert parts.scheme == 'https' and parts.netloc == 'wordtreegarden.com' and not parts.fragment, url
+        keys = [k for k, _ in parse_qsl(parts.query)]
+        query = dict(parse_qsl(parts.query))
+        chinese = parts.path in ('/tools/chinese-worksheet/', '/tools/chinese-exam/')
+        assert (keys[0] == 'openExternalBrowser' and query.pop('openExternalBrowser') == '1') if chinese else 'openExternalBrowser' not in keys, url
+        assert set(query) == {'utm_source', 'utm_medium', 'utm_campaign', 'utm_content'}, url
+        assert (query['utm_source'], query['utm_medium']) in pairs and query['utm_campaign'] == name, url
+        assert route_keys.get(query['utm_content']) == parts.path, url
+        assert all(re.fullmatch(r'[a-z0-9_]+', v) for v in query.values()), url
 measure = (site / 'measure.js').read_text(encoding='utf-8')
 for forbidden in ('fetch(', 'sendBeacon', 'XMLHttpRequest', 'WebSocket', 'localStorage', 'sessionStorage', 'document.cookie', 'Image(', 'importScripts', 'document.title', 'location.href,', 'referrer'):
     assert forbidden not in measure, forbidden

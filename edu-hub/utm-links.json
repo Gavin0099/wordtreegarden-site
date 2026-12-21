@@ -3,7 +3,7 @@
   "issue": "GROW-E01 / FUNNEL-05 D2 (#24)",
   "rules": [
     "Lowercase ASCII letters, digits and underscores only.",
-    "Use only the values in this file. Campaigns posted by the Owner use YYYYMM_topic, e.g. 202701_grade1_exam.",
+    "Use only the values in this file. Campaigns posted by the Owner use YYYYMM_topic, e.g. 202701_grade1_exam, and are listed under campaigns before posting.",
     "Never put school, teacher, child or family names, lesson numbers, textbook IDs, Family IDs or any user input in a UTM value.",
     "utm_content is a route key (below) or, for printed QR, a tool key.",
     "<link rel=\"canonical\">, og:url, sitemap.xml, llms.txt and resources.json always stay without UTM.",
@@ -40,6 +40,25 @@
      "example": "https://wordtreegarden.com/q/e/ -> /tools/chinese-exam/?openExternalBrowser=1&utm_source=print&utm_medium=qr&utm_campaign=worksheet_footer&utm_content=zh_exam"},
     {"channel": "App", "utm_source": "ios_app", "utm_medium": "app", "utm_campaign": "app_link", "utm_content": "<app screen key>", "applied_by": "iOS app links back to the website (app release, D5)",
      "example": "https://wordtreegarden.com/?utm_source=ios_app&utm_medium=app&utm_campaign=app_link&utm_content=settings"}
+  ],
+  "campaigns": [
+    {"utm_campaign": "202701_lesson_worksheet", "topic": "L06 貼文 A：照課本課次出生字練習紙", "doc": "deployment/LAUNCH-L06-promo.md",
+     "links": [
+       "https://wordtreegarden.com/tools/chinese-worksheet/?openExternalBrowser=1&utm_source=facebook&utm_medium=group&utm_campaign=202701_lesson_worksheet&utm_content=chinese_worksheet",
+       "https://wordtreegarden.com/tools/chinese-worksheet/?openExternalBrowser=1&utm_source=line&utm_medium=social&utm_campaign=202701_lesson_worksheet&utm_content=chinese_worksheet"
+     ]},
+    {"utm_campaign": "202701_zhuyin_exam", "topic": "L06 貼文 B：注音容易混淆", "doc": "deployment/LAUNCH-L06-promo.md",
+     "links": [
+       "https://wordtreegarden.com/tools/chinese-exam/?openExternalBrowser=1&utm_source=facebook&utm_medium=group&utm_campaign=202701_zhuyin_exam&utm_content=chinese_exam",
+       "https://wordtreegarden.com/tools/chinese-exam/?openExternalBrowser=1&utm_source=line&utm_medium=social&utm_campaign=202701_zhuyin_exam&utm_content=chinese_exam"
+     ]},
+    {"utm_campaign": "202701_dictation_review", "topic": "L06 貼文 C：聽寫時忘記國字", "doc": "deployment/LAUNCH-L06-promo.md",
+     "links": [
+       "https://wordtreegarden.com/tools/chinese-exam/?openExternalBrowser=1&utm_source=facebook&utm_medium=group&utm_campaign=202701_dictation_review&utm_content=chinese_exam",
+       "https://wordtreegarden.com/tools/chinese-worksheet/?openExternalBrowser=1&utm_source=facebook&utm_medium=group&utm_campaign=202701_dictation_review&utm_content=chinese_worksheet",
+       "https://wordtreegarden.com/tools/chinese-exam/?openExternalBrowser=1&utm_source=line&utm_medium=social&utm_campaign=202701_dictation_review&utm_content=chinese_exam"
+     ]},
+    {"utm_campaign": "202612_ga4_verify", "topic": "LAUNCH-L02 GA4 上線驗證測試流量；報表請排除", "doc": null, "links": []}
   ],
   "print_qr": {
     "w": {"path": "/q/w/", "target": "/tools/chinese-worksheet/", "utm_content": "zh_worksheet", "qr_asset": null, "note": "Redirect ready; the worksheet footer lives in the pinned chinese-runtime and is not changed here."},
