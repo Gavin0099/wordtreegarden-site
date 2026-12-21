@@ -15,12 +15,14 @@
     display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
     padding-bottom: env(safe-area-inset-bottom, 0px);
     background: #f8f5eb; border-top: 1px solid #a9b9ab;
+    /* Reappear only after a tap that blurred a field has landed on its target. */
+    transition: visibility 0s linear .4s;
   }
   .mobile-tabbar a { display: flex; align-items: center; justify-content: center;
     min-height: calc(var(--mobile-tabbar-height) - 1px); color: #173c34; font-weight: 700; text-decoration: none; }
   .mobile-tabbar a[aria-current="page"] { background: #dce9d9; text-decoration: underline; text-underline-offset: 4px; }
   .zh-editor-pointer .mobile-tabbar,
-  body:has(input:not([type="checkbox"]):not([type="radio"]):focus, textarea:focus, [contenteditable="true"]:focus) .mobile-tabbar { display: none; }
+  body:has(input:not([type="checkbox"]):not([type="radio"]):focus, textarea:focus, [contenteditable="true"]:focus) .mobile-tabbar { visibility: hidden; transition-delay: 0s; }
 }
 @media print { .mobile-tabbar { display: none !important; } }
 /* Single, build-rendered navigation for all public surfaces. */
@@ -644,3 +646,11 @@
 
 .unified-footer nav a { display:inline-flex; min-height:44px; align-items:center; }
 .unified-footer [aria-current="page"] { text-decoration:underline; text-underline-offset:.25em; }
+
+/* #64: phone touch targets for breadcrumbs, related-tool links, brand links and FAQ toggles. */
+@media screen and (max-width: 768px) {
+  .breadcrumb { padding-block: 12px; align-items: center; }
+  .breadcrumb a, .resource-breadcrumb a, .next-tool a { display:inline-flex; min-height:44px; align-items:center; }
+  .unified-header .unified-brand, .unified-footer .unified-brand { min-height:44px; }
+  .tool-seo-guide summary { min-height:44px; padding-block:.6rem; box-sizing:border-box; }
+}

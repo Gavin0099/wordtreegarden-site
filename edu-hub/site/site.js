@@ -763,6 +763,14 @@ function mountFamilyControls(host, options = {}) {
     );
     const status = document.getElementById("account-status");
     if (intro) intro.hidden = !!state?.authenticated;
+    if (window.EduFamilyLearning?.loadFailed) {
+      const message = "家庭帳號載入失敗，請重新整理後再試。";
+      if (status) status.textContent = message;
+      else host.append(node("p", message));
+      host.append(action("重新整理", () => location.reload()));
+      for (const el of document.querySelectorAll("[data-subject]")) el.textContent = "資料尚未讀取";
+      return;
+    }
     if (status)
       status.textContent = state?.configured
         ? state.message ||

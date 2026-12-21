@@ -187,6 +187,8 @@
 
 .zh-action-status { flex-basis: 100%; font-size: 13px; color: #465c50; }
 @media print {
+  html:not(.print-allowed) .zh-preview { display: none !important; }
+  html:not(.print-allowed) .zh-work::after { content: '無法列印：請使用頁面上的「列印」按鈕或重新確認身分'; display: block; }
   .site-header, header, nav, footer, .mobile-tabbar, .zh-editor,
   .zh-actions, .zh-pagination, .zh-fallback, .zh-action-status,
   .zh-pdf-print-fallback { display: none !important; }

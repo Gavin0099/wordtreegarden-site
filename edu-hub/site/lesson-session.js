@@ -1,4 +1,4 @@
-import {checkedLessonScope} from '/lesson-transfer.js';
+import {checkedLessonScope, readToolScope} from '/lesson-transfer.js';
 
 export const returnKey = 'edu-lesson-return-v1';
 export const draftKey = target => 'edu-lesson-draft-v1-' + target;
@@ -60,6 +60,7 @@ let ready = !window.EduFamilyLearning?.ready;
 function prune() {
   if (!ready) return;
   const scope = checkedLessonScope();
+  if (!scope && readToolScope().status === 'transient') return;
   const raw = window.EduWeek?.readScope();
   if (!scope && raw?.ok && raw.value === null) return;
   for (const key of keys) readScoped(key, scope);

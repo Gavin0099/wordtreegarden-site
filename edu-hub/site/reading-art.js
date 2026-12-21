@@ -2,7 +2,7 @@
 // One manifest for library and reading hero; missing dedicated art uses genre art.
 const ReadingArt = (() => {
   const assets = {
-    bookshelf: {src: '/assets/story-bookshelf.png', alt: '小安和小禾在教室看見歪斜的書架'},
+    bookshelf: {src: '/assets/story-bookshelf.webp', alt: '小安和小禾在教室看見歪斜的書架'},
     'low-story': {src: '/assets/reading-low-story.webp', alt: '下雨的放學時刻，小女孩站在校園木屋簷與空傘架旁看著細雨'},
     'low-science': {src: '/assets/reading-low-science.webp', alt: '自然教室窗邊木桌上，白色小碟盛著一塊透明冰塊，旁邊放著空白畫紙與木鉛筆'},
     'low-life': {src: '/assets/reading-low-life.webp', alt: '校園走廊洗手台前，一位孩子專心搓洗泡泡，另一位同學在後方有禮貌地排隊等候'},

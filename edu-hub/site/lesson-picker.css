@@ -1,4 +1,5 @@
 .lesson-picker { padding: var(--wtg-gap); }
+[data-lesson-scope-paused] { visibility:hidden; }
 .lesson-picker h3 { margin: 0 0 .4rem; }
 .lesson-picker p { margin: .5rem 0; }
 .lesson-picker label { display: grid; gap: .3rem; font-weight: 600; min-width: 0; }

@@ -15,7 +15,7 @@
 .question { min-height:23mm; padding:2mm 0; border-bottom:.25mm solid #bbb; }
 .question-type { width:15mm; }
 @media screen and (max-width:768px) {
-  body:has(#generate:focus) .mobile-tabbar { display:none; }
+  body:has(#generate:focus) .mobile-tabbar { visibility:hidden; transition-delay:0s; }
 }
 .word { gap:0; }
 .cell { width:13.5mm; min-width:13.5mm; }
@@ -53,6 +53,12 @@
 }
 
 @media print { .teacher-entry { display: none !important; } }
+
+@media print {
+  #pages { display:none !important; }
+  html.print-allowed #pages { display:block !important; }
+  html:not(.print-allowed) body::before { content:'無法列印：請使用頁面上的「列印 / 存成 PDF」按鈕或重新確認身分'; display:block; }
+}
 
 @media screen and (max-width:800px) { .layout { gap:16px; } }
 .convert-actions { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0; }

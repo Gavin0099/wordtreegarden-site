@@ -403,7 +403,7 @@ def main():
         directory=args.directory.resolve(); receipt=args.receipt.resolve()
         guard = directory / 'account/family-bootstrap.js'
         if guard.is_file():
-            assert hashlib.sha256(guard.read_bytes()).hexdigest() == '0fcfb81f808c3d64560ea88827275c27ef689b828d3b7845aef28a8117542a2a'
+            assert hashlib.sha256(guard.read_bytes()).hexdigest() == '6536a401d6d5d84a64e27e6de23ebdd9c80cf635f004d46ea2bce55a075773fd'
             assert '/account/family-bootstrap.js' in (directory / 'sw.js').read_text(encoding='utf-8')
         if receipt.is_relative_to(directory): parser.error('receipt must be outside public directory')
         with socket.socket() as sock: sock.bind(('127.0.0.1',0)); port=sock.getsockname()[1]

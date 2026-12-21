@@ -17,15 +17,18 @@ class Page:
     heading: str
     description: str
     directions: str = ""
+    seo_title: str = ""
 
     @property
     def title(self):
+        if self.seo_title:
+            return self.seo_title
         titles = {"zh": "免費國字練習紙產生器｜生字筆順注音練習單", "exam": "國小國語考卷產生器｜國字注音練習", "en": "免費英文聽寫卷產生器｜單字聽寫練習", "spelling": "英文拼字練習單產生器｜免費列印", "cards": "英文單字卡列印｜免費單字卡產生器"}
         return titles.get(self.subject, self.heading + "｜字樹花園" if self.subject else "字樹花園｜國語、英文與閱讀練習")
 
 
 PAGES = {
-    "": Page("", "每天一小步，陪孩子慢慢學習。", "國小國語、英文與閱讀的免費學習資源。製作練習單、讀故事和作答都免登入。",
+    "": Page("", "每天一小步，陪孩子慢慢學習。", "字樹花園提供免費國小學習資源：國字練習紙、國語考卷、英文聽寫卷與單字卡產生器，以及分年段閱讀理解短文。輸入孩子的生字或單字，預覽後即可列印或存成 PDF，免登入。",
              "選擇要練習的項目，帶入自己的教材，預覽後再列印或下載 PDF。"),
     "tools/chinese-worksheet": Page("zh", "國字練習紙", "免費國字練習紙產生器：挑選或輸入生字，校正注音後製作國小生字筆順注音練習單。",
                                     "可貼上本週生字。需要時逐字調整讀音，確認預覽後再下載 PDF。"),
@@ -40,11 +43,26 @@ PAGES = {
 SUBJECTS = {page.subject: route for route, page in PAGES.items() if page.subject != "exam"}
 GUIDE_TOPICS = {"zh": "國小生字筆順與注音練習紙", "exam": "國小國語考卷", "en": "英文單字聽寫卷", "spelling": "英文拼字練習單", "cards": "英文單字卡"}
 GUIDE_FAQ = [("需要付費或登入嗎？", "這項工具免費使用，製作時不需要登入。"), ("可以存成 PDF 嗎？", "可以在瀏覽器的列印視窗選擇儲存為 PDF，實際選項依裝置而異。"), ("列印前要注意什麼？", "請先檢查內容與預覽，並在列印設定選擇 A4 紙張；需要時調整縮放。")]
+# Tool-specific questions describe only behavior that exists in each tool.
+TOOL_FAQ = {
+    "zh": [("練習紙有注音和筆順嗎？", "有。每個字會顯示注音和逐筆筆順；多音字可以逐字改選讀音。少數字沒有筆順資料時，預覽會列出這些字並提醒。"),
+           ("可以用學校本週的生字嗎？", "可以。直接貼上或輸入本週生字即可製作，也可以拍照辨識課本或聯絡簿上的生字後再確認。")],
+    "exam": [("可以出國字和注音的題目嗎？", "可以。輸入詞語和注音後，可以選擇寫國字、寫注音或混合填空，答案另外列印一頁，方便家長批改。"),
+             ("題目可以用自己的詞語嗎？", "可以。每行輸入一個詞語和注音即可產生考卷。")],
+    "en": [("家長要怎麼唸題目？", "工具會另外產生題號一致的家長朗讀表，照表唸給孩子聽，孩子寫在聽寫卷上。"),
+           ("可以打亂題目順序嗎？", "可以。製作前可以選擇題數與題目順序。")],
+    "spelling": [("拼字練習單怎麼練習？", "先照範例抄寫單字，再遮住範例默寫，適合複習學校的英文單字。")],
+    "cards": [("單字卡怎麼使用？", "單字與中文提示印在同一面，用 A4 列印後沿線剪下，可以帶著隨時複習。")],
+}
+
+
+def tool_faq(subject):
+    return GUIDE_FAQ + TOOL_FAQ.get(subject, [])
 
 def tool_guide(subject):
     topic = GUIDE_TOPICS[subject]
     steps = {"zh": "選擇教材或輸入生字，並檢查注音", "exam": "輸入詞語和注音，選擇題型", "en": "輸入單字與選填的中文提示", "spelling": "輸入或選用要練習的英文單字", "cards": "輸入英文單字與選填的中文提示"}
-    faq = ''.join(f'<details><summary>{escape(q)}</summary><p>{escape(a)}</p></details>' for q, a in GUIDE_FAQ)
+    faq = ''.join(f'<details><summary>{escape(q)}</summary><p>{escape(a)}</p></details>' for q, a in tool_faq(subject))
     return (f'<section class="tool-seo-guide" aria-label="使用說明與常見問題"><h2>使用說明與常見問題</h2>'
             f'<p>想在家陪孩子複習時，可以用這個免費工具製作{topic}。免登入即可開始，完成後可用 A4 列印，或透過瀏覽器儲存為 PDF。家長可以依孩子目前的學習內容準備材料，先檢查預覽，再決定列印份數。</p>'
             f'<h3>快速使用</h3><ol><li>{steps[subject]}。</li><li>調整需要的設定並檢查預覽內容。</li><li>選擇列印或在列印視窗存成 PDF。</li></ol><h3>家長常見問題</h3>{faq}</section>')
@@ -71,20 +89,79 @@ def _reading_lessons():
 
 
 READING_LESSONS = _reading_lessons()
+READING_BANDS = {"low": "低年級", "middle": "中年級", "high": "高年級"}
+READING_GENRES = {"科學": "科普"}
+
+
+def reading_labels(lesson):
+    return READING_BANDS[lesson.get("gradeBand", "low")], READING_GENRES.get(lesson["genre"], lesson["genre"])
+
+
+def _webp_size(path):
+    data = path.read_bytes()[:30]
+    if data[:4] != b"RIFF" or data[8:12] != b"WEBP":
+        raise ValueError("Expected a WebP image: " + path.name)
+    chunk = data[12:16]
+    if chunk == b"VP8X":
+        return 1 + int.from_bytes(data[24:27], "little"), 1 + int.from_bytes(data[27:30], "little")
+    if chunk == b"VP8 ":
+        return int.from_bytes(data[26:28], "little") & 0x3FFF, int.from_bytes(data[28:30], "little") & 0x3FFF
+    if chunk == b"VP8L":
+        bits = int.from_bytes(data[21:25], "little")
+        return (bits & 0x3FFF) + 1, ((bits >> 14) & 0x3FFF) + 1
+    raise ValueError("Unknown WebP encoding: " + path.name)
+
+
+# reading-art.js is the source of truth for reading illustrations and their alt text.
+def _reading_art():
+    site = Path(__file__).parent
+    source = (site / "reading-art.js").read_text(encoding="utf-8")
+    art = {}
+    for key, src, alt in re.findall(r"^\s*'?([a-z0-9-]+)'?: \{src: '(/assets/[^']+)', alt: '([^']+)'\}", source, re.M):
+        art[key] = {"src": src, "alt": alt, "size": _webp_size(site / src.lstrip("/"))}
+    if "bookshelf" not in art:
+        raise ValueError("Reading art manifest is missing the bookshelf story")
+    return art
+
+
+READING_ART = _reading_art()
+
+
+def reading_description(lesson):
+    band, genre = reading_labels(lesson)
+    intro = lesson["intro"] if lesson["intro"].endswith(("。", "？", "！")) else lesson["intro"] + "。"
+    return (f"{band}{genre}閱讀理解短文〈{lesson['title']}〉：{intro}"
+            f"讀完有 {len(lesson['questions'])} 題找線索練習，可免費列印孩子練習單與家長解答。")
+
+
+def reading_hero(slug, lesson=None):
+    art = READING_ART.get(slug)
+    if not art:
+        genre = (lesson or {}).get("genre", "故事")
+        label = {"故事": "✦ 故事花園", "科學": "✿ 發現與觀察", "生活資訊": "❋ 生活小指南"}.get(genre, "✦ 閱讀花園")
+        return f'<div class="lesson-cover hero-art" aria-hidden="true" data-genre="{escape(genre, quote=True)}">{label}</div>'
+    width, height = art["size"]
+    return (f'<img class="hero-art" src="{escape(art["src"], quote=True)}" width="{width}" height="{height}" '
+            f'fetchpriority="high" alt="{escape(art["alt"], quote=True)}">')
 PAGES.update({
     "resources": Page("resources", "學習資源", "依科目選擇國語、英文與閱讀練習。"),
     "privacy": Page("privacy", "網站隱私權政策", "了解字樹花園網站的本機資料、選用同步與隱私選擇。"),
-    "reading": Page("reading", "小書架，站起來了", "書一本一本滑下來了。小安和小禾想了什麼辦法？"),
-    "reading/library": Page("reading-library", "國小閱讀故事", "依國小年段找故事，讀完可練習找線索和訂正。"),
+    "credits": Page("credits", "資料來源與授權", "字型、筆順字形、注音資料、課次生字、照片辨識與網頁元件的來源及授權標示。"),
+    "reading": Page("reading", "小書架，站起來了", "低年級故事閱讀理解短文〈小書架，站起來了〉：書一本一本滑下來了，小安和小禾想了什麼辦法？讀完有 4 題找線索練習，可免費列印孩子練習單與家長解答。",
+                    seo_title="小書架，站起來了｜低年級閱讀理解｜字樹花園"),
+    "reading/library": Page("reading-library", "國小閱讀故事", "依低、中、高年級挑選原創故事、科普與生活資訊短文，每篇附閱讀理解練習與家長解答，可線上作答或 A4 列印，免登入。",
+                            seo_title="國小閱讀理解短文與練習題｜免費列印｜字樹花園"),
 })
-PAGES.update({f"reading/{slug}": Page("reading", lesson["title"], lesson["intro"])
+PAGES["resources"] = Page("resources", "學習資源", "依國語、英文、閱讀選擇免費練習工具：國字筆順注音練習紙、國語考卷、英文聽寫卷、拼字練習單、單字卡與閱讀理解短文。")
+PAGES.update({f"reading/{slug}": Page("reading", lesson["title"], reading_description(lesson),
+                                      seo_title=f"{lesson['title']}｜{reading_labels(lesson)[0]}閱讀理解｜字樹花園")
               for slug, lesson in READING_LESSONS.items()})
 PUBLIC_ROUTES = tuple(PAGES)
 
 SITE_FILES = {"common-words.js", "phonetic-fallback.js", "phonetic-fallback-data.json", "PHONETIC-NOTICE.md", "lesson-import.js", "lesson-transfer.js", "lesson-receiver.js", "lesson-session.js", "lesson-catalog.js", "lesson-workbook.js", "lesson-picker.css", "lesson-picker.js", "curriculum.css", "curriculum.js", "unified.css", "site.css", "site.js", "week.js", "chinese.js", "chinese.css", "dictation.js", "dictation.css", "english-word-packs.js", "resource-account.css",
               "exam.css", "exam.js", "retest-store.js", "reading.css", "reading.js", "reading-library.js", "reading-local-progress.js", "reading-lessons.js", "reading-progress.js", "reading-art.js",
               "print-system.css", "worksheet-print.css", "assets/brand-mark.svg", "assets/qr-wordtreegarden.svg", "assets/qr-print-e.svg", "assets/qr-print-d.svg", "assets/qr-print-s.svg", "assets/qr-print-c.svg", "assets/qr-print-r.svg", "assets/brand-180.png", "assets/brand-192.png", "assets/brand-512.png", "assets/brand-share.png", "assets/brand.webmanifest", "assets/study-desk.webp",
-              "assets/garden-hero.webp", "assets/garden-reading.webp", "assets/story-bookshelf.png",
+              "assets/garden-hero.webp", "assets/garden-reading.webp", "assets/story-bookshelf.png", "assets/story-bookshelf.webp",
               "assets/reading-low-story.webp", "assets/reading-low-science.webp", "assets/reading-low-life.webp",
               "assets/reading-middle-story.webp", "assets/reading-middle-science.webp", "assets/reading-middle-life.webp",
               "assets/reading-high-story.webp", "assets/reading-high-science.webp", "assets/reading-high-life.webp",
@@ -130,24 +207,26 @@ def page_metadata(page, route, origin, static):
     robots = "index, follow" if origin else ROBOTS_PRIVATE
     canonical = f'<link rel="canonical" href="{escape(origin.rstrip("/") + route_url(route), quote=True)}">\n' if origin else ""
     og = (f'<meta property="og:type" content="website">\n<meta property="og:title" content="{escape(page.title, quote=True)}">\n'
-          f'<meta property="og:description" content="{escape("字樹花園。" + page.description, quote=True)}">\n'
+          f'<meta property="og:description" content="{escape(page.description, quote=True)}">\n'
           f'<meta property="og:url" content="{escape(origin.rstrip("/") + route_url(route), quote=True)}">\n'
           f'<meta property="og:image" content="{escape(origin.rstrip("/"), quote=True)}/assets/brand-share.png">\n'
           '<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n'
           '<meta property="og:image:alt" content="字樹花園的國語、英文與閱讀學習單">\n'
-          '<meta property="og:site_name" content="字樹花園">\n<meta property="og:locale" content="zh_TW">\n') if origin else ""
+          '<meta property="og:site_name" content="字樹花園">\n<meta property="og:locale" content="zh_TW">\n'
+          '<meta name="twitter:card" content="summary_large_image">\n') if origin else ""
     # Headers can enforce additional rules, but this policy also works on plain file hosting.
     verification = '<meta name="google-site-verification" content="Lh2o4K4UU-0QdsAYDrKFcJOTK_nnp_TlcvjgS2XaSfw">\n' if not route and origin else ""
     policy = f'<meta http-equiv="Content-Security-Policy" content="{escape(CSP, quote=True)}">\n' if static else ""
     referrer = '<meta name="referrer" content="no-referrer">\n' if static else ""
     hero_preload = '<link rel="preload" as="image" href="/assets/garden-hero.webp" fetchpriority="high">\n' if not route else ""
     return (f'<title>{escape(page.title)}</title>\n'
-            f'<meta name="description" content="{escape("字樹花園。" + page.description, quote=True)}">\n'
+            f'<meta name="description" content="{escape(page.description, quote=True)}">\n'
             f'<meta name="robots" content="{robots}">\n'
             f'{verification}{hero_preload}'
             '<link rel="icon" href="/assets/brand-mark.svg" type="image/svg+xml">\n'
             '<link rel="apple-touch-icon" href="/assets/brand-180.png">\n'
             '<link rel="manifest" href="/assets/brand.webmanifest">\n'
+            '<meta name="theme-color" content="#173c34">\n'
             f'{canonical}{og}{referrer}{policy}')
 
 
@@ -176,6 +255,7 @@ SHELL_FOOTER = ('<footer id="contact" class="unified-footer"><a class="unified-b
                 '<nav aria-label="其他連結"><a href="/app/">字樹花園 App</a>'
                 '<a href="/account/#support">使用支援</a>'
                 '<a href="/privacy/">隱私權政策</a>'
+                '<a href="/credits/">資料來源與授權</a>'
                 '<a href="mailto:hello@wordtreegarden.com">聯絡我們</a></nav></footer>')
 
 
@@ -190,15 +270,16 @@ def render_page(site, route, origin=None, *, static=False):
         "curriculum": "curriculum.html",
         "account": "account.html",
         "privacy": "privacy.html",
+        "credits": "credits.html",
         "exam": "exam.html",
         "reading": "reading.html",
         "reading-library": "reading-library.html",
     }.get(page.subject, "index.html")
     html = template.read_text(encoding="utf-8")
-    if page.subject in ("resources", "account", "curriculum", "exam", "privacy"):
+    if page.subject in ("resources", "account", "curriculum", "exam", "privacy", "credits"):
         html = html.replace("<body>", '<body class="parent-surface">', 1)
     html = html.replace("<!-- page metadata -->", page_metadata(page, route, origin, static), 1)
-    if page.subject in ("curriculum", "account", "resources", "privacy"):
+    if page.subject in ("curriculum", "account", "resources", "privacy", "credits"):
         html = html.replace("<main>", '<main id="main">', 1).replace('<main class="curriculum">', '<main id="main" class="curriculum">', 1)
         html = html.replace("</head>", '<link rel="stylesheet" href="/unified.css">\n</head>', 1)
         return html.replace("<!-- shared header -->", shell_header(route), 1).replace("<!-- shared footer -->", SHELL_FOOTER, 1)
@@ -220,7 +301,14 @@ def render_page(site, route, origin=None, *, static=False):
             html = html.replace("書一本一本滑下來了。小安和小禾想了什麼辦法？", escape(lesson["intro"]))
             paragraphs = "\n".join(f'<p id="passage-{i}">{escape(text)}</p>' for i, text in enumerate(lesson["passages"], 1))
             html = re.sub(r'(<div id="story-passages">).*?(</div>)', lambda m: m.group(1) + paragraphs + m.group(2), html, count=1, flags=re.S)
-            html = html.replace('<img class="hero-art"', '<img hidden class="hero-art"')
+            band, genre = reading_labels(lesson)
+            html = html.replace('<p class="eyebrow">低年級閱讀</p>', f'<p class="eyebrow">{band}閱讀 · {escape(genre)}</p>', 1)
+            html = re.sub(r'<img class="hero-art"[^>]*>', lambda _: reading_hero(slug, lesson), html, count=1)
+            # Question stems are crawlable without JavaScript; answers stay in the interactive and parent views.
+            stems = "".join(f"<li>{escape(item['q'])}</li>" for item in lesson["questions"])
+            preview = (f'<section class="question-preview" aria-label="本篇練習題目"><h2>本篇 {len(lesson["questions"])} 題練習</h2>'
+                       f'<ol>{stems}</ol><p>讀完文章後逐題作答；答案與文章線索會在作答回饋和家長解答中提供。</p></section>')
+            html = html.replace('<div id="questions"></div>', f'<div id="questions">{preview}</div>', 1)
         return html
     if page.subject == "reading-library":
         bands = {"low": "低年級", "middle": "中年級", "high": "高年級"}

@@ -31,10 +31,10 @@ def page(path):
 hub, family = map(Path, sys.argv[1:])
 teacher_routes = ('teacher/vocabulary.html', 'teacher/exam.html', 'teacher/review.html')
 private_routes = ('account/index.html', 'workbench/index.html', *teacher_routes)
-# The sync client remains pinned to 0e37eac; the bootstrap includes the reviewed navigation label change.
+# Verify the reviewed account bundle and its pinned production dependencies.
 for rel, digest in {
-    'account/family-sync.js': '5a0a2a486956c9e470a559290ebef789198e3116a9a75d695543ef713b2c1a42',
-    'account/family-bootstrap.js': '0fcfb81f808c3d64560ea88827275c27ef689b828d3b7845aef28a8117542a2a',
+    'account/family-sync.js': '0822d529f5726c41e33653a0a2a3841233db20a5945c58ded9572d37757fa2aa',
+    'account/family-bootstrap.js': '6536a401d6d5d84a64e27e6de23ebdd9c80cf635f004d46ea2bce55a075773fd',
     'account/legacy-backup-format.js': '76469866e2f61957e5e9ff77cfab44f1d613b3b6a3557ddda8b3b5f798e3339e',
     'account/indexedDbQueueStorage.js': 'f09bbb3b396acd47dfb6f46683cce65de85e223483dbbad4abad02ea81ca6515',
     'account/googleAuth.js': '2f1e266c7cd04bd51a2b99951d45a5d268f7b0b4e12d168f88244710752ab951',

@@ -9,6 +9,8 @@ const project = deploymentCloud.url;
 const storageKey = "write-practice-auth:" + project;
 const pendingChildKey = "edu-family-child-request-v1";
 const revokingKey = "edu-family-signout-v1";
+// Bound refresh grace so offline sessions cannot retain private content indefinitely.
+const refreshGraceMs = 30000;
 const queueName = "edu-family-learning-v1";
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const blank = () => ({ format, version: 1, subjects: {zh:null, en:null}, reading: {} });
@@ -20,12 +22,12 @@ const storeError = () => Error("無法確認目前孩子的教材，請到帳號
 const canStore = () => typeof navigator.locks?.request === "function" && typeof indexedDB?.open === "function";
 const parseGuest = key => localStorage.getItem(key);
 
-function decodeToken(session) {
+function decodeToken(session, includeExpired = false) {
   try {
     const part = session?.access_token?.split(".")[1]?.replaceAll("-", "+").replaceAll("_", "/");
     const token = JSON.parse(atob(part));
     return token.sub === session.user.id && uuid.test(token.sub) && uuid.test(token.session_id) &&
-      Number.isSafeInteger(token.exp) && Date.now() < token.exp * 1000
+      Number.isSafeInteger(token.exp) && (includeExpired || Date.now() < token.exp * 1000)
       ? {owner:token.sub, session:token.session_id, expires:token.exp} : null;
   } catch {
     return null;
@@ -111,6 +113,7 @@ export async function initialize(bridge) {
   let client, user, verified, family, record, busy, message, forcedSignout;
   let phase = configured ? "loading" : "disabled";
   let children = [];
+  let recordKey = null;
   let preferred = null;
   let cloudCaughtUp = false;
   let started = false;
@@ -152,6 +155,12 @@ export async function initialize(bridge) {
     return scope;
   };
   const current = () => record?.draft?.snapshot ?? record?.cloud?.snapshot ?? blank();
+  function readChildSnapshot() {
+    const scope = usable();
+    if (!record || recordKey !== outboxKey(scope) || bridge.readToolScope?.().status !== "valid")
+      throw storeError();
+    return current();
+  }
   function legacyBinding() {
     const identity = localIdentity();
     const child = picked();
@@ -285,6 +294,7 @@ export async function initialize(bridge) {
         record = value;
       };
       record = next;
+      recordKey = key;
       const result = await run(next, scope, persist, () => confirmScope(scope, before));
       confirmScope(scope, before);
       return result;
@@ -380,6 +390,7 @@ export async function initialize(bridge) {
     clearLegacy();
     if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
     record = null;
+    recordKey = null;
     guestCopy = null;
     restoreDraft = null;
     signOutReview = null;
@@ -629,14 +640,10 @@ export async function initialize(bridge) {
 
   bridge.store = {
     subjects() {
-      usable();
-      if (!record) throw storeError();
-      return structuredClone(current().subjects);
+      return structuredClone(readChildSnapshot().subjects);
     },
     readings() {
-      usable();
-      if (!record) throw storeError();
-      return structuredClone(current().reading);
+      return structuredClone(readChildSnapshot().reading);
     },
     changeSubjects(change, preparedSubject) {
       if (preparedSubject === "zh" && new URLSearchParams(location.search).get("from") === "curriculum") {
@@ -651,9 +658,8 @@ export async function initialize(bridge) {
       });
     },
     curriculumPreference() {
-      usable();
-      if (!record) throw storeError();
-      return current().curriculumPreference ? {...current().curriculumPreference} : null;
+      const preference = readChildSnapshot().curriculumPreference;
+      return preference ? {...preference} : null;
     },
     saveCurriculumPreference(value) {
       const clean = validatePreference(value);
@@ -763,31 +769,77 @@ export async function initialize(bridge) {
       window.dispatchEvent(new Event(changeEvent));
     }
   }
+  function getToolIdentity() {
+    const scope = selected();
+    const child = scope?.allowed && uuid.test(scope.family) && uuid.test(scope.child) && sameAuth(scope, verified)
+      ? Object.freeze({family:scope.family, child:scope.child}) : null;
+    const pending = Boolean(busy || phase === "loading" || phase === "syncing");
+    const result = value => Object.freeze({...value, child, pending});
+    try {
+      const stored = localStorage.getItem(storageKey);
+      if (stored === null) return result({status:verified ? "signed-out" : "guest"});
+      const session = JSON.parse(stored);
+      const identity = decodeToken(session, true);
+      if (!identity) return result({status:"invalid", reason:"unverified"});
+      if (localStorage.getItem(revokingKey) === identity.session) return result({status:"signed-out"});
+      if (verified && !sameAuth(verified, identity)) return result({status:"invalid", reason:"mismatch"});
+      const expired = Date.now() >= identity.expires * 1000;
+      const refreshable = Boolean(session.refresh_token && Date.now() < identity.expires * 1000 + refreshGraceMs);
+      if (!verified && phase === "loading" && (!expired || refreshable))
+        return result({status:"initializing"});
+      if (!verified || !user) return result({status:"invalid", reason:"unverified"});
+      if (!expired) return result({status:"valid", account:identity.owner, session:identity.session, expires:identity.expires});
+      if (refreshable) return result({status:"refreshing", account:identity.owner, session:identity.session, expires:identity.expires});
+      return result({status:"invalid", reason:"expired"});
+    } catch { return result({status:"invalid", reason:"unverified"}); }
+  }
   window.EduFamilySync = {
-    getState:meta, enable, selectChild, addChild, sync, resolve, previewGuestCopy, copyGuest, exportChildBackup, previewChildRestore, restoreChildBackup,
+    getState:meta, getToolIdentity, enable, selectChild, addChild, sync, resolve, previewGuestCopy, copyGuest, exportChildBackup, previewChildRestore, restoreChildBackup,
     async disable() { suspend(); report(user ? "ready" : "guest"); clearDocument(); },
     signIn:() => accountGoogle(), linkGoogle:() => accountGoogle(true), previewSignOut, signOut,
     previewLegacyBackup, downloadLegacyBackup,
   };
 
+  function refreshPendingSameAuth() {
+    try {
+      const session = JSON.parse(localStorage.getItem(storageKey));
+      const identity = decodeToken(session, true);
+      return Boolean(session?.refresh_token && sameAuth(verified, identity) &&
+        localStorage.getItem(revokingKey) !== identity.session &&
+        Date.now() < identity.expires * 1000 + refreshGraceMs);
+    } catch { return false; }
+  }
   function storageChanged() {
-    if (verified && !sameAuth(verified, localIdentity())) {
-      const old = verified;
-      if (queue && localStorage.getItem(revokingKey) !== old.session) {
-        void navigator.locks.request(ownerLock(old), async () => {
-          await eraseKeys((await cachedAccount(old)).map(({key}) => key));
-        }).catch(() => {});
+    if (!verified) return;
+    const identity = localIdentity();
+    if (sameAuth(verified, identity)) {
+      if (verified.expires !== identity.expires) {
+        verified = identity;
+        const scope = selected();
+        if (sameAuth(scope, identity)) bridge.select({...scope, expires:identity.expires});
+        emit();
       }
-      providerVerified = false;
-      const wasPrivate = enabled();
-      if (wasPrivate && !account) document.querySelector("main")?.setAttribute("hidden", "");
-      suspend();
-      user = verified = family = null;
-      children = [];
-      preferred = null;
-      report("guest", "帳號已變更，請重新確認。");
-      if (wasPrivate) clearDocument();
+      return;
     }
+    if (refreshPendingSameAuth()) {
+      emit();
+      return;
+    }
+    const old = verified;
+    if (queue && localStorage.getItem(revokingKey) !== old.session) {
+      void navigator.locks.request(ownerLock(old), async () => {
+        await eraseKeys((await cachedAccount(old)).filter(({record}) => !record?.draft && !record?.conflict).map(({key}) => key));
+      }).catch(() => {});
+    }
+    providerVerified = false;
+    const wasPrivate = enabled();
+    if (wasPrivate && !account) document.querySelector("main")?.setAttribute("hidden", "");
+    suspend();
+    user = verified = family = null;
+    children = [];
+    preferred = null;
+    report("guest", "帳號已變更，請重新確認。");
+    if (wasPrivate) clearDocument();
   }
   window.addEventListener("storage", event => {
     if (event.key === storageKey || event.key === revokingKey || event.key === null) storageChanged();
@@ -868,10 +920,7 @@ export async function initialize(bridge) {
           auth:{storageKey, detectSessionInUrl:false, flowType:"pkce"},
         });
         client.auth.onAuthStateChange?.(event => {
-          if (event === "SIGNED_OUT") storageChanged();
-          if (event === "TOKEN_REFRESHED" && verified && sameAuth(verified, localIdentity()) && enabled()) {
-            bridge.select({...selected(), expires:localIdentity().expires});
-          }
+          if (event === "SIGNED_OUT" || event === "TOKEN_REFRESHED") storageChanged();
         });
       } catch {
         throw Object.assign(connectionError(), {retry:true});

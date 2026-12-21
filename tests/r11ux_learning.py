@@ -108,44 +108,64 @@ def check_family_loading(browser, base, zh, en):
     context = browser.new_context()
     context.add_init_script("""(() => {
       window.fakeFamily = {phase:'loading', selected:true, authenticated:true, broken:true, child:'child-a'};
-      window.EduFamilyLearning = {active:() => fakeFamily.selected,
-        store:{subjects:() => {
+      const selectionKey = 'edu-family-scope-v1';
+      const selection = () => JSON.parse(sessionStorage.getItem(selectionKey));
+      window.updateFakeFamily = (changes, event = 'edu-week-changed') => {
+        Object.assign(fakeFamily, changes);
+        if (fakeFamily.authenticated && fakeFamily.selected) {
+          sessionStorage.setItem(selectionKey, JSON.stringify({
+            owner:'fixture-owner', session:'fixture-session', family:'fixture-family',
+            child:fakeFamily.child, expires:Math.floor(Date.now() / 1000) + 3600
+          }));
+        } else sessionStorage.removeItem(selectionKey);
+        window.dispatchEvent(new Event(event));
+      };
+      const bridge = window.EduFamilyLearning = {active:() => !!selection(), selection, store:{
+        subjects:() => {
           if (fakeFamily.broken) throw Error('temporarily unavailable');
           return {zh:{recipe:ZH,auto:false},en:{recipe:EN,auto:false}};
-        }, readings:() => ({})}};
+        }, curriculumPreference:() => null, readings:() => ({})}};
       window.EduFamilySync = {getState:() => ({configured:true, authenticated:fakeFamily.authenticated,
-        enabled:fakeFamily.selected, phase:fakeFamily.phase, activeChild:fakeFamily.child,
-        counts:{chinese:2,english:2,reading:0,review:0}, children:[]})};
+        enabled:fakeFamily.selected, phase:fakeFamily.authenticated ? fakeFamily.phase : 'guest', activeChild:fakeFamily.child,
+        counts:{chinese:2,english:2,reading:0,review:0}, children:[]}),
+        getToolIdentity:() => fakeFamily.authenticated ? {
+          status:'valid', account:'fixture-owner', session:'fixture-session', expires:Date.now()/1000+3600,
+          child:fakeFamily.selected ? {family:'fixture-family', child:fakeFamily.child} : null
+        } : {status:'guest'}};
+      updateFakeFamily({});
+      bridge.ready = import('/lesson-transfer.js').then(({readToolScope}) => {
+        bridge.readToolScope = readToolScope;
+        window.dispatchEvent(new Event('edu-week-changed'));
+      });
     })();""".replace('ZH', json.dumps(zh, ensure_ascii=False)).replace('EN', json.dumps(en, ensure_ascii=False)))
     page = context.new_page()
     page.goto(base + '/workbench/')
     status = page.locator('#week-home [data-status]')
     expect(status).to_have_text('正在讀取所選孩子的教材…')
     expect(page.locator('#week-home [data-source]')).to_have_text('從這個孩子已保留的教材接著練習。')
-    page.evaluate("""() => {fakeFamily.phase='error'; window.dispatchEvent(new Event('edu-week-changed'));}""")
+    page.evaluate("""() => {updateFakeFamily({phase:'error'});}""")
     expect(status).to_have_text('無法讀取保留教材；仍可建立新練習。')
-    page.evaluate("""() => {fakeFamily.phase='ready'; fakeFamily.broken=false;
-      window.dispatchEvent(new Event('edu-week-changed'));}""")
+    page.evaluate("""() => {updateFakeFamily({phase:'ready', broken:false});}""")
     expect(status).to_have_text('')
     expect(page.get_by_role('link', name=re.compile('接續國語'))).to_be_visible()
     expect(page.get_by_role('link', name=re.compile('接續英文'))).to_be_visible()
     page.evaluate("""() => {document.querySelector('#week-home [data-status]').textContent='已清除練習標記。';
       window.dispatchEvent(new Event('edu-week-changed'));}""")
     expect(status).to_have_text('已清除練習標記。')
-    page.evaluate("""() => {fakeFamily.child='child-b'; window.dispatchEvent(new Event('edu-week-changed'));}""")
+    page.evaluate("""() => {updateFakeFamily({child:'child-b'});}""")
     expect(status).to_have_text('')
-    page.evaluate("""() => {fakeFamily.selected=false; window.dispatchEvent(new Event('edu-week-changed'));}""")
+    page.evaluate("""() => {updateFakeFamily({selected:false});}""")
     expect(page.locator('#week-home [data-source]')).to_have_text('目前為已登入本機練習；如需保留本週教材，請至 /account/ 啟用家庭同步並選擇孩子。')
-    page.evaluate("""() => {fakeFamily.authenticated=false; window.dispatchEvent(new Event('edu-week-changed'));}""")
+    page.evaluate("""() => {updateFakeFamily({authenticated:false});}""")
     expect(page.locator('#week-home [data-source]')).to_have_text('選擇已保留在這個瀏覽器的教材，繼續製作。')
     page.goto(base + '/reading/')
     expect(page.locator('.privacy')).to_contain_text('所選孩子')
-    page.evaluate("""() => {fakeFamily.selected=false; window.dispatchEvent(new Event('edu-reading-changed'));}""")
+    page.evaluate("""() => {updateFakeFamily({selected:false}, 'edu-reading-changed');}""")
     expect(page.locator('.privacy')).to_contain_text('這個瀏覽器')
-    page.evaluate("""() => {fakeFamily.selected=true; window.dispatchEvent(new Event('edu-reading-changed'));}""")
+    page.evaluate("""() => {updateFakeFamily({selected:true}, 'edu-reading-changed');}""")
     expect(page.locator('.privacy')).to_contain_text('所選孩子')
     expect(page.locator('#reading-progress-controls details > p')).to_contain_text('選定孩子')
-    page.evaluate("""() => {fakeFamily.selected=false; window.dispatchEvent(new Event('edu-reading-changed'));}""")
+    page.evaluate("""() => {updateFakeFamily({selected:false}, 'edu-reading-changed');}""")
     expect(page.locator('.privacy')).to_contain_text('這個瀏覽器')
     context.close()
 

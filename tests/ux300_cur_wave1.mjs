@@ -9,6 +9,13 @@ const selection = {publisher: '康軒', academicYear: 115, grade: 2, semester: 1
   catalogId: 'catalog-test', editionId: 'edition-test', sourceType: 'textbook',
   lessons: [{number: 9, title: '大象'}], text: '象', contentKind: 'writing', extensions: []};
 
+function localIdentity({authenticated = true, pending = false} = {}) {
+  return authenticated ? {
+    status:'valid', account:'fixture-owner', session:'fixture-session', expires:Date.now()/1000+3600,
+    child:null, pending
+  } : {status:'guest'};
+}
+
 function setup() {
   const storage = new Map();
   const local = new Map();
@@ -45,7 +52,8 @@ test('empty transfer waits for bridge readiness before draft initialization', as
   setup();
   let release;
   window.EduFamilyLearning = {active:() => false, ready:new Promise(resolve => { release = resolve; })};
-  window.EduFamilySync = {getState:() => ({authenticated:true, enabled:false, phase:'ready'})};
+  window.EduFamilySync = {getState:() => ({authenticated:true, enabled:false, phase:'ready'}),
+    getToolIdentity:() => localIdentity()};
   let finished = false;
   const receiving = consumeLessonForTool('worksheet').then(result => { finished = true; return result; });
   await Promise.resolve();
@@ -59,7 +67,7 @@ test('signed-in local scope is stable, isolated, and revoked on logout or child 
   const storage = setup();
   let state = {authenticated:true, enabled:false, phase:'ready', pending:false};
   let active = false;
-  window.EduFamilySync = {getState:() => state};
+  window.EduFamilySync = {getState:() => state, getToolIdentity:() => localIdentity(state)};
   window.EduFamilyLearning = {active:() => active, ready:Promise.resolve()};
   assert.equal(checkedLessonScope(), null);
   await window.EduFamilyLearning.ready;
@@ -76,7 +84,7 @@ test('signed-in local scope is stable, isolated, and revoked on logout or child 
   assert.equal(checkedLessonScope().value, null);
   assert.equal(storage.has('edu-signed-in-local-scope-v1'), false);
   state = {authenticated:true, enabled:false, phase:'ready'};
-  assert.notEqual(checkedLessonScope().value, local.value);
+  assert.equal(checkedLessonScope().value, local.value);
   active = true;
   assert.equal(checkedLessonScope(), null);
   assert.equal(storage.has('edu-signed-in-local-scope-v1'), false);
