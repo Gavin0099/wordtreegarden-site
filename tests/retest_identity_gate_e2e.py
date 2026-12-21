@@ -8,11 +8,14 @@ from playwright.sync_api import sync_playwright, expect
 
 
 INIT = """(() => {
+  if (location.origin === 'null') return;
   window.printCalls = 0; window.print = () => window.printCalls++;
   const selection = () => { try { return JSON.parse(sessionStorage.getItem('edu-family-scope-v1')); } catch { return null; } };
-  window.EduFamilyLearning = {selection, active:() => !!selection(), ready:Promise.resolve(),
+  const authenticated = () => sessionStorage.getItem('test-verified') === 'yes';
+  const bridge = window.EduFamilyLearning = {selection, active:() => !!selection(),
     store:{subjects:() => ({zh:null,en:null}), curriculumPreference:() => { if (!selection() || sessionStorage.getItem('test-verified') !== 'yes') throw Error('unverified'); return null; }, saveCurriculumPreference:async()=>{}}};
-  window.EduFamilySync = {getState:() => ({authenticated: sessionStorage.getItem('test-verified') === 'yes', enabled:!!selection(), activeChild:selection()?.child, phase:'ready'})};
+  window.EduFamilySync = {getState:() => ({authenticated: authenticated(), enabled:!!selection(), activeChild:selection()?.child, phase:authenticated() ? 'ready' : 'guest'})};
+  bridge.ready = import('/lesson-transfer.js').then(({readToolScope}) => { bridge.readToolScope = readToolScope; });
   window.__failStorage = null;
   const realGet = Object.getOwnPropertyDescriptor(window, 'localStorage').get;
   Object.defineProperty(window, 'localStorage', {configurable:true, get() { if (window.__failStorage === 'access') throw new DOMException('denied', 'SecurityError'); return realGet.call(window); }});
@@ -197,6 +200,16 @@ def grade_one(page, line):
     page.locator('#retest-panel input[type=checkbox]').first.check()
 
 
+def enable_local_identity(page, owner):
+    page.evaluate("""owner => {
+      sessionStorage.setItem('test-verified','yes');
+      EduFamilySync.getToolIdentity = () => sessionStorage.getItem('test-verified') === 'yes'
+        ? {status:'valid', account:owner, session:'session-' + owner, expires:Date.now()/1000+3600, child:null, pending:false}
+        : {status:'signed-out'};
+      dispatchEvent(new Event('edu-family-sync-changed'));
+    }""", owner)
+
+
 def s05_real_logout_clears(page):
     # Child scope: logout clears the editor and the guest sees nothing of the child.
     prepare(page)
@@ -213,24 +226,50 @@ def s05_real_logout_clears(page):
     page.locator('[data-source="review"]').click()
     expect(page.locator('#retest-bank-panel')).to_be_hidden()
     assert page.locator('#words').input_value() == ''
-    # Signed-in local scope: logout preserves the partition but hides it from guests.
+    # A getState-only bridge has no verified account ID for a persistent bank.
+    before_legacy = banks(page)
     page.evaluate("() => { sessionStorage.setItem('test-verified','yes'); dispatchEvent(new Event('edu-family-sync-changed')); }")
-    page.wait_for_timeout(300)
+    legacy = page.evaluate("""async () => {
+      await EduFamilyLearning.ready;
+      const {checkedLessonScope} = await import('/lesson-transfer.js');
+      const {readRetestBankResult, recordWrongItems} = await import('/retest-store.js');
+      const scope = EduFamilyLearning.readToolScope();
+      const key = 'signed-in-local:legacy-local';
+      const read = readRetestBankResult(key);
+      const write = await recordWrongItems(key, [{word:'月亮', readings:['ㄩㄝˋ', 'ㄌㄧㄤˋ']}]);
+      return {scope:scope.status, lesson:checkedLessonScope(), read:read.ok, write:write.ok};
+    }""")
+    assert legacy == {'scope':'invalid', 'lesson':None, 'read':False, 'write':False}
+    assert banks(page) == before_legacy
+    # Verified signed-in local scope: guests and another account cannot read its bank.
+    enable_local_identity(page, 'local-owner-a')
     grade_one(page, '月亮 ㄩㄝˋ ㄌㄧㄤˋ')
     page.locator('#retest-save-only').click()
     page.wait_for_function("() => Object.keys(localStorage).some(k => k.includes(':signed-in-local:'))")
     local_keys = [k for k in banks(page) if ':signed-in-local:' in k]
     assert len(local_keys) == 1, banks(page)
     logout(page)
-    assert local_keys == ['edu-retest-bank-v1:signed-in-local:legacy-local']
+    assert local_keys == ['edu-retest-bank-v1:signed-in-local:local-owner-a']
     page.wait_for_function("k => localStorage.getItem(k) !== null", arg=local_keys[0], timeout=8000)
     expect(page.locator('#retest-panel')).to_be_hidden(timeout=8000)
     page.locator('[data-source="review"]').click()
     expect(page.locator('#retest-bank-panel')).to_be_hidden()
     assert not any(item.get('word') == '月亮' for item in banks(page).get('edu-retest-bank-v1:guest', []))
-    page.evaluate("() => { sessionStorage.setItem('test-verified','yes'); dispatchEvent(new Event('edu-family-sync-changed')); }")
+    enable_local_identity(page, 'local-owner-b')
+    page.locator('[data-source="review"]').click()
+    expect(page.locator('#retest-bank-panel')).to_be_hidden()
+    grade_one(page, '星星 ㄒㄧㄥ ㄒㄧㄥ')
+    page.locator('#retest-save-only').click()
+    local_b_key = 'edu-retest-bank-v1:signed-in-local:local-owner-b'
+    page.wait_for_function("k => localStorage.getItem(k) !== null", arg=local_b_key)
+    assert [item['word'] for item in banks(page)[local_b_key]] == ['星星']
+    page.locator('[data-source="review"]').click()
+    expect(page.locator('#retest-bank-panel')).to_contain_text('星星')
+    expect(page.locator('#retest-bank-panel')).not_to_contain_text('月亮')
+    enable_local_identity(page, 'local-owner-a')
     page.locator('[data-source="review"]').click()
     expect(page.locator('#retest-bank-panel')).to_contain_text('月亮')
+    expect(page.locator('#retest-bank-panel')).not_to_contain_text('星星')
 
 
 def s08_logout_during_async_review(page):
@@ -363,6 +402,30 @@ def s14_same_child_sync_keeps_draft(page):
     expect(page.locator('#print')).to_be_enabled()
 
 
+def s16_same_child_sync_keeps_context_article(page):
+    # PR #60 review P1: a same-child background sync must not clear the context editor or its draft.
+    identity(page)
+    page.locator('[data-exam-mode="context"]').click()
+    page.locator('#ctx-title').fill('同步中的文章')
+    page.locator('#ctx-article').fill('操場上有陽光。')
+    page.locator('#ctx-targets-input').fill('陽光')
+    draft = "() => Object.keys(sessionStorage).filter(k => k.startsWith('edu-context-exam-draft-v1')).map(k => sessionStorage.getItem(k)).join('|')"
+    expect_draft = page.evaluate(draft)
+    assert '同步中的文章' in expect_draft, expect_draft
+    page.evaluate("""() => { window.EduFamilySync.getState = () => ({authenticated:true, enabled:true,
+      activeChild:'child-a', pending:true, phase:'syncing'}); dispatchEvent(new Event('edu-family-sync-changed')); }""")
+    page.wait_for_timeout(1500)  # past the private surface's 1s re-check
+    assert page.locator('#ctx-title').input_value() == '同步中的文章'
+    assert page.locator('#ctx-article').input_value() == '操場上有陽光。'
+    assert '同步中的文章' in page.evaluate(draft)
+    page.evaluate("""() => { window.EduFamilySync.getState = () => ({authenticated:true, enabled:true,
+      activeChild:'child-a', pending:false, phase:'ready'}); dispatchEvent(new Event('edu-family-sync-changed')); }""")
+    page.wait_for_timeout(1500)
+    assert page.locator('#ctx-article').input_value() == '操場上有陽光。'
+    page.locator('#ctx-generate').click()
+    expect(page.locator('#print')).to_be_enabled()
+
+
 def s15_child_switch_during_sync_clears(page):
     identity(page)
     page.locator('[data-source="custom"]').click()
@@ -389,7 +452,7 @@ def main():
                              s05_real_logout_clears, s08_logout_during_async_review,
                              s09_same_exam_recorded_once, s09b_retest_clicked_ten_times,
                              s10_context_mixed_retest, s11_word_length_contract, s12_storage_failures,
-                             s13_two_tabs_and_bad_rows, s14_same_child_sync_keeps_draft,
+                             s13_two_tabs_and_bad_rows, s14_same_child_sync_keeps_draft, s16_same_child_sync_keeps_context_article,
                              s15_child_switch_during_sync_clears]
             for scenario in scenarios:
                 ctx = browser.new_context(service_workers='block', locale='zh-TW')

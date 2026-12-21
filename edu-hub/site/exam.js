@@ -125,7 +125,7 @@ convertButton.addEventListener('click', async () => {
   }
   const scope = checkedLessonScope(), revision = editRevision, source = sourceRevision;
   if (!scope?.ok) return;
-  const myConvertRevision = ++convertRevision;
+  const myConvertRevision = ++convertRevision, token = captureToolScope();
   const result = convertSingleCharsToPhrases(lines, {lessonTerms:pickerApi?.getLessonTerms() ?? []});
   const characters = new Set(result.entries.filter(entry => entry.converted && !PHRASE_READINGS[entry.text])
     .flatMap(entry => Array.from(entry.text)));
@@ -133,7 +133,8 @@ convertButton.addEventListener('click', async () => {
   if (characters.size) {
     try { db = await loadReadings(); } catch (_) { db = null; }
   }
-  const current = () => myConvertRevision === convertRevision && revision === editRevision && source === sourceRevision && original === $('words').value && sameScope(scope, checkedLessonScope());
+  const current = () => myConvertRevision === convertRevision && revision === editRevision && source === sourceRevision && original === $('words').value &&
+    checkToolScope(token).status === 'valid' && sameScope(scope, checkedLessonScope());
   if (!current()) return;
   const resolved = new Map(), ambiguous = new Set();
   for (const char of characters) {
@@ -155,7 +156,7 @@ convertButton.addEventListener('click', async () => {
   const converted = result.entries.map(entry => {
     if (!entry.converted) return entry.originalLine;
     const readings = PHRASE_READINGS[entry.text] ?? Array.from(entry.text, char => resolved.get(char));
-    if (!readings.every(Boolean)) {
+    if (readings.length !== [...entry.text].length || !readings.every(validReading)) {
       incompleteCount++;
       return entry.originalLine;
     }
@@ -214,11 +215,15 @@ async function applyReadings(readings, label, expectedScope = checkedLessonScope
   if (!confirmed && $('words').value.trim() && !window.confirm('帶入教材會取代目前輸入，確定繼續嗎？')) return false;
   convertRevision++; clearConversionUndo();
   const before = editRevision, original = $('words').value;
+  const token = captureToolScope();
+  const canApply = () => !context.active() && modeRevision === context.modeRevision() && current() &&
+    before === editRevision && original === $('words').value && expectedSource === sourceRevision &&
+    checkToolScope(token).status === 'valid' && sameScope(expectedScope, checkedLessonScope());
   let db, failed = false;
   if (readings.some(item => !item.zhuyin)) {
     try { db = await loadReadings(); } catch (_) { failed = true; }
   }
-  if (context.active() || modeRevision !== context.modeRevision() || !current() || before !== editRevision || original !== $('words').value || expectedSource !== sourceRevision || !sameScope(expectedScope, checkedLessonScope())) return false;
+  if (!canApply()) return false;
   const resolved = readings.map(item => {
     const raw = db?.[item.char]?.zhuyin;
     const primary = (Array.isArray(raw) ? raw : [raw]).filter(v => typeof v === 'string')
@@ -233,7 +238,7 @@ async function applyReadings(readings, label, expectedScope = checkedLessonScope
         if (!item.zhuyin) item.zhuyin = resolveReading(item.char, '', db, fallback);
       }
     } catch (_) { failed = true; }
-    if (context.active() || modeRevision !== context.modeRevision() || !current() || before !== editRevision || original !== $('words').value || expectedSource !== sourceRevision || !sameScope(expectedScope, checkedLessonScope())) return false;
+    if (!canApply()) return false;
   }
   photoEntries = null; photoToWorksheet.hidden = true; if (typeof photoToClass !== 'undefined') photoToClass.hidden = true;
   clearConversionUndo();
@@ -258,7 +263,7 @@ const RETEST_BANK_READ_FAILED = '無法讀取錯題本，請確認瀏覽器儲�
 let retestBankReadError = false;
 const RETEST_STORAGE_FAILED = '錯題未能儲存（瀏覽器儲存空間不可用或錯題本資料損壞），錯題本未變更。';
 function retestStatus(message) { (context.active() ? $('ctx-status') : $('status')).textContent = message; }
-function retestFailure(result) { return result.reason === 'no-locks' ? '此瀏覽器無法安全儲存錯題本，錯題本未變更。' : result.reason === 'identity' ? RETEST_IDENTITY_UNKNOWN : RETEST_STORAGE_FAILED; }
+function retestFailure(result) { return result.reason === 'no-locks' ? '此瀏覽器無法安全儲存錯題本，錯題本未變更。' : result.reason === 'identity' ? RETEST_IDENTITY_UNKNOWN : result.reason === 'capacity' ? '錯題本已達容量上限，請先移除不再需要的錯題。' : RETEST_STORAGE_FAILED; }
 function retestEligibility(item) {
   try {
     makeWord({ id: 'retest', bookId: 'custom', lesson: 1, word: item.word, pronunciation: item.readings.join(' '), blanks: Array.from(item.word, (_, i) => i + 1), confirmed: true });
@@ -563,10 +568,12 @@ async function selectSource(button) {
     photoEntries = []; photoToWorksheet.hidden = true; photoToClass.hidden = true;
     editRevision++; invalidate(); context.applyTargets([]);
     const reviewEdit = editRevision, wasContext = context.active(), beforeCtxRev = context.modeRevision(), beforeCtxTargets = $('ctx-targets-input')?.value;
+    const reviewToken = captureToolScope();
+    const authorized = () => checkToolScope(reviewToken).status === 'valid';
     try {
       if (window.EduFamilyLearning?.ready) await window.EduFamilyLearning.ready;
       if (request !== sourceRevision || reviewEdit !== editRevision || wasContext !== context.active() || beforeCtxRev !== context.modeRevision() || beforeCtxTargets !== $('ctx-targets-input')?.value || !sameScope(scope, getScope())) return;
-      if (!surface?.allowPrivateRead()) return;
+      if (!authorized() || !surface?.allowPrivateRead()) return;
       const hasBank = renderRetestBank();
       const recipe = window.EduWeek.readChineseReview();
       const readings = Array.isArray(recipe?.readings) ? recipe.readings : [];
@@ -581,7 +588,9 @@ async function selectSource(button) {
         return;
       }
       await applyReadings(readings, '重練項目', checkedLessonScope(), request);
-    } catch (_) { $('status').textContent = '無法讀取重練項目，原有輸入未變更。'; }
+    } catch (_) {
+      if (request === sourceRevision && authorized()) $('status').textContent = '無法讀取重練項目，原有輸入未變更。';
+    }
     return;
   }
   if (pickerApi && matchMedia('(max-width: 700px)').matches) picker.scrollIntoView({block:'start', behavior:'smooth'});
@@ -591,8 +600,9 @@ async function selectSource(button) {
     if (pickerApi) return pickerApi;
     pickerApi = mountLessonPicker(picker, {async onApply(text, meta) {
       if (context.active()) { if (!meta.current() || !checkedLessonScope()?.ok) return false; context.applyLesson(meta, meta.kind === 'extension' ? text.split('\n') : Array.from(text)); return true; }
+      const token = captureToolScope();
       const ok = await applyLesson(text, meta);
-      if (ok && meta.current()) {
+      if (ok && meta.current() && checkToolScope(token).status === 'valid') {
         context.applyLesson(meta, meta.kind === 'extension' ? text.split('\n') : Array.from(text));
         appliedLesson = $('words').value;
         tabDraft?.accepted(meta);
@@ -631,7 +641,7 @@ async function receiveWorksheetTransfer(scope, isEditing, openPicker, initialSou
         photoEntries = checked; photoToWorksheet.hidden = false; photoToClass.hidden = !classTransferAvailable();
         clearConversionUndo();
         $('words').value = checked.map(item => `${item.word} ${item.pronunciation.join(' ')}`).join('\n');
-        editRevision++; invalidate(); $('status').textContent = '已帶入確認的詞語、注音與挖空；僅限本機使用。';
+        editRevision++; invalidate(); tabDraft.save(); $('status').textContent = '已帶入確認的詞語、注音與挖空；僅限本機使用。';
         tabDraft.save();
         return true;
       }
@@ -659,7 +669,7 @@ async function receiveWorksheetTransfer(scope, isEditing, openPicker, initialSou
       }
       return true;
     }
-  } catch (_) { $('status').textContent = '無法帶入練習紙，請自行輸入。'; }
+  } catch (_) { if (current()) $('status').textContent = '無法帶入練習紙，請自行輸入。'; }
   return false;
 }
 function clearFamilyEditor({keepDrafts = false} = {}) {
@@ -838,8 +848,9 @@ for (const node of [document.querySelector('.lesson-summary'), $('exam-picker'),
 surface.check();
 // The initial source may read private data, so it is selected once the surface exists.
 const initialSource = new URLSearchParams(location.search).get('source') || 'textbook';
-if (initialSource === 'textbook' || initialSource === 'review') void selectSource(sourceButtons.find(button => button.dataset.source === initialSource));
-else markSource('custom');
+const initialPicker = initialSource === 'textbook' ? selectSource(sourceButtons.find(button => button.dataset.source === 'textbook')) : null;
+if (initialSource === 'review') void selectSource(sourceButtons.find(button => button.dataset.source === 'review'));
+else if (!initialPicker) markSource('custom');
 
 (async () => {
   const initial = sourceRevision;

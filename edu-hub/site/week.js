@@ -108,7 +108,14 @@
     return s?.authenticated === true && !s.enabled && !window.EduFamilyLearning?.active?.();
   };
   const localNote = "目前為已登入本機練習；如需保留本週教材，請至 /account/ 啟用家庭同步並選擇孩子。";
+  function authorizePracticeRead() {
+    const bridge = window.EduFamilyLearning;
+    const scope = readScope();
+    const authorized = bridge ? bridge.readToolScope?.().status === "valid" : scope.ok && scope.value === null;
+    if (!authorized) throw Error("目前無法確認教材所屬的使用身分。");
+  }
   function state() {
+    authorizePracticeRead();
     const scope = familyAccess();
     if (scope) return parseBundle({version:2, subjects:scope.store.subjects()});
     return guestState();
@@ -605,6 +612,7 @@
     };
   }
   function readChineseForExam() {
+    authorizePracticeRead();
     if (localOnly()) return null;
     if (familyAccess()) return state().zh?.recipe ?? null;
     const raw = localStorage.getItem(bundleKey);

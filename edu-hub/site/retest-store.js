@@ -1,22 +1,15 @@
-export function retestScopeKey(scope, selection) {
-  if (!scope?.ok) return null;
-  const hasChild = Boolean(selection && typeof selection.child === 'string' && selection.child.trim());
-  if (scope.mode === 'signed-in-local') return !hasChild && typeof scope.value === 'string' && scope.value.trim() ? `signed-in-local:${scope.value}` : null;
-  if (scope.value === null) return hasChild ? null : 'guest';
-  if (typeof scope.value !== 'string' || !scope.value.trim()) return null;
-  if (!selection || !['owner', 'family', 'child'].every(k => typeof selection[k] === 'string' && selection[k].trim())) return null;
-  let parsed;
-  try { parsed = JSON.parse(scope.value); } catch { return null; }
-  if (!Array.isArray(parsed) || parsed.length !== 4 || !parsed.every(v => typeof v === 'string' && v.trim()) || parsed[0] !== selection.owner || parsed[2] !== selection.family || parsed[3] !== selection.child) return null;
-  return 'child:' + JSON.stringify([selection.owner, selection.family, selection.child]);
-}
+import {checkedLessonScope, toolScopeKey} from './lesson-transfer.js';
 const key = s => typeof s === 'string' && (s === 'guest' || s.startsWith('child:') || s.startsWith('signed-in-local:')) ? 'edu-retest-bank-v1:' + s : null;
+const byteLength = text => new TextEncoder().encode(text).length;
+const maxBankBytes = 512 * 1024;
 export const retestId = (word, readings) => JSON.stringify([word, readings]);
 export function readRetestBankResult(scopeKey, storage) {
   const failed = {ok:false, items:[], invalid:0};
   if (!key(scopeKey)) return failed;
+  if (typeof window !== 'undefined' && (!checkedLessonScope()?.ok || scopeKey !== toolScopeKey())) return failed;
   try {
-    const rows = JSON.parse((storage ?? globalThis.localStorage).getItem(key(scopeKey)) ?? '[]');
+    const saved = (storage ?? globalThis.localStorage).getItem(key(scopeKey)) ?? '[]';
+    const rows = JSON.parse(saved);
     if (!Array.isArray(rows)) return failed;
     const bank = new Map(), raw = [];
     let invalid = 0, rawBytes = 2;
@@ -25,7 +18,7 @@ export function readRetestBankResult(scopeKey, storage) {
       try {
         const serialized = JSON.stringify(row);
         if (serialized === undefined) return;
-        const bytes = new TextEncoder().encode(serialized).length + (raw.length ? 1 : 0);
+        const bytes = byteLength(serialized) + (raw.length ? 1 : 0);
         if (raw.length < 200 && rawBytes + bytes <= 64 * 1024) { raw.push(row); rawBytes += bytes; }
       } catch { /* An unserializable invalid row cannot be preserved. */ }
     };
@@ -35,7 +28,7 @@ export function readRetestBankResult(scopeKey, storage) {
       const id = retestId(row.word, row.readings);
       const labels = Array.isArray(row.lessonLabels) ? row.lessonLabels.filter(x => typeof x === 'string') : [];
       if (typeof row.lessonLabel === 'string' && row.lessonLabel && !labels.includes(row.lessonLabel)) labels.push(row.lessonLabel);
-      const entry = {...row, id, missCount:row.missCount ?? 0, missVersion:row.missVersion ?? 0, mastered:row.mastered ?? false, updatedAt:typeof row.updatedAt === 'string' ? row.updatedAt : '', lessonLabel:typeof row.lessonLabel === 'string' ? row.lessonLabel : '', lessonLabels:[...new Set(labels)]};
+      const entry = {id, word:row.word, readings:[...row.readings], missCount:row.missCount ?? 0, missVersion:row.missVersion ?? 0, mastered:row.mastered ?? false, updatedAt:typeof row.updatedAt === 'string' ? row.updatedAt : '', lessonLabel:typeof row.lessonLabel === 'string' ? row.lessonLabel : '', lessonLabels:[...new Set(labels)]};
       const old = bank.get(id);
       if (!old) { bank.set(id, entry); continue; }
       old.missCount += entry.missCount; old.missVersion = Math.max(old.missVersion, entry.missVersion); old.mastered = old.mastered && entry.mastered;
@@ -43,7 +36,7 @@ export function readRetestBankResult(scopeKey, storage) {
       if ((entry.updatedAt ?? '') > (old.updatedAt ?? '')) { old.updatedAt = entry.updatedAt; old.lessonLabel = entry.lessonLabel; }
       } catch { preserveInvalid(row); }
     }
-    return {ok:true, items:[...bank.values()], invalid, raw, droppedInvalid:invalid - raw.length};
+    return {ok:true, items:[...bank.values()], invalid, raw, savedBytes:byteLength(saved), droppedInvalid:invalid - raw.length};
   } catch { return failed; }
 }
 export function readRetestBank(scopeKey, storage) { return readRetestBankResult(scopeKey, storage).items; }
@@ -57,8 +50,12 @@ async function mutate(scopeKey, options, change) {
     const result = readRetestBankResult(scopeKey, options.storage);
     if (!result.ok) return {ok:false, reason:'read'};
     const extra = change(result.items) ?? {};
-    try { (options.storage ?? globalThis.localStorage).setItem(key(scopeKey), JSON.stringify([...result.items, ...result.raw])); }
-    catch { return {ok:false, reason:'write'}; }
+    try {
+      const saved = JSON.stringify([...result.items, ...result.raw]);
+      const bytes = byteLength(saved);
+      if (bytes > maxBankBytes && bytes >= result.savedBytes) return {ok:false, reason:'capacity'};
+      (options.storage ?? globalThis.localStorage).setItem(key(scopeKey), saved);
+    } catch { return {ok:false, reason:'write'}; }
     return {ok:true, items:result.items, droppedInvalid:result.droppedInvalid, ...extra};
   });
 }

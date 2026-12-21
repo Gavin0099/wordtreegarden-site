@@ -22,12 +22,9 @@ export function createPrivateSurface({name, clear, onState = () => {}, clock = w
     target.addEventListener(type, fn, options);
     listeners.push(() => target.removeEventListener(type, fn, options));
   }
-  function release() {
-    for (const item of tracked) {
-      try { item.window?.close(); } catch {}
-      try { if (item.url) URL.revokeObjectURL(item.url); } catch {}
-    }
-    tracked.clear();
+  function releaseOutput() {
+    removePrint();
+    for (const dispose of tracked) dispose();
   }
   function render() {
     const visible = state !== 'paused';
@@ -69,9 +66,10 @@ export function createPrivateSurface({name, clear, onState = () => {}, clock = w
       next = result.status === 'valid' ? 'valid' : 'paused';
     }
     const previous = state;
-    if (reason) { generation++; release(); clear(reason); }
-    if (previous !== 'paused' && next === 'paused') release();
     state = next; initialized = true;
+    if (reason) generation++;
+    if (reason || (previous !== 'paused' && next === 'paused')) releaseOutput();
+    if (reason) clear(reason);
     render(); schedule();
     if (previous !== state || reason) onState(state);
     return state;
@@ -105,11 +103,26 @@ export function createPrivateSurface({name, clear, onState = () => {}, clock = w
       document.documentElement.classList.add('print-allowed');
       try { return fn(); } finally { removePrint(); }
     },
-    track(item) { if (check() === 'paused') { tracked.add(item); release(); } else tracked.add(item); },
+    track(item, authorization = capture()) {
+      function dispose() {
+        if (!tracked.delete(dispose)) return;
+        try { item.window?.close(); } catch {}
+        try { if (item.url) URL.revokeObjectURL(item.url); } catch {}
+        if (item.element) {
+          roots.delete(item.element);
+          item.element.remove();
+        }
+        item.cleanup?.();
+      }
+      tracked.add(dispose);
+      if (!authorization.still()) dispose();
+      return dispose;
+    },
     status: banner,
   };
   for (const type of ['visibilitychange']) listen(document, type, check);
-  for (const type of ['focus', 'pageshow', 'storage', 'edu-family-sync-changed']) listen(window, type, check);
+  for (const type of ['focus', 'pageshow', 'storage', 'edu-family-sync-changed', 'edu-family-scope-change']) listen(window, type, check);
+  listen(window, 'pagehide', releaseOutput);
   for (const type of ['pointerdown', 'keydown', 'input', 'copy', 'cut']) listen(document, type, event => {
     if (check() === 'paused' && (type === 'copy' || type === 'cut') &&
         [...roots].some(root => root === event.target || root.contains(event.target))) event.preventDefault();
@@ -123,7 +136,7 @@ export function createPrivateSurface({name, clear, onState = () => {}, clock = w
   controllers.add(() => {
     listeners.forEach(off => off());
     clock.clearInterval(interval); expiryTimers.forEach(timer => clock.clearTimeout(timer));
-    removePrint(); release(); banner.remove();
+    releaseOutput(); banner.remove();
   });
   return surface;
 }

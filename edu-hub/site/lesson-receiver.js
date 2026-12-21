@@ -1,4 +1,4 @@
-import {checkedLessonScope, readToolScope, checkToolScope, normalizeLessonSelection, localPracticeNote} from '/lesson-transfer.js';
+import {checkedLessonScope, readToolScope, captureToolScope, checkToolScope, normalizeLessonSelection, localPracticeNote} from '/lesson-transfer.js';
 import {draftKey, onLessonScopeCheck, readLessonState, writeLessonState} from '/lesson-session.js';
 
 const reasons = {
@@ -83,13 +83,14 @@ export function lessonDraft(target, {picker, card, status, editor, openPicker, t
     edited = true;
     persist(cleared);
   }
-  function accepted(value) {
+  function accepted(value, {keepPicker = false} = {}) {
     allowSave = true;
     selection = normalizeLessonSelection(value);
     baseline = editor.value;
     edited = false;
-    if (selection) showSummary(card, picker, selection, false);
-    else {
+    if (selection) {
+      if (!keepPicker) showSummary(card, picker, selection, false);
+    } else {
       clearPicker();
       picker.hidden = getSource() !== 'textbook';
     }
@@ -109,7 +110,9 @@ export function lessonDraft(target, {picker, card, status, editor, openPicker, t
     if (!saved || (!incomingDraft && !reopening && !allowWorksheetReturn)) return false;
     if (!incomingDraft && !allowWorksheetReturn && draftEntry && saved.entry && saved.entry !== draftEntry) return false;
     const scope = owner;
-    if (scope === undefined || scope !== checkedLessonScope()?.value) return false;
+    const token = captureToolScope();
+    const authorized = () => checkToolScope(token).status === 'valid' && scope === checkedLessonScope()?.value;
+    if (scope === undefined || !authorized()) return false;
     paused = true;
     try {
       let result;
@@ -118,7 +121,7 @@ export function lessonDraft(target, {picker, card, status, editor, openPicker, t
       if (saved.selection || textbookDraft) {
         const mounting = openPicker(), request = sourceRevision(), edits = editRevision();
         const api = await mounting;
-        const current = () => request === sourceRevision() && edits === editRevision() && scope === checkedLessonScope()?.value;
+        const current = () => request === sourceRevision() && edits === editRevision() && authorized();
         if (!current()) return false;
         if (saved.selection) {
           result = await api?.restoreSelection(saved.selection, {scope});
@@ -145,9 +148,10 @@ export function lessonDraft(target, {picker, card, status, editor, openPicker, t
         '已保留本次編輯文字，教材無法核對，請重新選課。' : '已還原本分頁的編輯草稿。';
       return true;
     } catch {
+      if (!authorized()) return false;
       reset();
       await openPicker();
-      status.textContent = '編輯草稿無法還原，請重新選課。';
+      if (authorized()) status.textContent = '編輯草稿無法還原，請重新選課。';
       return false;
     } finally { paused = false; }
   }
@@ -167,7 +171,8 @@ export function lessonDraft(target, {picker, card, status, editor, openPicker, t
       allowSave = false;
     }
   });
-  return {save, editedRecord, restore, accepted, reset, editRevision,
+  const currentSelection = () => !paused && owner !== undefined && owner === checkedLessonScope()?.value ? selection : null;
+  return {save, editedRecord, restore, accepted, reset, editRevision, currentSelection,
     finishInitialization() { initialized = true; }};
 }
 
