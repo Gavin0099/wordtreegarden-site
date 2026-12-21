@@ -1,11 +1,12 @@
-import {checkedLessonScope} from '/lesson-transfer.js';
+import {checkedLessonScope, readToolScope, captureToolScope, checkToolScope} from '/lesson-transfer.js';
+import {retestId} from '/retest-store.js';
 import {contextDraftKey, readLessonState, writeLessonState, onLessonScopeCheck} from '/lesson-session.js';
 import {validateContextExamSpec, buildContextExamSnapshot} from '/context-exam-contract.js';
 import {renderContextExamSheet} from '/context-exam-layout.js';
 import {contextExamSamples} from '/context-exam-samples.js';
 import {contextExamLessonStories, findLessonStory} from '/context-exam-lesson-stories.js';
 
-export function mountContextExam({loadReadings, phraseReadings, invalidate, getWords, onGenerated, onLessonChange}) {
+export function mountContextExam({loadReadings, phraseReadings, invalidate, editorScopeValid, getWords, onGenerated, onLessonChange}) {
   const $ = id => document.getElementById(id), panel = $('context-exam-panel');
   panel.innerHTML = `<section class="ctx-step">
     <p id="ctx-source" hidden>本課原創短文</p>
@@ -51,8 +52,14 @@ export function mountContextExam({loadReadings, phraseReadings, invalidate, getW
   function records() { try { const v=JSON.parse(localStorage.getItem(storageKey()) || '[]'); return Array.isArray(v) ? v.filter(x=>x && typeof x.id==='string') : []; } catch { return []; } }
   function loadState(data) { if (!data || typeof data.title !== 'string' || typeof data.targetsText !== 'string' || !Array.isArray(data.occurrences)) return; $('ctx-title').value=data.title; $('ctx-article').value=typeof data.article==='string' ? data.article : (data.paragraphs || []).join('\n'); lessonStory=contextExamLessonStories.find(s=>s.id===data.lessonStoryId && s.paragraphs.join('\n')===$('ctx-article').value) || null; $('ctx-targets-input').value=data.targetsText; $('ctx-mode').value=['writing','zhuyin','mixed'].includes(data.mode) ? data.mode : 'writing'; $('ctx-body-zhuyin').checked=!!data.bodyZhuyin; sample=contextExamSamples.find(x=>x.id===data.sampleId) || null; savedId=data.id || null; occurrences=data.occurrences; scan(); sourceLabel(); }
   function clearEditor() { $('ctx-confirm-partial').hidden=true; $('ctx-confirm-partial').textContent=''; pendingGenerate=false; lessonMeta=null; lessonStory=null; lessonItems=null; $('ctx-use-lesson-story').hidden=true; $('ctx-title').value=''; $('ctx-article').value=''; $('ctx-targets-input').value=''; $('ctx-mode').value='writing'; $('ctx-body-zhuyin').checked=false; sample=null; savedId=null; occurrences=[]; lastTargets=[]; scan(); sourceLabel(); onLessonChange?.(false); revision++; snapshot=null; invalidate(); }
-  function showSaved() { const root=$('ctx-saved-list'); root.replaceChildren(); root.hidden=scopeKey===null; $('ctx-save-article').disabled=$('ctx-save-copy').disabled=scopeKey===null; if(scopeKey===null) return; for(const item of records()) { const row=document.createElement('div'), open=document.createElement('button'), del=document.createElement('button'); open.type=del.type='button'; open.textContent=item.title || '未命名文章'; del.textContent='刪除'; open.addEventListener('click',()=>{if(currentKey(checkedLessonScope())!==scopeKey)return; loadState(item); dirty();}); del.addEventListener('click',()=>{if(currentKey(checkedLessonScope())!==scopeKey)return; try { localStorage.setItem(storageKey(),JSON.stringify(records().filter(x=>x.id!==item.id))); if(savedId===item.id) savedId=null; showSaved(); saveDraft(); } catch {} }); row.append(open,del); root.append(row); } }
+  function showSaved() { const root=$('ctx-saved-list'); root.replaceChildren(); root.hidden=scopeKey===null; $('ctx-save-article').disabled=$('ctx-save-copy').disabled=scopeKey===null; if(scopeKey===null) return; const rowKey=scopeKey; for(const item of records()) { const row=document.createElement('div'), open=document.createElement('button'), del=document.createElement('button'); open.type=del.type='button'; open.textContent=item.title || '未命名文章'; del.textContent='刪除'; open.addEventListener('click',()=>{if(!row.isConnected||scopeKey!==rowKey||!validScope())return; loadState(item); dirty();}); del.addEventListener('click',()=>{if(!row.isConnected||scopeKey!==rowKey||!validScope())return; try { localStorage.setItem(storageKey(),JSON.stringify(records().filter(x=>x.id!==item.id))); if(savedId===item.id) savedId=null; showSaved(); saveDraft(); } catch {} }); row.append(open,del); root.append(row); } }
   function validScope() {
+    if (!editorScopeValid()) {
+      // Invalid identity: the article library (titles, saved rows) belongs to the old scope too.
+      if (readToolScope().status === 'invalid' && scopeKey !== null) { clearEditor(); scopeKey=null; owner=undefined; showSaved(); }
+      return false;
+    }
+    if (readToolScope().status === 'transient') return false;
     const current=checkedLessonScope(), nextKey=currentKey(current);
     if (!current?.ok || nextKey===null) {
       if (scopeKey?.startsWith('child:') || scopeKey?.startsWith('signed-in-local:')) {
@@ -73,7 +80,14 @@ export function mountContextExam({loadReadings, phraseReadings, invalidate, getW
   $('ctx-save-article').addEventListener('click',()=>saveArticle()); $('ctx-save-copy').addEventListener('click',()=>saveArticle(true));
   $('ctx-save-article').disabled=$('ctx-save-copy').disabled=true; $('ctx-saved-list').hidden=true;
   window.addEventListener('storage', e=>{if(e.key===storageKey() && savedId && !records().some(x=>x.id===savedId)) { savedId=null; saveDraft(); }});
-  onLessonScopeCheck(scopeCheck); Promise.resolve(window.EduFamilyLearning?.ready).then(()=>{initialized=true; scopeCheck(); if(scopeKey===null) Promise.resolve().then(scopeCheck);},()=>{initialized=true; scopeCheck(); if(scopeKey===null) Promise.resolve().then(scopeCheck);});
+  function guardedScopeCheck() {
+    if (readToolScope().status === 'transient') {
+      editorScopeValid();
+      return;
+    }
+    scopeCheck();
+  }
+  onLessonScopeCheck(guardedScopeCheck); Promise.resolve(window.EduFamilyLearning?.ready).then(()=>{initialized=true; guardedScopeCheck(); if(scopeKey===null) Promise.resolve().then(guardedScopeCheck);},()=>{initialized=true; guardedScopeCheck(); if(scopeKey===null) Promise.resolve().then(guardedScopeCheck);});
   const overlaps = (a,b) => a.paragraphIndex === b.paragraphIndex && a.start < b.start + b.text.length && b.start < a.start + a.text.length;
   const valid = v => /^(?:˙(?:[\u3105-\u3119][\u3127-\u3129]?[\u311a-\u3126]?|[\u3127-\u3129][\u311a-\u3126]?|[\u311a-\u3126])|(?:[\u3105-\u3119][\u3127-\u3129]?[\u311a-\u3126]?|[\u3127-\u3129][\u311a-\u3126]?|[\u311a-\u3126])[ˊˇˋ]?)$/u.test(v);
   const readings = char => [...new Set((Array.isArray(db?.[char]?.zhuyin) ? db[char].zhuyin : [db?.[char]?.zhuyin]).filter(x => typeof x === 'string').flatMap(x => x.split('<br>')).map(x => x.trim().replace(/ˉ$/u,'')).filter(valid))];
@@ -212,13 +226,13 @@ export function mountContextExam({loadReadings, phraseReadings, invalidate, getW
     useLessonStory();
   });
   $('ctx-use-sample-targets').addEventListener('click',()=>{if(!sample) return; $('ctx-targets-input').value=[...new Set(sample.targets.map(t=>t.text))].join('、'); scan(); dirty();});
-  $('ctx-copy-ai-prompt').addEventListener('click',async()=>{const text=`請使用以下全部目標生字或詞語：${targets().join('、')}。請用這些字創作一篇約 150 字、溫馨自然、適合國小生的原創繁體中文短文。不可包含注音或解說，只輸出純文字段落。`; try { if(navigator.clipboard?.writeText) await navigator.clipboard.writeText(text); else throw new Error('clipboard unavailable'); } catch { const input=document.createElement('textarea'); let copied=false; try { input.value=text; input.style.position='fixed'; input.style.opacity='0'; document.body.append(input); input.select(); copied=document.execCommand('copy'); } catch { copied=false; } finally { input.remove(); } if(!copied) { $('ctx-status').textContent='複製失敗，請檢查瀏覽器剪貼簿權限後再試。'; return; } } $('ctx-status').textContent='已複製 AI 寫作提示詞，產生故事後請貼回文章欄位。';});
+  $('ctx-copy-ai-prompt').addEventListener('click',async()=>{if(!validScope()) return; const token=captureToolScope(); if(!token) return; const still=()=>checkToolScope(token).status==='valid'; const text=`請使用以下全部目標生字或詞語：${targets().join('、')}。請用這些字創作一篇約 150 字、溫馨自然、適合國小生的原創繁體中文短文。不可包含注音或解說，只輸出純文字段落。`; try { if(navigator.clipboard?.writeText) await navigator.clipboard.writeText(text); else throw new Error('clipboard unavailable'); } catch { if(!still()) return; const input=document.createElement('textarea'); let copied=false; try { input.value=text; input.style.position='fixed'; input.style.opacity='0'; document.body.append(input); input.select(); copied=document.execCommand('copy'); } catch { copied=false; } finally { input.remove(); } if(!copied) { $('ctx-status').textContent='複製失敗，請檢查瀏覽器剪貼簿權限後再試。'; return; } } if(!still()) return; $('ctx-status').textContent='已複製 AI 寫作提示詞，產生故事後請貼回文章欄位。';});
   $('ctx-sync').addEventListener('click',()=>applyLesson(lessonMeta,getWords().split(/\r?\n/u).map(x=>x.trim().split(/\s+/u)[0]).filter(Boolean)));
   function applyTargets(items){$('ctx-targets-input').value=items.join('、');dirty();scan();}
   function render(role='child') {if(!validScope()) return; if(!snapshot || snapshot.revision!==revision) return; $('child').setAttribute('aria-pressed',String(role==='child'));$('answers').setAttribute('aria-pressed',String(role==='answers'));$('pages').replaceChildren(renderContextExamSheet(snapshot,{role:role==='child'?'student':'answers',showBodyZhuyin:$('ctx-body-zhuyin').checked,bodyReadings:Object.fromEntries(Array.from(new Set(paragraphs().join(''))).map(c=>[c,readings(c)]).filter(([,r])=>r.length===1).map(([c,r])=>[c,r[0]]))}));}
   function runGenerate(allowPartial=false){
     delete $('ctx-status').dataset.tone;
-    if(scopeKey===null && owner===undefined && checkedLessonScope()===null) { pendingGenerate=true; $('ctx-status').textContent='正在確認使用身分，確認後將自動產生考卷…'; Promise.resolve().then(scopeCheck); return; }
+    if(scopeKey===null && owner===undefined && checkedLessonScope()===null) { pendingGenerate=true; $('ctx-status').textContent='正在確認使用身分，確認後將自動產生考卷…'; Promise.resolve().then(guardedScopeCheck); return; }
     if(!validScope()) return;
     if(!$('ctx-title').value.trim()) { $('ctx-status').textContent='請填寫文章標題。'; return; }
     if(!paragraphs().length) { $('ctx-status').textContent='請填寫文章內容。'; return; }
@@ -247,5 +261,7 @@ export function mountContextExam({loadReadings, phraseReadings, invalidate, getW
     else onLessonChange?.(false);
   }));
   loadReadings().then(data=>{db=data; occurrences.forEach(o=>{const phrase=phraseReadings[o.text];Array.from(o.text).forEach((c,i)=>{if(!o.touched[i]&&!o.readings[i]) o.readings[i]=phrase?.[i] || (readings(c).length===1 ? readings(c)[0] : '');});});document.querySelectorAll('#ctx-occurrences fieldset').forEach(group=>{const o=occurrences.find(item=>item.key===group.dataset.key); if(!o)return; group.querySelectorAll('input[data-index]').forEach(input=>{const i=Number(input.dataset.index); if(!o.touched[i] && !input.value && document.activeElement!==input) input.value=o.readings[i]; const char=Array.from(o.text)[i]; updateChoices(input.closest('.ctx-reading-row').querySelector('[data-choices]'),o,i,char,input);});});if (snapshot && mode==='context') render($('answers').getAttribute('aria-pressed')==='true' ? 'answers' : 'child');}).catch(()=>{});
-  return {retestItems:()=>snapshot && snapshot.revision===revision ? [...new Map(lastTargets.map(t=>[t.text+'|'+t.readings.join('|'),t])).values()].map(t=>({word:t.text,readings:[...t.readings],lessonLabel:lessonStory ? `${lessonStory.publisher} ${lessonStory.grade}年級第${lessonStory.lessonNumber}課` : ($('ctx-title').value.trim() || '文章情境')})) : [],active:()=>mode==='context',modeRevision:()=>modeVersion,applyTargets,applyLesson,captureDraft:()=>({targetsText:$('ctx-targets-input').value,occurrences:structuredClone(occurrences)}),restoreDraft:(d)=>{if(!d){applyTargets([]);return;} $('ctx-targets-input').value=d.targetsText || ''; occurrences=Array.isArray(d.occurrences)?structuredClone(d.occurrences):[]; scan(); dirty();},render,canPrint:()=>mode==='context' && validScope() && !!snapshot && snapshot.revision===revision,reset:()=>{lessonMeta=null; lessonStory=null; clearEditor();}};
+  return {retestItems:()=>snapshot && snapshot.revision===revision ? [...new Map(lastTargets.map(t=>[retestId(t.text,t.readings),t])).values()].map(t=>({word:t.text,readings:[...t.readings],lessonLabel:lessonStory ? `${lessonStory.publisher} ${lessonStory.grade}年級第${lessonStory.lessonNumber}課` : ($('ctx-title').value.trim() || '文章情境')})) : [],active:()=>mode==='context',modeRevision:()=>modeVersion,applyTargets,applyLesson,captureDraft:()=>({targetsText:$('ctx-targets-input').value,occurrences:structuredClone(occurrences)}),restoreDraft:(d)=>{if(!d){applyTargets([]);return;} $('ctx-targets-input').value=d.targetsText || ''; occurrences=Array.isArray(d.occurrences)?structuredClone(d.occurrences):[]; scan(); dirty();},render,canPrint:()=>mode==='context' && validScope() && !!snapshot && snapshot.revision===revision,reset:()=>{lessonMeta=null; lessonStory=null; clearEditor();},
+    // Identity invalidated: drop the article library view of the old scope; the next valid check re-adopts.
+    forgetScope:()=>{scopeKey=null; owner=undefined; showSaved(); if(initialized) guardedScopeCheck();}};
 }

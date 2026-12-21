@@ -1,9 +1,10 @@
 import { mountContextExam } from '/context-exam-ui.js';
 import { makeExam } from '/zh-worksheet/examData.mjs';
 import { makeWord } from '/zh-worksheet/vocabularyData.mjs';
-import { checkedLessonScope, normalizeLessonSelection } from '/lesson-transfer.js';
+import { checkedLessonScope, captureToolScope, checkToolScope, readToolScope, toolScopeKey, scopedPayloadBinding, normalizeLessonSelection } from '/lesson-transfer.js';
 import { convertSingleCharsToPhrases, PHRASE_READINGS } from '/common-words.js';
-import { retestScopeKey, recordWrongItems, markMasteredItems, pendingRetestItems, toExamLines } from '/retest-store.js';
+import { createPrivateSurface } from '/private-surface.js';
+import { retestId, recordWrongItems, markMasteredItems, readRetestBankResult, toExamLines } from '/retest-store.js';
 
 const $ = id => document.getElementById(id);
 let exam = null, part = 'child', editRevision = 0, sourceRevision = 0, photoControl = null, photoEntries = null, photoScope = null;
@@ -12,6 +13,12 @@ let previousBeforeConvert = null, convertRevision = 0;
 function clearConversionUndo() { previousBeforeConvert = null; if ($('undo-convert-words')) $('undo-convert-words').hidden = true; }
 const getScope = () => window.EduWeek?.readScope() ?? {ok:false, value:null};
 const sameScope = (a, b) => a?.ok && b?.ok && a.value === b.value;
+// For async guards: an identity that was never valid and still is not has not changed.
+const unchangedScope = (a, b) => sameScope(a, b) || (!a?.ok && !b?.ok);
+let sourceScope = getScope();
+let editorToken = captureToolScope();
+// One lifecycle controller owns showing, pausing and clearing private content (R12B Wave 6).
+let surface = null;
 const el = (tag, cls, value) => { const n = document.createElement(tag); if (cls) n.className = cls; if (value !== undefined) n.textContent = value; return n; };
 const tryMixed = el('button', '', '改用混合題型出卷');
 tryMixed.type = 'button';
@@ -34,20 +41,19 @@ function hideRetestBank() {
   retestBankScope = null;
 }
 let activeRetestIds = [], pendingRetestFlag = false, lastLessonLabel = '';
-const currentRetestScope = () => retestScopeKey(checkedLessonScope(), window.EduFamilyLearning?.selection?.());
+const currentRetestScope = () => toolScopeKey();
 let retestPanelScope = null, retestBankScope = null;
 // Identity can expire while the page is idle: re-check before every action and drop panels that no longer match.
 function retestScopeStillValid(kind) {
+  if (!editorScopeValid()) return false;
   const now = currentRetestScope();
   const panelOk = !$('retest-panel') || $('retest-panel').hidden || now === retestPanelScope;
   const bankOk = !$('retest-bank-panel') || $('retest-bank-panel').hidden || (retestBankScope !== null && now === retestBankScope);
   if (!panelOk) hideRetestPanel();
   if (!bankOk) hideRetestBank();
-  if ((!panelOk || !bankOk) && kind) $('status').textContent = '使用身分已變更或過期，錯題面板已關閉，請重新確認身分後再試。';
+  if ((!panelOk || !bankOk) && kind) retestStatus('使用身分已變更或過期，錯題面板已關閉，請重新確認身分後再試。');
   return kind === 'bank' ? bankOk : kind === 'panel' ? panelOk : panelOk && bankOk;
 }
-setInterval(() => retestScopeStillValid(), 5000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) retestScopeStillValid(); });
 function invalidate() {
   $('generate').disabled = activeSource === 'review' && !$('words').value.trim();
   const hadPreview = $('pages').querySelector('.sheet, .ctx-sheet, [data-edited-preview]');
@@ -67,10 +73,11 @@ const photoToWorksheet = el('button', '', '用這批詞語製作生字練習紙'
 photoToWorksheet.id = 'photo-to-worksheet'; photoToWorksheet.type = 'button'; photoToWorksheet.hidden = true;
 $('words').after(photoToWorksheet);
 photoToWorksheet.addEventListener('click', () => {
+  if (!editorScopeValid() || !surface?.allowPrivateRead()) return;
   const scope = checkedLessonScope();
-  if (!scope || !photoEntries?.length) return;
+  if (!scope || !photoEntries?.length || photoScope !== scope.value || checkToolScope(editorToken).status !== 'valid') { $('status').textContent = '使用身分已變更，未轉送'; return; }
   try {
-    sessionStorage.setItem('edu-zh-worksheet-photo-transfer', JSON.stringify({photoEntries, scope:scope.value, createdAt:Date.now()}));
+    sessionStorage.setItem('edu-zh-worksheet-photo-transfer', JSON.stringify({photoEntries, scope:scope.value, identityKey:editorToken.identityKey, bindingKey:editorToken.bindingKey, createdAt:Date.now()}));
     location.href = '/tools/chinese-worksheet/';
   } catch (_) { $('status').textContent = '無法帶入練習紙，請檢查瀏覽器儲存設定。'; }
 });
@@ -89,7 +96,8 @@ function classTransferAvailable() {
   } catch (_) { return false; }
 }
 photoToClass.addEventListener('click', () => {
-  if (!classTransferAvailable()) { $('status').textContent = '目前家庭或班級無法確認，請重新操作。'; return; }
+  // The class library is a private output: it needs a valid shared guard, not only the raw scope.
+  if (!editorScopeValid() || !surface?.allowPrivateRead() || !classTransferAvailable()) { $('status').textContent = '目前家庭或班級無法確認，請重新操作。'; return; }
   try {
     const entries = photoEntries.map(({word, pronunciation, blanks}) => ({word, pronunciation, blanks}));
     sessionStorage.setItem('edu-teacher-photo-transfer', JSON.stringify({entries, scope:getScope().value, createdAt: Date.now()}));
@@ -164,6 +172,7 @@ convertButton.addEventListener('click', async () => {
   $('status').textContent = `已將 ${convertedCount} 個單字轉成詞語（保留原有詞語 ${result.keptCount} 題；${result.unmatchedCount} 個字未配到詞語，已保留單字${incomplete}）；請核對注音後產生。`;
 });
 importButton.addEventListener('click', () => {
+  if (!surface?.allowPrivateRead()) return;
   if ($('words').value.trim() && !window.confirm('目前已有輸入內容，帶入本週國字會取代它。確定繼續嗎？')) return;
   try {
     const recipe = window.EduWeek.readChineseForExam();
@@ -244,9 +253,24 @@ async function applyReadings(readings, label, expectedScope = checkedLessonScope
   $('status').textContent = `已帶入${label}，每${words ? '詞' : '字'}一題。${failed ? '注音資料載入失敗；' : ''}${missing ? `有 ${missing} 字需補注音；` : ''}請核對內容與注音後產生。${prompts.length > 60 ? '一次最多 60 題，請刪減。' : ''}`;
   return true;
 }
+const RETEST_IDENTITY_UNKNOWN = '目前使用身分無法確認，未能保存錯題，請重新整理或登入後再試。';
+const RETEST_BANK_READ_FAILED = '無法讀取錯題本，請確認瀏覽器儲存空間及資料狀態；錯題本資料未變更。';
+let retestBankReadError = false;
+const RETEST_STORAGE_FAILED = '錯題未能儲存（瀏覽器儲存空間不可用或錯題本資料損壞），錯題本未變更。';
+function retestStatus(message) { (context.active() ? $('ctx-status') : $('status')).textContent = message; }
+function retestFailure(result) { return result.reason === 'no-locks' ? '此瀏覽器無法安全儲存錯題本，錯題本未變更。' : result.reason === 'identity' ? RETEST_IDENTITY_UNKNOWN : RETEST_STORAGE_FAILED; }
+function retestEligibility(item) {
+  try {
+    makeWord({ id: 'retest', bookId: 'custom', lesson: 1, word: item.word, pronunciation: item.readings.join(' '), blanks: Array.from(item.word, (_, i) => i + 1), confirmed: true });
+    return { ok: true, reason: '' };
+  } catch (error) { return { ok: false, reason: error.message }; }
+}
 function runRetestExam(chosen, nextType, recorded) {
   if (!chosen.length) return false;
-  if (chosen.length > 60) { $('status').textContent = `一次最多 60 題，目前勾選 ${chosen.length} 題，請減少勾選後再產生。`; return false; }
+  if (chosen.length > 60) { retestStatus(`一次最多 60 題，目前勾選 ${chosen.length} 題，請減少勾選後再產生。`); return false; }
+  const invalid = chosen.map(item => ({ item, ...retestEligibility(item) })).filter(result => !result.ok);
+  if (invalid.length) { retestStatus(`無法出卷：${invalid.map(({ item, reason }) => `「${item.word}」${reason}`).join('；')}`); return false; }
+  if (!nextType || nextType === 'same') nextType = context.active() ? ({ writing: 'character', zhuyin: 'zhuyin', mixed: 'mixed' }[$('ctx-mode').value]) : $('type').value;
   if (context.active()) document.querySelector('[data-exam-mode="words"]')?.click();
   if (nextType && nextType !== 'same' && ['character', 'zhuyin', 'mixed'].includes(nextType)) $('type').value = nextType;
   clearConversionUndo();
@@ -256,14 +280,14 @@ function runRetestExam(chosen, nextType, recorded) {
   editRevision++;
   invalidate();
   pendingRetestFlag = true;
-  activeRetestIds = chosen.map(item => `${item.word}|${item.readings.join('|')}`);
+  activeRetestIds = chosen.map(item => retestId(item.word, item.readings));
   $('generate').click();
   if (!exam) {
     pendingRetestFlag = false; activeRetestIds = [];
-    $('status').textContent = `錯題複習卷未產生：${$('status').textContent || '請檢查詞語與注音。'}`;
+    retestStatus(`錯題複習卷未產生：${$('status').textContent || '請檢查詞語與注音。'}`);
     return false;
   }
-  $('status').textContent = recorded ? `已為 ${chosen.length} 題錯題產生複習卷，並加入錯題本。` : `已為 ${chosen.length} 題錯題本題目產生複習卷。`;
+  retestStatus(`已為 ${chosen.length} 題錯題產生複習卷。`);
   return true;
 }
 function renderRetestPanel(items, isRetestExam = false) {
@@ -273,15 +297,26 @@ function renderRetestPanel(items, isRetestExam = false) {
   retestPanelScope = null;
   if (!Array.isArray(items) || !items.length) { panel.hidden = true; return; }
   retestPanelScope = currentRetestScope();
+  const scopeKey = retestPanelScope, token = captureToolScope();
+  const stillValid = () => details.isConnected && toolScopeKey() === scopeKey && checkToolScope(token).status === 'valid';
+  const versions = new Map(readRetestBankResult(scopeKey).items.map(item => [item.id, item.missVersion]));
   const details = el('details', ''); details.id = 'retest-details';
   details.open = $('answers')?.getAttribute('aria-pressed') === 'true';
   details.append(el('summary', '', `批改勾選錯題（共 ${items.length} 題，勾選後可一鍵重考）`));
   const list = el('div', 'retest-list');
+  const recordedIds = new Set();
+  const recordOnce = async chosen => {
+    const fresh = chosen.filter(item => !recordedIds.has(retestId(item.word, item.readings)));
+    const result = fresh.length ? await recordWrongItems(scopeKey, fresh, {stillValid}) : {ok:true};
+    if (result.ok) fresh.forEach(item => recordedIds.add(retestId(item.word, item.readings)));
+    return result;
+  };
   const checks = items.map((item, idx) => {
     const label = el('label', 'retest-item');
     const box = document.createElement('input');
     box.type = 'checkbox'; box.value = String(idx);
-    label.append(box, el('span', '', `${idx + 1}. ${item.word}（${item.readings.join(' ')}）${item.lessonLabel ? ` · ${item.lessonLabel}` : ''}`));
+    const eligibility = retestEligibility(item); box.disabled = !eligibility.ok;
+    label.append(box, el('span', '', `${idx + 1}. ${item.word}（${item.readings.join(' ')}）${item.lessonLabel ? ` · ${item.lessonLabel}` : ''}${eligibility.ok ? '' : ` · 不符合字詞考卷規格（${eligibility.reason}）`}`));
     list.append(label);
     return { box, item };
   });
@@ -292,50 +327,49 @@ function renderRetestPanel(items, isRetestExam = false) {
   }
   const genBtn = el('button', '', '一鍵產生錯題複習卷（0 題）'); genBtn.id = 'retest-generate'; genBtn.type = 'button'; genBtn.disabled = true;
   const saveBtn = el('button', '', '只加入錯題本'); saveBtn.id = 'retest-save-only'; saveBtn.type = 'button'; saveBtn.disabled = true;
+  let busy = false;
   const updateButtons = () => {
     const count = checks.filter(c => c.box.checked).length;
     genBtn.textContent = `一鍵產生錯題複習卷（${count} 題）`;
-    genBtn.disabled = count === 0;
-    saveBtn.disabled = count === 0;
+    genBtn.disabled = busy || count === 0;
+    saveBtn.disabled = busy || count === 0;
   };
   checks.forEach(c => c.box.addEventListener('change', updateButtons));
   const selectedItems = () => checks.filter(c => c.box.checked).map(c => c.item);
-  saveBtn.addEventListener('click', () => {
-    if (!retestScopeStillValid('panel')) return;
-    const chosen = selectedItems(), scopeKey = currentRetestScope();
+  saveBtn.addEventListener('click', async () => {
+    if (!stillValid() || !retestScopeStillValid('panel')) return;
+    const chosen = selectedItems();
     if (!chosen.length) return;
-    if (!scopeKey || !recordWrongItems(scopeKey, chosen)) {
-      const msg = '目前使用身分無法確認，未能保存錯題，請重新整理或登入後再試。';
-      if (context.active()) $('ctx-status').textContent = msg; else $('status').textContent = msg;
-      return;
-    }
+    busy = true; const buttons = [...panel.querySelectorAll('button')]; buttons.forEach(b => b.disabled = true);
+    let result; try { result = await recordOnce(chosen); } finally { busy = false; buttons.forEach(b => b.disabled = false); updateButtons(); }
+    if (!result.ok) { retestStatus(retestFailure(result)); return; }
     const msg = `已將 ${chosen.length} 題錯題加入錯題本。`;
-    if (context.active()) $('ctx-status').textContent = msg; else $('status').textContent = msg;
+    retestStatus(msg);
   });
-  genBtn.addEventListener('click', () => {
-    if (!retestScopeStillValid('panel')) return;
-    const chosen = selectedItems(), scopeKey = currentRetestScope();
+  genBtn.addEventListener('click', async () => {
+    if (!stillValid() || !retestScopeStillValid('panel')) return;
+    const chosen = selectedItems();
     if (!chosen.length) return;
-    if (chosen.length > 60) { const msg = `一次最多 60 題，目前勾選 ${chosen.length} 題。`; if (context.active()) $('ctx-status').textContent = msg; else $('status').textContent = msg; return; }
-    if (!scopeKey || !recordWrongItems(scopeKey, chosen)) {
-      const msg = '目前使用身分無法確認，未能保存錯題，請重新整理或登入後再試。';
-      if (context.active()) $('ctx-status').textContent = msg; else $('status').textContent = msg;
-      return;
-    }
-    runRetestExam(chosen, typeSelect.value, true);
+    busy = true; const buttons = [...panel.querySelectorAll('button')]; buttons.forEach(b => b.disabled = true);
+    let result; try { result = await recordOnce(chosen); } finally { busy = false; buttons.forEach(b => b.disabled = false); updateButtons(); }
+    if (!result.ok) { retestStatus(retestFailure(result)); return; }
+    if (!stillValid() || !runRetestExam(chosen, typeSelect.value, true)) return;
+    retestStatus(`已為 ${chosen.length} 題錯題產生複習卷，並加入錯題本。`);
   });
   controls.append(typeSelect, genBtn, saveBtn);
   if (isRetestExam) {
     const masterBtn = el('button', '', '未勾選題目已答對，標記熟練');
     masterBtn.id = 'retest-mark-mastered'; masterBtn.type = 'button';
-    masterBtn.addEventListener('click', () => {
-      if (!retestScopeStillValid('panel')) return;
-      const scopeKey = currentRetestScope();
-      const masteredIds = checks.filter(c => !c.box.checked).map(c => `${c.item.word}|${c.item.readings.join('|')}`);
-      if (!scopeKey) { $('status').textContent = '目前使用身分無法確認，未能更新熟練狀態。'; return; }
-      if (!masteredIds.length) { $('status').textContent = '全部題目皆已勾選為錯題，沒有可標記熟練的題目。'; return; }
-      if (!markMasteredItems(scopeKey, masteredIds)) { $('status').textContent = '熟練狀態未能儲存（瀏覽器儲存空間不可用），錯題本未變更。'; return; }
-      $('status').textContent = `已將 ${masteredIds.length} 題標記為已熟練並移出待複習清單。`;
+    masterBtn.addEventListener('click', async () => {
+      if (!stillValid() || !retestScopeStillValid('panel')) return;
+      const masteredIds = checks.filter(c => !c.box.checked).map(c => { const id = retestId(c.item.word, c.item.readings); return {id, missVersion:versions.get(id)}; });
+      if (!scopeKey) { retestStatus('目前使用身分無法確認，未能更新熟練狀態。'); return; }
+      if (!masteredIds.length) { retestStatus('全部題目皆已勾選為錯題，沒有可標記熟練的題目。'); return; }
+      busy = true; const buttons = [...panel.querySelectorAll('button')]; buttons.forEach(b => b.disabled = true);
+      let result; try { result = await markMasteredItems(scopeKey, masteredIds, {stillValid}); } finally { busy = false; buttons.forEach(b => b.disabled = false); updateButtons(); }
+      if (!result.ok) { retestStatus(retestFailure(result)); return; }
+      if (result.rejected?.length) { retestStatus('另一個分頁剛記錄了新的錯誤，已保留待複習'); return; }
+      retestStatus(`已將 ${masteredIds.length} 題標記為已熟練並移出待複習清單。`);
       if (activeSource === 'review') renderRetestBank();
     });
     controls.append(masterBtn);
@@ -349,27 +383,37 @@ function renderRetestBank() {
   if (!panel) return false;
   panel.replaceChildren();
   const scopeKey = currentRetestScope();
-  const items = scopeKey ? pendingRetestItems(scopeKey) : [];
+  const token = captureToolScope();
+  const stillValid = () => list.isConnected && toolScopeKey() === scopeKey && checkToolScope(token).status === 'valid';
+  retestBankReadError = false;
+  if (!scopeKey) { panel.hidden = true; return false; }
+  const result = readRetestBankResult(scopeKey);
+  const items = result.items.filter(item => !item.mastered);
   retestBankScope = null;
+  if (!result.ok) { panel.hidden = true; retestBankReadError = true; retestStatus(RETEST_BANK_READ_FAILED); return false; }
   if (!items.length) { panel.hidden = true; return false; }
   retestBankScope = scopeKey;
   panel.append(el('strong', '', `跨課錯題本（${items.length} 題待複習）`));
+  if (result.invalid) panel.append(el('p', 'hint', `有 ${result.invalid} 筆錯題資料無法讀取，已略過`));
   if (items.length > 60) panel.append(el('p', 'hint', '一張考卷最多 60 題，已預先勾選前 60 題。'));
   const list = el('div', 'retest-list');
   let checksSoFar = 0;
   const checks = items.map(item => {
     const row = el('div', 'retest-bank-row');
     const label = el('label', 'retest-item');
-    const box = document.createElement('input'); box.type = 'checkbox'; box.checked = checksSoFar++ < 60;
+    const box = document.createElement('input'); box.type = 'checkbox';
+    const eligibility = retestEligibility(item); box.disabled = !eligibility.ok; box.checked = eligibility.ok && checksSoFar++ < 60;
     const tag = item.lessonLabels?.length ? item.lessonLabels.join('、') : (item.lessonLabel || '自訂詞語');
-    label.append(box, el('span', '', `${item.word}（${item.readings.join(' ')}）· ${tag} · 錯 ${item.missCount} 次`));
+    label.append(box, el('span', '', `${item.word}（${item.readings.join(' ')}）· ${tag} · 錯 ${item.missCount} 次${eligibility.ok ? '' : ` · 不符合字詞考卷規格（${eligibility.reason}）`}`));
     const doneBtn = el('button', '', '已熟練'); doneBtn.type = 'button'; doneBtn.dataset.retestMaster = item.id;
-    doneBtn.addEventListener('click', () => {
-      if (!retestScopeStillValid('bank')) return;
-      const key = currentRetestScope();
-      if (!key) return;
-      if (!markMasteredItems(key, [item.id])) { $('status').textContent = '熟練狀態未能儲存（瀏覽器儲存空間不可用），錯題本未變更。'; return; }
-      $('status').textContent = `已將「${item.word}」標記熟練並移出待複習清單。`;
+    doneBtn.addEventListener('click', async () => {
+      if (!stillValid() || !retestScopeStillValid('bank')) return;
+      bankBusy = true; const buttons = [...panel.querySelectorAll('button')], disabled = buttons.map(b => b.disabled); buttons.forEach(b => b.disabled = true);
+      let result; try { result = await markMasteredItems(scopeKey, [{id:item.id, missVersion:item.missVersion}], {stillValid}); } finally { bankBusy = false; buttons.forEach((b, i) => b.disabled = disabled[i]); syncCount(); }
+      if (!stillValid()) return;
+      if (!result.ok) { retestStatus(retestFailure(result)); return; }
+      if (result.rejected?.length) { retestStatus('另一個分頁剛記錄了新的錯誤，已保留待複習'); renderRetestBank(); return; }
+      retestStatus(`已將「${item.word}」標記熟練並移出待複習清單。`);
       renderRetestBank();
     });
     row.append(label, doneBtn);
@@ -379,14 +423,16 @@ function renderRetestBank() {
   const actions = el('div', 'retest-actions');
   const genBtn = el('button', '', `用勾選錯題產生複習卷（${Math.min(items.length, 60)} 題）`);
   genBtn.id = 'retest-bank-generate'; genBtn.type = 'button';
+  let bankBusy = false;
   const syncCount = () => {
     const n = checks.filter(c => c.box.checked).length;
     genBtn.textContent = `用勾選錯題產生複習卷（${n} 題）`;
-    genBtn.disabled = n === 0;
+    genBtn.disabled = bankBusy || n === 0;
   };
   checks.forEach(c => c.box.addEventListener('change', syncCount));
+  syncCount();
   genBtn.addEventListener('click', () => {
-    if (!retestScopeStillValid('bank')) return;
+    if (!stillValid() || !retestScopeStillValid('bank')) return;
     const chosen = checks.filter(c => c.box.checked).map(c => c.item);
     if (!chosen.length) return;
     runRetestExam(chosen, 'same', false);
@@ -396,6 +442,7 @@ function renderRetestBank() {
   panel.hidden = false;
   return true;
 }
+window.addEventListener('storage', e => { if (e.key === 'edu-retest-bank-v1:' + toolScopeKey() && !$('retest-bank-panel')?.hidden) renderRetestBank(); });
 const picker = $('exam-picker');
 const summary = document.querySelector('.lesson-summary');
 const pickerDisclosure = el('details', 'exam-picker-disclosure');
@@ -414,7 +461,7 @@ function showAppliedLesson(applied) {
   if (moveFocus) pickerToggle.focus({preventScroll:true});
 }
 const context = mountContextExam({
-  loadReadings, phraseReadings:PHRASE_READINGS, invalidate, getWords:() => $('words').value,
+  loadReadings, phraseReadings:PHRASE_READINGS, invalidate, editorScopeValid, getWords:() => $('words').value,
   onGenerated:() => renderRetestPanel(context.retestItems(), false), onLessonChange:showAppliedLesson,
 });
 picker.addEventListener('change', () => { sourceRevision++; if (!context.active()) { convertRevision++; clearConversionUndo(); } summary.replaceChildren(); });
@@ -446,6 +493,10 @@ $('exam-example').addEventListener('click', () => {
 });
 
 async function selectSource(button) {
+  if (button.dataset.source === 'review' && readToolScope().status !== 'valid') return;
+  // Clear stale content on an identity change, but keep source pickers usable: applying
+  // material still re-checks the identity and fails closed there.
+  editorScopeValid();
   const source = button.dataset.source, request = ++sourceRevision, scope = getScope(), before = editRevision;
   const previous = activeSource;
   if (source !== previous && ['textbook', 'custom'].includes(previous)) {
@@ -467,8 +518,10 @@ async function selectSource(button) {
   const status = $('status');
   if (status.querySelector('[data-use-photo-result]')) status.textContent = '';
   if (source === 'photo') {
+    const photoToken = captureToolScope();
     let photoSnapshot = $('words').value, photoRevision = editRevision;
-    const photoCurrent = () => request === sourceRevision && sameScope(scope, getScope());
+    const photoCurrent = () => request === sourceRevision && sameScope(scope, getScope()) &&
+      checkToolScope(photoToken).status === 'valid';
     try {
       const {mountPhotoSource} = await import('/photo-source.js');
       const control = await mountPhotoSource($('exam-photo'), {onApply(items) {
@@ -495,7 +548,7 @@ async function selectSource(button) {
         photoRevision = ++editRevision;
         invalidate(); status.textContent = '已帶入確認的詞語、注音與挖空；僅限本機使用。'; return true;
       }
-      if (request !== sourceRevision) control.destroy(); else photoControl = control;
+      if (request !== sourceRevision || checkToolScope(photoToken).status !== 'valid') control.destroy(); else photoControl = control;
     } catch (_) { $('status').textContent = '照片來源無法載入。'; }
     return;
   }
@@ -513,17 +566,18 @@ async function selectSource(button) {
     try {
       if (window.EduFamilyLearning?.ready) await window.EduFamilyLearning.ready;
       if (request !== sourceRevision || reviewEdit !== editRevision || wasContext !== context.active() || beforeCtxRev !== context.modeRevision() || beforeCtxTargets !== $('ctx-targets-input')?.value || !sameScope(scope, getScope())) return;
+      if (!surface?.allowPrivateRead()) return;
       const hasBank = renderRetestBank();
       const recipe = window.EduWeek.readChineseReview();
       const readings = Array.isArray(recipe?.readings) ? recipe.readings : [];
       if (context.active()) {
         context.applyTargets(readings.map(item => item.word || item.char).filter(Boolean));
-        $('ctx-status').textContent = readings.length ? `已帶入 ${readings.length} 個重練項目供文章情境練習！` : hasBank ? '跨課錯題本有待複習題目，可點「用勾選錯題產生複習卷」立即重考。' : '目前沒有勾選的國語重練項目；文章情境模式暫不自動沿用上一課生字，切回「課本教材」或「自訂生字」可恢復原本內容。';
+        $('ctx-status').textContent = readings.length ? `已帶入 ${readings.length} 個重練項目供文章情境練習！` : hasBank ? '跨課錯題本有待複習題目，可點「用勾選錯題產生複習卷」立即重考。' : retestBankReadError ? RETEST_BANK_READ_FAILED : '目前沒有勾選的國語重練項目；文章情境模式暫不自動沿用上一課生字，切回「課本教材」或「自訂生字」可恢復原本內容。';
         return;
       }
       $('words').value = ''; editRevision++; invalidate();
       if (!readings.length) {
-        $('status').textContent = hasBank ? '已載入跨課錯題本，請勾選後點「用勾選錯題產生複習卷」。' : '目前沒有勾選的國語重練項目；切回「課本教材」或「自訂生字」可恢復原有內容。';
+        $('status').textContent = hasBank ? '已載入跨課錯題本，請勾選後點「用勾選錯題產生複習卷」。' : retestBankReadError ? RETEST_BANK_READ_FAILED : '目前沒有勾選的國語重練項目；切回「課本教材」或「自訂生字」可恢復原有內容。';
         return;
       }
       await applyReadings(readings, '重練項目', checkedLessonScope(), request);
@@ -533,6 +587,7 @@ async function selectSource(button) {
   if (pickerApi && matchMedia('(max-width: 700px)').matches) picker.scrollIntoView({block:'start', behavior:'smooth'});
   if (!pickerApi) try {
     const {mountLessonPicker} = await import('/lesson-picker.js');
+    if (request !== sourceRevision || !unchangedScope(scope, getScope())) return;
     if (pickerApi) return pickerApi;
     pickerApi = mountLessonPicker(picker, {async onApply(text, meta) {
       if (context.active()) { if (!meta.current() || !checkedLessonScope()?.ok) return false; context.applyLesson(meta, meta.kind === 'extension' ? text.split('\n') : Array.from(text)); return true; }
@@ -557,9 +612,6 @@ import('/photo-source.js').then(({photoAvailable}) => {
   document.querySelector('.exam-sources [data-source=textbook]').after(button); sourceButtons.push(button); window.dispatchEvent(new Event('edu-photo-source-ready'));
   button.addEventListener('click', () => selectSource(button));
 }).catch(() => {});
-const initialSource = new URLSearchParams(location.search).get('source') || 'textbook';
-if (initialSource === 'textbook' || initialSource === 'review') void selectSource(sourceButtons.find(button => button.dataset.source === initialSource));
-else markSource('custom');
 async function receiveWorksheetTransfer(scope, isEditing, openPicker, initialSourceRevision) {
   let request = initialSourceRevision;
   const mode = context.modeRevision();
@@ -570,7 +622,8 @@ async function receiveWorksheetTransfer(scope, isEditing, openPicker, initialSou
     sessionStorage.removeItem('edu-zh-exam-transfer');
     if (!raw || !current()) return false;
     const transfer = JSON.parse(raw);
-    if (transfer.scope === scope.value && Number.isFinite(transfer.createdAt) && transfer.createdAt <= Date.now() && Date.now() - transfer.createdAt <= 600000 && Array.isArray(transfer.readings) && transfer.readings.every(x => x && /^\p{Script=Han}$/u.test(x.char) && typeof x.zhuyin === 'string')) {
+    const binding = surface?.allowPrivateRead() ? scopedPayloadBinding() : null;
+    if (binding && transfer.identityKey === binding.identityKey && transfer.bindingKey === binding.bindingKey && transfer.scope === scope.value && Number.isFinite(transfer.createdAt) && transfer.createdAt <= Date.now() && Date.now() - transfer.createdAt <= 600000 && Array.isArray(transfer.readings) && transfer.readings.every(x => x && /^\p{Script=Han}$/u.test(x.char) && typeof x.zhuyin === 'string')) {
       if (Array.isArray(transfer.photoEntries) && transfer.photoEntries.length && transfer.photoEntries.length <= 60) {
         const checked = transfer.photoEntries.map((item, i) => makeWord({id:String(i), bookId:'custom', lesson:1, word:item.word, pronunciation:item.pronunciation.join(' '), blanks:item.blanks, confirmed:true}));
         const flat = checked.flatMap(item => [...item.word].map((char, i) => ({char, zhuyin:item.pronunciation[i]})));
@@ -609,8 +662,18 @@ async function receiveWorksheetTransfer(scope, isEditing, openPicker, initialSou
   } catch (_) { $('status').textContent = '無法帶入練習紙，請自行輸入。'; }
   return false;
 }
-let sourceScope = getScope();
-function clearFamilyEditor() {
+function clearFamilyEditor({keepDrafts = false} = {}) {
+  // Drafts are owned by their scope and are never restored for another one; the surface keeps them.
+  if (!keepDrafts) for (const key of ['edu-lesson-draft-v1-exam', 'edu-context-exam-draft-v1']) {
+    try {
+      const storageKey = sourceScope.mode === 'signed-in-local' ? key + ':' + sourceScope.value : key;
+      const record = JSON.parse(sessionStorage.getItem(storageKey));
+      if (record && record.scope === sourceScope.value) sessionStorage.removeItem(storageKey);
+    } catch (_) { /* Storage may be unavailable. */ }
+  }
+  tabDraft?.reset();
+  context.reset();
+  context.forgetScope();
   sourceDrafts.clear();
   hideRetestPanel();
   hideRetestBank();
@@ -632,10 +695,18 @@ function clearFamilyEditor() {
   invalidate();
   $('status').textContent = '孩子已切換，請重新選擇教材。';
 }
-window.addEventListener('edu-family-sync-changed', () => {
-  const current = getScope();
-  if (!tabDraft && !sameScope(current, sourceScope) && (current.ok || sourceScope.ok)) clearFamilyEditor();
-});
+// True only when the identity the content belongs to really changed (not when it was never valid).
+function scopeTransitioned() { const c = getScope(); return !sameScope(c, sourceScope) && (c.ok || sourceScope.ok); }
+function editorScopeValid() {
+  return checkEditorScope();
+}
+function checkEditorScope() {
+  // Output needs a visible surface; after an invalid identity the page only holds fresh input.
+  if (!surface || !surface.allowOutput()) return false;
+  if (surface.state() === 'ephemeral') return true;
+  if (!editorToken) editorToken = captureToolScope();
+  return !!editorToken && checkToolScope(editorToken).status === 'valid';
+}
 function render() {
   $('child').setAttribute('aria-pressed', String(part === 'child'));
   $('answers').setAttribute('aria-pressed', String(part === 'answers'));
@@ -712,6 +783,7 @@ function assignTargets(entries, type) {
   return targets;
 }
 $('generate').addEventListener('click', () => {
+  if (!editorScopeValid()) return;
   invalidate();
   try {
     const lines = $('words').value.split(/\r?\n/u).map((s, i) => ({text:s.trim(), line:i+1})).filter(x => x.text);
@@ -741,12 +813,33 @@ $('generate').addEventListener('click', () => {
   } catch (error) { $('status').dataset.tone = 'error'; $('status').textContent = error.message; }
 });
 for (const id of ['child', 'answers']) $(id).addEventListener('click', () => {
+  if (!editorScopeValid()) return;
   const details = $('retest-details');
   if (details) details.open = id === 'answers';
   if (context.active()) { context.render(id); return; }
   part = id; render();
 });
-$('print').addEventListener('click', () => { if (context.active() ? context.canPrint() : !!exam) window.print(); });
+function allowPrint() {
+  return editorScopeValid() && (context.active() ? context.canPrint() : !!exam);
+}
+$('print').addEventListener('click', () => { if (allowPrint()) surface.print(() => window.print()); });
+$('ctx-generate').addEventListener('click', e => { if (!editorScopeValid()) e.stopImmediatePropagation(); }, true);
+$('ctx-confirm-partial').addEventListener('click', e => { if (!editorScopeValid()) e.stopImmediatePropagation(); }, true);
+
+surface = createPrivateSurface({name:'exam', clear(reason) {
+  editorToken = null;
+  clearFamilyEditor({keepDrafts:true});
+  const message = reason === 'invalid' ? '使用身分已變更或過期，內容已清除，請重新確認身分' : '使用身分已切換，已清除上一位使用者的內容。';
+  $('status').textContent = message;
+  if ($('ctx-status')) $('ctx-status').textContent = message;
+}});
+for (const node of [document.querySelector('.lesson-summary'), $('exam-picker'), $('retest-bank-panel'), $('word-exam-panel'),
+  $('context-exam-panel'), $('retest-panel'), $('pages')]) if (node) surface.root(node);
+surface.check();
+// The initial source may read private data, so it is selected once the surface exists.
+const initialSource = new URLSearchParams(location.search).get('source') || 'textbook';
+if (initialSource === 'textbook' || initialSource === 'review') void selectSource(sourceButtons.find(button => button.dataset.source === initialSource));
+else markSource('custom');
 
 (async () => {
   const initial = sourceRevision;
@@ -759,6 +852,7 @@ $('print').addEventListener('click', () => { if (context.active() ? context.canP
       import('/lesson-transfer.js'), import('/lesson-receiver.js')]);
     const transfer = await consumeLessonForTool('exam');
     await window.EduFamilyLearning?.ready;
+    if (initial !== sourceRevision || (scopeTransitioned() && !editorScopeValid())) return;
     const initialScope = checkedLessonScope() ?? {ok:false};
     const openSource = source => selectSource(sourceButtons.find(b => b.dataset.source === source));
     const openPicker = () => openSource('textbook');
@@ -782,6 +876,9 @@ $('print').addEventListener('click', () => { if (context.active() ? context.canP
         return true;
       }});
     const worksheetApplied = await receiveWorksheetTransfer(initialScope, () => editing, openPicker, initial);
+    const afterTransfer = checkedLessonScope() ?? {ok:false};
+    if ((initialScope.ok || afterTransfer.ok) && !sameScope(initialScope, afterTransfer)) return;
+    if (scopeTransitioned() && !editorScopeValid()) return;
     if (initial !== sourceRevision || (transfer.reason === 'empty' && (editing || worksheetApplied))) {
       tabDraft.finishInitialization();
       return;

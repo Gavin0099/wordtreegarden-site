@@ -159,7 +159,7 @@ def build_hub(photo_assets=None, english_trial_dir=None, english_app_url=None,
     public = pages.PUBLIC_ROUTES
     for route in (*public, *pages.PRIVATE_PAGES):
         files[(Path(route) / 'index.html').as_posix()] = pages.render_page(SITE, route, ORIGIN, static=True).encode('utf-8')
-    for name in sorted(pages.SITE_FILES):
+    for name in sorted(pages.SITE_FILES | {'private-surface.js'}):
         raw = (SITE / name).read_bytes()
         if name.endswith(('.js', '.css')):
             raw = module_names(raw.replace(b'\r\n', b'\n'))
@@ -275,11 +275,11 @@ def build_hub(photo_assets=None, english_trial_dir=None, english_app_url=None,
         files[verify_english_trial.TRIAL_PATH] = verify_english_trial.PAUSED_PAGE.read_bytes()
     public_paths = [pages.route_url(route) for route in public] + ['/app/']
     context_assets = {'context-exam-ui.js', 'context-exam-contract.js', 'context-exam-layout.js', 'context-exam-samples.js', 'context-exam-lesson-stories.js', 'context-exam.css'}
-    assets = ['/' + name for name in files if (name in context_assets or name in pages.SITE_FILES or name in ('pwa-install.js', 'share.js', 'styles.css', 'photo-source.js', 'photo-capability.js') or name.startswith(('zh-worksheet/', 'vendor/'))) and name not in ('zh-worksheet/stroke-data/verified-tw.js', 'lesson-catalog.js')]
+    assets = ['/' + name for name in files if (name in context_assets or name in pages.SITE_FILES or name in ('private-surface.js', 'pwa-install.js', 'share.js', 'styles.css', 'photo-source.js', 'photo-capability.js') or name.startswith(('zh-worksheet/', 'vendor/'))) and name not in ('zh-worksheet/stroke-data/verified-tw.js', 'lesson-catalog.js')]
     allowed = sorted(set(public_paths + assets))
     core = {'unified.css', 'site.css', 'site.js', 'pwa-install.js', 'share.js', 'assets/brand.webmanifest',
             'chinese.css', 'chinese.js', 'dictation.css', 'dictation.js', 'english-word-packs.js',
-            'print-system.css', 'worksheet-print.css', 'lesson-import.js', 'lesson-transfer.js',
+            'print-system.css', 'worksheet-print.css', 'lesson-import.js', 'lesson-transfer.js', 'private-surface.js',
             'lesson-receiver.js', 'lesson-session.js', 'lesson-workbook.js',
             'lesson-picker.css', 'lesson-picker.js', 'curriculum.css', 'curriculum.js'}
     core.update(context_assets)
