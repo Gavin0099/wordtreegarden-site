@@ -41,7 +41,7 @@ def main():
         assert not re.search(r'href=["\'][^"\']*[?&]new=1(?:[&#"\'])', html), item['path']
         if item['path'] in {f'/tools/{name}/' for name in tools}:
             faq = [x for x in p.data if x.get('@type') == 'FAQPage']
-            assert len(faq) == 1 and len(faq[0]['mainEntity']) == 3
+            assert len(faq) == 1 and len(faq[0]['mainEntity']) >= 4
             assert all(q['@type'] == 'Question' and q['name'] and q['acceptedAnswer']['@type'] == 'Answer' and q['acceptedAnswer']['text'] for q in faq[0]['mainEntity'])
     for text in (raw['resources.json'],raw['llms.txt'],raw['sitemap.xml']):
         for forbidden in ('/account/','/workbench/','/teacher/','/english-trial/','english-trial-paused.html','passages','textbook','curriculum_data'):
