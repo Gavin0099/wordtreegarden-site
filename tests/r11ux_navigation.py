@@ -20,7 +20,7 @@ def check(base, channel):
         context = browser.new_context(viewport={'width': 375, 'height': 667})
         page = context.new_page()
         page.goto(base + '/')
-        for name in ('國語練習', '英文練習', '閱讀故事', '下載 App'):
+        for name in ('國語練習', '英文練習', '閱讀故事', '字樹花園英文學習'):
             task = page.locator('.home-tasks').get_by_role('region', name=name)
             expect(task.get_by_role('link').first).to_be_visible()
         checks.append('four primary task entries visible at 375x667')
