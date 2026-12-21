@@ -74,6 +74,7 @@ READING_LESSONS = _reading_lessons()
 PAGES.update({
     "resources": Page("resources", "學習資源", "依科目選擇國語、英文與閱讀練習。"),
     "privacy": Page("privacy", "網站隱私權政策", "了解字樹花園網站的本機資料、選用同步與隱私選擇。"),
+    "credits": Page("credits", "資料來源與授權", "字型、筆順字形、注音資料、課次生字、照片辨識與網頁元件的來源及授權標示。"),
     "reading": Page("reading", "小書架，站起來了", "書一本一本滑下來了。小安和小禾想了什麼辦法？"),
     "reading/library": Page("reading-library", "國小閱讀故事", "依國小年段找故事，讀完可練習找線索和訂正。"),
 })
@@ -177,6 +178,7 @@ SHELL_FOOTER = ('<footer id="contact" class="unified-footer"><a class="unified-b
                 '<nav aria-label="其他連結"><a href="/app/">字樹花園 App</a>'
                 '<a href="/account/#support">使用支援</a>'
                 '<a href="/privacy/">隱私權政策</a>'
+                '<a href="/credits/">資料來源與授權</a>'
                 '<a href="mailto:hello@wordtreegarden.com">聯絡我們</a></nav></footer>')
 
 
@@ -191,15 +193,16 @@ def render_page(site, route, origin=None, *, static=False):
         "curriculum": "curriculum.html",
         "account": "account.html",
         "privacy": "privacy.html",
+        "credits": "credits.html",
         "exam": "exam.html",
         "reading": "reading.html",
         "reading-library": "reading-library.html",
     }.get(page.subject, "index.html")
     html = template.read_text(encoding="utf-8")
-    if page.subject in ("resources", "account", "curriculum", "exam", "privacy"):
+    if page.subject in ("resources", "account", "curriculum", "exam", "privacy", "credits"):
         html = html.replace("<body>", '<body class="parent-surface">', 1)
     html = html.replace("<!-- page metadata -->", page_metadata(page, route, origin, static), 1)
-    if page.subject in ("curriculum", "account", "resources", "privacy"):
+    if page.subject in ("curriculum", "account", "resources", "privacy", "credits"):
         html = html.replace("<main>", '<main id="main">', 1).replace('<main class="curriculum">', '<main id="main" class="curriculum">', 1)
         html = html.replace("</head>", '<link rel="stylesheet" href="/unified.css">\n</head>', 1)
         return html.replace("<!-- shared header -->", shell_header(route), 1).replace("<!-- shared footer -->", SHELL_FOOTER, 1)
