@@ -10,7 +10,8 @@
   const track = window.wtgTrack;
   const chosenOff = () => {
     // The only storage read here: this one per-browser choice, never page or family data.
-    try { return window.localStorage.getItem(OPT_OUT_KEY) === '1'; } catch (_) { return false; }
+    // Fail closed when storage cannot be read so a saved opt-out is never bypassed.
+    try { return window.localStorage.getItem(OPT_OUT_KEY) === '1'; } catch (_) { return true; }
   };
   if (location.hostname !== HOST || !/^G-[A-Z0-9]{6,12}$/.test(MEASUREMENT_ID) || !track || track.enabled !== true || window.__wtgGa4 || chosenOff()) return;
   Object.defineProperty(window, '__wtgGa4', {value: true});
@@ -59,7 +60,11 @@
   for (const event of track.buffer) forward(event);
   addEventListener('wtg:track', (e) => forward(e.detail));
   // Turned off on /privacy/ while this page is open: stop at once, not only on the next page.
-  addEventListener('wtg:analytics-optout', () => { stopped = true; window['ga-disable-' + MEASUREMENT_ID] = true; });
+  const stop = () => { stopped = true; window['ga-disable-' + MEASUREMENT_ID] = true; };
+  addEventListener('wtg:analytics-optout', stop);
+  window.addEventListener('storage', (e) => {
+    if ((e.key === OPT_OUT_KEY && e.newValue === '1') || (e.key === null && chosenOff())) stop();
+  });
 
   const script = document.createElement('script');
   script.async = true;
