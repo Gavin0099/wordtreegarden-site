@@ -160,7 +160,7 @@ jobs:
           WAVEB_EVIDENCE_DIR: ${{ runner.temp }}/waveb-evidence
         run: |
           python tests/waveb_uiux.py "$RUNNER_TEMP/hub" chromium
-          node --test tests/wavec_reading_content.mjs
+          node --test tests/wavec_reading_content.mjs tests/read_tw_quality.test.mjs
           python tests/wavec_reading_ui.py "$RUNNER_TEMP/hub" chromium
           node --test tests/waved_english_packs.mjs
           python tests/waved_english_ui.py "$RUNNER_TEMP/hub" chromium

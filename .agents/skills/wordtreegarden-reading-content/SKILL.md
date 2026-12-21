@@ -25,6 +25,14 @@ description: 撰寫與審查字樹花園國小繁體中文閱讀文章及題目�
 
 `edu-hub/site/reading-lessons.js` 是指派給 `const readingLessons = ` 的 JSON 陣列，供建置器解析。每篇有唯一小寫 kebab-case `slug`、`title`、`intro`、`gradeBand`、中文 `genre`、正整數 `contentVersion`、非空字串陣列 `passages`、`questions`。每題有 `q`、三個互異 `options`、零起算合法整數 `correct`、一或多個一至文章段數的 `passages`、原文逐字 `evidence`、與選項等長的非空 `why`、PIRLS 歷程 `concept`。文章採現有無圖片文字卡，不加入不可達圖片。舊文章保留原資料，舊進度指紋包含全部題目，任何內容或題目變更都可能使舊進度失效；修訂需另訂版本遷移，不得悄悄覆寫。
 
+## 九大主題分類（`topicGroup`）與自動品質檢查
+
+新增閱讀文章（`index >= 20`）**必須**標記 `topicGroup` 以管理內容配比（既有前 20 篇維持相容），合法值為以下九類：
+`動物與自然`、`科學與太空`、`校園生活`、`品格與人際`、`台灣文化`、`環境與永續`、`恐龍與歷史`、`冒險與推理`、`生活知識`。
+
+每次新增或調整閱讀文章前，須執行自動品質檢查（保留既有舊文章指紋，新文章全面嚴格驗證）：
+`node --test tests/wavec_reading_content.mjs tests/read_tw_quality.test.mjs`
+
 ## 審查清單
 
 - 查核科普及安全建議的權威來源、適用條件和日期；有疑問則刪除或標示不確定，不以模型記憶當事實查核。
