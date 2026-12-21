@@ -65,7 +65,7 @@ function gardenHome() {
       <p>國小國語、英文與閱讀的免費學習資源。製作練習單、讀故事和作答都免登入。</p>
       <div class="garden-actions">
         <a class="wtg-action wtg-primary" href="#tools">開始製作練習單 <span aria-hidden="true">→</span></a>
-        <a class="wtg-action" href="/app/">免費英文練習（App / 網頁版）</a>
+        <a class="wtg-action" href="/app/">字樹花園英文學習</a>
         <!-- english-trial-home -->
       </div>
     </section>
@@ -89,9 +89,9 @@ function gardenHome() {
             <li><a class="wtg-text" href="/reading/">開始讀一篇故事</a></li></ul>
         </section>
         <section class="wtg-card home-task home-task-app" aria-labelledby="home-app-task-title">
-          <h3 id="home-app-task-title">互動英文練習（App / 網頁版）</h3>
+          <h3 id="home-app-task-title">字樹花園英文學習</h3>
           <ul><li><a class="wtg-text" href="/app/">字樹花園 App 介紹</a></li></ul>
-          <p>iOS App 或 Android／電腦免安裝網頁版（PWA），練習英文單字、發音與拼字。網頁版入口準備中。</p>
+          <p>iOS App 已提供，Android／電腦版開發中。</p>
         </section>
       </div>
     </section>
@@ -120,7 +120,7 @@ function gardenHome() {
   </section>
   <section class="home-community-card wtg-card" aria-labelledby="home-community-title">
     <div><h2 id="home-community-title">追蹤字樹花園 Facebook 粉絲團</h2>
-      <p>每週分享免費練習紙、新閱讀文章與教材更新。</p></div>
+      <p>分享免費練習紙、閱讀文章與教材更新。</p></div>
     <a class="wtg-action wtg-primary" href="https://www.facebook.com/profile.php?id=61594719447092&amp;locale=zh_TW" target="_blank" rel="noopener noreferrer">前往 Facebook 粉絲團 ↗</a>
   </section>
   <section class="home-app wtg-card" id="app-download" aria-labelledby="home-app-title">
