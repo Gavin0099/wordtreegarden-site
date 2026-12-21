@@ -1133,7 +1133,7 @@
       },
       {
         "word": "brother",
-        "zh": "兄弟",
+        "zh": "哥哥；弟弟",
         "pos": "n.",
         "phonics": "broth-er",
         "gradeBand": "低年級",
@@ -1143,7 +1143,7 @@
       },
       {
         "word": "sister",
-        "zh": "姊妹",
+        "zh": "姊姊；妹妹",
         "pos": "n.",
         "phonics": "sis-ter",
         "gradeBand": "低年級",
@@ -1225,7 +1225,7 @@
     "entries": [
       {
         "word": "grandfather",
-        "zh": "祖父",
+        "zh": "爺爺；外公",
         "pos": "n.",
         "phonics": "grand-fa-ther",
         "gradeBand": "中年級",
@@ -1235,7 +1235,7 @@
       },
       {
         "word": "grandmother",
-        "zh": "祖母",
+        "zh": "奶奶；外婆",
         "pos": "n.",
         "phonics": "grand-moth-er",
         "gradeBand": "中年級",
@@ -2319,7 +2319,7 @@
         "gradeBand": "低年級",
         "topic": "衣物與配件（一）",
         "coreSpelling": true,
-        "example": "Tie your shoe lace."
+        "example": "Tie your shoelace."
       },
       {
         "word": "socks",
@@ -2595,7 +2595,7 @@
         "gradeBand": "中年級",
         "topic": "天氣與季節（二）",
         "coreSpelling": true,
-        "example": "It is too windy to fly paper."
+        "example": "It is windy today."
       },
       {
         "word": "cloudy",
@@ -3199,7 +3199,7 @@
       },
       {
         "word": "theater",
-        "zh": "劇院",
+        "zh": "戲院",
         "pos": "n.",
         "phonics": "the-a-ter",
         "gradeBand": "高年級",
