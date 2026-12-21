@@ -119,27 +119,45 @@ assert all(value is None or re.fullmatch(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:Z|[+
 if any(lastmods):
     assert all(lastmods), 'lastmod must be present for every URL or none'
 for name in ('sitemap.xml', 'llms.txt', 'resources.json'):
-    for forbidden in ('/account', '/workbench', '/sync', '/teacher', '/english-trial', '/beta'):
+    for forbidden in ('/account', '/workbench', '/sync', '/teacher', '/english-trial', '/beta', '/q/', 'utm_'):
         assert forbidden not in raw[name], (name, forbidden)
-svg = (root / 'assets/qr-wordtreegarden.svg').read_text(encoding='utf-8')
-node = ET.fromstring(svg); ns = '{http://www.w3.org/2000/svg}'
-assert node.tag == ns + 'svg' and not re.search(r'(?:href|url\s*\(|<script|<image|<!DOCTYPE)', svg, re.I)
-assert node.attrib['viewBox'] == '0 0 33 33'
-background, group = list(node)
-assert background.attrib == {'width':'33', 'height':'33', 'fill':'#ffffff'} and group.attrib == {'fill':'#000000'}
-black = set()
-for rect in group:
-    assert rect.tag == ns + 'rect' and rect.attrib['width'] == rect.attrib['height'] == '1'
-    x, y = int(rect.attrib['x']), int(rect.attrib['y']); assert 4 <= x < 29 and 4 <= y < 29 and (x,y) not in black
-    black.add((x,y))
-for ox, oy in ((4,4),(22,4),(4,22)):
-    for y in range(7):
-        for x in range(7):
-            assert ((ox+x,oy+y) in black) == (x in (0,6) or y in (0,6) or (2 <= x <= 4 and 2 <= y <= 4))
-# Exact matrix fingerprint is pinned to the independently decoded standard symbol,
+# Exact matrix fingerprints are pinned to independently decoded standard symbols,
 # covering format, data, mask and Reed-Solomon error correction bits.
-matrix = ''.join('1' if (x,y) in black else '0' for y in range(33) for x in range(33))
-assert hashlib.sha256(matrix.encode()).hexdigest() == '31848a9f6fd955cb06a5d6161f3cca4f65056d22dfde3133caf061b48e8ce41f'
+# GROW-E01 D3 deliberately added one short-path QR per printed tool so a scanned
+# sheet can be attributed (/q/<code>/ -> tool with utm_source=print). Each is
+# still version 2-L (25 modules + 4-module quiet zone), the same printed size as
+# the original. The new fingerprints were decoded with OpenCV QRCodeDetector to
+# https://wordtreegarden.com/q/<code>/ before pinning; the original site QR is kept.
+QR_MATRICES = {
+    'qr-wordtreegarden.svg': '31848a9f6fd955cb06a5d6161f3cca4f65056d22dfde3133caf061b48e8ce41f',  # https://wordtreegarden.com/
+    'qr-print-e.svg': '85f2687902054b0d3c0c3e9172afc6fbc8c1b7cc7f374189a339f4afe3a211fd',  # /q/e/ chinese exam
+    'qr-print-d.svg': '1c3c52a5bdef6d7c8660b880d6bccc1fa251e28dc0f66c3ec4afefb9fc3fe644',  # /q/d/ english dictation
+    'qr-print-s.svg': 'f7bff8e70b32c02f9fd7d0229f70a6bfa7905117d3d05c4ad2d6dadf2fa7e4ba',  # /q/s/ english spelling
+    'qr-print-c.svg': '4b6fbf97ef79c5d06309a4ad7458fe3afc903a92782d528b660b08dc62ec8b7b',  # /q/c/ english flashcards
+    'qr-print-r.svg': '72f5b57297007272380018079873a7f968bd53d15b2f9581284349dc678fe521',  # /q/r/ reading
+}
+for qr_name, qr_digest in QR_MATRICES.items():
+    svg = (root / 'assets' / qr_name).read_text(encoding='utf-8')
+    node = ET.fromstring(svg); ns = '{http://www.w3.org/2000/svg}'
+    assert node.tag == ns + 'svg' and not re.search(r'(?:href|url\s*\(|<script|<image|<!DOCTYPE)', svg, re.I), qr_name
+    assert node.attrib['viewBox'] == '0 0 33 33', qr_name
+    background, group = list(node)
+    assert background.attrib == {'width':'33', 'height':'33', 'fill':'#ffffff'} and group.attrib == {'fill':'#000000'}, qr_name
+    black = set()
+    for rect in group:
+        assert rect.tag == ns + 'rect' and rect.attrib['width'] == rect.attrib['height'] == '1'
+        x, y = int(rect.attrib['x']), int(rect.attrib['y']); assert 4 <= x < 29 and 4 <= y < 29 and (x,y) not in black
+        black.add((x,y))
+    for ox, oy in ((4,4),(22,4),(4,22)):
+        for y in range(7):
+            for x in range(7):
+                assert ((ox+x,oy+y) in black) == (x in (0,6) or y in (0,6) or (2 <= x <= 4 and 2 <= y <= 4)), qr_name
+    matrix = ''.join('1' if (x,y) in black else '0' for y in range(33) for x in range(33))
+    assert hashlib.sha256(matrix.encode()).hexdigest() == qr_digest, qr_name
+# Every printed QR points at a noindex short path that is never part of discovery.
+for code in 'edscr':
+    redirect = (root / 'q' / code / 'index.html').read_text(encoding='utf-8')
+    assert 'noindex' in redirect and 'utm_source=print' in redirect and '<script' not in redirect, code
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self, *args): pass
 server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(root)))
@@ -171,6 +189,7 @@ try:
                 page.evaluate("dispatchEvent(new Event('beforeprint'))")
             assert footer.is_visible(), route
             image = footer.locator('img'); assert image.is_visible() and image.evaluate('(e) => e.complete && e.naturalWidth > 0')
+            assert image.get_attribute('src') == '/assets/qr-print-' + {'chinese-exam':'e','english-dictation':'d','english-spelling':'s','english-flashcards':'c','reading':'r'}[route] + '.svg', route
             page.emulate_media(media='screen')
         # Inspect each actual A4 print layout and its PDF, including all questions.
         page.set_viewport_size({'width': 794, 'height': 1123})

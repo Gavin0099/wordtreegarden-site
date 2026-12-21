@@ -1,0 +1,257 @@
+"""GROW-E01 D1-D3: local event dispatcher, share UTM and print QR redirects.
+
+python tests/grow_e01_measure.py SITE CHANNEL
+
+Positive: public triggers emit enum-only events and nothing leaves the browser.
+Negative control: private / Family routes never load or run the dispatcher and
+never see an event, even when the script is injected and the URL holds secrets.
+"""
+import json, re, sys, threading
+from functools import partial
+from html.parser import HTMLParser
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+from playwright.sync_api import expect, sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+site = Path(sys.argv[1]).resolve()
+channel = sys.argv[2] if len(sys.argv) > 2 else 'chromium'
+links = json.loads((ROOT / 'edu-hub/utm-links.json').read_text(encoding='utf-8'))
+family = (site / 'account/family-bootstrap.js').is_file()
+SECRETS = ('SECRETCODE', 'FAMILYID', 'CHILDNAME', '%E5%B0%8F%E6%98%8E', '小明', 'EXAMID')
+
+
+class Head(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.scripts, self.canonical, self.og_url, self.robots, self.refresh = [], [], [], [], []
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == 'script' and a.get('src'): self.scripts.append(a['src'])
+        if tag == 'script' and not a.get('src') and a.get('type') != 'application/ld+json': self.scripts.append('<inline>')
+        if tag == 'link' and a.get('rel') == 'canonical': self.canonical.append(a.get('href'))
+        if tag == 'meta' and a.get('property') == 'og:url': self.og_url.append(a.get('content'))
+        if tag == 'meta' and a.get('name') == 'robots': self.robots.append(a.get('content'))
+        if tag == 'meta' and (a.get('http-equiv') or '').lower() == 'refresh': self.refresh.append(a.get('content'))
+
+
+def head(rel):
+    parser = Head(); parser.feed((site / rel).read_text(encoding='utf-8')); return parser
+
+
+# ---- Static artifact checks -------------------------------------------------
+catalog = json.loads((site / 'resources.json').read_text(encoding='utf-8'))
+public_pages = [item['path'].strip('/') + '/index.html' if item['path'] != '/' else 'index.html' for item in catalog]
+for rel in public_pages:
+    page = head(rel)
+    assert page.scripts.count('/measure.js') == 1, rel
+    for url in page.canonical + page.og_url:
+        assert 'utm_' not in url and '?' not in url, (rel, url)
+private_pages = ['account/index.html', 'workbench/index.html', 'tools/chinese-curriculum/index.html',
+                 'teacher/vocabulary.html', 'teacher/exam.html', 'teacher/review.html', 'zh-worksheet/index.html',
+                 'zh-worksheet/embedded.html', '404.html']
+private_pages += [p.relative_to(site).as_posix() for p in (site / 'english-trial').rglob('*.html')]
+private_pages += [p for p in ('photo/index.html', 'account/sync.html', 'sync.html') if (site / p).is_file()]
+for rel in private_pages:
+    assert 'measure.js' not in (site / rel).read_text(encoding='utf-8'), rel
+for name in ('sitemap.xml', 'llms.txt', 'resources.json', 'robots.txt'):
+    text = (site / name).read_text(encoding='utf-8')
+    assert 'utm_' not in text and '/q/' not in text, name
+redirects = {}
+for code, entry in links['print_qr'].items():
+    rel = f'q/{code}/index.html'
+    page = head(rel)
+    assert page.scripts == [] and page.canonical == [] and any('noindex' in r for r in page.robots), rel
+    (refresh,) = page.refresh
+    target = re.fullmatch(r'0; url=(.+)', refresh).group(1)
+    parts = urlsplit(target)
+    query = {k: v[0] for k, v in parse_qs(parts.query).items()}
+    assert parts.path == entry['target'] and not parts.netloc, rel
+    assert query.pop('openExternalBrowser', None) == ('1' if entry['target'] in ('/tools/chinese-worksheet/', '/tools/chinese-exam/') else None), rel
+    assert query == {'utm_source': 'print', 'utm_medium': 'qr', 'utm_campaign': 'worksheet_footer', 'utm_content': entry['utm_content']}, rel
+    assert entry['qr_asset'] is None or (site / entry['qr_asset']).is_file(), entry
+    redirects[code] = (entry['target'], entry['utm_content'])
+for channel_row in links['channels']:
+    for key in ('utm_source', 'utm_medium'):
+        assert re.fullmatch(r'[a-z0-9_]+', channel_row[key]), channel_row
+measure = (site / 'measure.js').read_text(encoding='utf-8')
+for forbidden in ('fetch(', 'sendBeacon', 'XMLHttpRequest', 'WebSocket', 'localStorage', 'sessionStorage', 'document.cookie', 'Image(', 'importScripts', 'document.title', 'location.href,', 'referrer'):
+    assert forbidden not in measure, forbidden
+print('PASS static: dispatcher only on', len(public_pages), 'public pages; clean canonical; noindex QR redirects')
+
+
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self, *args): pass
+
+
+server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(site)))
+threading.Thread(target=server.serve_forever, daemon=True).start()
+base = f'http://127.0.0.1:{server.server_port}'
+INIT = """
+window.__wtgEvents = [];
+addEventListener('wtg:track', e => window.__wtgEvents.push(JSON.parse(JSON.stringify(e.detail))));
+Object.defineProperty(navigator, 'share', {configurable: true, value: undefined});
+Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {writeText: async v => { window.copiedLink = v; }}});
+navigator.sendBeacon = () => { window.__beacon = true; return false; };
+"""
+
+
+def events(page):
+    return page.evaluate('window.__wtgEvents')
+
+
+def names(page):
+    return [e['name'] for e in events(page)]
+
+
+try:
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(**({'channel': channel} if channel != 'chromium' else {}))
+        context = browser.new_context(accept_downloads=True, service_workers='block')
+        context.add_init_script(INIT)
+        outside, posts, measure_loads = [], [], []
+
+        def guard(route):
+            url = route.request.url
+            if route.request.method != 'GET': posts.append(url)
+            if url.startswith((base + '/', 'data:', 'blob:')):
+                if urlsplit(url).path == '/measure.js': measure_loads.append(route.request.frame.url if route.request.frame else url)
+                route.continue_()
+            else:
+                outside.append(url); route.abort()
+        context.route('**/*', guard)
+        page = context.new_page(); errors = []
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        page.on('dialog', lambda d: d.dismiss())
+
+        # Pageview keeps the path and valid UTM only; everything else in the URL is dropped.
+        page.goto(base + '/?utm_source=line&utm_medium=social&utm_campaign=202701_grade1_exam&utm_content=home'
+                  '&code=SECRETCODE&family=FAMILYID&child=%E5%B0%8F%E6%98%8E#CHILDNAME', wait_until='load')
+        page.wait_for_function('window.wtgTrack && window.wtgTrack.enabled === true')
+        (view,) = events(page)
+        assert view == {**view, 'name': 'pageview', 'path': '/', 'props': {'route': 'home', 'utm_source': 'line', 'utm_medium': 'social', 'utm_campaign': '202701_grade1_exam', 'utm_content': 'home'}}, view
+        page.goto(base + '/resources/?utm_source=%E5%B0%8F%E6%98%8E&utm_medium=social&utm_campaign=Ms.Wang+class&utm_content=x', wait_until='load')
+        assert events(page)[0]['props'] == {'route': 'resources', 'utm_medium': 'social', 'utm_content': 'x'}, events(page)
+        # Enum enforcement: free text drops the event, unknown keys are dropped, unknown events refused.
+        assert page.evaluate("wtgTrack('tool_generate', {tool: 'zh_exam', source: '山水日月'})") is False
+        assert page.evaluate("wtgTrack('lesson_opened', {tool: 'zh_exam'})") is False
+        assert page.evaluate("wtgTrack('pdf_saved', {})") is False
+        assert page.evaluate("wtgTrack('pdf_saved', {tool: 'zh_exam', words: '山 ㄕㄢ', child: 'CHILDNAME'})") is True
+        assert events(page)[-1]['props'] == {'tool': 'zh_exam'}
+        assert page.evaluate("wtgTrack.buffer.length") == len(events(page))
+        # Delegated Family CTA and App links.
+        page.goto(base + '/', wait_until='load')
+        block = "el => el.addEventListener('click', e => e.preventDefault())"
+        account = page.locator('header a[href="/account/"]').first; account.evaluate(block); account.click()
+        store = page.locator('a[href^="https://apps.apple.com/"]').first; store.evaluate(block); store.click()
+        assert [(e['name'], e['props']) for e in events(page)[1:]] == [
+            ('family_cta_click', {'from': 'home'}), ('app_click', {'target': 'ios_app', 'from': 'home'})], events(page)
+        page.evaluate("dispatchEvent(new Event('appinstalled'))")
+        assert events(page)[-1]['props'] == {'outcome': 'installed'}
+
+        # English dictation / spelling / cards: generate and print with the per-tool QR.
+        for route, tool, qr in (('english-dictation', 'en_dictation', 'd'), ('english-spelling', 'en_spelling', 's'),
+                                ('english-flashcards', 'en_cards', 'c')):
+            page.goto(base + f'/tools/{route}/', wait_until='load')
+            page.evaluate('() => { window.print = () => { window.printed = (window.printed || 0) + 1; }; }')
+            page.locator('#english-example').click(); page.locator('#dictation-generate').click()
+            page.locator('#dictation-print').click()
+            assert page.evaluate('window.printed') == 1
+            assert [(e['name'], e['props']) for e in events(page)[1:]] == [
+                ('tool_generate', {'tool': tool}), ('print_request', {'tool': tool, 'method': 'print_dialog'})], events(page)
+            assert page.locator(f'.print-brand-footer img[src="/assets/qr-print-{qr}.svg"]').count() >= 1, route
+
+        # Chinese exam: generate, print, then share with UTM while canonical stays clean.
+        page.goto(base + '/tools/chinese-exam/', wait_until='load')
+        page.evaluate('() => { window.print = () => { window.printed = 1; }; }')
+        page.locator('[data-source=custom]').click()
+        page.locator('#words').fill('山 ㄕㄢ\n小明 ㄒㄧㄠˇ ㄇㄧㄥˊ'); page.locator('#generate').click(); page.locator('#print').click()
+        assert [(e['name'], e['props']) for e in events(page)[1:]] == [
+            ('tool_generate', {'tool': 'zh_exam', 'source': 'custom'}), ('print_request', {'tool': 'zh_exam', 'method': 'print_dialog'})], events(page)
+        assert page.locator('img[src="/assets/qr-print-e.svg"]').count() >= 1
+        page.locator('.public-share button').click()
+        expect(page.locator('.public-share [role=status]')).to_contain_text('已複製')
+        assert page.evaluate('window.copiedLink') == ('https://wordtreegarden.com/tools/chinese-exam/?openExternalBrowser=1&utm_source=site_share'
+                                                      '&utm_medium=share_button&utm_campaign=share&utm_content=chinese_exam')
+        assert events(page)[-1]['name'] == 'share_click' and events(page)[-1]['props'] == {'route': 'chinese_exam', 'outcome': 'copied'}
+        assert page.locator('link[rel=canonical]').get_attribute('href') == 'https://wordtreegarden.com/tools/chinese-exam/'
+        page.evaluate("Object.defineProperty(navigator, 'share', {value: async () => { throw new DOMException('cancel', 'AbortError'); }})")
+        page.locator('.public-share button').click()
+        page.wait_for_function("window.__wtgEvents.at(-1).props.outcome === 'cancelled'")
+
+        # Chinese worksheet: generate and save a PDF through the embedded engine.
+        page.goto(base + '/tools/chinese-worksheet/', wait_until='load')
+        page.wait_for_function("() => typeof document.querySelector('.zh-engine')?.contentWindow?.renderSheets === 'function'", timeout=30000)
+        page.locator('#zh-input').fill('山水'); page.locator('#zh-generate').click()
+        expect(page.locator('#zh-download')).to_be_enabled(timeout=60000)
+        with page.expect_download(timeout=100000):
+            page.locator('#zh-download').click()
+        page.wait_for_function("window.__wtgEvents.some(e => e.name === 'pdf_saved')", timeout=30000)
+        assert [(e['name'], e['props']) for e in events(page)[1:]] == [
+            ('tool_generate', {'tool': 'zh_worksheet'}), ('pdf_saved', {'tool': 'zh_worksheet'})], events(page)
+
+        # Reading print sheet.
+        page.goto(base + '/reading/low-story/?print=student', wait_until='load')
+        page.evaluate('() => { window.print = () => {}; }'); page.locator('#print-button').click()
+        assert events(page)[-1]['props'] == {'tool': 'reading', 'method': 'print_dialog'}
+        assert page.locator('img[src="/assets/qr-print-r.svg"]').count() >= 1
+
+        # Printed QR short paths land on the tool with print attribution.
+        for code, (target, content) in redirects.items():
+            page.goto(base + f'/q/{code}/')
+            page.wait_for_url(re.compile(re.escape(base + target) + r'\?'), timeout=10000)
+            page.wait_for_function("window.__wtgEvents.some(e => e.name === 'pageview')")
+            assert events(page)[0]['props'] | {'route': None} == {'route': None, 'utm_source': 'print', 'utm_medium': 'qr', 'utm_campaign': 'worksheet_footer', 'utm_content': content}, (code, events(page))
+
+        # Do Not Track / Global Privacy Control: dispatcher present but inert.
+        dnt = browser.new_context(service_workers='block')
+        dnt.add_init_script(INIT + "Object.defineProperty(navigator, 'globalPrivacyControl', {value: true});")
+        dnt.route('**/*', guard)
+        quiet = dnt.new_page(); quiet.goto(base + '/tools/english-dictation/', wait_until='load')
+        quiet.wait_for_function('window.wtgTrack !== undefined')
+        quiet.locator('#english-example').click(); quiet.locator('#dictation-generate').click()
+        assert quiet.evaluate('wtgTrack.enabled') is False and events(quiet) == [] and quiet.evaluate('wtgTrack.buffer.length') == 0
+        dnt.close()
+        print('PASS positive: pageview, tool_generate, print_request, pdf_saved, share_click, app_click, family_cta_click, pwa_install; DNT/GPC inert')
+
+        # ---- Negative control: private and Family routes --------------------------
+        private_urls = ['/account/?code=SECRETCODE&state=FAMILYID', '/account/#support', '/workbench/',
+                        '/tools/chinese-curriculum/', '/teacher/vocabulary.html?id=FAMILYID&book=EXAMID',
+                        '/teacher/exam.html?exam=EXAMID', '/teacher/review.html?id=FAMILYID',
+                        '/zh-worksheet/index.html?local=1']
+        if (site / 'photo/index.html').is_file(): private_urls.append('/photo/')
+        if (site / 'account/sync.html').is_file(): private_urls.append('/account/sync.html?code=SECRETCODE')
+        if (site / 'english-trial/try-one.html').is_file(): private_urls.append('/english-trial/try-one.html')
+        for url in private_urls:
+            measure_loads.clear()
+            page.goto(base + url, wait_until='load')
+            page.wait_for_timeout(300)
+            assert not measure_loads, (url, measure_loads)
+            assert page.evaluate('typeof window.wtgTrack') == 'undefined', url
+            assert events(page) == [], url
+        organic_errors = list(errors)  # window.stop() below aborts page loads on purpose
+        # Even if the script were injected, the route guard leaves an inert stub.
+        for url in ('/account/?code=SECRETCODE', '/workbench/', '/teacher/exam.html?exam=EXAMID', '/q/e/x', '/zh-worksheet/embedded.html?local=1'):
+            page.goto(base + url, wait_until='domcontentloaded')
+            page.evaluate("() => { window.stop(); }")
+            page.add_script_tag(url='/measure.js')
+            assert page.evaluate("wtgTrack('pageview', {route: 'home'})") is False, url
+            assert page.evaluate("wtgTrack.enabled") is False and page.evaluate('wtgTrack.buffer.length') == 0, url
+            assert events(page) == [], url
+        print('PASS negative control: no dispatcher or events on', len(private_urls), 'private routes, inert when injected')
+
+        # Family builds load the existing account SDK and project; never a measurement host.
+        allowed_outside = ('https://ejsjuyrpoqybpombxwsx.supabase.co/', 'https://cdn.jsdelivr.net/npm/@supabase/') if family else ()
+        assert all(u.startswith(allowed_outside) for u in outside) if allowed_outside else not outside, outside
+        assert not posts, posts
+        for checked in (page,):
+            assert not checked.evaluate('window.__beacon || false')
+        everything = json.dumps(outside + posts)
+        assert not any(secret in everything for secret in SECRETS), everything
+        assert not organic_errors, organic_errors
+        browser.close()
+finally:
+    server.shutdown(); server.server_close()
+print('PASS GROW-E01: local-only dispatcher, enum events, share UTM, QR redirects, private-route negative control')

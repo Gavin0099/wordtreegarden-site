@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "issue": "GROW-E01 / FUNNEL-05 D2 (#24)",
+  "rules": [
+    "Lowercase ASCII letters, digits and underscores only.",
+    "Use only the values in this file. Campaigns posted by the Owner use YYYYMM_topic, e.g. 202701_grade1_exam.",
+    "Never put school, teacher, child or family names, lesson numbers, textbook IDs, Family IDs or any user input in a UTM value.",
+    "utm_content is a route key (below) or, for printed QR, a tool key.",
+    "<link rel=\"canonical\">, og:url, sitemap.xml, llms.txt and resources.json always stay without UTM.",
+    "Keep openExternalBrowser=1 first on the Chinese worksheet and exam links so LINE opens the default browser."
+  ],
+  "route_keys": {
+    "/": "home",
+    "/resources/": "resources",
+    "/app/": "app",
+    "/privacy/": "privacy",
+    "/reading/": "reading",
+    "/reading/library/": "reading_library",
+    "/reading/<slug>/": "reading_article",
+    "/tools/chinese-worksheet/": "chinese_worksheet",
+    "/tools/chinese-exam/": "chinese_exam",
+    "/tools/english-dictation/": "english_dictation",
+    "/tools/english-spelling/": "english_spelling",
+    "/tools/english-flashcards/": "english_flashcards"
+  },
+  "channels": [
+    {"channel": "站內分享", "utm_source": "site_share", "utm_medium": "share_button", "utm_campaign": "share", "utm_content": "<route key>", "applied_by": "edu-hub/site/share.js (automatic)",
+     "example": "https://wordtreegarden.com/tools/chinese-exam/?openExternalBrowser=1&utm_source=site_share&utm_medium=share_button&utm_campaign=share&utm_content=chinese_exam"},
+    {"channel": "LINE", "utm_source": "line", "utm_medium": "social", "utm_campaign": "YYYYMM_topic", "utm_content": "<route key>", "applied_by": "Owner, when posting",
+     "example": "https://wordtreegarden.com/tools/chinese-worksheet/?openExternalBrowser=1&utm_source=line&utm_medium=social&utm_campaign=202701_grade1_exam&utm_content=chinese_worksheet"},
+    {"channel": "LINE 社群", "utm_source": "line_openchat", "utm_medium": "community", "utm_campaign": "YYYYMM_topic", "utm_content": "<route key>", "applied_by": "Owner, when posting",
+     "example": "https://wordtreegarden.com/tools/chinese-exam/?openExternalBrowser=1&utm_source=line_openchat&utm_medium=community&utm_campaign=202701_grade1_exam&utm_content=chinese_exam"},
+    {"channel": "FB 社團", "utm_source": "facebook", "utm_medium": "group", "utm_campaign": "YYYYMM_topic", "utm_content": "<route key>", "applied_by": "Owner, when posting",
+     "example": "https://wordtreegarden.com/reading/library/?utm_source=facebook&utm_medium=group&utm_campaign=202701_reading&utm_content=reading_library"},
+    {"channel": "FB 粉專", "utm_source": "facebook", "utm_medium": "social", "utm_campaign": "YYYYMM_topic", "utm_content": "<route key>", "applied_by": "Owner, when posting",
+     "example": "https://wordtreegarden.com/?utm_source=facebook&utm_medium=social&utm_campaign=202701_launch&utm_content=home"},
+    {"channel": "老師轉傳", "utm_source": "teacher", "utm_medium": "referral", "utm_campaign": "teacher_share", "utm_content": "<route key>", "applied_by": "Owner, link handed to teachers",
+     "example": "https://wordtreegarden.com/tools/chinese-exam/?openExternalBrowser=1&utm_source=teacher&utm_medium=referral&utm_campaign=teacher_share&utm_content=chinese_exam"},
+    {"channel": "紙本 QR", "utm_source": "print", "utm_medium": "qr", "utm_campaign": "worksheet_footer", "utm_content": "zh_worksheet | zh_exam | en_dictation | en_spelling | en_cards | reading", "applied_by": "/q/<code>/ redirect pages (tools/build_site.py PRINT_REDIRECTS)",
+     "example": "https://wordtreegarden.com/q/e/ -> /tools/chinese-exam/?openExternalBrowser=1&utm_source=print&utm_medium=qr&utm_campaign=worksheet_footer&utm_content=zh_exam"},
+    {"channel": "App", "utm_source": "ios_app", "utm_medium": "app", "utm_campaign": "app_link", "utm_content": "<app screen key>", "applied_by": "iOS app links back to the website (app release, D5)",
+     "example": "https://wordtreegarden.com/?utm_source=ios_app&utm_medium=app&utm_campaign=app_link&utm_content=settings"}
+  ],
+  "print_qr": {
+    "w": {"path": "/q/w/", "target": "/tools/chinese-worksheet/", "utm_content": "zh_worksheet", "qr_asset": null, "note": "Redirect ready; the worksheet footer lives in the pinned chinese-runtime and is not changed here."},
+    "e": {"path": "/q/e/", "target": "/tools/chinese-exam/", "utm_content": "zh_exam", "qr_asset": "assets/qr-print-e.svg"},
+    "d": {"path": "/q/d/", "target": "/tools/english-dictation/", "utm_content": "en_dictation", "qr_asset": "assets/qr-print-d.svg"},
+    "s": {"path": "/q/s/", "target": "/tools/english-spelling/", "utm_content": "en_spelling", "qr_asset": "assets/qr-print-s.svg"},
+    "c": {"path": "/q/c/", "target": "/tools/english-flashcards/", "utm_content": "en_cards", "qr_asset": "assets/qr-print-c.svg"},
+    "r": {"path": "/q/r/", "target": "/reading/library/", "utm_content": "reading", "qr_asset": "assets/qr-print-r.svg"}
+  }
+}

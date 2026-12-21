@@ -5,6 +5,16 @@
   const url = new URL(canonical.href);
   const opensInDefaultBrowser = ['/tools/chinese-worksheet/', '/tools/chinese-exam/'].includes(url.pathname);
   if (opensInDefaultBrowser) url.searchParams.set('openExternalBrowser', '1');
+  // GROW-E01 D2: attribute shared links (see edu-hub/utm-links.json). The page's
+  // <link rel="canonical"> and og:url stay clean; only the shared copy carries UTM.
+  const route = url.pathname === '/' ? 'home' : url.pathname === '/reading/' ? 'reading'
+    : url.pathname === '/reading/library/' ? 'reading_library' : url.pathname.startsWith('/reading/') ? 'reading_article'
+    : url.pathname.replace(/^\/(?:tools\/)?|\/$/g, '').replace(/-/g, '_');
+  url.searchParams.set('utm_source', 'site_share');
+  url.searchParams.set('utm_medium', 'share_button');
+  url.searchParams.set('utm_campaign', 'share');
+  url.searchParams.set('utm_content', route);
+  const track = (outcome) => window.wtgTrack?.('share_click', {route, outcome});
 
   const area = document.createElement('div');
   area.className = 'public-share';
@@ -33,12 +43,15 @@
     try {
       if (navigator.share) {
         await navigator.share({title: document.title, url: url.href});
+        track('native');
       } else {
         await navigator.clipboard.writeText(url.href);
         status.textContent = '已複製連結，可貼到 LINE 分享';
+        track('copied');
       }
     } catch (error) {
-      if (error.name === 'AbortError') return;
+      if (error.name === 'AbortError') { track('cancelled'); return; }
+      track('manual');
       if (manualLink) {
         status.textContent = '請複製下方連結再貼到 LINE。';
         manualLink.hidden = false;
