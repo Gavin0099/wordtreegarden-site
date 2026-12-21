@@ -8,7 +8,7 @@
     const toolLabel = cards ? '英文單字卡' : spelling ? '英文拼字練習單' : '英文單字聽寫卷';
     host.innerHTML = `<section class="dictation" aria-label="${toolLabel}製作工具">
       <div class="dictation-editor">
-      <div class="english-pack-picker"><button type="button" id="english-example">一鍵使用範例</button><label for="english-pack">選擇現成字包</label><select id="english-pack"><option value="">請選擇年段與主題</option></select></div>
+      <div class="english-pack-picker"><button type="button" id="english-example">一鍵使用範例</button><label for="english-topic">主題</label><select id="english-topic"><option value="">全部主題</option></select><label for="english-grade">年段</label><select id="english-grade"><option value="">全部年段</option></select><label for="english-pack">選擇現成字包</label><select id="english-pack"><option value="">請選擇教材包</option></select><p id="english-pack-meta" aria-live="polite"></p></div>
       <label for="dictation-input">輸入英文單字</label>
       <p id="dictation-help">每行一個單字或片語。中文提示選填，例如 <strong>cat | 貓</strong>。</p>
       <textarea id="dictation-input" rows="7" aria-describedby="dictation-help dictation-status" placeholder="cat | 貓&#10;sun | 太陽">
@@ -54,12 +54,26 @@
     const picker = host.querySelector('#english-pack');
     const packs = window.EnglishWordPacks;
     const packList = Array.isArray(packs?.packs) ? packs.packs : [];
-    packList.forEach(pack => picker.add(new Option(`${pack.gradeBand}・${pack.topic}`, pack.id)));
+    const topic = host.querySelector('#english-topic');
+    const grade = host.querySelector('#english-grade');
+    const meta = host.querySelector('#english-pack-meta');
+    (packs?.topics || []).forEach(item => topic.add(new Option(item.name, item.name)));
+    ['低年級', '中年級', '高年級'].forEach(value => grade.add(new Option(value, value)));
+    function updatePacks() {
+      const filtered = packs?.filterPacks ? packs.filterPacks({topicGroup: topic.value || undefined, gradeBand: grade.value || undefined}) : packList;
+      picker.replaceChildren(new Option(filtered.length ? '請選擇教材包' : '此條件目前沒有符合的教材包', ''));
+      filtered.forEach(pack => picker.add(new Option(`${pack.gradeBand}・${pack.topic}（${pack.entries.length} 字）`, pack.id)));
+      meta.textContent = filtered.length ? '' : '此篩選條件目前沒有對應教材包，請改選其他主題或年段。';
+    }
+    topic.addEventListener('change', updatePacks);
+    grade.addEventListener('change', updatePacks);
+    updatePacks();
     function applyPack(pack) {
       if (!pack || !packs?.toText) return false;
       if (input.value.trim() && !window.confirm('目前已有輸入內容，換成現成字包會取代這些文字。要繼續嗎？')) return false;
       input.value = packs.toText(pack, cards ? 'cards' : spelling ? 'spelling' : 'dictation');
       input.dispatchEvent(new Event('input', {bubbles:true}));
+      meta.textContent = `${pack.gradeBand}・${pack.topic}：${pack.entries.length} 字${pack.stage === 'basic-300' ? `（含 ${pack.entries.filter(item => item.coreSpelling).length} 個站方建議核心拼寫）；參考 108 課綱基本字詞獨立編選` : '；示範字包'}`;
       status.textContent = '已放入字包，按「產生預覽」即可查看。';
       return true;
     }
@@ -68,7 +82,7 @@
       if (pack && !applyPack(pack)) picker.value = '';
     });
     host.querySelector('#english-example').addEventListener('click', () => {
-      if (packList[0] && applyPack(packList[0])) picker.value = packList[0].id;
+      if (packList[0] && applyPack(packList[0])) { topic.value = ''; grade.value = ''; updatePacks(); picker.value = packList[0].id; meta.textContent = `${packList[0].gradeBand}・${packList[0].topic}：${packList[0].entries.length} 字；示範字包`; }
     });
     const results = host.querySelector('.dictation-results');
     const preview = host.querySelector('[data-dictation-preview]');

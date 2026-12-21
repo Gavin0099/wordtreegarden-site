@@ -25,6 +25,10 @@ allowed_mjs = {hub / 'photo/photo-ocr-assets/ort.wasm.min.mjs',
 assert set(hub.rglob('*.mjs')) <= allowed_mjs
 for name in ('cloudConfig', 'backupData', 'offlineFamilySync', 'indexedDbQueueStorage', 'offlineQueue'):
     assert not list(hub.rglob(name + '.*'))
+for forbidden_source in ('moe-108-basic-1200-pool.json', 'EN-TW01-english-curriculum-rights.md', 'en-tw02-basic-300-spec.json'):
+    assert not list(hub.rglob(forbidden_source)), f'Forbidden source artifact leaked into hub: {forbidden_source}'
+    if legacy is not None:
+        assert not list(legacy.rglob(forbidden_source)), f'Forbidden source artifact leaked into legacy: {forbidden_source}'
 if legacy is not None:
     for name in ('apple.svg', 'sprout.svg', 'tree.svg', 'favicon.png'):
         assert (hub / 'assets' / name).read_bytes() == (legacy / 'assets' / name).read_bytes()
