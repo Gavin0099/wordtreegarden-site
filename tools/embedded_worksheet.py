@@ -50,10 +50,23 @@ async function exportWorksheet(signal = new AbortController().signal, action = '
           "        throw new Error('Missing PDF libraries');")
     patch("new jsPDF('p', 'mm', 'a4'); // Portrait, Millimeters, A4",
           "new jsPDF({orientation:'portrait', unit:'mm', format:pages[0].dataset.paper});")
+    # WebKit's html2canvas pass leaves SVG glyph images blank, so the glyphs are
+    # painted from the decoded originals after the capture instead.
+    patch("""        return html2canvas(page, {""", """        // The clone is measured after rendering, then removed here.
+        const glyphs = { sheet: null, items: [] };
+        return html2canvas(page, {""")
+    patch("""            logging: false,""", """            logging: false,
+            removeContainer: false,""")
     patch("""                sheet.style.width = 'var(--a4-width)';
-                sheet.style.minWidth = 'var(--a4-width)';""",
+                sheet.style.minWidth = 'var(--a4-width)';
+            }
+        });""",
           """                sheet.style.width = 'var(--worksheet-width)';
-                sheet.style.minWidth = 'var(--worksheet-width)';""")
+                sheet.style.minWidth = 'var(--worksheet-width)';
+                collectWorksheetGlyphs(page, sheet, glyphs);
+            }
+        }).then(canvas => drawWorksheetGlyphs(canvas, glyphs))
+            .finally(() => glyphs.sheet?.ownerDocument.defaultView?.frameElement?.remove());""")
     patch("""        if (isMobile) {
             // Mobile Strategy: Handled by window.print() at start
             return;
@@ -87,7 +100,56 @@ async function exportWorksheet(signal = new AbortController().signal, action = '
         sheet.dataset.zhuyin = options.showZhuyin !== false ? 'on' : 'off';
     }
     renderedWorksheetLesson = metadata ? { ...metadata, text: cleanText } : null;""")
-    loader = b'''\nfunction printEmbeddedWorksheet(signal) {
+    loader = b'''
+function collectWorksheetGlyphs(page, sheet, glyphs) {
+    // No layout reads here: WebKit can settle a different clone layout if forced early.
+    glyphs.sheet = sheet;
+    const originals = [...page.querySelectorAll('img')];
+    const clones = [...sheet.querySelectorAll('img')];
+    if (originals.length !== clones.length) return;
+    const view = sheet.ownerDocument.defaultView;
+    clones.forEach((clone, index) => {
+        const image = originals[index];
+        if (!clone.getAttribute('src')?.startsWith('data:image/svg+xml') || !image.complete || !image.naturalWidth) return;
+        const style = view.getComputedStyle(clone);
+        if (style.visibility !== 'visible' || style.display === 'none') return;
+        let opacity = 1;
+        for (let node = clone; node && node !== sheet.parentElement; node = node.parentElement) {
+            opacity *= Number(view.getComputedStyle(node).opacity);
+        }
+        glyphs.items.push({ image, clone, style, opacity });
+        clone.style.visibility = 'hidden';
+    });
+}
+function drawWorksheetGlyphs(canvas, glyphs) {
+    if (!glyphs.items.length) return canvas;
+    const base = glyphs.sheet.getBoundingClientRect();
+    const scale = canvas.width / base.width;
+    const context = canvas.getContext('2d');
+    context.save();
+    context.setTransform(1, 0, 0, 1, 0, 0);
+    for (const { image, clone, style, opacity } of glyphs.items) {
+        const box = clone.getBoundingClientRect();
+        const px = name => parseFloat(style[name]) || 0;
+        let x = box.left - base.left + px('borderLeftWidth') + px('paddingLeft');
+        let y = box.top - base.top + px('borderTopWidth') + px('paddingTop');
+        let width = box.width - px('borderLeftWidth') - px('paddingLeft') - px('paddingRight') - px('borderRightWidth');
+        let height = box.height - px('borderTopWidth') - px('paddingTop') - px('paddingBottom') - px('borderBottomWidth');
+        if (width <= 0 || height <= 0) continue;
+        if (style.objectFit === 'contain') {
+            const fit = Math.min(width / image.naturalWidth, height / image.naturalHeight);
+            x += (width - image.naturalWidth * fit) / 2;
+            y += (height - image.naturalHeight * fit) / 2;
+            width = image.naturalWidth * fit;
+            height = image.naturalHeight * fit;
+        }
+        context.globalAlpha = opacity;
+        context.drawImage(image, x * scale, y * scale, width * scale, height * scale);
+    }
+    context.restore();
+    return canvas;
+}
+function printEmbeddedWorksheet(signal) {
     return new Promise((resolve, reject) => {
         const cleanup = () => {
             window.removeEventListener('afterprint', closed);

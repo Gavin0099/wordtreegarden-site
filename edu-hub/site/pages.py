@@ -148,6 +148,7 @@ def page_metadata(page, route, origin, static):
             '<link rel="icon" href="/assets/brand-mark.svg" type="image/svg+xml">\n'
             '<link rel="apple-touch-icon" href="/assets/brand-180.png">\n'
             '<link rel="manifest" href="/assets/brand.webmanifest">\n'
+            '<meta name="theme-color" content="#173c34">\n'
             f'{canonical}{og}{referrer}{policy}')
 
 
