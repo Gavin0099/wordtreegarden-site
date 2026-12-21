@@ -60,10 +60,10 @@
     (packs?.topics || []).forEach(item => topic.add(new Option(item.name, item.name)));
     ['低年級', '中年級', '高年級'].forEach(value => grade.add(new Option(value, value)));
     function updatePacks() {
-      picker.replaceChildren(new Option('請選擇教材包', ''));
       const filtered = packs?.filterPacks ? packs.filterPacks({topicGroup: topic.value || undefined, gradeBand: grade.value || undefined}) : packList;
+      picker.replaceChildren(new Option(filtered.length ? '請選擇教材包' : '此條件目前沒有符合的教材包', ''));
       filtered.forEach(pack => picker.add(new Option(`${pack.gradeBand}・${pack.topic}（${pack.entries.length} 字）`, pack.id)));
-      meta.textContent = '';
+      meta.textContent = filtered.length ? '' : '此篩選條件目前沒有對應教材包，請改選其他主題或年段。';
     }
     topic.addEventListener('change', updatePacks);
     grade.addEventListener('change', updatePacks);
@@ -73,7 +73,7 @@
       if (input.value.trim() && !window.confirm('目前已有輸入內容，換成現成字包會取代這些文字。要繼續嗎？')) return false;
       input.value = packs.toText(pack, cards ? 'cards' : spelling ? 'spelling' : 'dictation');
       input.dispatchEvent(new Event('input', {bubbles:true}));
-      meta.textContent = `${pack.gradeBand}・${pack.topic}：${pack.entries.length} 字${pack.stage === 'basic-300' ? `，核心拼寫 ${pack.entries.filter(item => item.coreSpelling).length} 字；來源為 108 課綱基礎 300 字` : '；示範字包'}`;
+      meta.textContent = `${pack.gradeBand}・${pack.topic}：${pack.entries.length} 字${pack.stage === 'basic-300' ? `（含 ${pack.entries.filter(item => item.coreSpelling).length} 個站方建議核心拼寫）；參考 108 課綱基本字詞獨立編選` : '；示範字包'}`;
       status.textContent = '已放入字包，按「產生預覽」即可查看。';
       return true;
     }

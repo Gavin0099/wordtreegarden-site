@@ -22,6 +22,11 @@ with sync_playwright() as p:
             page.goto(f'{base}/tools/{route}/', wait_until='networkidle')
             assert page.locator('#english-topic option').count() == 13
             assert page.locator('#english-pack option').count() == 37
+            page.locator('#english-topic').select_option(label='情緒與感受')
+            page.locator('#english-grade').select_option(label='中年級')
+            assert page.locator('#english-pack option').count() == 1
+            expect(page.locator('#english-pack-meta')).to_contain_text('沒有對應教材包')
+            page.locator('#english-grade').select_option('')
             page.locator('#english-topic').select_option(label='食物與水果')
             topic_count = page.locator('#english-pack option').count()
             assert 1 < topic_count < 37
@@ -29,7 +34,7 @@ with sync_playwright() as p:
             assert 1 < page.locator('#english-pack option').count() < topic_count
             page.locator('#english-pack').select_option('tw-food-1')
             assert 'apple' in page.locator('#dictation-input').input_value()
-            expect(page.locator('#english-pack-meta')).to_contain_text('108 課綱')
+            expect(page.locator('#english-pack-meta')).to_contain_text('參考 108 課綱基本字詞獨立編選')
             page.locator('#dictation-generate').click()
             assert page.locator('[data-dictation-preview] article').count() > 0
             page.locator('#dictation-input').fill('')
