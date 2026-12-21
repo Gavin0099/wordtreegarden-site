@@ -27,15 +27,27 @@
   };
   box.addEventListener('change', () => {
     if (!store) return render();
+    try {
+      if (box.checked) store.removeItem(KEY);
+      else store.setItem(KEY, '1');
+    } catch (_) {
+      if (box.checked) {
+        box.checked = false;
+        say('無法更新瀏覽器儲存設定，請稍後再試。');
+      } else {
+        dispatchEvent(new CustomEvent('wtg:analytics-optout'));
+        say('本頁已暫停統計，但無法在瀏覽器保存設定。');
+      }
+      return;
+    }
     if (box.checked) {
-      store.removeItem(KEY);
       render();
       say('已恢復統計，下次開啟頁面時生效。');
     } else {
-      store.setItem(KEY, '1');
       dispatchEvent(new CustomEvent('wtg:analytics-optout'));
       render();
     }
   });
+  window.addEventListener('storage', (e) => { if (e.key === KEY || e.key === null) render(); });
   render();
 })();

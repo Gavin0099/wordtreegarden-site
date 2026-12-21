@@ -59,7 +59,11 @@
   for (const event of track.buffer) forward(event);
   addEventListener('wtg:track', (e) => forward(e.detail));
   // Turned off on /privacy/ while this page is open: stop at once, not only on the next page.
-  addEventListener('wtg:analytics-optout', () => { stopped = true; window['ga-disable-' + MEASUREMENT_ID] = true; });
+  const stop = () => { stopped = true; window['ga-disable-' + MEASUREMENT_ID] = true; };
+  addEventListener('wtg:analytics-optout', stop);
+  window.addEventListener('storage', (e) => {
+    if ((e.key === OPT_OUT_KEY && e.newValue === '1') || (e.key === null && chosenOff())) stop();
+  });
 
   const script = document.createElement('script');
   script.async = true;
