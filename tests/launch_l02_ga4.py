@@ -22,11 +22,20 @@ GTM = 'googletagmanager.com'
 
 # --- static checks on the shipped build ---------------------------------------
 ga4 = (site / 'ga4.js').read_text(encoding='utf-8')
+# The one allowed storage access: reading the per-browser opt-out key set on /privacy/.
+ALLOWED_READ = "window.localStorage.getItem(OPT_OUT_KEY)"
+assert ga4.count(ALLOWED_READ) == 1 and "const OPT_OUT_KEY = 'wtg-analytics-optout';" in ga4, 'opt-out check missing'
+ga4_scan = ga4.replace(ALLOWED_READ, '')
+choice = (site / 'analytics-choice.js').read_text(encoding='utf-8')
+for forbidden in ('fetch(', 'sendBeacon', 'XMLHttpRequest', 'document.cookie', 'sessionStorage', 'gtag', 'dataLayer'):
+    assert forbidden not in choice, ('analytics-choice.js', forbidden)
+privacy = (site / 'privacy' / 'index.html').read_text(encoding='utf-8')
+assert 'id="analytics-choice"' in privacy and 'src="/analytics-choice.js"' in privacy, 'privacy page lacks the opt-out switch'
 assert re.search(r"const MEASUREMENT_ID = '(?:G-[A-Z0-9]{6,12})?';", ga4), 'MEASUREMENT_ID line must stay a single literal'
 assert "const HOST = 'wordtreegarden.com';" in ga4 and 'location.hostname !== HOST' in ga4, 'adapter must be limited to the production host'
 for forbidden in ('localStorage', 'sessionStorage', 'document.cookie', 'document.title', 'innerText', 'textContent',
                   '.value', 'user_id', 'set_user', 'XMLHttpRequest', 'sendBeacon', 'location.href', 'location.search', 'location.hash'):
-    assert forbidden not in ga4, forbidden
+    assert forbidden not in ga4_scan, forbidden
 with_ga4, without = 0, 0
 for page in site.rglob('*.html'):
     html = page.read_text(encoding='utf-8', errors='ignore')
@@ -160,6 +169,40 @@ try:
             p.wait_for_load_state('networkidle')
             assert not hits and p.evaluate('window.dataLayer === undefined'), (name, hits)
         print('PASS negative: DNT and GPC load nothing from Google')
+
+        # Opt-out switch on /privacy/: stops this page at once and every later page.
+        hits = []
+        ctx = context(browser, base, gtm=hits)
+        p = ctx.new_page()
+        p.goto(base + '/privacy/')
+        p.wait_for_function('window.__gtagLoaded === true')
+        assert p.is_checked('#analytics-choice') and p.is_enabled('#analytics-choice')
+        before = len([e for e in layer(p) if e[0] == 'event'])
+        p.uncheck('#analytics-choice')
+        assert p.evaluate("localStorage.getItem('wtg-analytics-optout')") == '1'
+        assert p.evaluate(f"window['ga-disable-{TEST_ID}'] === true")
+        p.evaluate("window.wtgTrack('pwa_install', {outcome: 'accepted'})")
+        assert len([e for e in layer(p) if e[0] == 'event']) == before, 'event forwarded after opt-out'
+        assert '已停止' in p.inner_text('#analytics-choice-status')
+        hits.clear()
+        p.goto(base + '/tools/chinese-exam/')
+        p.wait_for_load_state('networkidle')
+        assert not hits and p.evaluate('window.dataLayer === undefined'), ('opted out', hits)
+        p.goto(base + '/privacy/')
+        p.wait_for_load_state('networkidle')
+        assert not p.is_checked('#analytics-choice')
+        p.check('#analytics-choice')
+        assert p.evaluate("localStorage.getItem('wtg-analytics-optout')") is None
+        hits.clear()
+        p.goto(base + '/tools/chinese-exam/')
+        p.wait_for_function('window.__gtagLoaded === true')
+        assert len(hits) == 1, hits
+        ctx.close()
+        dnt = context(browser, base, init="Object.defineProperty(navigator, 'globalPrivacyControl', {get: () => true});").new_page()
+        dnt.goto(base + '/privacy/')
+        dnt.wait_for_load_state('networkidle')
+        assert dnt.is_disabled('#analytics-choice') and not dnt.is_checked('#analytics-choice')
+        print('PASS opt-out: privacy switch stops GA4 on this page and later pages; re-enabling restores it; GPC shows it as off')
 
         private = [r for r in ('/account/', '/workbench/', '/teacher/', '/photo/', '/zh-worksheet/', '/beta/')
                    if (patched / r.strip('/') / 'index.html').is_file()]

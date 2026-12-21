@@ -11,7 +11,7 @@
     <main id="main" class="account-page">
       <section class="intro">
         <h1>字樹花園網站隱私權政策</h1>
-        <p>版本日期：2026-12-15</p>
+        <p>版本日期：2026-12-21</p>
         <p>這份政策說明由字樹花園站方營運的網站如何處理使用資料。網站可供家長和孩子免登入使用；家庭同步是選用功能，是否可用依網站設定而定。</p>
       </section>
       <section class="editor account-section">
@@ -41,7 +41,10 @@
         <p>為了解哪些練習工具較常被使用，以及家長從哪些管道（例如 LINE、Facebook 社團、搜尋引擎、紙本 QR Code）找到網站，公開頁面使用 Google Analytics 4 統計使用情況。只有首頁、學習資源、閱讀文章和公開工具頁會啟用；家長練習桌、帳號、家庭同步、照片辨識等頁面不會載入。</p>
         <p>傳送的內容只有：頁面路徑、推廣來源標記（UTM）、外部來源網站的網域，以及功能操作的類別，例如「產生國字練習紙」「發起列印」「儲存 PDF」「分享」。不會傳送孩子姓名、輸入的生字或單字、錯題、課次選擇、帳號或家庭資料。「發起列印」只代表按下列印，不代表實際印出。</p>
         <p>Google Analytics 會在瀏覽器設定第一方 Cookie（例如 <code>_ga</code>）來區分不同造訪，Google 也會處理 IP 位址等連線資訊。站方已關閉 Google 信號和廣告個人化，統計資料不用於廣告；事件資料保留 2 個月。</p>
-        <p>瀏覽器開啟「不要追蹤」（Do Not Track）或 Global Privacy Control 時，網站不會載入 Google Analytics。您也可以使用 Google 提供的 Analytics 停用外掛程式。</p>
+        <p>瀏覽器開啟「不要追蹤」（Do Not Track）或 Global Privacy Control 時，網站不會載入 Google Analytics。您也可以用下方開關，讓這台瀏覽器不再統計；這個選擇只存在這台瀏覽器，換裝置或清除網站資料後需要重新設定。也可以使用 Google 提供的 Analytics 停用外掛程式。</p>
+        <p class="analytics-choice"><label><input type="checkbox" id="analytics-choice" checked disabled /> 在這台瀏覽器統計我的網站使用</label></p>
+        <p id="analytics-choice-status" class="hint" role="status" aria-live="polite">開關需要啟用 JavaScript。</p>
+        <script defer src="/analytics-choice.js"></script>
       </section>
       <section class="editor account-section" id="support">
         <h2>資料選擇與使用支援</h2>
