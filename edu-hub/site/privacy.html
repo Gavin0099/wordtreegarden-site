@@ -34,7 +34,14 @@
       <section class="editor account-section">
         <h2>離線使用與網站連線</h2>
         <p>PWA Service Worker（/sw.js）只快取允許清單中的公開靜態資源；帳號、練習桌及同步等私人資料不由它快取。網站可能提供課文目錄檔案，但基於資料使用限制，這些檔案不納入 Service Worker 離線快取。瀏覽器本身的儲存與家庭同步的離線佇列另行運作。</p>
-        <p>網站託管與網域服務（例如 GitHub Pages 及 DNS 服務）可能產生基本連線紀錄，例如 IP 位址、請求時間和請求資源，依各服務提供者的做法處理。網站程式未加入第三方廣告追蹤器；使用 Google 登入等外部服務時，也會與該服務連線。</p>
+        <p>網站託管與網域服務（例如 GitHub Pages 及 DNS 服務）可能產生基本連線紀錄，例如 IP 位址、請求時間和請求資源，依各服務提供者的做法處理。網站未加入廣告追蹤器或廣告投放程式；使用 Google 登入等外部服務時，也會與該服務連線。公開頁面的使用統計請見下一段。</p>
+      </section>
+      <section class="editor account-section" id="analytics">
+        <h2>網站使用統計（Google Analytics 4）</h2>
+        <p>為了解哪些練習工具較常被使用，以及家長從哪些管道（例如 LINE、Facebook 社團、搜尋引擎、紙本 QR Code）找到網站，公開頁面使用 Google Analytics 4 統計使用情況。只有首頁、學習資源、閱讀文章和公開工具頁會啟用；家長練習桌、帳號、家庭同步、照片辨識等頁面不會載入。</p>
+        <p>傳送的內容只有：頁面路徑、推廣來源標記（UTM）、外部來源網站的網域，以及功能操作的類別，例如「產生國字練習紙」「發起列印」「儲存 PDF」「分享」。不會傳送孩子姓名、輸入的生字或單字、錯題、課次選擇、帳號或家庭資料。「發起列印」只代表按下列印，不代表實際印出。</p>
+        <p>Google Analytics 會在瀏覽器設定第一方 Cookie（例如 <code>_ga</code>）來區分不同造訪，Google 也會處理 IP 位址等連線資訊。站方已關閉 Google 信號和廣告個人化，統計資料不用於廣告；事件資料保留 2 個月。</p>
+        <p>瀏覽器開啟「不要追蹤」（Do Not Track）或 Global Privacy Control 時，網站不會載入 Google Analytics。您也可以使用 Google 提供的 Analytics 停用外掛程式。</p>
       </section>
       <section class="editor account-section" id="support">
         <h2>資料選擇與使用支援</h2>
