@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <title>The Red Hat｜內部預覽</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="unified.css">
+  <link rel="stylesheet" href="preview.css">
+  <script type="module" src="preview.js"></script>
+</head>
+<body class="story-preview">
+  <header class="unified-header">
+    <div class="preview-header">
+      <span class="unified-brand">字樹花園</span>
+      <span class="preview-notice">內部預覽，未公開</span>
+    </div>
+  </header>
+  <main class="preview-main">
+    <section id="reader" class="reader wtg-card" aria-labelledby="reader-title">
+      <div class="reader-grid">
+        <div class="reader-copy">
+          <p id="page-number" class="page-number" aria-live="polite"></p>
+          <h1 id="reader-title" tabindex="-1"></h1>
+          <div id="page-content"></div>
+        </div>
+        <div id="artwork" hidden></div>
+      </div>
+      <nav class="reader-navigation" aria-label="繪本翻頁">
+        <button id="previous" class="wtg-action" type="button">上一頁</button>
+        <button id="next" class="wtg-action wtg-primary" type="button">開始閱讀</button>
+      </nav>
+    </section>
+    <section id="practice" class="practice" aria-labelledby="practice-title" hidden>
+      <header class="practice-heading">
+        <button id="back-to-story" class="wtg-action" type="button">回到故事</button>
+        <h1 id="practice-title" tabindex="-1">讀後練習</h1>
+      </header>
+      <section class="activity wtg-card" aria-labelledby="cards-title">
+        <h2 id="cards-title">單字卡</h2>
+        <p>先想想單字的意思，再翻開卡片。</p>
+        <div id="word-cards" class="word-cards"></div>
+      </section>
+      <section class="activity wtg-card" aria-labelledby="spelling-title">
+        <h2 id="spelling-title">拼字填空</h2>
+        <p>填入每題缺少的英文字母。</p>
+        <div id="spelling" class="question-grid"></div>
+      </section>
+      <section class="activity wtg-card" aria-labelledby="order-title">
+        <h2 id="order-title">故事排序</h2>
+        <p id="order-prompt"></p>
+        <ol id="order-cards" class="order-cards"></ol>
+        <button id="check-order" class="wtg-action" type="button">檢查排序</button>
+        <div id="order-feedback" class="answer-feedback" role="status"></div>
+      </section>
+      <section class="activity wtg-card" aria-labelledby="comprehension-title">
+        <h2 id="comprehension-title">閱讀理解</h2>
+        <div id="comprehension" class="question-grid"></div>
+      </section>
+      <details id="parent-answers" class="activity wtg-card">
+        <summary class="wtg-text">家長答案</summary>
+        <div id="parent-content"></div>
+      </details>
+    </section>
+    <noscript>請啟用 JavaScript 以閱讀和作答。</noscript>
+  </main>
+</body>
+</html>

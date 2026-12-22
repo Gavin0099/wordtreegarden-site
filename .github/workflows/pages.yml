@@ -151,6 +151,12 @@ jobs:
         run: |
           python -m pip install -r requirements-test.txt
           python -m playwright install --with-deps chromium
+      - name: Check internal shared story preview and release isolation
+        if: github.event_name == 'pull_request'
+        run: |
+          if ! command -v google-chrome >/dev/null; then python -m playwright install chrome; fi
+          python -B -X utf8 tests/story_share_preview.py --release \
+            "$RUNNER_TEMP/hub" "$RUNNER_TEMP/legacy" "$RUNNER_TEMP/family" "$RUNNER_TEMP/paused-family"
       - name: Check Family draft resend after HTTP 400
         if: github.event_name == 'pull_request'
         run: python -B -X utf8 tests/r11ux_family_resend_browser.py --directory "$RUNNER_TEMP/family" --channel chromium --receipt "$RUNNER_TEMP/family-resend.json"
