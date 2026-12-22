@@ -96,10 +96,13 @@ function validateSnapshot(snapshot) {
   for (const item of [snapshot.subjects.zh, snapshot.subjects.en]) {
     if (item !== null && item?.source !== "personal-input") throw storeError();
   }
-  for (const [slug, item] of Object.entries(snapshot.reading)) {
-    if (item?.source !== "original-reading" || !ReadingProgress.lessonFor(slug)) throw storeError();
-    // Content IDs which changed are retained for restore/history. ReadingProgress
-    // validates the installed version again when an individual story is opened.
+  const readingEntries = Object.entries(snapshot.reading);
+  if (readingEntries.length > 300) throw storeError();
+  for (const [slug, item] of readingEntries) {
+    if (item?.source !== "original-reading" || slug.length > 80 || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) throw storeError();
+    // Future/unknown valid slugs and changed content IDs are retained for
+    // forward-compatible restore/history so one newer reading entry never blocks
+    // Chinese/English sync; ReadingProgress validates the installed version on open.
   }
   if (Object.hasOwn(snapshot, "curriculumPreference")) validatePreference(snapshot.curriculumPreference);
   return snapshot;

@@ -35,3 +35,11 @@ GitHub Actions repository variable `SUPABASE_PUBLISHABLE_KEY` 設為原國語專
 1. 在既有專案以唯讀方式核對五份來源 migration 已實際套用、預期的舊家庭及主要孩子資料仍可讀，並留存受控的回復點。
 2. 擁有者明確核准已審查的增量 SQL 雜湊後，才在原專案套用。僅開放既有身分的受限 HTTPS 預覽，核對精確回呼及公開金鑰。校驗 SQL grants、RLS 及舊備份／複習記錄回歸。
 3. 兩個許可範圍內的合成試用帳號及兩部裝置完成 Google 登入、同一孩子跨裝置接續、不同帳號及孩子隔離、離線再送、衝突和備份還原。若有異常，先關閉受限預覽並保存待確認資料，資料庫回復另由擁有者核准。
+
+### Family Snapshot v1 驗證相容性更新
+
+在 `20261212000000_hub_learning_v1.sql` 之後套用 `20261222000000_hub_learning_v1_contract_sync.sql`。英文每項上限由 48 提高至 100 字元，適用於目前與上一份教材，避免內建長句使 `hub_save_child_v1` 以 `invalid_hub_learning` 拒絕整份 Snapshot。
+
+閱讀進度接受最長 80 字元的小寫英數 kebab-case slug，每份 Snapshot 最多 300 篇。現有 42 篇文章的 slug 均符合規則。新版文章在閱讀頁仍使用本機進度，家庭備份還原則會依完整閱讀目錄驗證。增量只替換兩個驗證函式，沿用 v1 資料格式、國語驗證、既有 Snapshot 與權限。
+
+正式套用前依 migration 檔尾步驟核對現況、備份、執行契約測試並以隔離的 PostgreSQL 演練。由擁有者核准 SQL 雜湊後才可套用。若需回退，另行執行檔尾的 Rollback SQL。已儲存的 Snapshot 會保留，但含有超過 48 字元的英文項目或原 12 篇以外的閱讀 slug 時，後續儲存可能遭拒，回退前須先保全這些資料。
