@@ -38,6 +38,15 @@ def assert_no_overflow(page, width):
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), f'Horizontal overflow at {width}px'
 
 
+def wait_until(page, expression):
+    # wait_for_function evaluates strings inside the page, which the site CSP blocks in Chromium.
+    for _ in range(100):
+        if page.evaluate(expression):
+            return
+        page.wait_for_timeout(100)
+    raise AssertionError(f'Timed out: {expression}')
+
+
 def check_art(page, story_id, width):
     image = page.locator('.student-sheet .story-exam-art')
     slug = STORY_ART.get(story_id)
@@ -153,7 +162,7 @@ def check_story_exam(page, base, width):
     check_art(page, 'my-pet-cat', width)
     page.evaluate('window.print = () => { window.storyPrintRequested = true; }')
     print_button.click()
-    page.wait_for_function('window.storyPrintRequested === true')
+    wait_until(page, 'window.storyPrintRequested === true')
 
     if width == 1440:
         topic.select_option('')
@@ -192,13 +201,13 @@ def check_print_waits_for_art(browser, base, fail_image):
         assert len(held_requests) == 1
         if fail_image:
             held_requests[0].abort()
-            page.wait_for_function('window.printedArt === 0')
+            wait_until(page, 'window.printedArt === 0')
             expect(image).to_have_count(0)
             assert_no_overflow(page, 390)
             check_pdf(page, 'My Breakfast', with_answers=False)
         else:
             held_requests[0].continue_()
-            page.wait_for_function('window.printedArt === 960')
+            wait_until(page, 'window.printedArt === 960')
         expect(button).to_be_enabled()
     finally:
         page.close()
