@@ -61,6 +61,39 @@ try:
                 page.goto(base + path)
                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), (width, path)
                 assert page.locator('img').evaluate_all('(es) => es.every(e => !e.complete || e.naturalWidth > 0)')
+        page.set_viewport_size({'width': 390, 'height': 900})
+        diagrams = (
+            ('rice-terrace-water', ''),
+            ('urban-heat-island-trees', ''),
+            ('rice-terrace-water', '?lesson=urban-heat-island-trees'),
+        )
+        for slug, query in diagrams:
+            page.goto(base + f'/reading/{slug}/{query}')
+            diagram = page.locator('#reading-diagram')
+            expect(diagram).to_be_hidden()
+            expect(page.locator('.lesson-cover.hero-art')).to_be_visible()
+            while page.locator('#story-next').is_visible():
+                page.locator('#story-next').click()
+            page.locator('#story-questions').click()
+            answers = page.evaluate('questions.map(item => item.correct)')
+            for index, answer in enumerate(answers):
+                question = page.locator(f'#question-{index + 1}')
+                expect(diagram).to_be_hidden()
+                question.locator('input').nth(answer).check()
+                question.locator('[data-check]').click()
+                if index < len(answers) - 1:
+                    question.locator('[data-next]').click()
+            if query:
+                expect(diagram).to_be_hidden()
+                continue
+            expect(diagram).to_be_visible()
+            image = diagram.locator('img')
+            image.scroll_into_view_if_needed()
+            image.evaluate('(img) => img.decode()')
+            box = image.bounding_box()
+            assert box and 0 < box['width'] <= 390 and abs(box['width'] / box['height'] - 1.5) < .02
+            question.locator('input').nth((answer + 1) % 3).check()
+            expect(diagram).to_be_hidden()
         for width, minimum in ((390, 300), (1440, 500)):
             page.set_viewport_size({'width': width, 'height': 900})
             page.goto(base + '/reading/low-story/')

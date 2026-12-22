@@ -156,6 +156,10 @@ def _reading_art():
 
 
 READING_ART = _reading_art()
+READING_DIAGRAMS = {
+    "rice-terrace-water": ("/assets/diagrams/diagram-rice-terrace.svg", "雨落在山坡上，梯田的田面沿坡地逐層排列。"),
+    "urban-heat-island-trees": ("/assets/diagrams/diagram-urban-heat-island.svg", "對照日照下的柏油與樓房，以及有行道樹和綠屋頂的街景。"),
+}
 
 
 def reading_description(lesson):
@@ -174,6 +178,18 @@ def reading_hero(slug, lesson=None):
     width, height = art["size"]
     return (f'<img class="hero-art" src="{escape(art["src"], quote=True)}" width="{width}" height="{height}" '
             f'fetchpriority="high" alt="{escape(art["alt"], quote=True)}">')
+
+
+def reading_diagram(slug):
+    if slug not in READING_DIAGRAMS:
+        return ""
+    src, alt = READING_DIAGRAMS[slug]
+    return (f'<figure id="reading-diagram" class="reading-diagram" data-lesson="{escape(slug, quote=True)}" hidden>'
+            '<figcaption>讀後圖解</figcaption>'
+            f'<img src="{escape(src, quote=True)}" width="900" height="600" loading="lazy" alt="{escape(alt, quote=True)}">'
+            '</figure>')
+
+
 PAGES.update({
     "resources": Page("resources", "學習資源", "依科目選擇國語、英文與閱讀練習。"),
     "privacy": Page("privacy", "網站隱私權政策", "了解字樹花園網站的本機資料、選用同步與隱私選擇。"),
@@ -201,6 +217,8 @@ SITE_FILES = {"common-words.js", "phonetic-fallback.js", "phonetic-fallback-data
               "assets/reading-magnet.webp", "assets/reading-water-drops.webp", "assets/reading-seeds-travel.webp",
               "assets/reading-library-sign.webp", "assets/reading-rain-preparation.webp", "assets/reading-plant-care.webp",
               "assets/reading-crosswalk.webp",
+              "assets/diagrams/diagram-rice-terrace.svg", "assets/diagrams/diagram-urban-heat-island.svg",
+              "assets/diagrams/diagram-moon-phases.svg",
               "assets/share.png", "assets/app-share.png", "assets/r9-worksheet.webp", "assets/r9-dictation.webp",
               "assets/r9-exam.webp", "assets/r9-reading.webp", "assets/app-store-zh-tw.svg",
               "assets/app-iphone-garden.webp", "assets/app-iphone-spelling.webp"}
@@ -340,7 +358,7 @@ def render_page(site, route, origin=None, *, static=False):
             stems = "".join(f"<li>{escape(item['q'])}</li>" for item in lesson["questions"])
             preview = (f'<section class="question-preview" aria-label="本篇練習題目"><h2>本篇 {len(lesson["questions"])} 題練習</h2>'
                        f'<ol>{stems}</ol><p>讀完文章後逐題作答；答案與文章線索會在作答回饋和家長解答中提供。</p></section>')
-            html = html.replace('<div id="questions"></div>', f'<div id="questions">{preview}</div>', 1)
+            html = html.replace('<div id="questions"></div>', f'<div id="questions">{preview}</div>{reading_diagram(slug)}', 1)
         return html
     if page.subject == "reading-library":
         bands = {"low": "低年級", "middle": "中年級", "high": "高年級"}
