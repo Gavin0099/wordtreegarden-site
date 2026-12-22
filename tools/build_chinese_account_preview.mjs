@@ -27,7 +27,8 @@ function wireFamilyPreview(hub, target, read, project, production) {
     const helpers = ["reading-lessons.js", "reading-progress.js"]
       .filter(file => !html.includes(`src="/${file}"`))
       .map(file => `<script defer src="/${file}"></script>`).join("");
-    const bootstrap = name.startsWith("teacher/") ? "" : '<script src="/account/family-bootstrap.js"></script>';
+    const deferredBootstrap = ["index.html", "reading/library/index.html", "tools/chinese-exam/index.html"].includes(name);
+    const bootstrap = name.startsWith("teacher/") ? "" : `<script${deferredBootstrap ? " defer" : ""} src="/account/family-bootstrap.js"></script>`;
     const hashes = Array.from(html.matchAll(/<script(?: [^>]*)?>([\s\S]*?)<\/script>/gi))
       .map(match => match[1]).filter(Boolean)
       .map(script => "'sha256-" + createHash("sha256").update(script.replaceAll("\r\n","\n")).digest("base64") + "'");
