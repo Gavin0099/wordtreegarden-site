@@ -69,3 +69,14 @@
 - Validation boundary: 本機 Chrome：建置、check_site_build、wavec_reading_ui、library_filters、funnel07、waveb_uiux、seo、d3b_site_pwa、perf03 與 Node 測試 exit 0；六張雜湊核對一致。NOT CLAIMED：owner 美術核准、正式站
 - Next action: PR 105 合併後，owner 看圖核准再合併第二批
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:608d53e9333a68beb5d494923aded12550a218e1ad5f231b70ecfc461c145934 -->
+### Canonical memory checkpoint — cli-20261223-010544
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `608d53e9333a68beb5d494923aded12550a218e1ad5f231b70ecfc461c145934`
+- Commit binding: `5fbfa20` (bound)
+- Record: READ-ART-08：六張閱讀插畫接入，覆蓋 39/60。分工表與夜市初版人物數與文章不符，重畫後通過。
+- Validation boundary: 本機 Chrome：建置、check_site_build、wavec_reading_ui、library_filters、funnel07、waveb_uiux、seo、d3b_site_pwa、perf03 與 Node 測試 exit 0；六張雜湊一致。NOT CLAIMED：owner 美術核准、正式站
+- Next action: PR 105、108 合併後，owner 看圖核准再合併
+- PLAN reconciliation: `not_applicable`
