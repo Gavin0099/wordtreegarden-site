@@ -87,7 +87,15 @@ export function mountContextExam({loadReadings, phraseReadings, invalidate, edit
   $('ctx-save-article').addEventListener('click',()=>saveArticle()); $('ctx-save-copy').addEventListener('click',()=>saveArticle(true));
   $('ctx-save-article').disabled=$('ctx-save-copy').disabled=true; $('ctx-saved-list').hidden=true;
   window.addEventListener('storage', e=>{if(e.key===storageKey() && savedId && checkedLessonScope()?.value===owner && !records().some(x=>x.id===savedId)) { savedId=null; saveDraft(); }});
+  const loadingUnverified = () => {
+    const bridge = window.EduFamilyLearning;
+    return (bridge?.loadPending || bridge?.loadFailed) && !checkedLessonScope();
+  };
   function guardedScopeCheck() {
+    if (loadingUnverified()) {
+      userTypedBeforeReady = false;
+      pendingGenerate = false;
+    }
     if (readToolScope().status === 'transient') {
       editorScopeValid();
       return;
@@ -191,7 +199,7 @@ export function mountContextExam({loadReadings, phraseReadings, invalidate, edit
     });
     root.scrollTop = scroll;
   }
-  for (const id of ['ctx-targets-input','ctx-title','ctx-article']) $(id).addEventListener('input',()=>{if(owner===undefined && scopeKey===null) userTypedBeforeReady=true; if(id==='ctx-article' && !(lessonStory && $('ctx-article').value===lessonStory.paragraphs.join('\n'))) { for(const o of occurrences) { Array.from(o.text).forEach((c,i)=>{ if(!o.touched?.[i] && readings(c).length>1) o.readings[i]=''; }); } } if(id==='ctx-title' || id==='ctx-article') { if(id==='ctx-article' && $('ctx-article').value!==lessonStory?.paragraphs.join('\n')) lessonStory=null; sample=null; sourceLabel(); $('ctx-use-lesson-story').hidden=!findLessonStory(lessonMeta); } scan(); dirty();});
+  for (const id of ['ctx-targets-input','ctx-title','ctx-article']) $(id).addEventListener('input',()=>{if(owner===undefined && scopeKey===null && !loadingUnverified()) userTypedBeforeReady=true; if(id==='ctx-article' && !(lessonStory && $('ctx-article').value===lessonStory.paragraphs.join('\n'))) { for(const o of occurrences) { Array.from(o.text).forEach((c,i)=>{ if(!o.touched?.[i] && readings(c).length>1) o.readings[i]=''; }); } } if(id==='ctx-title' || id==='ctx-article') { if(id==='ctx-article' && $('ctx-article').value!==lessonStory?.paragraphs.join('\n')) lessonStory=null; sample=null; sourceLabel(); $('ctx-use-lesson-story').hidden=!findLessonStory(lessonMeta); } scan(); dirty();});
   for (const id of ['ctx-mode','ctx-body-zhuyin']) $(id).addEventListener('change',dirty);
   function applyLesson(meta, items) {
     if (meta !== lessonMeta || items) lessonItems = items || null;
@@ -240,6 +248,7 @@ export function mountContextExam({loadReadings, phraseReadings, invalidate, edit
   function render(role='child') {if(!validScope() || !currentSnapshot()) return; $('child').setAttribute('aria-pressed',String(role==='child'));$('answers').setAttribute('aria-pressed',String(role==='answers'));$('pages').replaceChildren(renderContextExamSheet(snapshot,{role:role==='child'?'student':'answers',showBodyZhuyin:$('ctx-body-zhuyin').checked,bodyReadings:Object.fromEntries(Array.from(new Set(paragraphs().join(''))).map(c=>[c,readings(c)]).filter(([,r])=>r.length===1).map(([c,r])=>[c,r[0]]))}));}
   function runGenerate(allowPartial=false){
     delete $('ctx-status').dataset.tone;
+    if (loadingUnverified()) return;
     if(scopeKey===null && owner===undefined && checkedLessonScope()===null) { pendingGenerate=true; $('ctx-status').textContent='正在確認使用身分，確認後將自動產生考卷…'; Promise.resolve().then(guardedScopeCheck); return; }
     if(!validScope()) return;
     if(!$('ctx-title').value.trim()) { $('ctx-status').textContent='請填寫文章標題。'; return; }

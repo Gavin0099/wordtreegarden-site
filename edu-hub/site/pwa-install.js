@@ -8,6 +8,9 @@
   // Facebook/Instagram have no reliable external-browser handoff from a web
   // page, so show manual steps plus copy-URL fallback instead of a same-URL
   // link that would falsely imply a transfer.
+  const printStyle = document.createElement('style');
+  printStyle.textContent = '@media print { [data-pwa-install], [data-inapp-browser-hint], [data-inapp-print-hint] { display: none !important; } }';
+  document.head.append(printStyle);
   const ua = navigator.userAgent || '';
   const ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const inApp = /(?:^|[\s;])Line\//i.test(ua) ? 'LINE' : /Instagram/i.test(ua) ? 'Instagram' : /FBAN|FBAV|FB_IAB/i.test(ua) ? 'Facebook' : null;
