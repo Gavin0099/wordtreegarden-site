@@ -36,3 +36,14 @@
 - Validation boundary: 本機 Chrome：fix98_print_hints、en_tw07_story_exam_ui、d3b_site_pwa exit 0；換回舊 pwa-install.js 時新測試失敗。NOT CLAIMED：iPhone Safari 真機
 - Next action: CI 通過且 owner 核准後合併部署
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:9fba37c9cb3d983d8ac1d9f7290987a38da9e7fff6b93c8ff60d1423a2e8fd7a -->
+### Canonical memory checkpoint — cli-20261222-181504
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `9fba37c9cb3d983d8ac1d9f7290987a38da9e7fff6b93c8ff60d1423a2e8fd7a`
+- Commit binding: `b435e10` (bound)
+- Record: 登入較慢時誤報家庭帳號載入失敗：分開 loadPending 與 loadFailed，登入完成後由事件自動恢復；身分未確認時仍拒絕讀寫
+- Validation boundary: 本機 Chrome：r11ux_family_load_timeout、family_browser、r12b、sync06、funnel07、dashboard、recovery、tool_scope_unit exit 0；換回舊 bootstrap 時新測試失敗。NOT CLAIMED：正式站真實慢速登入
+- Next action: CI 通過且 owner 核准後合併部署
+- PLAN reconciliation: `not_applicable`

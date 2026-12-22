@@ -404,7 +404,7 @@ window.EduChinese = {
     const photoHost = $(".zh-photo");
     const getScope = () => window.EduWeek?.readScope() ?? {ok:false, value:null};
     let currentScope = getScope();
-    function clearFamilyEditor() {
+    function clearFamilyEditor({keepDrafts = false} = {}) {
       tabDraft?.reset();
       photoControl?.destroy(); photoControl = null; photoEntries = null; photoHost.hidden = true;
       summary.replaceChildren();
@@ -412,7 +412,7 @@ window.EduChinese = {
       currentScope = getScope(); sourceRevision++; cleared = null; composing = false;
       setOptions(defaults); settingsTouched = false; localOnly = false;
       // The new child may reopen the picker without inheriting any worksheet data.
-      if (!picker.hidden) persistSettings?.(true);
+      if (!keepDrafts && !picker.hidden) persistSettings?.(true);
       input.value = ""; input.dispatchEvent(new Event("input", {bubbles:true}));
       pages = []; page = 0; resizeObserver?.disconnect(); preview.replaceChildren(); preview.classList.remove("zh-stale");
       $(".zh-page-number").textContent = ""; pagination.hidden = true;
@@ -901,6 +901,8 @@ window.EduChinese = {
     };
     async function receivePhotoTransfer(checkedLessonScope) {
     try {
+      const bridge = window.EduFamilyLearning;
+      if ((bridge?.loadPending || bridge?.loadFailed) && !checkedLessonScope()) return;
       const raw = sessionStorage.getItem('edu-zh-worksheet-photo-transfer');
       sessionStorage.removeItem('edu-zh-worksheet-photo-transfer');
       if (raw) {

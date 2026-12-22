@@ -157,11 +157,19 @@ const ReadingProgress = (() => {
     return reading;
   }
   function savedEntries() {
+    if (familyLoadBlocked()) return {};
     const scoped = familyStore();
     return scoped ? Object.fromEntries(Object.entries(scoped.readings()).map(([slug, value]) => [slug, JSON.stringify(value)])) : guestEntries();
   }
+  function familyLoadBlocked() {
+    const bridge = window.EduFamilyLearning;
+    return (bridge?.loadPending || bridge?.loadFailed) && bridge.readToolScope?.().identityKey !== 'guest';
+  }
   function storageFor(slug) {
-    if (!lessonFor(slug)?.contentVersion) return {scope:null, store:familyStore()};
+    if (!lessonFor(slug)?.contentVersion) {
+      if (familyLoadBlocked()) throw Error("Reading scope unavailable");
+      return {scope:null, store:familyStore()};
+    }
     const scope = window.ReadingLocalProgress?.scope() ?? null;
     return {scope, blocked:scope === null, store:scope && scope !== "guest" ? familyStore() : null};
   }
