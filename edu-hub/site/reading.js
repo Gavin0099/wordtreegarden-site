@@ -41,6 +41,7 @@ if (!lesson) {
   art.classList.add('hero-art');
   document.querySelector('.hero-art').replaceWith(art);
 }
+const readingDiagram = document.querySelector('#reading-diagram');
 const labels = ['A', 'B', 'C'];
 const completed = new Set();
 const selectedAnswers = new Map();
@@ -77,8 +78,11 @@ function showStory(shouldFocus) {
 }
 
 function updateProgress() {
-  const end = completed.size === questions.length ? ' · 四題都完成了！' : '';
+  const finished = completed.size === questions.length;
+  const end = finished ? ' · 四題都完成了！' : '';
   progress.textContent = `第 ${active+1} / ${questions.length} 題 · 已完成 ${completed.size} / ${questions.length}${end}`;
+  // The diagram illustrates concepts that the quiz asks the reader to infer.
+  if (readingDiagram) readingDiagram.hidden = !finished || readingDiagram.dataset.lesson !== lesson?.slug;
 }
 
 function renderQuestions() {
@@ -140,7 +144,7 @@ function updateRecommendation() {
     if ((candidate.gradeBand || 'low') !== band || candidate.slug === (lesson?.slug || 'bookshelf')) return false;
     try { return !readReadingProgress(candidate); } catch (_) { return false; }
   });
-  if (!section) { section = document.createElement('section'); section.id = 'reading-recommendation'; section.className = 'print-card'; questionsEl.after(section); }
+  if (!section) { section = document.createElement('section'); section.id = 'reading-recommendation'; section.className = 'print-card'; (readingDiagram || questionsEl).after(section); }
   section.replaceChildren();
   const heading = document.createElement('h2'); heading.textContent = '閱讀完成！推薦下一篇'; section.append(heading);
   if (next) { const link = document.createElement('a'); link.className = 'primary'; link.href = `/reading/${encodeURIComponent(next.slug)}/`; link.textContent = `前往：${next.title} →`; section.append(link); }
