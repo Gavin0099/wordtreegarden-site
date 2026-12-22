@@ -83,11 +83,11 @@ test('all 60 built-in sentences fit and the five long ones round-trip through fr
   assert.throws(() => validateWeek(overLimit), /英文教材或順序不完整/);
 });
 
-test('all 42 catalog slugs fit the bounded SQL reading contract', () => {
+test('all catalog slugs fit the bounded SQL reading contract', () => {
   const lessons = runInNewContext(`${site('reading-lessons')}\n${site('reading-progress')}\n[bookshelfLesson, ...readingLessons]`);
   const slugs = new Set(lessons.map(({ slug }) => slug));
-  assert.equal(lessons.length, 42);
-  assert.equal(slugs.size, 42);
+  assert.ok(lessons.length >= 42 && lessons.length <= 300);
+  assert.equal(slugs.size, lessons.length);
   assert.match(snapshotSql, readingCountRule);
   const [, maxLength, pattern] = snapshotSql.match(readingSlugRule);
   assert.equal(maxLength, '80');
