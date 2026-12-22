@@ -10,12 +10,13 @@ const progressSource = readFileSync('edu-hub/site/reading-progress.js', 'utf8');
 const bookshelf = runInNewContext(progressSource.split('const ReadingProgress =')[0] + '\nbookshelfLesson');
 const text = x => typeof x === 'string' && x.trim().length > 0;
 
-// SHA-256 of JSON.stringify(parsed historical lessons) and LF-normalized progress
-// from 660fc16; no Git history is required at test runtime.
+// Pin the historical lesson and progress parser from 660fc16 and the full SYNC-06 storage module.
 const sha256 = value => createHash('sha256').update(value, 'utf8').digest('hex');
 test('original lessons and progress retain their historical identity', () => {
   assert.equal(sha256(JSON.stringify(lessons.slice(0, 11))), 'ab6e54a54d0b55177ec7b1d21bb75670be82c7d5ab42577a470fe15c880b051e');
-  assert.equal(sha256(progressSource.replace(/\r\n/g, '\n')), '7f06d71982cf65d3cc1dd4d1db0b8549c49aac58e5e3a27cdf142389c3b0d728');
+  const progress = progressSource.replace(/\r\n/g, '\n');
+  assert.equal(sha256(progress.split('  const familyStore =')[0]), 'b9c3dff2461ffe270169c5f901a6d8f96b31b057498dc9983ea4350a4e702487');
+  assert.equal(sha256(progress), 'd9fae1dec764a96046da1e23b6078890c2f3210bf5767e71776cb3180cadd5e5');
 });
 test('all lessons satisfy the existing reader contract', () => {
   assert.ok(lessons.length >= 20); // The twelfth original is bookshelf in reading-progress.js.

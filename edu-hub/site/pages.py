@@ -387,7 +387,8 @@ def render_page(site, route, origin=None, *, static=False):
                f'<p>{escape(page.description)}</p><p>{escape(directions)}</p>'
                f'<nav id="tools" aria-label="學習工具"><ul>{tool_links(route)}</ul></nav></main>')
     if route == "workbench":
-        html = html.replace("</head>", '<link rel="stylesheet" href="/lesson-picker.css">\n</head>', 1)
+        html = html.replace("</head>", '<link rel="stylesheet" href="/lesson-picker.css">\n'
+                            '<script defer src="/reading-local-progress.js"></script>\n</head>', 1)
         initial = initial.replace('</main>', '<p><a href="/teacher/vocabulary.html">班級詞庫、歷史考卷與錯題複習 →</a></p></main>')
     if not route:
         actions = ('<p class="garden-actions" id="learning"><a class="wtg-action wtg-primary" href="#tools">開始製作練習單</a>'

@@ -8,13 +8,6 @@ if (params.has('print') || params.has('lesson')) {
   document.querySelector('meta[name=robots]')?.setAttribute('content', 'noindex, nofollow, noarchive');
 }
 const lesson = readingLessons.find(item => item.slug === slug);
-// Versioned Wave C lessons are outside the family sync catalog.
-const localProgressPrefix = 'edu-reading-local-v1:';
-function readReadingProgress(item) {
-  return item.contentVersion
-    ? ReadingLocalProgress.read(item.slug)
-    : ReadingProgress.readSaved(item.slug);
-}
 if (lesson) {
   title = lesson.title;
   passages = lesson.passages;
@@ -142,7 +135,7 @@ function updateRecommendation() {
   const band = lesson?.gradeBand || 'low';
   const next = readingLessons.find(candidate => {
     if ((candidate.gradeBand || 'low') !== band || candidate.slug === (lesson?.slug || 'bookshelf')) return false;
-    try { return !readReadingProgress(candidate); } catch (_) { return false; }
+    try { return !ReadingProgress.readSaved(candidate.slug); } catch (_) { return false; }
   });
   if (!section) { section = document.createElement('section'); section.id = 'reading-recommendation'; section.className = 'print-card'; (readingDiagram || questionsEl).after(section); }
   section.replaceChildren();
@@ -202,13 +195,19 @@ showStory(false);
 // reusable week recipes. It contains no name or child profile.
 if (!['student', 'parent'].includes(params.get('print')) && (!slug || lesson)) {
   const progressLesson = lesson || bookshelfLesson;
-  const localOnly = Boolean(progressLesson.contentVersion);
-  const progressKey = ReadingProgress.prefix + progressLesson.slug;
-  let currentScope = localOnly ? ReadingLocalProgress.scope() : null;
-  const save = async (value, prior) => {
-    if (!localOnly) return ReadingProgress.saveStored(progressLesson.slug, value, prior);
-    ReadingLocalProgress.write(progressLesson.slug, value);
-    window.dispatchEvent(new Event('edu-reading-changed'));
+  const progressSlug = progressLesson.slug;
+  const progressKey = ReadingProgress.prefix + progressSlug;
+  // A sync can temporarily close the store without changing whose answers are on screen.
+  const readingBinding = () => progressLesson.contentVersion ? ReadingLocalProgress.binding() : null;
+  let currentScope = readingBinding();
+  let scopeChanges = 0;
+  const updateScope = nextScope => {
+    if (currentScope === nextScope) return false;
+    currentScope = nextScope;
+    scopeChanges++;
+    completed.clear(); selectedAnswers.clear();
+    active = 0; pageIndex = 0; renderQuestions(); showStory(false); updateRecommendation();
+    return true;
   };
   const controls = document.createElement('section');
   controls.className = 'reading-local-progress';
@@ -219,18 +218,24 @@ if (!['student', 'parent'].includes(params.get('print')) && (!slug || lesson)) {
   const privacy = app.querySelector(".privacy");
   const guidance = controls.querySelector("details > p");
   const read = () => {
-    const raw = readReadingProgress(progressLesson);
+    const raw = ReadingProgress.readSaved(progressSlug);
     if (raw === null) return null;
     return ReadingProgress.parse(progressLesson.slug, raw).value;
   };
   const refresh = () => {
-    const family = !localOnly && window.EduFamilyLearning?.active();
-    privacy.textContent = localOnly
-      ? "本篇進度僅保存於此裝置。"
+    const {blocked, store} = progressLesson.contentVersion
+      ? ReadingProgress.storageFor(progressSlug) : {store:window.EduFamilyLearning?.active()};
+    updateScope(readingBinding());
+    const family = Boolean(store);
+    controls.querySelector('[data-save]').disabled = blocked;
+    privacy.textContent = blocked
+      ? "請確認選定的孩子與同步設定後，再保留閱讀進度。"
       : family
       ? "作答預設只留在這次閱讀。家長可以把進度保留到所選孩子的練習桌。"
       : "作答預設只留在這次閱讀；可選擇在這個瀏覽器保留進度，日後自行接續。";
-    guidance.textContent = family
+    guidance.textContent = blocked
+      ? "目前無法讀取或儲存閱讀進度。"
+      : family
       ? "保留後會同步到選定孩子，可在其他裝置接續。"
       : "可選擇保留在這個瀏覽器，讓下次接續；共用瀏覽器的人也可能看到。清除瀏覽器資料可能移除進度。";
     try {
@@ -248,16 +253,21 @@ if (!['student', 'parent'].includes(params.get('print')) && (!slug || lesson)) {
     }
   };
   controls.querySelector('[data-save]').onclick = async () => {
+    const before = scopeChanges;
     try {
-      const prior = readReadingProgress(progressLesson);
-      if (prior !== null && !confirm('要以目前進度取代這篇已保留的進度嗎？')) return;
+      if (updateScope(readingBinding())) return refresh();
+      const {raw, prior} = ReadingProgress.entry(progressSlug);
+      if (raw !== null && !confirm('要以目前進度取代這篇已保留的進度嗎？')) return;
+      if (updateScope(readingBinding())) return refresh();
       const answers = questions.map((_, i) => selectedAnswers.has(i) ? selectedAnswers.get(i) : null);
-      await save(JSON.stringify({version:1, contentId:ReadingProgress.identity(progressLesson), stage:app.dataset.stage === 'reading' ? 'reading' : 'questions', page:pageIndex, active, answers, completed:[...completed]}), prior);
-      refresh(); status.textContent = '已保留這篇的進度。';
-    } catch (_) { status.textContent = '無法保留進度；仍可繼續閱讀，請檢查瀏覽器儲存設定。'; }
+      const synced = await ReadingProgress.saveStored(progressSlug, JSON.stringify({version:1, contentId:ReadingProgress.identity(progressLesson), stage:app.dataset.stage === 'reading' ? 'reading' : 'questions', page:pageIndex, active, answers, completed:[...completed]}), prior);
+      refresh();
+      if (before === scopeChanges) status.textContent = synced === false ? '等待同步；同步成功後才會移除舊進度。' : '已保留這篇的進度。';
+    } catch (_) { if (before === scopeChanges) status.textContent = '無法保留進度；仍可繼續閱讀，請檢查瀏覽器儲存設定。'; }
   };
   controls.querySelector('[data-resume]').onclick = () => {
     try {
+      if (updateScope(readingBinding())) return refresh();
       const saved = read(); if (!saved) return refresh();
       if (!confirm('接續已保留進度會取代目前這頁的作答，繼續嗎？')) return;
       selectedAnswers.clear(); completed.clear();
@@ -270,23 +280,20 @@ if (!['student', 'parent'].includes(params.get('print')) && (!slug || lesson)) {
     } catch (_) { status.textContent = '無法接續進度；目前的閱讀內容未變更。'; }
   };
   controls.querySelector('[data-clear]').onclick = async () => {
+    const before = scopeChanges;
     try {
-      const prior = readReadingProgress(progressLesson);
+      if (updateScope(readingBinding())) return refresh();
+      const {prior} = ReadingProgress.entry(progressSlug);
       if (!confirm('確定清除這篇已保留的進度？目前頁面的作答仍在。')) return;
-      await save(null, prior);
-      refresh(); status.textContent = '已清除保留的進度。';
-    } catch (_) { status.textContent = '無法清除進度，資料可能已變更，請重新確認。'; }
+      if (updateScope(readingBinding())) return refresh();
+      const synced = await ReadingProgress.saveStored(progressSlug, null, prior);
+      refresh();
+      if (before === scopeChanges) status.textContent = synced === false ? '等待同步；同步成功後才會清除舊進度。' : '已清除保留的進度。';
+    } catch (_) { if (before === scopeChanges) status.textContent = '無法清除進度，資料可能已變更，請重新確認。'; }
   };
   refresh();
-  window.addEventListener('storage', event => { if (localOnly || event.key === progressKey || event.key === null) refresh(); });
-  if (localOnly) ReadingLocalProgress.onChange(() => {
-    const nextScope = ReadingLocalProgress.scope();
-    if (currentScope !== nextScope) {
-      currentScope = nextScope; completed.clear(); selectedAnswers.clear();
-      active = 0; pageIndex = 0; renderQuestions(); showStory(false); updateRecommendation();
-    }
-    refresh();
-  });
+  if (progressLesson.contentVersion) ReadingLocalProgress.onChange(refresh);
+  else window.addEventListener('storage', event => { if (event.key === progressKey || event.key === null) refresh(); });
   window.addEventListener('edu-reading-changed', refresh);
 }
 const student=`<article class="sheet student-sheet"><div class="print-brand">字樹花園 · 字樹學習園地 · wordtreegarden.com</div><h1>${title}</h1><p class="sheet-meta">閱讀練習單　　姓名：____________　　日期：____________</p><div class="sheet-story">${passages.map(p=>`<p>${p}</p>`).join('')}</div><h2>讀一讀，圈出一個答案</h2>${questions.map((q,i)=>`<div class="sheet-question"><strong>${i+1}．${q.q}</strong><div class="sheet-options">${q.options.map((o,j)=>`<div class="sheet-option"><span class="option-mark">（${labels[j]}）</span><span>${o}</span></div>`).join('')}</div></div>`).join('')}<p class="provenance">原創文章與題目</p><div class="print-brand-footer"><img src="/assets/qr-print-r.svg" alt=""><span>字樹花園 wordtreegarden.com · 免費國小國語、英文與閱讀練習單</span></div></article>`;
