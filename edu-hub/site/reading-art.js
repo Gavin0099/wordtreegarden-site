@@ -29,6 +29,12 @@ const ReadingArt = (() => {
     'moon-phase-calendar': {src: '/assets/reading-moon-phase-calendar.webp', alt: '芷安坐在窗邊看著空白月曆，窗外有一輪圓月'},
     'magnifying-glass-leaf': {src: '/assets/reading-magnifying-glass-leaf.webp', alt: '木桌上，一支放大鏡斜放在一片綠葉上，旁邊有空白紙和鉛筆'},
     'rice-terrace-water': {src: '/assets/reading-rice-terrace-water.webp', alt: '山坡上彎曲的梯田逐層排列，部分田面倒映天空'},
+    'market-morning-note': {src: '/assets/reading-market-morning-note.webp', alt: '阿嬤提著菜籃，牽著小晴走過晨光裡的市場紅磚拱門'},
+    'hakka-oil-paper-umbrella': {src: '/assets/reading-hakka-oil-paper-umbrella.webp', alt: '老街的紅磚工作坊前，幾把畫著花葉的油紙傘在石板院子裡撐開'},
+    'class-library-rules': {src: '/assets/reading-class-library-rules.webp', alt: '背著綠書包的孩子望向教室裡的木書櫃，櫃前是一張空著的綠色閱讀墊'},
+    'lantern-night-walk': {src: '/assets/reading-lantern-night-walk.webp', alt: '小安和妹妹各提一盞紙燈籠，和爸爸、灰髮阿嬤走在掛著燈籠的夜街'},
+    'fair-stall-budget': {src: '/assets/reading-fair-stall-budget.webp', alt: '幾位穿制服的同學在掛著三角彩旗的空攤位旁討論'},
+    'raincoat-and-boots': {src: '/assets/reading-raincoat-and-boots.webp', alt: '兩個孩子穿著一綠一黃的雨衣和雨鞋，踩過積水走進校門'},
   };
   function visual(lesson, {lazy = false} = {}) {
     const art = assets[lesson.slug];

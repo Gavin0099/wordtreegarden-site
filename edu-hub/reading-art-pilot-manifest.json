@@ -1,10 +1,10 @@
 {
   "schemaVersion": 3,
-  "series": "READ-ART-03 + READ-ART-04 + READ-ART-05/06 + READ-ART-07 (27/60 Reading Library illustrations)",
+  "series": "READ-ART-03 + READ-ART-04 + READ-ART-05/06 + READ-ART-07 (33/60 Reading Library illustrations)",
   "artDirection": ".agents/skills/wordtreegarden-design-system/references/art-direction.md",
   "skillVersion": ".agents/skills/wordtreegarden-reading-art/SKILL.md@v1",
   "generator": {
-    "engine": "Antigravity built-in image-generator (Batch 03-04: 10 assets, free tier) + Google Flow Nano Banana 3 (Batch 05/06: 10 assets, 3:2, 2K, Visible Watermark OFF, 0 credits spent) + OpenAI built-in image_gen (Batch 07: 6 assets)",
+    "engine": "Antigravity built-in image-generator (Batch 03-04: 10 assets, free tier) + Google Flow Nano Banana 3 (Batch 05/06: 10 assets, 3:2, 2K, Visible Watermark OFF, 0 credits spent) + OpenAI built-in image_gen (Batch 07: 12 assets)",
     "costUsd": 0,
     "paidApiUsed": false,
     "googleFlowCreditsSpent": 0
@@ -62,31 +62,25 @@
   },
   "remainingArticles": [
     "ants-on-the-path",
-    "market-morning-note",
     "school-lunch-containers",
     "moon-changing-face",
     "park-map-mystery",
     "typhoon-family-plan",
     "feather-fossil-clues",
     "teamwork-listening",
-    "fair-stall-budget",
-    "lantern-night-walk",
     "paper-cup-sorting",
     "solar-panel-cloudy-day",
     "library-bookmark-code",
     "check-online-news",
-    "hakka-oil-paper-umbrella",
     "school-bus-seat-safety",
     "taiwan-elephant-fossil",
     "class-debate-homework",
     "urban-heat-island-trees",
     "taiwan-train-signal",
-    "class-library-rules",
     "taiwan-earthquake-drill",
     "brush-teeth-timer",
     "taiwan-night-market-map",
     "ocean-tide-schedule",
-    "raincoat-and-boots",
     "plastic-free-picnic",
     "triceratops-paper-mask",
     "blank-side-for-sketches",
@@ -503,6 +497,126 @@
       "generator": "OpenAI built-in image_gen",
       "promptSummary": "斜視近中景呈現沿等高線彎曲的水平稻田與層間落差，部分田面有淺水倒影。",
       "antiSpoilerCheck": "PASS（實作者自查）— 呈現靜態地景，沒有降雨、沖刷、引排水、因果圖解或田埂標示。",
+      "visualReview": "PASS（Claude 獨立審查 2026-12-22）"
+    },
+    {
+      "slug": "market-morning-note",
+      "batch": "READ-ART-07",
+      "genre": "故事",
+      "title": "市場裡的那張紙條",
+      "src": "/assets/reading-market-morning-note.webp",
+      "alt": "阿嬤提著菜籃，牽著小晴走過晨光裡的市場紅磚拱門",
+      "size": [
+        960,
+        640
+      ],
+      "bytes": 79030,
+      "sha256": "e8eaa368477c1d3eab16b90daba8291603e8a175a44f95e31e3e1b6eabac1646",
+      "derivedFrom": ".tmp_art/market-morning-note.png (PNG, 1536x1024, Lanczos, WebP quality=60 method=6)",
+      "originalSha256": "268883b34e2b93790c2418284f105bde069601d17b955291f89ddb00545df5ac",
+      "generator": "OpenAI built-in image_gen",
+      "promptSummary": "晨光從樹梢灑在傳統市場的紅磚入口，阿嬤一手提藤編菜籃，一手牽小晴，後方可見攤棚與人群。",
+      "antiSpoilerCheck": "PASS（實作者自查）— 呈現抵達市場的情境，畫面沒有清單紙條、電話、豆腐，也沒有空心菜或高麗菜特寫。",
+      "visualReview": "PASS（Claude 獨立審查 2026-12-22）"
+    },
+    {
+      "slug": "hakka-oil-paper-umbrella",
+      "batch": "READ-ART-07",
+      "genre": "生活資訊",
+      "title": "美濃的油紙傘",
+      "src": "/assets/reading-hakka-oil-paper-umbrella.webp",
+      "alt": "老街的紅磚工作坊前，幾把畫著花葉的油紙傘在石板院子裡撐開",
+      "size": [
+        960,
+        640
+      ],
+      "bytes": 79520,
+      "sha256": "6a555e81364895d2bf6d3b96ae7fee4008453cb48f9411fbe2dec2fc4121a0cc",
+      "derivedFrom": ".tmp_art/hakka-oil-paper-umbrella.png (PNG, 1536x1024, Lanczos, WebP quality=67 method=6)",
+      "originalSha256": "c62a1084d355dcc0244379bac4dc9ca44fefc3a4d60005b854e58cc5365d836b",
+      "generator": "OpenAI built-in image_gen",
+      "promptSummary": "從老街望向紅磚瓦房的工作坊，數把黃、綠、橘色的油紙傘撐開在石板院子裡。",
+      "antiSpoilerCheck": "PASS（實作者自查）— 只呈現院子及撐開的油紙傘，畫面沒有竹傘骨特寫、刷桐油或雨滴落在傘面。",
+      "visualReview": "PASS（Claude 獨立審查 2026-12-22）"
+    },
+    {
+      "slug": "class-library-rules",
+      "batch": "READ-ART-07",
+      "genre": "故事",
+      "title": "班級書櫃的借書約定",
+      "src": "/assets/reading-class-library-rules.webp",
+      "alt": "背著綠書包的孩子望向教室裡的木書櫃，櫃前是一張空著的綠色閱讀墊",
+      "size": [
+        960,
+        640
+      ],
+      "bytes": 77160,
+      "sha256": "7d54da1028a4626dc4fb20791e3ea8e940d7e6947f46a06f6d78ff7b5c4fed5e",
+      "derivedFrom": ".tmp_art/class-library-rules.png (PNG, 1536x1024, Lanczos, WebP quality=77 method=6)",
+      "originalSha256": "d5f0456b89a45083d597aa1f826263f7c61abe48aba58a1f90124de142f18a5d",
+      "generator": "OpenAI built-in image_gen",
+      "promptSummary": "陽光照進教室閱讀角落，一位孩子站在綠色圓墊旁，望著放滿書的矮木櫃。",
+      "antiSpoilerCheck": "PASS（實作者自查）— 孩子只望向書櫃，畫面沒有勾選過的借書卡、值日生登記或排隊名單。",
+      "visualReview": "PASS（Claude 獨立審查 2026-12-22）"
+    },
+    {
+      "slug": "lantern-night-walk",
+      "batch": "READ-ART-07",
+      "genre": "故事",
+      "title": "燈籠下的謎語",
+      "src": "/assets/reading-lantern-night-walk.webp",
+      "alt": "小安和妹妹各提一盞紙燈籠，和爸爸、灰髮阿嬤走在掛著燈籠的夜街",
+      "size": [
+        960,
+        640
+      ],
+      "bytes": 79198,
+      "sha256": "d352d0089b24fb6917d265a8a999c35bc25f13ff19f7e68f1a1f499988ffab9c",
+      "derivedFrom": ".tmp_art/lantern-night-walk.png (PNG, 1536x1024, Lanczos, WebP quality=80 method=6)",
+      "originalSha256": "14725556d323592e5f81deae9dee2ea00af07fb630bc29cf5ce44dfdfb53fb62",
+      "generator": "OpenAI built-in image_gen",
+      "promptSummary": "四人走在墨綠夜色裡的住宅小巷，兩個孩子各提一盞素面紙燈籠，灰髮阿嬤與爸爸伴行。",
+      "antiSpoilerCheck": "PASS（實作者自查）— 呈現一家人在夜街散步，畫面沒有廟、教室、橋、謎語紙、文字或比畫寫字的動作。",
+      "visualReview": "PASS（Claude 獨立審查 2026-12-22）"
+    },
+    {
+      "slug": "fair-stall-budget",
+      "batch": "READ-ART-07",
+      "genre": "生活資訊",
+      "title": "園遊會的攤位預算",
+      "src": "/assets/reading-fair-stall-budget.webp",
+      "alt": "幾位穿制服的同學在掛著三角彩旗的空攤位旁討論",
+      "size": [
+        960,
+        640
+      ],
+      "bytes": 88338,
+      "sha256": "7f8a8a3bd3c167ac7608cd1ce034b2a0d3ecc373ef281939a73f84cdd1cee1b4",
+      "derivedFrom": ".tmp_art/fair-stall-budget.png (PNG, 1536x1024, Lanczos, WebP quality=77 method=6)",
+      "originalSha256": "bd3a47eb5e589019f31b9c4c00488b59d91fd2ff46a2e7963baa739dd8f79cd2",
+      "generator": "OpenAI built-in image_gen",
+      "promptSummary": "校園樹蔭下，幾位同學在掛彩旗的米白布篷旁交談，攤位桌上只鋪了桌布。",
+      "antiSpoilerCheck": "PASS（實作者自查）— 呈現園遊會籌備時的空攤，畫面沒有錢幣、價格、金額、投球或手作成品。",
+      "visualReview": "PASS（Claude 獨立審查 2026-12-22）"
+    },
+    {
+      "slug": "raincoat-and-boots",
+      "batch": "READ-ART-07",
+      "genre": "故事",
+      "title": "雨衣和雨鞋排排站",
+      "src": "/assets/reading-raincoat-and-boots.webp",
+      "alt": "兩個孩子穿著一綠一黃的雨衣和雨鞋，踩過積水走進校門",
+      "size": [
+        960,
+        640
+      ],
+      "bytes": 79458,
+      "sha256": "6a266fed53e904f072cbd99587f173926816243fc933ac5c7e85936cde68ac4f",
+      "derivedFrom": ".tmp_art/raincoat-and-boots.png (PNG, 1536x1024, Lanczos, WebP quality=47 method=6)",
+      "originalSha256": "62325eecd958a2e8c3e579c61923253699a395706f5bd284533a5b9c8e7bd313",
+      "generator": "OpenAI built-in image_gen",
+      "promptSummary": "雨中的校門敞開，兩個背書包的孩子分別穿綠色及黃色雨衣雨鞋，往校舍方向走。",
+      "antiSpoilerCheck": "PASS（實作者自查）— 呈現雨天到校的情境，畫面沒有鞋櫃、接水盤、掛好的雨衣或擦地動作。",
       "visualReview": "PASS（Claude 獨立審查 2026-12-22）"
     }
   ]
