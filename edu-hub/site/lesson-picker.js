@@ -146,7 +146,7 @@ export function mountLessonPicker(container, { onApply, management = false, edit
     q('[data-catalog-retry]').hidden = catalog.status !== 'error';
     let error = '';
     try {
-      if (!active()) parent = readOwnLessons();
+      parent = checkedLessonScope()?.value === null ? readOwnLessons() : [];
     } catch (failure) {
       parent = [];
       error = failure instanceof UserMessageError ? failure.message : '無法讀取自備教材，請檢查瀏覽器儲存設定。';
@@ -821,6 +821,7 @@ export function mountLessonPicker(container, { onApply, management = false, edit
     // raw scope that was present at mount; never carry a selection to another child.
     if (!rawChanged && scopeIdentity === undefined && next !== undefined) {
       scopeIdentity = next;
+      if (next === null) load();
     }
     if (bindingChanged || rawChanged || next !== scopeIdentity) {
       scopeIdentity = next;

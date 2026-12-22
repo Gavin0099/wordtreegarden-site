@@ -628,6 +628,8 @@ async function receiveWorksheetTransfer(scope, isEditing, openPicker, initialSou
   const current = () => !isEditing() && request === sourceRevision &&
     mode === context.modeRevision() && !context.active() && sameScope(scope, checkedLessonScope());
   try {
+    const bridge = window.EduFamilyLearning;
+    if ((bridge?.loadPending || bridge?.loadFailed) && !scope.ok) return false;
     const raw = sessionStorage.getItem('edu-zh-exam-transfer');
     sessionStorage.removeItem('edu-zh-exam-transfer');
     if (!raw || !current()) return false;

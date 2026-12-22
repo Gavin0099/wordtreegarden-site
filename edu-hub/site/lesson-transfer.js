@@ -59,7 +59,7 @@ function inspectToolScope() {
     const sync = window.EduFamilySync;
     const state = sync?.getState?.();
     const auth = typeof sync?.getToolIdentity === 'function' ? sync.getToolIdentity() : legacyToolIdentity(state, bridge);
-    if (bridge?.loadFailed) {
+    if (bridge?.loadPending || bridge?.loadFailed) {
       return scope?.ok && scope.value === null && state?.authenticated !== true &&
         !hasAuthStorage() && !sessionStorage.getItem(LOCAL_SCOPE) &&
         !bridge.active() && (!lastToolIdentity || lastToolIdentity === 'guest')
@@ -156,8 +156,13 @@ export function checkedLessonScope() {
   try {
     const scope = storedLessonScope();
     const bridge = window.EduFamilyLearning;
+    if (bridge?.ready && !bridges.has(bridge)) {
+      bridges.set(bridge, false);
+      Promise.resolve(bridge.ready).then(() => bridges.set(bridge, true), () => bridges.set(bridge, false));
+    }
     const state = window.EduFamilySync?.getState?.();
     const tool = readToolScope();
+    if (bridge?.loadPending || bridge?.loadFailed) return tool.status === 'valid' ? scope : null;
     if (tool.status === 'transient') return null;
     if ((state?.authenticated === false && !state.pending && state.phase !== 'loading') || state?.enabled || bridge?.active() || (scope?.ok && scope.value !== null)) {
       const previous = sessionStorage.getItem(LOCAL_SCOPE);
@@ -168,7 +173,6 @@ export function checkedLessonScope() {
       sessionStorage.removeItem(LOCAL_SCOPE);
     }
     if (!scope?.ok || tool.status !== 'valid') return null;
-    if (bridge?.loadFailed) return scope;
     if (scope.value !== null) {
       if (['unavailable', 'disabled', 'conflict', 'loading'].includes(state?.phase)) return null;
       const identity = bridge?.selection?.();
@@ -177,13 +181,7 @@ export function checkedLessonScope() {
       bridge.store.curriculumPreference(); // The store verifies ownership of the active session.
     } else {
       if (state?.authenticated === true && !state.enabled && !bridge?.active() && state.phase === 'ready') {
-        if (bridge?.ready) {
-          if (!bridges.has(bridge)) {
-            bridges.set(bridge, false);
-            Promise.resolve(bridge.ready).then(() => bridges.set(bridge, true), () => bridges.set(bridge, false));
-          }
-          if (!bridges.get(bridge)) return null;
-        }
+        if (bridge?.ready && !bridges.get(bridge)) return null;
         const identity = window.EduFamilySync?.getToolIdentity?.();
         if (identity?.status !== 'valid' || !id(identity.account)) return null;
         const value = JSON.stringify(['signed-in-local', identity.account]);
@@ -255,6 +253,8 @@ export async function consumeLessonForTool(target) {
   try {
     checkedLessonScope(); // Observe readiness even when no transfer exists.
     await window.EduFamilyLearning?.ready;
+    const bridge = window.EduFamilyLearning;
+    if ((bridge?.loadPending || bridge?.loadFailed) && !checkedLessonScope()) return reject('scope_mismatch');
     const raw = sessionStorage.getItem(KEY);
     sessionStorage.removeItem(KEY);
     if (raw === null) return reject('empty');
