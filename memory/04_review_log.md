@@ -58,3 +58,14 @@
 - Validation boundary: 本機 Chrome：建置、check_site_build、en_tw07_story_exam_ui、d3b_site_pwa、perf03、story_packs exit 0；彩色與灰階 A4 人工看圖。NOT CLAIMED：iPhone 真機列印、owner 美術核准、正式站
 - Next action: owner 看圖核准後合併
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:e35d206bf6011144470cd6bdfd8ec335827d27cc1cf7ca29802930e9f1f1e825 -->
+### Canonical memory checkpoint — cli-20261223-011816
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `e35d206bf6011144470cd6bdfd8ec335827d27cc1cf7ca29802930e9f1f1e825`
+- Commit binding: `71a29d9` (bound)
+- Record: 英文情境短文其餘四張插畫接入，六篇皆有圖。雨天初版照抄早餐圖的麵包與杯子，重畫後通過。
+- Validation boundary: 本機 Chrome：建置、check_site_build、en_tw07_story_exam_ui（六篇 A4 頁數）、fix98、d3b_site_pwa、Node exit 0；六張雜湊一致；灰階學生卷人工檢視。NOT CLAIMED：owner 核准、實體印表機、iPhone
+- Next action: owner 看圖核准後合併 PR 107
+- PLAN reconciliation: `not_applicable`
