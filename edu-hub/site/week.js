@@ -45,7 +45,7 @@
           !x ||
           typeof x.word !== "string" ||
           !x.word.trim() || x.word !== x.word.trim() ||
-          x.word.length > 48 ||
+          x.word.length > 100 ||
           /[|\r\n]/.test(x.word) ||
           typeof x.hint !== "string" || x.hint !== x.hint.trim() ||
           x.hint.length > 60 ||

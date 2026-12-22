@@ -107,10 +107,11 @@
       if (!sentences.length) { message.textContent = '沒有符合條件的句型，請調整篩選。'; return; }
       if (input.value.trim() && !window.confirm('目前已有輸入內容，帶入句型會取代這些文字。要繼續嗎？')) return;
       input.value = sentencePacks.toText(sentences);
+      picker.value = '';
       input.dispatchEvent(new Event('input', {bubbles:true}));
       questionCount.value = cards && sentences.length > 30 ? '30' : '';
       countEdited = false;
-      message.textContent = `已帶入 ${sentences.length} 句。${cards && sentences.length > 30 ? '單字卡每次預覽前 30 句，可調整篩選以選擇其他句型。' : ''}`;
+      message.textContent = `已帶入 ${sentences.length} 句。${cards && sentences.length > 30 ? '單字卡每次預覽 30 句，可調整篩選以選擇其他句型。' : ''}`;
       host.querySelector('#dictation-generate').click();
     });
     function selectedCount() {
