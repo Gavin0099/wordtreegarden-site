@@ -207,11 +207,19 @@ PAGES.update({f"reading/{slug}": Page("reading", lesson["title"], reading_descri
               for slug, lesson in READING_LESSONS.items()})
 PUBLIC_ROUTES = tuple(PAGES)
 
+STORY_EXAM_ART_FILES = {
+    "assets/story-breakfast.webp",
+    "assets/story-pet-cat.webp",
+    "assets/story-in-my-classroom.webp",
+    "assets/story-a-rainy-day.webp",
+    "assets/story-sunday-with-my-family.webp",
+    "assets/story-after-school-sports.webp",
+}
 SITE_FILES = {"common-words.js", "phonetic-fallback.js", "phonetic-fallback-data.json", "PHONETIC-NOTICE.md", "lesson-import.js", "lesson-transfer.js", "lesson-receiver.js", "lesson-session.js", "lesson-catalog.js", "lesson-workbook.js", "lesson-picker.css", "lesson-picker.js", "curriculum.css", "curriculum.js", "unified.css", "site.css", "site.js", "week.js", "chinese.js", "chinese.css", "dictation.js", "dictation.css", "english-word-packs.js", "english-sentence-packs.js", "resource-account.css",
               "english-story-packs.js", "english-story-exam.js", "english-story-exam.css",
               "exam.css", "exam.js", "retest-store.js", "reading.css", "reading.js", "reading-library.js", "reading-local-progress.js", "reading-lessons.js", "reading-progress.js", "reading-art.js",
               "print-system.css", "worksheet-print.css", "assets/brand-mark.svg", "assets/qr-wordtreegarden.svg", "assets/qr-print-e.svg", "assets/qr-print-d.svg", "assets/qr-print-s.svg", "assets/qr-print-c.svg", "assets/qr-print-r.svg", "assets/brand-180.png", "assets/brand-192.png", "assets/brand-512.png", "assets/brand-share.png", "assets/brand.webmanifest", "assets/study-desk.webp",
-              "assets/garden-hero.webp", "assets/garden-reading.webp", "assets/story-bookshelf.png", "assets/story-bookshelf.webp", "assets/story-breakfast.webp", "assets/story-pet-cat.webp",
+              "assets/garden-hero.webp", "assets/garden-reading.webp", "assets/story-bookshelf.png", "assets/story-bookshelf.webp",
               "assets/reading-low-story.webp", "assets/reading-low-science.webp", "assets/reading-low-life.webp",
               "assets/reading-middle-story.webp", "assets/reading-middle-science.webp", "assets/reading-middle-life.webp",
               "assets/reading-high-story.webp", "assets/reading-high-science.webp", "assets/reading-high-life.webp",
@@ -224,7 +232,7 @@ SITE_FILES = {"common-words.js", "phonetic-fallback.js", "phonetic-fallback-data
               "assets/diagrams/diagram-moon-phases.svg",
               "assets/share.png", "assets/app-share.png", "assets/r9-worksheet.webp", "assets/r9-dictation.webp",
               "assets/r9-exam.webp", "assets/r9-reading.webp", "assets/app-store-zh-tw.svg",
-              "assets/app-iphone-garden.webp", "assets/app-iphone-spelling.webp"}
+              "assets/app-iphone-garden.webp", "assets/app-iphone-spelling.webp"} | STORY_EXAM_ART_FILES
 CHINESE_FILES = set("""
 index.html styles.css attribution.css task-layout.css tokens.css db_core.js script.js
 storageManager.js recommendationEngine.js worksheetHome.mjs characterLookup.mjs cloudStorage.mjs

@@ -19,7 +19,14 @@ TRANSLATION = '我的寵物是一隻貓。'
 EXPLANATION = '第三句說鳥停在樹上。'
 
 
-STORY_ART = {'my-breakfast': 'breakfast', 'my-pet-cat': 'pet-cat'}
+STORY_ART = {
+    'my-breakfast': 'breakfast',
+    'my-pet-cat': 'pet-cat',
+    'in-my-classroom': 'in-my-classroom',
+    'a-rainy-day': 'a-rainy-day',
+    'sunday-with-my-family': 'sunday-with-my-family',
+    'after-school-sports': 'after-school-sports',
+}
 
 
 class QuietHandler(SimpleHTTPRequestHandler):
@@ -49,12 +56,9 @@ def wait_until(page, expression):
 
 def check_art(page, story_id, width):
     image = page.locator('.student-sheet .story-exam-art')
-    slug = STORY_ART.get(story_id)
+    slug = STORY_ART[story_id]
     expect(page.locator('.parent-answer-sheet .story-exam-art')).to_have_count(0)
-    if not slug:
-        expect(image).to_have_count(0)
-        return
-
+    expect(image).to_be_visible()
     expect(image).to_have_attribute('src', f'/assets/story-{slug}.webp')
     assert image.get_attribute('alt').strip()
     assert image.evaluate('async img => { await img.decode(); return [img.naturalWidth, img.naturalHeight]; }') == [960, 640]
@@ -160,32 +164,41 @@ def check_story_exam(page, base, width):
     answers.uncheck()
     expect(parent).to_have_count(0)
     check_art(page, 'my-pet-cat', width)
-    page.evaluate('window.print = () => { window.storyPrintRequested = true; }')
+    page.evaluate('''() => {
+        window.print = () => { window.storyPrintRequested = true; };
+        document.querySelector('#story-print').addEventListener('click', () => {
+            window.storyPrintedDuringClick = window.storyPrintRequested === true;
+        }, { once: true });
+    }''')
     print_button.click()
-    wait_until(page, 'window.storyPrintRequested === true')
+    assert page.evaluate('window.storyPrintedDuringClick === true')
 
-    if width == 1440:
-        topic.select_option('')
-        grade.select_option('')
-        answers.check()
-        for stories in STORIES_BY_GRADE.values():
-            for story_id, title in stories.items():
-                choice.select_option(story_id)
-                check_art(page, story_id, width)
-                expect(parent.get_by_role('heading', name=title, exact=True)).to_be_visible()
-                check_pdf(page, title, with_answers=True, with_art=story_id in STORY_ART)
-                answers.uncheck()
-                check_art(page, story_id, width)
-                check_pdf(page, title, with_answers=False, with_art=story_id in STORY_ART)
+    topic.select_option('')
+    grade.select_option('')
+    for stories in STORIES_BY_GRADE.values():
+        for story_id, title in stories.items():
+            choice.select_option(story_id)
+            expect(student.get_by_role('heading', name=title, exact=True)).to_be_visible()
+            check_art(page, story_id, width)
+            assert_no_overflow(page, width)
+            if width == 1440:
+                check_pdf(page, title, with_answers=False, with_art=True)
                 answers.check()
+                expect(parent.get_by_role('heading', name=title, exact=True)).to_be_visible()
+                check_art(page, story_id, width)
+                check_pdf(page, title, with_answers=True, with_art=True)
+                answers.uncheck()
 
 
 def check_print_waits_for_art(browser, base, fail_image):
     page = browser.new_page(viewport={'width': 390, 'height': 900}, service_workers='block')
     try:
         held_requests = []
-        page.route('**/assets/story-breakfast.webp', lambda route: held_requests.append(route))
+        slug = 'a-rainy-day' if fail_image else 'breakfast'
+        page.route(f'**/assets/story-{slug}.webp', lambda route: held_requests.append(route))
         page.goto(f'{base}/tools/english-story-exam/', wait_until='domcontentloaded')
+        if fail_image:
+            page.locator('#story-choice').select_option('a-rainy-day')
         page.evaluate('''() => {
             window.print = () => {
                 const image = document.querySelector('.story-exam-art');
@@ -204,7 +217,7 @@ def check_print_waits_for_art(browser, base, fail_image):
             wait_until(page, 'window.printedArt === 0')
             expect(image).to_have_count(0)
             assert_no_overflow(page, 390)
-            check_pdf(page, 'My Breakfast', with_answers=False)
+            check_pdf(page, 'A Rainy Day', with_answers=False)
         else:
             held_requests[0].continue_()
             wait_until(page, 'window.printedArt === 960')

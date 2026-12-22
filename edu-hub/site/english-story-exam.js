@@ -11,7 +11,11 @@
   const packs = window.EnglishStoryPacks;
   const illustrations = {
     'my-breakfast': { src: '/assets/story-breakfast.webp', alt: '孩子坐在餐桌前，椅旁放著書包。', width: 960, height: 640 },
-    'my-pet-cat': { src: '/assets/story-pet-cat.webp', alt: '一隻貓安靜坐在窗邊。', width: 960, height: 640 }
+    'my-pet-cat': { src: '/assets/story-pet-cat.webp', alt: '一隻貓安靜坐在窗邊。', width: 960, height: 640 },
+    'in-my-classroom': { src: '/assets/story-in-my-classroom.webp', alt: '兩位同學並肩坐在課桌前，桌上各放著一張空白畫紙。', width: 960, height: 640 },
+    'a-rainy-day': { src: '/assets/story-a-rainy-day.webp', alt: '兩個孩子並肩坐在窗臺旁，看雨水沿著玻璃滑落。', width: 960, height: 640 },
+    'sunday-with-my-family': { src: '/assets/story-sunday-with-my-family.webp', alt: '一家四口圍坐桌旁，桌中央放著一個蓋起來的藤籃。', width: 960, height: 640 },
+    'after-school-sports': { src: '/assets/story-after-school-sports.webp', alt: '幾個孩子在操場上集合，其中一人戴著棒球手套。', width: 960, height: 640 }
   };
   if (!packs) {
     status.textContent = '短文載入失敗，請重新整理頁面。';
