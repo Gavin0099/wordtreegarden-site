@@ -6,10 +6,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const readingPages = {
+  'moon-phase-calendar': 'diagram-moon-phases.svg',
   'rice-terrace-water': 'diagram-rice-terrace.svg',
   'urban-heat-island-trees': 'diagram-urban-heat-island.svg',
 };
-const diagrams = [...Object.values(readingPages), 'diagram-moon-phases.svg'];
+const diagrams = Object.values(readingPages);
+// Phase names are labels the passage itself teaches. The figure stays hidden until every
+// answer is correct, so only these exact labels may match an option inside the drawing.
+const passageLabels = { 'moon-phase-calendar': ['新月', '上弦月', '下弦月'] };
 const sourceDir = 'edu-hub/site/assets/diagrams';
 const maxBytes = 15_000;
 
@@ -104,11 +108,14 @@ for (const name of diagrams) {
     assert.deepEqual(readFileSync(join(hub, 'assets/diagrams', name)), svg);
 
     const slug = Object.keys(readingPages).find(slug => readingPages[slug] === name);
-    const lesson = lessons.find(item => item.slug === (slug || 'moon-changing-face'));
-    const alt = slug ? html[pagePath(hub, slug)].images[0]?.attrs.alt : '';
+    const lesson = lessons.find(item => item.slug === slug);
+    const alt = html[pagePath(hub, slug)].images[0]?.attrs.alt;
+    const labels = passageLabels[slug] || [];
+    for (const label of labels) assert.ok(lesson.passages.join('').includes(label), `${label} is not taught in ${slug}`);
     for (const { q, options } of lesson.questions) {
       for (const text of [q, ...options]) {
-        assert.ok(!parsed.text.includes(text) && !alt?.includes(text), `${name} quotes reading assessment text`);
+        assert.ok(!alt?.includes(text), `${name} alt quotes reading assessment text`);
+        assert.ok(labels.includes(text) || !parsed.text.includes(text), `${name} quotes reading assessment text`);
       }
     }
   });

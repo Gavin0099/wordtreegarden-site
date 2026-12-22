@@ -157,6 +157,7 @@ def _reading_art():
 
 READING_ART = _reading_art()
 READING_DIAGRAMS = {
+    "moon-phase-calendar": ("/assets/diagrams/diagram-moon-phases.svg", "月球位置與月相示意圖。"),
     "rice-terrace-water": ("/assets/diagrams/diagram-rice-terrace.svg", "雨落在山坡上，梯田的田面沿坡地逐層排列。"),
     "urban-heat-island-trees": ("/assets/diagrams/diagram-urban-heat-island.svg", "對照日照下的柏油與樓房，以及有行道樹和綠屋頂的街景。"),
 }

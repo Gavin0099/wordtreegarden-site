@@ -61,10 +61,11 @@ try:
                 page.goto(base + path)
                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), (width, path)
                 assert page.locator('img').evaluate_all('(es) => es.every(e => !e.complete || e.naturalWidth > 0)')
-        page.set_viewport_size({'width': 390, 'height': 900})
+        page.set_viewport_size({'width': 360, 'height': 900})
         diagrams = (
             ('rice-terrace-water', ''),
             ('urban-heat-island-trees', ''),
+            ('moon-phase-calendar', ''),
             ('rice-terrace-water', '?lesson=urban-heat-island-trees'),
         )
         for slug, query in diagrams:
@@ -87,11 +88,12 @@ try:
                 expect(diagram).to_be_hidden()
                 continue
             expect(diagram).to_be_visible()
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), slug
             image = diagram.locator('img')
             image.scroll_into_view_if_needed()
             image.evaluate('(img) => img.decode()')
             box = image.bounding_box()
-            assert box and 0 < box['width'] <= 390 and abs(box['width'] / box['height'] - 1.5) < .02
+            assert box and 0 < box['width'] <= 360 and abs(box['width'] / box['height'] - 1.5) < .02
             question.locator('input').nth((answer + 1) % 3).check()
             expect(diagram).to_be_hidden()
         for width, minimum in ((390, 300), (1440, 500)):
