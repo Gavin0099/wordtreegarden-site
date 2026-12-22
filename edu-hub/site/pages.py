@@ -97,6 +97,29 @@ def _reading_lessons():
 
 
 READING_LESSONS = _reading_lessons()
+LEGACY_READING_TOPICS = {
+    "bookshelf": "校園生活",
+    "lost-glove": "品格與人際",
+    "seed-cup": "動物與自然",
+    "rainy-game": "校園生活",
+    "shadow": "科學與太空",
+    "magnet": "科學與太空",
+    "water-drops": "科學與太空",
+    "seeds-travel": "動物與自然",
+    "library-sign": "校園生活",
+    "rain-preparation": "生活知識",
+    "plant-care": "校園生活",
+    "crosswalk": "生活知識",
+    "low-story": "品格與人際",
+    "low-science": "科學與太空",
+    "low-life": "生活知識",
+    "middle-story": "冒險與推理",
+    "middle-science": "科學與太空",
+    "middle-life": "校園生活",
+    "high-story": "冒險與推理",
+    "high-science": "科學與太空",
+    "high-life": "生活知識",
+}
 READING_BANDS = {"low": "低年級", "middle": "中年級", "high": "高年級"}
 READING_GENRES = {"科學": "科普"}
 
@@ -166,7 +189,7 @@ PAGES.update({f"reading/{slug}": Page("reading", lesson["title"], reading_descri
               for slug, lesson in READING_LESSONS.items()})
 PUBLIC_ROUTES = tuple(PAGES)
 
-SITE_FILES = {"common-words.js", "phonetic-fallback.js", "phonetic-fallback-data.json", "PHONETIC-NOTICE.md", "lesson-import.js", "lesson-transfer.js", "lesson-receiver.js", "lesson-session.js", "lesson-catalog.js", "lesson-workbook.js", "lesson-picker.css", "lesson-picker.js", "curriculum.css", "curriculum.js", "unified.css", "site.css", "site.js", "week.js", "chinese.js", "chinese.css", "dictation.js", "dictation.css", "english-word-packs.js", "resource-account.css",
+SITE_FILES = {"common-words.js", "phonetic-fallback.js", "phonetic-fallback-data.json", "PHONETIC-NOTICE.md", "lesson-import.js", "lesson-transfer.js", "lesson-receiver.js", "lesson-session.js", "lesson-catalog.js", "lesson-workbook.js", "lesson-picker.css", "lesson-picker.js", "curriculum.css", "curriculum.js", "unified.css", "site.css", "site.js", "week.js", "chinese.js", "chinese.css", "dictation.js", "dictation.css", "english-word-packs.js", "english-sentence-packs.js", "resource-account.css",
               "exam.css", "exam.js", "retest-store.js", "reading.css", "reading.js", "reading-library.js", "reading-local-progress.js", "reading-lessons.js", "reading-progress.js", "reading-art.js",
               "print-system.css", "worksheet-print.css", "assets/brand-mark.svg", "assets/qr-wordtreegarden.svg", "assets/qr-print-e.svg", "assets/qr-print-d.svg", "assets/qr-print-s.svg", "assets/qr-print-c.svg", "assets/qr-print-r.svg", "assets/brand-180.png", "assets/brand-192.png", "assets/brand-512.png", "assets/brand-share.png", "assets/brand.webmanifest", "assets/study-desk.webp",
               "assets/garden-hero.webp", "assets/garden-reading.webp", "assets/story-bookshelf.png", "assets/story-bookshelf.webp",
@@ -322,7 +345,8 @@ def render_page(site, route, origin=None, *, static=False):
     if page.subject == "reading-library":
         bands = {"low": "低年級", "middle": "中年級", "high": "高年級"}
         genre_labels = {"科學": "科普"}
-        cards = "".join(f'<article class="lesson-card text-card" data-grade="{escape(item.get("gradeBand", "low"), quote=True)}" data-genre="{escape(item["genre"], quote=True)}" data-slug="{slug}"><div><p class="eyebrow">{bands[item.get("gradeBand", "low")]} · {escape(genre_labels.get(item["genre"], item["genre"]))}</p><h2>{escape(item["title"])}</h2><p>{escape(item["intro"])}</p><a class="primary" href="/reading/{slug}/">開始閱讀 →</a></div></article>' for slug, item in READING_LESSONS.items())
+        html = html.replace('data-slug="bookshelf"', f'data-topic="{escape(LEGACY_READING_TOPICS["bookshelf"], quote=True)}" data-slug="bookshelf"', 1)
+        cards = "".join(f'<article class="lesson-card text-card" data-grade="{escape(item.get("gradeBand", "low"), quote=True)}" data-genre="{escape(item["genre"], quote=True)}" data-topic="{escape(item.get("topicGroup") or LEGACY_READING_TOPICS[slug], quote=True)}" data-slug="{slug}"><div><p class="eyebrow">{bands[item.get("gradeBand", "low")]} · {escape(genre_labels.get(item["genre"], item["genre"]))}</p><h2>{escape(item["title"])}</h2><p>{escape(item["intro"])}</p><a class="primary" href="/reading/{slug}/">開始閱讀 →</a></div></article>' for slug, item in READING_LESSONS.items())
         return html.replace('      <div class="library-empty" hidden>', cards + '\n      <div class="library-empty" hidden>', 1)
     if page.subject == "exam":
         html = html.replace('<div class="layout">', '<ol class="tool-steps" aria-label="製作流程"><li>1 教材</li><li>2 設定</li><li>3 預覽</li><li>4 列印 / PDF</li></ol><div class="layout">', 1)
@@ -334,7 +358,7 @@ def render_page(site, route, origin=None, *, static=False):
     assets = (f'<link rel="stylesheet" href="/{tool_asset}.css">\n'
               f'<script defer src="/{tool_asset}.js"></script>\n') if tool_asset else ""
     if page.subject in ("en", "spelling", "cards"):
-        assets = '<script defer src="/english-word-packs.js"></script>\n' + assets
+        assets = '<script defer src="/english-word-packs.js"></script>\n<script defer src="/english-sentence-packs.js"></script>\n' + assets
     html = html.replace("<!-- tool assets -->", assets, 1)
     directions = ("請啟用 JavaScript 以讀取本機保留的教材。" if page.subject == "workbench" else page.directions)
     initial = (f'<main id="main" class="static-intro wrap"><h1>{escape(page.heading)}</h1>'

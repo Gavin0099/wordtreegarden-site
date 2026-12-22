@@ -240,6 +240,9 @@
 .english-pack-picker { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:0 0 16px; min-width:0; }
 .english-pack-picker button, .english-pack-picker select, .english-app-card a { min-height:44px; box-sizing:border-box; }
 .english-pack-picker select { min-width:0; width:100%; max-width:100%; }
+.english-pack-picker[hidden] { display:none; }
+#english-material-type { max-width:100%; min-height:44px; }
+.word-card strong { font-size:16pt; }
 .english-pack-picker button { max-width:100%; }
 .english-pack-picker #english-pack-meta { flex-basis:100%; margin:0; overflow-wrap:anywhere; }
 .english-app-card { margin:20px 0; padding:16px; border:1px solid #dce2d5; border-radius:12px; }
