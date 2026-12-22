@@ -445,6 +445,11 @@ async function getAdapter(isChinese) {
       packsScript.src = "/english-word-packs.js";
       await loadEl(packsScript);
     }
+    if (!isChinese && !window.EnglishSentencePacks) {
+      const sentenceScript = document.createElement("script");
+      sentenceScript.src = "/english-sentence-packs.js";
+      await loadEl(sentenceScript);
+    }
     const script = document.createElement("script");
     script.src = file + ".js";
     loads.push(loadEl(script));
