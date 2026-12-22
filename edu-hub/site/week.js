@@ -133,14 +133,17 @@
   }
   async function mutate(change, inputSubject) {
     const scope = familyAccess();
-    if (scope) return scope.store.changeSubjects(current => {
-      const validated = parseBundle({version:2, subjects:current});
-      change(validated);
-      for (const f of families) {
-        if (validated[f] && current[f]?.source) validated[f].source = current[f].source;
-        current[f] = validated[f];
-      }
-    }, inputSubject);
+    if (scope) {
+      if (scope.loadPending || scope.loadFailed) authorizePracticeRead();
+      return scope.store.changeSubjects(current => {
+        const validated = parseBundle({version:2, subjects:current});
+        change(validated);
+        for (const f of families) {
+          if (validated[f] && current[f]?.source) validated[f].source = current[f].source;
+          current[f] = validated[f];
+        }
+      }, inputSubject);
+    }
     if (localOnly()) throw Error(localNote);
     if (!navigator.locks) throw Error("此瀏覽器無法安全更新教材，請使用支援的瀏覽器。");
     return navigator.locks.request("edu-week-v2", () => {

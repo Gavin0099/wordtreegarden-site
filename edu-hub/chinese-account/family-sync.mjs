@@ -992,8 +992,16 @@ export async function initialize(bridge) {
       report("unavailable", "家庭同步服務尚未開放，仍可使用訪客練習工具。");
       return;
     }
-    if (keepPrivate && (family !== active.family || !children.some(child => child.id === active.child))) {
-      throw Object.assign(Error("無法確認目前孩子的同步權限。"), {denied:true});
+    if (keepPrivate) {
+      if (family !== active.family || !children.some(child => child.id === active.child)) {
+        throw Object.assign(Error("無法確認目前孩子的同步權限。"), {denied:true});
+      }
+      // A refresh can finish before verified is set, so storageChanged may have skipped this tab.
+      const scope = selected();
+      if (scope?.child === active.child && scope.family === active.family && sameAuth(scope, identity) &&
+          sameAuth(identity, localIdentity()) && scope.expires !== identity.expires) {
+        bridge.select({...scope, expires:identity.expires});
+      }
     }
     providerVerified = true;
     if (!enabled()) report("ready", callbackError);

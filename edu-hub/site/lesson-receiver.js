@@ -165,7 +165,7 @@ export function lessonDraft(target, {picker, card, status, editor, openPicker, t
     const next = checkedLessonScope()?.value;
     if (identity.status === 'invalid' || identity.identityKey !== ownerIdentity || next !== owner) {
       reset();
-      clearFamilyEditor();
+      clearFamilyEditor({keepDrafts: owner === undefined});
       owner = next;
       ownerIdentity = identity.identityKey;
       allowSave = false;

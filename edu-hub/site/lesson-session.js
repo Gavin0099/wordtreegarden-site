@@ -59,7 +59,9 @@ export function clearGuestLessonState() {
 let ready = !window.EduFamilyLearning?.ready;
 function prune() {
   if (!ready) return;
+  const bridge = window.EduFamilyLearning;
   const scope = checkedLessonScope();
+  if (!scope && (bridge?.loadPending || bridge?.loadFailed)) return;
   if (!scope && readToolScope().status === 'transient') return;
   const raw = window.EduWeek?.readScope();
   if (!scope && raw?.ok && raw.value === null) return;
