@@ -76,9 +76,7 @@ for (const card of items) {
   const refresh = () => {
     details.textContent = summary;
     try {
-      const raw = lesson.contentVersion
-        ? ReadingLocalProgress.read(lesson.slug)
-        : ReadingProgress.readSaved(lesson.slug);
+      const raw = ReadingProgress.readSaved(lesson.slug);
       if (raw && ReadingProgress.parse(lesson.slug, raw).value.completed.length === lesson.questions.length) details.textContent += ' · 已完成';
     } catch (_) { /* Unavailable or invalid progress is not completion. */ }
   };

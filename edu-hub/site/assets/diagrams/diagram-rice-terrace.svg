@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600" role="img" aria-labelledby="title desc" xml:lang="zh-Hant">
+  <title id="title">山坡上的梯田剖面</title>
+  <desc id="desc">雨落在山坡上，四層田面像階梯向下排列。線條標示坡面與田面上的水流。</desc>
+  <defs>
+    <pattern id="soil" width="32" height="24" patternUnits="userSpaceOnUse">
+      <rect width="32" height="24" fill="#f0dbc4"/>
+      <path d="M4 8l5-3m9 15 7-4" fill="none" stroke="#765b48" stroke-width="1.5" stroke-linecap="round"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M2 2l8 4-8 4" fill="none" stroke="#1f4d3a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect width="900" height="600" fill="#faf6ee"/>
+  <path d="M66 197 173 134Q198 120 220 138l38 30 93-70q31-23 56 0l132 108 64-36q31-18 64 5l167 121v200H66Z" fill="#e6ecd9"/>
+  <path d="M67 197 173 134Q198 120 220 138l38 30 93-70q31-23 56 0l132 108 64-36q31-18 64 5l167 121" fill="none" stroke="#6c8f63" stroke-width="2"/>
+  <g stroke="#1f4d3a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M253 102c-12 0-21-8-21-19 0-12 10-21 22-20 6-14 19-21 34-19 12 2 22 10 25 22 13-4 26 6 26 18 0 10-8 18-19 18Z" fill="#faf6ee"/>
+    <path d="m252 115-6 16m29-14-7 18m33-18-7 18m30-20-6 16" fill="none"/>
+    <path d="M69 225q36-36 68-36 45 0 79 58h133l8-12h17l10 15 38 68h82l8-12h17l10 15 39 69h83l8-12h17l10 15 39 68h56l8-12h17l10 15 25 40v29H69Z" fill="url(#soil)"/>
+    <path d="M69 225q36-36 68-36 45 0 79 58h133l8-12h17l10 15 38 68h82l8-12h17l10 15 39 69h83l8-12h17l10 15 39 68h56l8-12h17l10 15 25 40v15l-36-50h-11l-9 12h-67l-42-70h-11l-9 12h-94l-43-72h-11l-9 12h-93l-42-71h-11l-9 12H208q-34-55-71-55-30 0-68 36Z" fill="#6c8f63" stroke-width="2.5"/>
+    <path d="M80 365q88-49 162-17t158 36m-320 48q78-31 161-6t149 32 182 11m-468 27q98-30 183-6t155 16 269-5" fill="none" stroke="#9d7157" stroke-width="2"/>
+  </g>
+  <g fill="none" stroke="#1f4d3a" stroke-width="3.6" stroke-linecap="round">
+    <path d="M141 172q33 2 65 44" marker-end="url(#arrow)"/>
+    <path d="M230 226h35" marker-end="url(#arrow)"/>
+    <path d="M407 273l20 34" marker-end="url(#arrow)"/>
+    <path d="M441 295h24" marker-end="url(#arrow)"/>
+    <path d="M596 367h20" marker-end="url(#arrow)"/>
+    <path d="M278 240q7-5 14 0t14 0m154 71q7-5 14 0t14 0m142 72q7-5 14 0t14 0m92 71q7-5 14 0t14 0" stroke-width="2.2"/>
+  </g>
+  <g stroke="#1f4d3a" stroke-width="2.2" stroke-linecap="round" fill="none">
+    <path d="M303 246v-23q-5-15-15-17m15 20q6-19 16-21m-16 29q8-13 19-13m6 25v-22q-5-11-13-12m13 18q8-17 16-18"/>
+    <path d="M482 317v-17q-3-13-12-16m12 22q6-15 16-18m142 101v-19q-4-11-14-14m14 19q8-13 17-15m112 100v-17q-3-13-12-16m12 22q6-15 16-18"/>
+    <path d="M423 151h42l29 27m145 91h-49l-21 23m155 57h-18l-27 27"/>
+  </g>
+  <g fill="#1f4d3a" font-family="system-ui, 'Microsoft JhengHei', sans-serif" font-size="27" font-weight="700">
+    <text x="421" y="139">山坡</text>
+    <text x="646" y="279">梯田</text>
+    <text x="729" y="358">田埂</text>
+  </g>
+  <g transform="translate(74 563)" fill="#1f4d3a">
+    <path d="M0 0h38" fill="none" stroke="#1f4d3a" stroke-width="3.6" marker-end="url(#arrow)"/>
+    <text x="51" y="8" font-family="system-ui, 'Microsoft JhengHei', sans-serif" font-size="23">地表水流</text>
+  </g>
+  <path d="M70 533h780" stroke="#1f4d3a" stroke-width="3" stroke-linecap="round"/>
+</svg>

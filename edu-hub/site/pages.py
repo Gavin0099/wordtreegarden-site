@@ -46,6 +46,7 @@ PAGES = {
                                    "可貼上單字，也可手動選用這個瀏覽器已保留的英文教材。"),
     "tools/english-flashcards": Page("cards", "英文單字卡", "免費英文單字卡列印：將單字和提示排在同一面，製作可剪下攜帶的 A4 複習卡。",
                                      "每行輸入一個單字與選填的中文提示，確認卡片順序後再列印。"),
+    "tools/english-story-exam": Page("english-story-exam", "英文情境短文考卷", "依年段與主題選一篇國小英文短文，預覽單字、句型與閱讀理解考卷，並可加印家長答案與解析。"),
     "tools/chinese-exam": Page("exam", "國語考卷", "免費國小國語考卷產生器：輸入詞語與注音，製作國字、注音或混合填空題，另印答案。"),
 }
 SUBJECTS = {page.subject: route for route, page in PAGES.items() if page.subject != "exam"}
@@ -156,6 +157,11 @@ def _reading_art():
 
 
 READING_ART = _reading_art()
+READING_DIAGRAMS = {
+    "moon-phase-calendar": ("/assets/diagrams/diagram-moon-phases.svg", "月球位置與月相示意圖。"),
+    "rice-terrace-water": ("/assets/diagrams/diagram-rice-terrace.svg", "雨落在山坡上，梯田的田面沿坡地逐層排列。"),
+    "urban-heat-island-trees": ("/assets/diagrams/diagram-urban-heat-island.svg", "對照日照下的柏油與樓房，以及有行道樹和綠屋頂的街景。"),
+}
 
 
 def reading_description(lesson):
@@ -174,6 +180,18 @@ def reading_hero(slug, lesson=None):
     width, height = art["size"]
     return (f'<img class="hero-art" src="{escape(art["src"], quote=True)}" width="{width}" height="{height}" '
             f'fetchpriority="high" alt="{escape(art["alt"], quote=True)}">')
+
+
+def reading_diagram(slug):
+    if slug not in READING_DIAGRAMS:
+        return ""
+    src, alt = READING_DIAGRAMS[slug]
+    return (f'<figure id="reading-diagram" class="reading-diagram" data-lesson="{escape(slug, quote=True)}" hidden>'
+            '<figcaption>讀後圖解</figcaption>'
+            f'<img src="{escape(src, quote=True)}" width="900" height="600" loading="lazy" alt="{escape(alt, quote=True)}">'
+            '</figure>')
+
+
 PAGES.update({
     "resources": Page("resources", "學習資源", "依科目選擇國語、英文與閱讀練習。"),
     "privacy": Page("privacy", "網站隱私權政策", "了解字樹花園網站的本機資料、選用同步與隱私選擇。"),
@@ -190,6 +208,7 @@ PAGES.update({f"reading/{slug}": Page("reading", lesson["title"], reading_descri
 PUBLIC_ROUTES = tuple(PAGES)
 
 SITE_FILES = {"common-words.js", "phonetic-fallback.js", "phonetic-fallback-data.json", "PHONETIC-NOTICE.md", "lesson-import.js", "lesson-transfer.js", "lesson-receiver.js", "lesson-session.js", "lesson-catalog.js", "lesson-workbook.js", "lesson-picker.css", "lesson-picker.js", "curriculum.css", "curriculum.js", "unified.css", "site.css", "site.js", "week.js", "chinese.js", "chinese.css", "dictation.js", "dictation.css", "english-word-packs.js", "english-sentence-packs.js", "resource-account.css",
+              "english-story-packs.js", "english-story-exam.js", "english-story-exam.css",
               "exam.css", "exam.js", "retest-store.js", "reading.css", "reading.js", "reading-library.js", "reading-local-progress.js", "reading-lessons.js", "reading-progress.js", "reading-art.js",
               "print-system.css", "worksheet-print.css", "assets/brand-mark.svg", "assets/qr-wordtreegarden.svg", "assets/qr-print-e.svg", "assets/qr-print-d.svg", "assets/qr-print-s.svg", "assets/qr-print-c.svg", "assets/qr-print-r.svg", "assets/brand-180.png", "assets/brand-192.png", "assets/brand-512.png", "assets/brand-share.png", "assets/brand.webmanifest", "assets/study-desk.webp",
               "assets/garden-hero.webp", "assets/garden-reading.webp", "assets/story-bookshelf.png", "assets/story-bookshelf.webp",
@@ -201,6 +220,8 @@ SITE_FILES = {"common-words.js", "phonetic-fallback.js", "phonetic-fallback-data
               "assets/reading-magnet.webp", "assets/reading-water-drops.webp", "assets/reading-seeds-travel.webp",
               "assets/reading-library-sign.webp", "assets/reading-rain-preparation.webp", "assets/reading-plant-care.webp",
               "assets/reading-crosswalk.webp",
+              "assets/diagrams/diagram-rice-terrace.svg", "assets/diagrams/diagram-urban-heat-island.svg",
+              "assets/diagrams/diagram-moon-phases.svg",
               "assets/share.png", "assets/app-share.png", "assets/r9-worksheet.webp", "assets/r9-dictation.webp",
               "assets/r9-exam.webp", "assets/r9-reading.webp", "assets/app-store-zh-tw.svg",
               "assets/app-iphone-garden.webp", "assets/app-iphone-spelling.webp"}
@@ -303,6 +324,7 @@ def render_page(site, route, origin=None, *, static=False):
         "account": "account.html",
         "privacy": "privacy.html",
         "credits": "credits.html",
+        "english-story-exam": "english-story-exam.html",
         "exam": "exam.html",
         "reading": "reading.html",
         "reading-library": "reading-library.html",
@@ -311,7 +333,7 @@ def render_page(site, route, origin=None, *, static=False):
     if page.subject in ("resources", "account", "curriculum", "exam", "privacy", "credits"):
         html = html.replace("<body>", '<body class="parent-surface">', 1)
     html = html.replace("<!-- page metadata -->", page_metadata(page, route, origin, static), 1)
-    if page.subject in ("curriculum", "account", "resources", "privacy", "credits"):
+    if page.subject in ("curriculum", "account", "resources", "privacy", "credits", "english-story-exam"):
         html = html.replace("<main>", '<main id="main">', 1).replace('<main class="curriculum">', '<main id="main" class="curriculum">', 1)
         html = html.replace("</head>", '<link rel="stylesheet" href="/unified.css">\n</head>', 1)
         return html.replace("<!-- shared header -->", shell_header(route), 1).replace("<!-- shared footer -->", SHELL_FOOTER, 1)
@@ -340,7 +362,7 @@ def render_page(site, route, origin=None, *, static=False):
             stems = "".join(f"<li>{escape(item['q'])}</li>" for item in lesson["questions"])
             preview = (f'<section class="question-preview" aria-label="本篇練習題目"><h2>本篇 {len(lesson["questions"])} 題練習</h2>'
                        f'<ol>{stems}</ol><p>讀完文章後逐題作答；答案與文章線索會在作答回饋和家長解答中提供。</p></section>')
-            html = html.replace('<div id="questions"></div>', f'<div id="questions">{preview}</div>', 1)
+            html = html.replace('<div id="questions"></div>', f'<div id="questions">{preview}</div>{reading_diagram(slug)}', 1)
         return html
     if page.subject == "reading-library":
         bands = {"low": "低年級", "middle": "中年級", "high": "高年級"}
@@ -365,7 +387,8 @@ def render_page(site, route, origin=None, *, static=False):
                f'<p>{escape(page.description)}</p><p>{escape(directions)}</p>'
                f'<nav id="tools" aria-label="學習工具"><ul>{tool_links(route)}</ul></nav></main>')
     if route == "workbench":
-        html = html.replace("</head>", '<link rel="stylesheet" href="/lesson-picker.css">\n</head>', 1)
+        html = html.replace("</head>", '<link rel="stylesheet" href="/lesson-picker.css">\n'
+                            '<script defer src="/reading-local-progress.js"></script>\n</head>', 1)
         initial = initial.replace('</main>', '<p><a href="/teacher/vocabulary.html">班級詞庫、歷史考卷與錯題複習 →</a></p></main>')
     if not route:
         actions = ('<p class="garden-actions" id="learning"><a class="wtg-action wtg-primary" href="#tools">開始製作練習單</a>'

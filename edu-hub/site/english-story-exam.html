@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <!-- page metadata -->
+    <link rel="stylesheet" href="/english-story-exam.css">
+    <script defer src="/english-story-packs.js"></script>
+    <script defer src="/english-story-exam.js"></script>
+  </head>
+  <body>
+    <!-- shared header -->
+    <main id="main" class="story-exam">
+      <header class="story-exam-intro">
+        <a href="/resources/#english">← 英文學習工具</a>
+        <h1>英文情境短文考卷</h1>
+        <p>依台灣國小基礎字彙與生活句型自編原創，非出版社課本。</p>
+      </header>
+      <div class="story-exam-layout">
+        <section class="story-exam-controls wtg-card" aria-labelledby="story-controls-title">
+          <h2 id="story-controls-title">選擇短文</h2>
+          <div class="story-exam-filters">
+            <label for="story-grade">年段</label>
+            <select id="story-grade" disabled>
+              <option value="">全部年段</option>
+              <option>低年級</option>
+              <option>中年級</option>
+              <option>高年級</option>
+            </select>
+            <label for="story-topic">主題</label>
+            <select id="story-topic" disabled><option value="">全部主題</option></select>
+            <label for="story-choice">篇目</label>
+            <select id="story-choice" disabled></select>
+          </div>
+          <label class="story-exam-answer-option"><input type="checkbox" id="story-with-answers" disabled>附家長答案與解析頁</label>
+          <button type="button" id="story-print" class="wtg-action wtg-primary" disabled>列印／存成 PDF</button>
+        </section>
+        <div class="story-exam-output">
+          <p id="story-exam-status" role="status">正在載入短文…</p>
+          <noscript><p>請啟用 JavaScript 以選擇短文及預覽考卷。</p></noscript>
+          <div id="story-preview" aria-label="考卷預覽"></div>
+        </div>
+      </div>
+    </main>
+    <!-- shared footer -->
+  </body>
+</html>

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { runInNewContext } from 'node:vm';
 
 const source = readFileSync('edu-hub/site/reading-lessons.js', 'utf8');
 const lessons = JSON.parse(source.split('const readingLessons = ')[1].trim().slice(0, -1));
@@ -54,13 +55,34 @@ test('existing twenty lessons and reading progress retain their baselines', () =
   const digest = value => createHash('sha256').update(value, 'utf8').digest('hex');
   assert.equal(digest(JSON.stringify(lessons.slice(0, 20))), 'fea9c0485979ba619650bed045d3eb9b432a690b56620dae339571ba0265e035');
   const progress = readFileSync('edu-hub/site/reading-progress.js', 'utf8').replace(/\r\n/g, '\n');
-  assert.equal(digest(progress), '7f06d71982cf65d3cc1dd4d1db0b8549c49aac58e5e3a27cdf142389c3b0d728');
+  assert.equal(digest(progress.split('  const familyStore =')[0]), 'b9c3dff2461ffe270169c5f901a6d8f96b31b057498dc9983ea4350a4e702487');
+  assert.equal(digest(progress), 'd9fae1dec764a96046da1e23b6078890c2f3210bf5767e71776cb3180cadd5e5');
 });
 
 test('first thirty-five lessons retain the READ-TW06-B approved baseline', () => {
   assert.ok(lessons.length >= 35);
   const digest = createHash('sha256').update(JSON.stringify(lessons.slice(0, 35)), 'utf8').digest('hex');
   assert.equal(digest, '4ad243c6ad95ca5280c7c34766a0241284707e750f9db5263a61682af22febaa');
+});
+
+test('first forty-one lessons retain the READ-TW06-C approved baseline', () => {
+  assert.ok(lessons.length >= 41);
+  const digest = createHash('sha256').update(JSON.stringify(lessons.slice(0, 41)), 'utf8').digest('hex');
+  assert.equal(digest, 'eaa384a778006f71890792fddea0088ead5e80cbc39a326afaef495f3a1ccb02');
+});
+
+test('first forty-seven lessons retain the READ-TW06-D approved baseline', () => {
+  assert.ok(lessons.length >= 47);
+  const digest = createHash('sha256').update(JSON.stringify(lessons.slice(0, 47)), 'utf8').digest('hex');
+  assert.equal(digest, 'ab82d69dc5fd32bbe4fb4b2f1e23a3ddc41bc93adba950994689bbe46df08ce1');
+});
+
+test('first fifty-three lessons and the standalone bookshelf retain the READ-TW06-E baseline', () => {
+  const progressSource = readFileSync('edu-hub/site/reading-progress.js', 'utf8');
+  const bookshelf = runInNewContext(progressSource.split('const ReadingProgress =')[0] + '\nbookshelfLesson');
+  const digest = value => createHash('sha256').update(JSON.stringify(value), 'utf8').digest('hex');
+  assert.equal(digest(lessons.slice(0, 53)), 'ccaef7c0663360af7cba4a9646fd443139a2246222146bc5687ef3151252f292');
+  assert.equal(digest(bookshelf), 'd66b2f94de330a49a96855fe2931ecf268048a1f16e120d0c30f7147473ef299');
 });
 
 test('reading lessons meet quality requirements and cover all grade bands', () => {

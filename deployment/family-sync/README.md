@@ -6,9 +6,27 @@
 
 先用 `python tools/build_site.py --out <新目錄>` 產生一般訪客版。另複製一份，於複本執行 `node tools/build_chinese_account_preview.mjs <複本目錄> --family-sync`。建置只接受原國語的 `SUPABASE_URL` 與瀏覽器可公開的 `SUPABASE_PUBLISHABLE_KEY`。資料庫服務角色金鑰和 Google 秘密存於供應商。身份連結依既有配置 `ALLOW_GOOGLE_LINK` 開啟，並保留既有使用者 ID。訪客版無家庭同步模組、回呼及供應商設定。受限資源頁顯示登入或訪客狀態。備用舊國字頁有返回字樹學習園地帳號連結，繼續維持本機列印模式。複本應使用不同的來源網址，並由外層存取控制限制發布對象。回呼固定為同一來源的 `/account/sync.html`。禁止以公開 robots 規則取代存取控制。
 
-`tests/r11ux_family_postgres.py --source <固定來源 checkout> --receipt <外部收據.json>` 使用本機 PostgreSQL 指令，新建暫存叢集並只聽 loopback。驗證原國語固定版本的五份 migrations 及兩份 regression SQL，並檢查本功能的 RLS、版本競爭和舊備份逐值保存。執行時在前方加 `python`。
-
 `python tests/r11ux_family_browser.py --directory <訪客版目錄> --receipt <外部收據.json>` 在兩個 Chrome profile 攔截本機測試的 OAuth 與新版 RPC 請求。供應商和資料 API 是受控測試替身。SQL 驗收另直接使用 PostgreSQL。
+
+### 隔離演練與草稿重送
+
+將 PostgreSQL 的 `initdb`、`postgres`、`pg_isready`、`psql`、`pg_ctl` 放進 PATH。`--source` 指向可唯讀取得提交 `8cfa9aec450e2a9290386214dda2f406b792a052` 的國語 repo，`--receipt` 放在系統暫存目錄。以下為 PowerShell 範例。
+
+```powershell
+python -B -X utf8 tests/r11ux_family_postgres.py --source 'E:\BackUp\Git_EE\chinese-writing-practice' --receipt "$env:TEMP/sync-05-postgres.json"
+```
+
+演練在暫存叢集的 loopback 上執行，結束後停止本次啟動的程序並清理叢集。先套用固定的來源 migrations 與 `20261212` 並寫入舊格式 Snapshot，再用 `20261222` 重送舊版拒絕的請求，沿用 mutation ID 和預期修訂版，逐值讀回。演練也覆蓋英文 100／101 字元、slug 80／81 字元、300／301 篇、非法 slug、跨家庭與孩子隔離，以及角色對驗證函式的執行限制。收據列出七項檢查和兩份 migration 的 SHA-256，雜湊以 `git show HEAD:<路徑>` 輸出的原始位元組計算。
+
+演練直接執行 `20261222` 檔尾的 Rollback SQL。回退後，已存 Snapshot 和修訂版仍能逐值讀回，舊格式也能繼續存。包含超過 48 字元的英文項目（目前或上一份教材），或出現原 12 篇以外閱讀 slug 的 Snapshot，後續儲存會被回退後的驗證器以 `invalid_hub_learning` 拒絕。重新套用兩次 migration 後，再以同一請求成功存入這些內容。
+
+使用以合成公開設定建置的 Family 產物執行瀏覽器測試。它在 Chrome 中實際操作英文聽寫與 Family 同步，並以受控回應替代 SDK 和 RPC。下例的 `$familyBuild` 指向系統暫存目錄中的 Family 產物。
+
+```powershell
+python -B -X utf8 tests/r11ux_family_resend_browser.py --directory "$familyBuild" --channel chrome --receipt "$env:TEMP/sync-05-browser.json"
+```
+
+測試將瀏覽器時間推進 61 秒，驗證 HTTP 400 後 IndexedDB 草稿仍在，也沒有計時器重送。連線重新載入時，資料、mutation ID 和預期修訂版須一致。收到成功確認並讀回後才清除草稿。若另一裝置已更新修訂版，重新載入會進入衝突，備份可讀出本機草稿和更新後的雲端內容。Pages 的 PR 檢查使用 Chromium 執行同一份測試。
 
 ## 家庭資料與來源
 
@@ -35,3 +53,11 @@ GitHub Actions repository variable `SUPABASE_PUBLISHABLE_KEY` 設為原國語專
 1. 在既有專案以唯讀方式核對五份來源 migration 已實際套用、預期的舊家庭及主要孩子資料仍可讀，並留存受控的回復點。
 2. 擁有者明確核准已審查的增量 SQL 雜湊後，才在原專案套用。僅開放既有身分的受限 HTTPS 預覽，核對精確回呼及公開金鑰。校驗 SQL grants、RLS 及舊備份／複習記錄回歸。
 3. 兩個許可範圍內的合成試用帳號及兩部裝置完成 Google 登入、同一孩子跨裝置接續、不同帳號及孩子隔離、離線再送、衝突和備份還原。若有異常，先關閉受限預覽並保存待確認資料，資料庫回復另由擁有者核准。
+
+### Family Snapshot v1 驗證相容性更新
+
+在 `20261212000000_hub_learning_v1.sql` 之後套用 `20261222000000_hub_learning_v1_contract_sync.sql`。英文每項上限由 48 提高至 100 字元，適用於目前與上一份教材，避免內建長句使 `hub_save_child_v1` 以 `invalid_hub_learning` 拒絕整份 Snapshot。
+
+閱讀進度接受最長 80 字元的小寫英數 kebab-case slug，每份 Snapshot 最多 300 篇。所有閱讀文章都可由家長保留到已啟用同步的孩子；訪客進度保留在瀏覽器，可由家長預覽後帶入。孩子先前只存在同一瀏覽器與身分範圍的進度可接續，家長主動保留後才同步。家庭備份還原依完整閱讀目錄驗證，沿用 v1 資料格式、國語驗證、既有 Snapshot 與權限。
+
+正式套用前依 migration 檔尾步驟核對現況、備份、執行契約測試並以隔離的 PostgreSQL 演練。由擁有者核准 SQL 雜湊後才可套用。若需回退，另行執行檔尾的 Rollback SQL。已儲存的 Snapshot 會保留，但含有超過 48 字元的英文項目或原 12 篇以外的閱讀 slug 時，後續儲存可能遭拒，回退前須先保全這些資料。

@@ -61,6 +61,41 @@ try:
                 page.goto(base + path)
                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), (width, path)
                 assert page.locator('img').evaluate_all('(es) => es.every(e => !e.complete || e.naturalWidth > 0)')
+        page.set_viewport_size({'width': 360, 'height': 900})
+        diagrams = (
+            ('rice-terrace-water', ''),
+            ('urban-heat-island-trees', ''),
+            ('moon-phase-calendar', ''),
+            ('rice-terrace-water', '?lesson=urban-heat-island-trees'),
+        )
+        for slug, query in diagrams:
+            page.goto(base + f'/reading/{slug}/{query}')
+            diagram = page.locator('#reading-diagram')
+            expect(diagram).to_be_hidden()
+            expect(page.locator('.lesson-cover.hero-art')).to_be_visible()
+            while page.locator('#story-next').is_visible():
+                page.locator('#story-next').click()
+            page.locator('#story-questions').click()
+            answers = page.evaluate('questions.map(item => item.correct)')
+            for index, answer in enumerate(answers):
+                question = page.locator(f'#question-{index + 1}')
+                expect(diagram).to_be_hidden()
+                question.locator('input').nth(answer).check()
+                question.locator('[data-check]').click()
+                if index < len(answers) - 1:
+                    question.locator('[data-next]').click()
+            if query:
+                expect(diagram).to_be_hidden()
+                continue
+            expect(diagram).to_be_visible()
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), slug
+            image = diagram.locator('img')
+            image.scroll_into_view_if_needed()
+            image.evaluate('(img) => img.decode()')
+            box = image.bounding_box()
+            assert box and 0 < box['width'] <= 360 and abs(box['width'] / box['height'] - 1.5) < .02
+            question.locator('input').nth((answer + 1) % 3).check()
+            expect(diagram).to_be_hidden()
         for width, minimum in ((390, 300), (1440, 500)):
             page.set_viewport_size({'width': width, 'height': 900})
             page.goto(base + '/reading/low-story/')
@@ -97,7 +132,7 @@ try:
             assert item['why'][item['correct']] in q.locator('.feedback').inner_text()
             if i < len(data['questions']) - 1: q.locator('[data-next]').click()
         assert '推薦下一篇' in page.locator('#reading-recommendation').inner_text()
-        expect(page.locator('#reading-app .privacy')).to_have_text('本篇進度僅保存於此裝置。')
+        expect(page.locator('#reading-app .privacy')).to_contain_text('在這個瀏覽器保留進度')
         page.locator('#reading-progress-controls summary').click()
         page.locator('[data-save]').click()
         expect_isolated_progress(page)
@@ -128,28 +163,34 @@ try:
           window.EduFamilySync = {getState: () => ({authenticated:true, enabled:true, activeChild:'child'})};
           const guestKey = 'edu-reading-local-v1:guest:middle-science';
           const familyKey = 'edu-reading-local-v1:' + encodeURIComponent(JSON.stringify(['owner','session','family','child'])) + ':middle-science';
-          localStorage.setItem(familyKey, localStorage.getItem(guestKey));
-          window.familyReadings = {};
+          if (!sessionStorage.getItem('fixture-readings')) localStorage.setItem(familyKey, localStorage.getItem(guestKey));
+          window.familyReadings = JSON.parse(sessionStorage.getItem('fixture-readings') || '{}');
           window.familyWrites = [];
           window.EduFamilyLearning = {
             active: () => true, selection: () => identity,
             store: { curriculumPreference: () => null,
               readings: () => window.familyReadings,
-              saveReading: (...args) => window.familyWrites.push(args)
+              saveReading: (slug, value, prior) => {
+                window.familyWrites.push([slug, value, prior]);
+                if (value === null) delete window.familyReadings[slug];
+                else window.familyReadings[slug] = JSON.parse(value);
+                sessionStorage.setItem('fixture-readings', JSON.stringify(window.familyReadings));
+                localStorage.removeItem(familyKey);
+              }
             }
           };
         })()''')
         page.on('dialog', lambda dialog: dialog.accept())
         page.goto(base + '/reading/middle-science/')
-        expect(page.locator('#reading-app .privacy')).to_have_text('本篇進度僅保存於此裝置。')
+        expect(page.locator('#reading-progress-controls details p')).to_contain_text('會同步到選定孩子')
         page.locator('[data-resume]').click()
         expect(page.locator('#reading-progress')).to_contain_text('四題都完成了')
         page.locator('#reading-progress-controls summary').click()
         page.locator('[data-clear]').click()
         assert page.evaluate("ReadingLocalProgress.read(lesson.slug) === null")
         page.locator('[data-save]').click()
-        assert page.evaluate('ReadingLocalProgress.read(lesson.slug) !== null')
-        assert page.evaluate('window.familyWrites.length === 0')
+        assert page.evaluate('ReadingProgress.readSaved(lesson.slug) !== null')
+        assert page.evaluate('window.familyWrites.length === 2 && window.familyWrites.every(write => write[2] === null)')
 
         page.goto(base + '/reading/library/')
         old_card = page.locator('[data-slug="bookshelf"]')

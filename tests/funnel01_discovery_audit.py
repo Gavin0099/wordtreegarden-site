@@ -38,10 +38,31 @@ origin = 'https://wordtreegarden.com'
 raw = {name: (root / name).read_text(encoding='utf-8') for name in ('robots.txt', 'sitemap.xml', 'llms.txt', 'resources.json')}
 items = json.loads(raw['resources.json'])
 urls = {item['url'] for item in items}
-sitemap = {x.text for x in ET.fromstring(raw['sitemap.xml']).iter('{http://www.sitemaps.org/schemas/sitemap/0.9}loc')}
-links = {angle or plain for angle, plain in re.findall(r'\]\(\s*(?:<([^>]*)>|([^\s)]*))(?:\s+[^)]*)?\)', raw['llms.txt'])}
-expected_urls = 12 + len(site_pages.READING_LESSONS)
-assert len(items) == len(urls) == expected_urls and urls == sitemap == links
+sitemap_entries_urls = [x.text for x in ET.fromstring(raw['sitemap.xml']).iter('{http://www.sitemaps.org/schemas/sitemap/0.9}loc')]
+link_entries = [angle or plain for angle, plain in re.findall(r'\]\(\s*(?:<([^>]*)>|([^\s)]*))(?:\s+[^)]*)?\)', raw['llms.txt'])]
+sitemap, links = set(sitemap_entries_urls), set(link_entries)
+fixed_paths = ('/', '/tools/chinese-worksheet/', '/tools/english-dictation/',
+               '/tools/english-spelling/', '/tools/english-flashcards/',
+               '/tools/english-story-exam/', '/tools/chinese-exam/', '/resources/',
+               '/privacy/', '/credits/', '/reading/', '/reading/library/', '/app/')
+expected = {origin + path for path in fixed_paths} | {
+    origin + '/reading/' + slug + '/' for slug in site_pages.READING_LESSONS
+}
+
+def check_discovery(name, entries):
+    actual = set(entries)
+    assert len(entries) == len(actual), f'{name}: duplicate URLs'
+    assert actual == expected, f'{name}: missing={sorted(expected - actual)} extra={sorted(actual - expected)}'
+
+for name, entries in (('resources', [item['url'] for item in items]),
+                      ('sitemap', sitemap_entries_urls), ('llms', link_entries)):
+    check_discovery(name, entries)
+    try:
+        check_discovery(name, [url for url in entries if url != origin + '/tools/english-story-exam/'])
+    except AssertionError:
+        pass
+    else:
+        raise AssertionError(f'{name}: missing story exam counterexample was accepted')
 assert set(re.findall(r'https?://[^\s)>"]+', raw['llms.txt'])) == urls
 check_robots(raw['robots.txt'])
 for item in items:

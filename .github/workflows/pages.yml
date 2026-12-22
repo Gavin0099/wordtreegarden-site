@@ -151,6 +151,9 @@ jobs:
         run: |
           python -m pip install -r requirements-test.txt
           python -m playwright install --with-deps chromium
+      - name: Check Family draft resend after HTTP 400
+        if: github.event_name == 'pull_request'
+        run: python -B -X utf8 tests/r11ux_family_resend_browser.py --directory "$RUNNER_TEMP/family" --channel chromium --receipt "$RUNNER_TEMP/family-resend.json"
       - name: Check curriculum transfers, drafts and family isolation
         if: github.event_name == 'pull_request'
         env:
@@ -165,15 +168,17 @@ jobs:
         if: github.event_name == 'pull_request' || inputs.target != 'legacy'
         env:
           WAVEB_EVIDENCE_DIR: ${{ runner.temp }}/waveb-evidence
+          VIS_DIAGRAM_HUB: ${{ runner.temp }}/hub
         run: |
           python tests/perf03_head_scripts.py
           python tests/waveb_uiux.py "$RUNNER_TEMP/hub" chromium
-          node --test tests/wavec_reading_content.mjs tests/read_tw_quality.test.mjs
+          node --test tests/vis_science_diagrams.test.mjs tests/wavec_reading_content.mjs tests/read_tw_quality.test.mjs
           python tests/wavec_reading_ui.py "$RUNNER_TEMP/hub" chromium
           python tests/read_tw07_library_filters.py "$RUNNER_TEMP/hub" chromium
-          node --test tests/waved_english_packs.mjs tests/en_tw02_curriculum_packs.test.mjs tests/en_tw07_sentence_packs.test.mjs
+          node --test tests/waved_english_packs.mjs tests/en_tw02_curriculum_packs.test.mjs tests/en_tw07_sentence_packs.test.mjs tests/en_tw07_sync_contract.test.mjs tests/en_tw07_story_packs.test.mjs
           python tests/waved_english_ui.py "$RUNNER_TEMP/hub" chromium
           python tests/en_tw07_sentence_ui.py "$RUNNER_TEMP/hub" chromium
+          python tests/en_tw07_story_exam_ui.py "$RUNNER_TEMP/hub" chromium
           python tests/wavee_seo_discovery.py "$RUNNER_TEMP/hub" chromium
           python tests/d3b_site_pwa.py "$RUNNER_TEMP/hub" chromium
           python tests/funnel07_reading_isolation.py "$RUNNER_TEMP/hub" chromium
@@ -287,6 +292,7 @@ jobs:
         if: github.event_name == 'pull_request' || contains(fromJSON('["family","family-beta","family-beta-paused"]'), inputs.target)
         run: |
           python tests/r11ux_family_browser.py --directory "$RUNNER_TEMP/family" --built-family --channel chromium --receipt "$RUNNER_TEMP/family-production.json"
+          python tests/sync06_reading_cloud.py --directory "$RUNNER_TEMP/family" --channel chromium
           python tests/r12b_lifecycle_e2e.py --directory "$RUNNER_TEMP/family" --channel chromium
       - name: Preserve family production receipt
         if: github.event_name == 'pull_request' || contains(fromJSON('["family","family-beta","family-beta-paused"]'), inputs.target)
@@ -305,6 +311,7 @@ jobs:
             ${{ runner.temp }}/dashboard/receipt.json
             ${{ runner.temp }}/recovery/receipt.json
             ${{ runner.temp }}/family-browser.json
+            ${{ runner.temp }}/family-resend.json
             ${{ runner.temp }}/family-legacy.json
       - name: Check 194 existing lessons and 195 original practice sets on the final family artifacts
         if: github.event_name == 'pull_request' || contains(fromJSON('["family","family-beta","family-beta-paused"]'), inputs.target)

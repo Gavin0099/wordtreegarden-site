@@ -468,6 +468,9 @@ footer {
 }
 
 #reading-app [hidden] { display: none !important; }
+.reading-diagram { margin: 24px 0; }
+.reading-diagram figcaption { margin-bottom: 8px; font-weight: 700; }
+.reading-diagram img { display: block; width: 100%; height: auto; border-radius: 14px; }
 #reading-app[data-stage="reading"] :is(.questions-label, #reading-progress, #questions),
 #reading-app[data-stage="questions"] :is(.hero, #story),
 #reading-app[data-stage="evidence"] :is(.hero, .questions-label, #reading-progress, #questions) {

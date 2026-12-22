@@ -59,8 +59,13 @@ try:
           window.identity = JSON.parse(selected);
           window.EduFamilySync = {getState: () => ({authenticated:true,enabled:true,activeChild:window.identity.child})};
           window.familyWrites = [];
+          const readings = () => JSON.parse(sessionStorage.getItem('fixture-readings:' + window.identity.child) || '{}');
           window.EduFamilyLearning = {active:()=>true,selection:()=>window.identity,
-            store:{curriculumPreference:()=>null,readings:()=>({}),saveReading:(...args)=>window.familyWrites.push(args)}};
+            store:{curriculumPreference:()=>null,readings,saveReading:(slug, value, prior)=>{
+              window.familyWrites.push([slug, value, prior]);
+              sessionStorage.setItem('fixture-readings:' + window.identity.child,
+                JSON.stringify({...readings(), [slug]:JSON.parse(value)}));
+            }}};
         })()''')
         page.goto(base + '/reading/low-story/')
         expect(page.locator('[data-resume]')).to_be_hidden()
@@ -75,7 +80,7 @@ try:
         expect(page.locator('#reading-recommendation')).to_be_visible()
         page.locator('#reading-progress-controls summary').click()
         page.locator('[data-save]').click()
-        assert page.evaluate('window.familyWrites.length === 0')
+        assert page.evaluate('window.familyWrites.length === 1 && window.familyWrites[0][2] === null')
         page.reload()
         page.locator('[data-resume]').click()
         expect(page.locator('#reading-progress')).to_contain_text('四題都完成了')
@@ -111,9 +116,9 @@ try:
         expect(page.locator('[data-resume]')).to_be_hidden()
         page.locator('#reading-progress-controls summary').click()
         page.locator('[data-save]').click()
-        assert page.evaluate("ReadingLocalProgress.read('low-story') !== null")
+        assert page.evaluate("ReadingProgress.readSaved('low-story') !== null && ReadingLocalProgress.read('low-story') === null")
         page.evaluate('''() => { window.EduFamilySync.getState=()=>({authenticated:true,enabled:true,activeChild:'A'}); window.dispatchEvent(new Event('edu-family-sync-changed')); }''')
-        assert page.evaluate("ReadingLocalProgress.scope() === null && ReadingLocalProgress.read('low-story') === null")
+        assert page.evaluate("ReadingLocalProgress.scope() === null && ReadingLocalProgress.read('low-story') === null && ReadingProgress.readSaved('low-story') === null")
         page.evaluate('sessionStorage.removeItem("edu-family-scope-v1")')
         page.goto(base + '/reading/library/')
         # Guest sees only its own historical value, never either child's value.
