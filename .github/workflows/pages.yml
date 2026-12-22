@@ -164,7 +164,7 @@ jobs:
           node --test tests/wavec_reading_content.mjs tests/read_tw_quality.test.mjs
           python tests/wavec_reading_ui.py "$RUNNER_TEMP/hub" chromium
           python tests/read_tw07_library_filters.py "$RUNNER_TEMP/hub" chromium
-          node --test tests/waved_english_packs.mjs tests/en_tw02_curriculum_packs.test.mjs
+          node --test tests/waved_english_packs.mjs tests/en_tw02_curriculum_packs.test.mjs tests/en_tw07_sentence_packs.test.mjs
           python tests/waved_english_ui.py "$RUNNER_TEMP/hub" chromium
           python tests/wavee_seo_discovery.py "$RUNNER_TEMP/hub" chromium
           python tests/d3b_site_pwa.py "$RUNNER_TEMP/hub" chromium
