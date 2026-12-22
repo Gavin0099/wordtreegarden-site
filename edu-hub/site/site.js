@@ -627,7 +627,9 @@ if (isWorkbench) {
   };
   const updateContinuation = () => {
     const family = window.EduFamilySync?.getState();
-    if (family?.configured && (family.phase === "loading" || family.phase === "syncing" || family.pending)) {
+    const bridge = window.EduFamilyLearning;
+    if (bridge?.loadPending || bridge?.loadFailed ||
+        (family?.configured && (family.phase === "loading" || family.phase === "syncing" || family.pending))) {
       empty.hidden = true;
       updateTaskLinks();
       return;
@@ -773,8 +775,11 @@ function mountFamilyControls(host, options = {}) {
     );
     const status = document.getElementById("account-status");
     if (intro) intro.hidden = !!state?.authenticated;
-    if (window.EduFamilyLearning?.loadFailed) {
-      const message = "家庭帳號載入失敗，請重新整理後再試。";
+    const bridge = window.EduFamilyLearning;
+    if (bridge?.loadPending || bridge?.loadFailed) {
+      const message = bridge.loadFailed
+        ? "家庭帳號載入失敗，請重新整理後再試。"
+        : "登入確認較久，仍在連線。";
       if (status) status.textContent = message;
       else host.append(node("p", message));
       host.append(action("重新整理", () => location.reload()));

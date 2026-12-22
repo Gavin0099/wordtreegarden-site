@@ -16,7 +16,7 @@ test('original lessons and progress retain their historical identity', () => {
   assert.equal(sha256(JSON.stringify(lessons.slice(0, 11))), 'ab6e54a54d0b55177ec7b1d21bb75670be82c7d5ab42577a470fe15c880b051e');
   const progress = progressSource.replace(/\r\n/g, '\n');
   assert.equal(sha256(progress.split('  const familyStore =')[0]), 'b9c3dff2461ffe270169c5f901a6d8f96b31b057498dc9983ea4350a4e702487');
-  assert.equal(sha256(progress), 'd9fae1dec764a96046da1e23b6078890c2f3210bf5767e71776cb3180cadd5e5');
+  assert.equal(sha256(progress), 'ceaf0cea88e4e045a1cc41fa13cf0579aadb82db315a25678fd9f193d7c2f0f6');
 });
 test('all lessons satisfy the existing reader contract', () => {
   assert.ok(lessons.length >= 20); // The twelfth original is bookshelf in reading-progress.js.
