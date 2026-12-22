@@ -1,0 +1,52 @@
+{
+  "storyId": "the-red-hat",
+  "contentVersion": 1,
+  "contentHash": "1f7f6660408b5bb4d337bc0c0358a2dd5261eb04d1ff22e3381ea00cd186ffb0",
+  "approvalStatus": "draft",
+  "visualVocabulary": [
+    {"vocabularyId": "story-red", "cueZh": "指一指帽子上的紅色。", "phonics": ["r", "e", "d"]},
+    {"vocabularyId": "story-hat", "cueZh": "指一指 Sam 戴在頭上的帽子。", "phonics": ["h", "a", "t"]},
+    {"vocabularyId": "story-bag", "cueZh": "指一指帽子底下的袋子。", "phonics": ["b", "a", "g"]},
+    {"vocabularyId": "story-cat", "cueZh": "找一找坐在帽子上的貓。", "phonics": ["c", "a", "t"]},
+    {"vocabularyId": "story-mud", "cueZh": "找一找沾在帽子上的泥巴。", "phonics": ["m", "u", "d"]},
+    {"vocabularyId": "story-rag", "cueZh": "指一指 Ben 拿來的抹布。", "phonics": ["r", "a", "g"]},
+    {"vocabularyId": "cr-1.6/sat", "cueZh": "模仿貓坐下的動作。", "phonics": ["s", "a", "t"]},
+    {"vocabularyId": "story-on", "cueZh": "把手放在桌上，看看哪個東西在上面。", "phonics": ["o", "n"]}
+  ],
+  "spelling": [
+    {"id": "spell-hat", "vocabularyId": "story-hat", "mask": "h_t"},
+    {"id": "spell-bag", "vocabularyId": "story-bag", "mask": "_ag"},
+    {"id": "spell-mud", "vocabularyId": "story-mud", "mask": "mu_"},
+    {"id": "spell-rag", "vocabularyId": "story-rag", "mask": "r_g"}
+  ],
+  "storyOrder": {
+    "promptZh": "把四張卡排成故事發生的順序。",
+    "cards": [
+      {"paragraphId": "red-hat.p3", "textZh": "帽子沾了泥巴，Ben 拿來抹布。"},
+      {"paragraphId": "red-hat.p1", "textZh": "Sam 把紅帽子放在袋子上。"},
+      {"paragraphId": "red-hat.p4", "textZh": "Sam 清掉泥巴，戴上帽子。"},
+      {"paragraphId": "red-hat.p2", "textZh": "身上有泥巴的貓坐在帽子上。"}
+    ]
+  },
+  "comprehension": [
+    {"id": "where-hat", "promptZh": "Sam 一開始把帽子放在哪裡？", "options": ["袋子上", "桌子下", "椅子上"]},
+    {"id": "why-muddy", "promptZh": "帽子為什麼會沾上泥巴？", "options": ["帽子掉進泥巴裡", "身上有泥巴的貓坐在帽子上", "Ben 把泥巴倒在帽子上"]},
+    {"id": "what-ben-brought", "promptZh": "Ben 拿了什麼給 Sam？", "options": ["一個袋子", "另一頂帽子", "一塊抹布"]},
+    {"id": "what-sam-did-last", "promptZh": "Sam 清掉泥巴後做了什麼？", "options": ["把帽子交給 Ben", "戴上帽子", "把帽子放回袋子上"]}
+  ],
+  "parentAnswers": {
+    "spelling": [
+      {"questionId": "spell-hat", "answer": "hat"},
+      {"questionId": "spell-bag", "answer": "bag"},
+      {"questionId": "spell-mud", "answer": "mud"},
+      {"questionId": "spell-rag", "answer": "rag"}
+    ],
+    "storyOrder": [1, 3, 0, 2],
+    "comprehension": [
+      {"questionId": "where-hat", "optionIndex": 0, "evidenceSentenceIds": ["red-hat.s2"], "explanationZh": "找找 on a bag，Sam 把帽子放在袋子上。"},
+      {"questionId": "why-muddy", "optionIndex": 1, "evidenceSentenceIds": ["red-hat.s3", "red-hat.s4", "red-hat.s5"], "explanationZh": "貓原本身上有泥巴，坐上帽子後，帽子就沾到了泥巴。"},
+      {"questionId": "what-ben-brought", "optionIndex": 2, "evidenceSentenceIds": ["red-hat.s6"], "explanationZh": "a rag 是一塊抹布，Ben 拿來給 Sam。"},
+      {"questionId": "what-sam-did-last", "optionIndex": 1, "evidenceSentenceIds": ["red-hat.s7", "red-hat.s8"], "explanationZh": "Sam 先清掉泥巴，最後把帽子戴上。"}
+    ]
+  }
+}
