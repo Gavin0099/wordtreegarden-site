@@ -1,0 +1,121 @@
+.story-exam {
+  width: min(100% - 2rem, 70rem);
+  margin: clamp(1.5rem, 4vw, 3rem) auto;
+  font-family: var(--wtg-site-font, system-ui, sans-serif);
+  overflow-wrap: anywhere;
+}
+
+.story-exam-intro { margin-bottom: 1.25rem; }
+.story-exam-intro h1 { margin: .4rem 0; }
+.story-exam-intro p { margin: 0; color: var(--wtg-muted); }
+
+.story-exam-layout {
+  display: grid;
+  grid-template-columns: minmax(14rem, 17rem) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--wtg-gap, 1rem);
+}
+
+.story-exam-controls { padding: 1rem; }
+.story-exam-controls h2 { margin: 0 0 .75rem; font-size: 1.2rem; }
+.story-exam-filters { display: grid; gap: .35rem; }
+.story-exam-filters label { font-weight: 700; }
+.story-exam-filters select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  margin-bottom: .45rem;
+  padding: .4rem .55rem;
+  border: 1px solid var(--wtg-line);
+  border-radius: .5rem;
+  background: var(--wtg-surface);
+  color: var(--wtg-ink);
+  font: inherit;
+}
+
+.story-exam-answer-option {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 44px;
+  margin-block: .25rem .5rem;
+}
+.story-exam-answer-option input { margin: 0; width: 1.15rem; height: 1.15rem; }
+.story-exam-controls button { width: 100%; }
+#story-exam-status { margin: 0 0 .5rem; color: var(--wtg-muted); }
+
+.story-exam-sheet {
+  box-sizing: border-box;
+  padding: clamp(1rem, 4vw, 2.25rem);
+  border: 1px solid var(--wtg-line, #bbb);
+  border-radius: var(--wtg-radius, .75rem);
+  background: white;
+  color: var(--wtg-ink, #222);
+  line-height: 1.5;
+}
+.story-exam-sheet + .story-exam-sheet { margin-top: 1rem; }
+.story-sheet-header h2 { margin: .1em 0; font-size: clamp(1.45rem, 3.5vw, 2rem); }
+.story-sheet-header p, .story-exam-questions p { margin: 0; }
+.story-exam-identity { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin: .8em 0; }
+.story-exam-identity > span { display: flex; align-items: baseline; gap: .4em; }
+.story-exam-passage { margin: .75em 0 0; padding: .65em .8em; border: 1px solid currentColor; }
+.story-exam-part { margin-top: .85em; }
+.story-exam-part h3 { margin: 0 0 .15em; font-size: 1.1em; }
+.story-exam-instructions { margin: 0 0 .25em; }
+.story-exam-questions, .story-exam-options { margin: 0; padding-inline-start: 1.6em; }
+.story-exam-questions > li + li { margin-top: .4em; }
+.story-exam-options { list-style-type: upper-alpha; }
+.story-exam-hint { display: block; font-size: .95em; }
+
+.story-exam-vocabulary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .4em 2em;
+}
+.story-exam-vocabulary > li + li { margin-top: 0; }
+.story-writing-line {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 7em;
+  height: 1.35em;
+  vertical-align: baseline;
+  border-bottom: 1px solid currentColor;
+}
+.story-exam-vocabulary .story-writing-line { display: block; width: 100%; max-width: 11em; }
+.story-sheet-footer { margin-top: 1.25em; padding-top: .4em; border-top: 1px solid currentColor; font-size: .85em; }
+
+@media screen and (max-width: 700px) {
+  .story-exam-layout { grid-template-columns: minmax(0, 1fr); }
+}
+
+@page { size: A4 portrait; margin: 12mm; }
+
+@media print {
+  .story-exam-intro, .story-exam-controls, #story-exam-status,
+  .unified-skip, .unified-header, .unified-footer, .mobile-tabbar { display: none !important; }
+  body, .story-exam { margin: 0; padding: 0; width: auto; max-width: none; background: white; }
+  .story-exam-layout { display: block; }
+  .story-exam-sheet {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: white;
+    color: black;
+    font-size: 12pt;
+    line-height: 1.4;
+  }
+  .story-sheet-header h2 { font-size: 20pt; }
+  .story-exam-options {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.4em;
+  }
+  .story-exam-sheet + .parent-answer-sheet {
+    margin-top: 0;
+    page-break-before: always;
+    break-before: page;
+  }
+  .story-sheet-header, .story-exam-questions > li, .story-sheet-footer { break-inside: avoid; }
+  .story-exam-part h3, .story-exam-instructions { break-after: avoid; }
+}
