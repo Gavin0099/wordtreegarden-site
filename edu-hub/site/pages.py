@@ -166,7 +166,7 @@ PAGES.update({f"reading/{slug}": Page("reading", lesson["title"], reading_descri
               for slug, lesson in READING_LESSONS.items()})
 PUBLIC_ROUTES = tuple(PAGES)
 
-SITE_FILES = {"common-words.js", "phonetic-fallback.js", "phonetic-fallback-data.json", "PHONETIC-NOTICE.md", "lesson-import.js", "lesson-transfer.js", "lesson-receiver.js", "lesson-session.js", "lesson-catalog.js", "lesson-workbook.js", "lesson-picker.css", "lesson-picker.js", "curriculum.css", "curriculum.js", "unified.css", "site.css", "site.js", "week.js", "chinese.js", "chinese.css", "dictation.js", "dictation.css", "english-word-packs.js", "resource-account.css",
+SITE_FILES = {"common-words.js", "phonetic-fallback.js", "phonetic-fallback-data.json", "PHONETIC-NOTICE.md", "lesson-import.js", "lesson-transfer.js", "lesson-receiver.js", "lesson-session.js", "lesson-catalog.js", "lesson-workbook.js", "lesson-picker.css", "lesson-picker.js", "curriculum.css", "curriculum.js", "unified.css", "site.css", "site.js", "week.js", "chinese.js", "chinese.css", "dictation.js", "dictation.css", "english-word-packs.js", "english-sentence-packs.js", "resource-account.css",
               "exam.css", "exam.js", "retest-store.js", "reading.css", "reading.js", "reading-library.js", "reading-local-progress.js", "reading-lessons.js", "reading-progress.js", "reading-art.js",
               "print-system.css", "worksheet-print.css", "assets/brand-mark.svg", "assets/qr-wordtreegarden.svg", "assets/qr-print-e.svg", "assets/qr-print-d.svg", "assets/qr-print-s.svg", "assets/qr-print-c.svg", "assets/qr-print-r.svg", "assets/brand-180.png", "assets/brand-192.png", "assets/brand-512.png", "assets/brand-share.png", "assets/brand.webmanifest", "assets/study-desk.webp",
               "assets/garden-hero.webp", "assets/garden-reading.webp", "assets/story-bookshelf.png", "assets/story-bookshelf.webp",
@@ -334,7 +334,7 @@ def render_page(site, route, origin=None, *, static=False):
     assets = (f'<link rel="stylesheet" href="/{tool_asset}.css">\n'
               f'<script defer src="/{tool_asset}.js"></script>\n') if tool_asset else ""
     if page.subject in ("en", "spelling", "cards"):
-        assets = '<script defer src="/english-word-packs.js"></script>\n' + assets
+        assets = '<script defer src="/english-word-packs.js"></script>\n<script defer src="/english-sentence-packs.js"></script>\n' + assets
     html = html.replace("<!-- tool assets -->", assets, 1)
     directions = ("請啟用 JavaScript 以讀取本機保留的教材。" if page.subject == "workbench" else page.directions)
     initial = (f'<main id="main" class="static-intro wrap"><h1>{escape(page.heading)}</h1>'

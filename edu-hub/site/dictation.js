@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const PAGE_SIZE = 8, SPELLING_PAGE_SIZE = 6, MAX_WORDS = 120, MAX_WORD = 48, MAX_HINT = 60;
+  const PAGE_SIZE = 8, SPELLING_PAGE_SIZE = 6, MAX_WORDS = 120, MAX_WORD = 100, MAX_HINT = 60;
   function mount(host, options = {}) {
     const spelling = options.mode === "spelling", cards = options.mode === "cards";
     const TRACK_TOOL = spelling ? "en_spelling" : cards ? "en_cards" : "en_dictation";
@@ -8,7 +8,9 @@
     const toolLabel = cards ? '英文單字卡' : spelling ? '英文拼字練習單' : '英文單字聽寫卷';
     host.innerHTML = `<section class="dictation" aria-label="${toolLabel}製作工具">
       <div class="dictation-editor">
-      <div class="english-pack-picker"><button type="button" id="english-example">一鍵使用範例</button><label for="english-topic">主題</label><select id="english-topic"><option value="">全部主題</option></select><label for="english-grade">年段</label><select id="english-grade"><option value="">全部年段</option></select><label for="english-pack">選擇現成字包</label><select id="english-pack"><option value="">請選擇教材包</option></select><p id="english-pack-meta" aria-live="polite"></p></div>
+      <label for="english-material-type">教材種類</label><select id="english-material-type"><option value="words">單字教材（300字）</option><option value="sentences">基礎句型（60句）</option></select>
+      <div class="english-pack-picker" id="english-word-picker"><button type="button" id="english-example">一鍵使用範例</button><label for="english-topic">主題</label><select id="english-topic"><option value="">全部主題</option></select><label for="english-grade">年段</label><select id="english-grade"><option value="">全部年段</option></select><label for="english-pack">選擇現成字包</label><select id="english-pack"><option value="">請選擇教材包</option></select><p id="english-pack-meta" aria-live="polite"></p></div>
+      <div class="english-pack-picker" id="english-sentence-picker" hidden><label for="sentence-topic">主題</label><select id="sentence-topic"><option value="">全部主題</option></select><label for="sentence-grade">年段</label><select id="sentence-grade"><option value="">全部年段</option></select><button type="button" id="sentence-apply">帶入句型並產生預覽</button><p id="sentence-meta" aria-live="polite"></p></div>
       <label for="dictation-input">輸入英文單字</label>
       <p id="dictation-help">每行一個單字或片語。中文提示選填，例如 <strong>cat | 貓</strong>。</p>
       <textarea id="dictation-input" rows="7" aria-describedby="dictation-help dictation-status" placeholder="cat | 貓&#10;sun | 太陽">
@@ -18,7 +20,7 @@
       <details class="dictation-advanced">
         <summary>進階設定</summary>
         <label>重現出題順序的號碼 <input id="dictation-seed" type="number" min="0" max="4294967295" value="1"></label>
-        <p>依輸入順序出題時，保留大小寫、連字號、空格及重複項目。最多 120 題，英文每項 48 字、提示 60 字。</p>
+        <p>依輸入順序出題時，保留大小寫、連字號、空格及重複項目。最多 120 題，英文每項 100 字、提示 60 字。</p>
       </details>
       <button type="button" id="dictation-shuffle">${cards ? '重新排序' : '重新抽題'}</button>
       <label>${cards ? '卡片張數' : '出題數'}（留白為全部） <input id="dictation-question-count" type="number" min="1" max="120" placeholder="全部"></label>
@@ -89,6 +91,28 @@
     let items=[], materials=[], order=[], shuffled=false, dirty=true;
     let previousMaterialCount = 0, countEdited = false;
     const questionCount = host.querySelector('#dictation-question-count');
+    const sentencePacks = window.EnglishSentencePacks;
+    const sentenceTopic = host.querySelector('#sentence-topic');
+    const sentenceGrade = host.querySelector('#sentence-grade');
+    (sentencePacks?.topics || []).forEach(item => sentenceTopic.add(new Option(item.name, item.name)));
+    ['低年級', '中年級', '高年級'].forEach(value => sentenceGrade.add(new Option(value, value)));
+    host.querySelector('#english-material-type').addEventListener('change', event => {
+      const isSentence = event.target.value === 'sentences';
+      host.querySelector('#english-word-picker').hidden = isSentence;
+      host.querySelector('#english-sentence-picker').hidden = !isSentence;
+    });
+    host.querySelector('#sentence-apply').addEventListener('click', () => {
+      const sentences = sentencePacks?.filterSentencePacks({topicGroup: sentenceTopic.value || undefined, gradeBand: sentenceGrade.value || undefined}) || [];
+      const message = host.querySelector('#sentence-meta');
+      if (!sentences.length) { message.textContent = '沒有符合條件的句型，請調整篩選。'; return; }
+      if (input.value.trim() && !window.confirm('目前已有輸入內容，帶入句型會取代這些文字。要繼續嗎？')) return;
+      input.value = sentencePacks.toText(sentences);
+      input.dispatchEvent(new Event('input', {bubbles:true}));
+      questionCount.value = cards && sentences.length > 30 ? '30' : '';
+      countEdited = false;
+      message.textContent = `已帶入 ${sentences.length} 句。${cards && sentences.length > 30 ? '單字卡每次預覽前 30 句，可調整篩選以選擇其他句型。' : ''}`;
+      host.querySelector('#dictation-generate').click();
+    });
     function selectedCount() {
       if (questionCount.value === '') { if (cards && materials.length > 30) throw Error('單字卡最多 30 張，請填寫卡片張數。'); return materials.length; }
       const count = Number(questionCount.value);
@@ -253,7 +277,7 @@
     host.querySelector('#dictation-random').addEventListener('change',()=>{dirty=true; if(items.length){items=[];results.hidden=true;preview.replaceChildren();status.textContent='排序設定已變更，請重新產生預覽。';}});
     seedInput.addEventListener('input',()=>{ dirty=true; if(items.length){items=[];results.hidden=true;preview.replaceChildren();status.textContent='設定已變更，請重新產生預覽。';} });
     if(spelling || cards){host.querySelector('.dictation-toolbar fieldset').hidden=true; host.querySelector('label[for="dictation-input"]').textContent=cards?'輸入單字卡內容':'輸入拼字練習單字';}
-    if(cards){host.querySelector('#dictation-help').textContent='每行一個英文單字或詞組，可用 | 加上中文提示。最多選 30 張；英文最多 48 字、提示最多 60 字。'; questionCount.max='30'; host.querySelector('.dictation-toolbar p').textContent='單面列印，沿線剪下；英文與提示在同一面。選 A4、實際大小，關閉頁首與頁尾。';}
+    if(cards){host.querySelector('#dictation-help').textContent='每行一個英文單字或詞組，可用 | 加上中文提示。最多選 30 張；英文最多 100 字、提示最多 60 字。'; questionCount.max='30'; host.querySelector('.dictation-toolbar p').textContent='單面列印，沿線剪下；英文與提示在同一面。選 A4、實際大小，關閉頁首與頁尾。';}
     host.querySelector('#dictation-print').addEventListener('click', () => { window.wtgTrack?.('print_request', {tool: TRACK_TOOL, method: 'print_dialog'}); window.print(); });
     return {getRecipe,loadRecipe};
   }

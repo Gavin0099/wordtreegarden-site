@@ -353,7 +353,7 @@ def build_hub(photo_assets=None, english_trial_dir=None, english_app_url=None,
     assets = ['/' + name for name in files if (name in context_assets or name in pages.SITE_FILES or name in ('private-surface.js', 'pwa-install.js', 'share.js', 'measure.js', 'ga4.js', 'analytics-choice.js', 'styles.css', 'photo-source.js', 'photo-capability.js') or name.startswith(('zh-worksheet/', 'vendor/'))) and name not in ('zh-worksheet/stroke-data/verified-tw.js', 'lesson-catalog.js')]
     allowed = sorted(set(public_paths + assets))
     core = {'unified.css', 'site.css', 'site.js', 'pwa-install.js', 'share.js', 'measure.js', 'ga4.js', 'assets/brand.webmanifest',
-            'chinese.css', 'chinese.js', 'dictation.css', 'dictation.js', 'english-word-packs.js',
+            'chinese.css', 'chinese.js', 'dictation.css', 'dictation.js', 'english-word-packs.js', 'english-sentence-packs.js',
             'print-system.css', 'worksheet-print.css', 'lesson-import.js', 'lesson-transfer.js', 'private-surface.js',
             'lesson-receiver.js', 'lesson-session.js', 'lesson-workbook.js',
             'lesson-picker.css', 'lesson-picker.js', 'curriculum.css', 'curriculum.js'}
