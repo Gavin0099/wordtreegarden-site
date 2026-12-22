@@ -46,6 +46,7 @@ PAGES = {
                                    "可貼上單字，也可手動選用這個瀏覽器已保留的英文教材。"),
     "tools/english-flashcards": Page("cards", "英文單字卡", "免費英文單字卡列印：將單字和提示排在同一面，製作可剪下攜帶的 A4 複習卡。",
                                      "每行輸入一個單字與選填的中文提示，確認卡片順序後再列印。"),
+    "tools/english-story-exam": Page("english-story-exam", "英文情境短文考卷", "依年段與主題選一篇國小英文短文，預覽單字、句型與閱讀理解考卷，並可加印家長答案與解析。"),
     "tools/chinese-exam": Page("exam", "國語考卷", "免費國小國語考卷產生器：輸入詞語與注音，製作國字、注音或混合填空題，另印答案。"),
 }
 SUBJECTS = {page.subject: route for route, page in PAGES.items() if page.subject != "exam"}
@@ -190,6 +191,7 @@ PAGES.update({f"reading/{slug}": Page("reading", lesson["title"], reading_descri
 PUBLIC_ROUTES = tuple(PAGES)
 
 SITE_FILES = {"common-words.js", "phonetic-fallback.js", "phonetic-fallback-data.json", "PHONETIC-NOTICE.md", "lesson-import.js", "lesson-transfer.js", "lesson-receiver.js", "lesson-session.js", "lesson-catalog.js", "lesson-workbook.js", "lesson-picker.css", "lesson-picker.js", "curriculum.css", "curriculum.js", "unified.css", "site.css", "site.js", "week.js", "chinese.js", "chinese.css", "dictation.js", "dictation.css", "english-word-packs.js", "english-sentence-packs.js", "resource-account.css",
+              "english-story-packs.js", "english-story-exam.js", "english-story-exam.css",
               "exam.css", "exam.js", "retest-store.js", "reading.css", "reading.js", "reading-library.js", "reading-local-progress.js", "reading-lessons.js", "reading-progress.js", "reading-art.js",
               "print-system.css", "worksheet-print.css", "assets/brand-mark.svg", "assets/qr-wordtreegarden.svg", "assets/qr-print-e.svg", "assets/qr-print-d.svg", "assets/qr-print-s.svg", "assets/qr-print-c.svg", "assets/qr-print-r.svg", "assets/brand-180.png", "assets/brand-192.png", "assets/brand-512.png", "assets/brand-share.png", "assets/brand.webmanifest", "assets/study-desk.webp",
               "assets/garden-hero.webp", "assets/garden-reading.webp", "assets/story-bookshelf.png", "assets/story-bookshelf.webp",
@@ -303,6 +305,7 @@ def render_page(site, route, origin=None, *, static=False):
         "account": "account.html",
         "privacy": "privacy.html",
         "credits": "credits.html",
+        "english-story-exam": "english-story-exam.html",
         "exam": "exam.html",
         "reading": "reading.html",
         "reading-library": "reading-library.html",
@@ -311,7 +314,7 @@ def render_page(site, route, origin=None, *, static=False):
     if page.subject in ("resources", "account", "curriculum", "exam", "privacy", "credits"):
         html = html.replace("<body>", '<body class="parent-surface">', 1)
     html = html.replace("<!-- page metadata -->", page_metadata(page, route, origin, static), 1)
-    if page.subject in ("curriculum", "account", "resources", "privacy", "credits"):
+    if page.subject in ("curriculum", "account", "resources", "privacy", "credits", "english-story-exam"):
         html = html.replace("<main>", '<main id="main">', 1).replace('<main class="curriculum">', '<main id="main" class="curriculum">', 1)
         html = html.replace("</head>", '<link rel="stylesheet" href="/unified.css">\n</head>', 1)
         return html.replace("<!-- shared header -->", shell_header(route), 1).replace("<!-- shared footer -->", SHELL_FOOTER, 1)
