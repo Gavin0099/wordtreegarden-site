@@ -1,10 +1,10 @@
 {
   "schemaVersion": 3,
-  "series": "READ-ART-03 + READ-ART-04 + READ-ART-05/06 (Complete 21/21 Reading Library)",
+  "series": "READ-ART-03 + READ-ART-04 + READ-ART-05/06 + READ-ART-07 (27/60 Reading Library illustrations)",
   "artDirection": ".agents/skills/wordtreegarden-design-system/references/art-direction.md",
   "skillVersion": ".agents/skills/wordtreegarden-reading-art/SKILL.md@v1",
   "generator": {
-    "engine": "Antigravity built-in image-generator (Batch 03-04: 10 assets, free tier) + Google Flow Nano Banana 3 (Batch 05/06: 10 assets, 3:2, 2K, Visible Watermark OFF, 0 credits spent)",
+    "engine": "Antigravity built-in image-generator (Batch 03-04: 10 assets, free tier) + Google Flow Nano Banana 3 (Batch 05/06: 10 assets, 3:2, 2K, Visible Watermark OFF, 0 credits spent) + OpenAI built-in image_gen (Batch 07: 6 assets)",
     "costUsd": 0,
     "paidApiUsed": false,
     "googleFlowCreditsSpent": 0
@@ -24,9 +24,19 @@
       "path": "edu-hub/site/assets/story-bookshelf.png",
       "bytes": 2492564,
       "sha256": "993750b79566bc10fea4bb76a09ea482ebfe0a7c9cb6468a6924ed924956e2f9"
+    },
+    {
+      "path": "edu-hub/site/assets/reading-seeds-travel.webp",
+      "bytes": 85664,
+      "sha256": "496555ddf7021953bd794915edb679cfc4ed9cf99d5da860f7560bd6e147d0c4"
+    },
+    {
+      "path": "edu-hub/site/assets/reading-crosswalk.webp",
+      "bytes": 109908,
+      "sha256": "9cfa672c1d3edb6c34f06a0f9faeabbf542e23b92ae9b75453ee759679a6d22e"
     }
   ],
-  "style": "layered paper-cut and soft dry pastel Taiwanese children's picture-book, 3:2 landscape, 960x640 WebP (quality=82, method=6), central 75% safe area, creamy ivory margin, zero text/watermark",
+  "style": "layered paper-cut and soft dry pastel Taiwanese children's picture-book, 3:2 landscape, 960x640 WebP (quality starting at 82, method=6), central 75% safe area, creamy ivory margin, zero text/watermark",
   "promptTemplateVersion": "wtg-reading-art-prompt-v1",
   "license": "original-wordtreegarden-generated",
   "ownerArtApproval": {
@@ -48,9 +58,43 @@
       "count": 10,
       "status": "ART_APPROVED_PENDING_MERGE"
     },
-    "note": "READ-ART-03 and READ-ART-04 comprise 10 approved and merged illustrations; READ-ART-05 comprises 10 illustrations with owner art direction approved, pending merge."
+    "note": "READ-ART-03 and READ-ART-04 comprise 10 approved and merged illustrations; READ-ART-05 comprises 10 illustrations with owner art direction approved, pending merge. READ-ART-07 is pending owner art approval."
   },
-  "remainingArticles": [],
+  "remainingArticles": [
+    "ants-on-the-path",
+    "market-morning-note",
+    "school-lunch-containers",
+    "moon-changing-face",
+    "park-map-mystery",
+    "typhoon-family-plan",
+    "feather-fossil-clues",
+    "teamwork-listening",
+    "fair-stall-budget",
+    "lantern-night-walk",
+    "paper-cup-sorting",
+    "solar-panel-cloudy-day",
+    "library-bookmark-code",
+    "check-online-news",
+    "hakka-oil-paper-umbrella",
+    "school-bus-seat-safety",
+    "taiwan-elephant-fossil",
+    "class-debate-homework",
+    "urban-heat-island-trees",
+    "taiwan-train-signal",
+    "class-library-rules",
+    "taiwan-earthquake-drill",
+    "brush-teeth-timer",
+    "taiwan-night-market-map",
+    "ocean-tide-schedule",
+    "raincoat-and-boots",
+    "plastic-free-picnic",
+    "triceratops-paper-mask",
+    "blank-side-for-sketches",
+    "fossil-footprint-spacing",
+    "backstage-rain-sound",
+    "temple-roof-porcelain-bird",
+    "recording-for-the-pair"
+  ],
   "items": [
     {
       "batch": "EXISTING",
@@ -358,6 +402,108 @@
       "promptSummary": "清晨綠蔭校園圍牆外的街口，背著書包的兩位孩子牽著手準備過馬路",
       "antiSpoilerCheck": "PASS - alt describes two children holding hands and preparing to cross the road without specifying a waiting location; no traffic light, approaching or turning cars, or safety rule clues are shown.",
       "visualReview": "PASS (Owner art direction approved 2026-12-15; alt matched to actual image)"
+    },
+    {
+      "slug": "silkworm-cocoon-diary",
+      "batch": "READ-ART-07",
+      "genre": "科學",
+      "title": "蠶寶寶吐絲結繭記",
+      "src": "/assets/reading-silkworm-cocoon-diary.webp",
+      "alt": "兩位孩子在木桌旁看著竹盤裡桑葉上的一隻白色蠶寶寶",
+      "size": [960, 640],
+      "bytes": 60484,
+      "sha256": "fcfe4ebc14b83262c801218787ac25c432e12336d102e68d671a960bbae6db8b",
+      "derivedFrom": ".tmp_art/silkworm-cocoon-diary.png (PNG, 1536x1024, Lanczos, WebP quality=77 method=6)",
+      "originalSha256": "71db7f120dc4a0fa7e95e8158003cf97ee1c38eea675f5dbe36b11a41711a372",
+      "generator": "OpenAI built-in image_gen",
+      "promptSummary": "兩位孩子在柔和日光下俯看木桌竹盤裡的桑葉和白色家蠶幼蟲。",
+      "antiSpoilerCheck": "PASS（實作者自查）— 呈現閱讀前的觀察情境，畫面沒有舊皮、吐絲、繭、蛹或成長順序。",
+      "visualReview": "PASS（Claude 獨立審查 2026-12-22）"
+    },
+    {
+      "slug": "fiddler-crab-wetland",
+      "batch": "READ-ART-07",
+      "genre": "科學",
+      "title": "泥灘上的招潮蟹",
+      "src": "/assets/reading-fiddler-crab-wetland.webp",
+      "alt": "一隻招潮蟹在紅樹林前的泥地上移動",
+      "size": [960, 640],
+      "bytes": 60296,
+      "sha256": "4cbd136c44aea396581adf2e0f09fa677782ed6a989dcabb2f8eca2c62875ea3",
+      "derivedFrom": ".tmp_art/fiddler-crab-wetland.png (PNG, 1536x1024, Lanczos, WebP quality=80 method=6)",
+      "originalSha256": "de504c247bb2d58e695f7b8bd8fcb39824e401274b8394de8380c666f84267d0",
+      "generator": "OpenAI built-in image_gen",
+      "promptSummary": "林下泥灘的地面視角，中央一隻帶一大一小兩螯的雄招潮蟹，周圍是紅樹林。",
+      "antiSpoilerCheck": "PASS（實作者自查）— 畫面沒有泥球、洞口、潮水變化、覓食或步道觀察示範。",
+      "visualReview": "PASS（Claude 獨立審查 2026-12-22）"
+    },
+    {
+      "slug": "taiwan-black-bear-habitat",
+      "batch": "READ-ART-07",
+      "genre": "科學",
+      "title": "山林裡的白 V 記號：臺灣黑熊",
+      "src": "/assets/reading-taiwan-black-bear-habitat.webp",
+      "alt": "一隻黑熊背向觀者，走進長滿蕨類的山林",
+      "size": [960, 640],
+      "bytes": 61680,
+      "sha256": "f318ad9771bcc8264080dd4c02b9c770d1435b435b081851d19d83a6d282083a",
+      "derivedFrom": ".tmp_art/taiwan-black-bear-habitat.png (PNG, 1536x1024, Lanczos, WebP quality=67 method=6)",
+      "originalSha256": "7236d9a61905c8266e2d03a77bcda111649d8b8ad180679fe3fb1285fbaf6370",
+      "generator": "OpenAI built-in image_gen",
+      "promptSummary": "在有霧氣與蕨類的中海拔闊葉林，黑熊以背面四足行走的姿態出現在中景。",
+      "antiSpoilerCheck": "PASS（實作者自查）— 胸口被視角遮住，畫面沒有橡實、覓食、垃圾、登山者或與人互動。",
+      "visualReview": "PASS（Claude 獨立審查 2026-12-22）"
+    },
+    {
+      "slug": "moon-phase-calendar",
+      "batch": "READ-ART-07",
+      "genre": "科學",
+      "title": "月亮為什麼每天長得不一樣",
+      "src": "/assets/reading-moon-phase-calendar.webp",
+      "alt": "芷安坐在窗邊看著空白月曆，窗外有一輪圓月",
+      "size": [960, 640],
+      "bytes": 58342,
+      "sha256": "4cbce5a83abe26f8703fc09b222feabdd6c6a0b9ce33b3f0f1990779227c0cdf",
+      "derivedFrom": ".tmp_art/moon-phase-calendar.png (PNG, 1536x1024, Lanczos, WebP quality=78 method=6)",
+      "originalSha256": "c85986c7c036792d5244811fb67618bcc590600876b0c48dca7ebb8814587a8b",
+      "generator": "OpenAI built-in image_gen",
+      "promptSummary": "芷安在夜間窗邊桌前看著未填寫的格紙，窗外只有一輪滿月。",
+      "antiSpoilerCheck": "PASS（實作者自查）— 月曆格全空，只有單一圓月，沒有其他月相、週期、觀察註記或燈球模型。",
+      "visualReview": "PASS（Claude 獨立審查 2026-12-22）"
+    },
+    {
+      "slug": "magnifying-glass-leaf",
+      "batch": "READ-ART-07",
+      "genre": "科學",
+      "title": "放大鏡下的葉脈地圖",
+      "src": "/assets/reading-magnifying-glass-leaf.webp",
+      "alt": "木桌上，一支放大鏡斜放在一片綠葉上，旁邊有空白紙和鉛筆",
+      "size": [960, 640],
+      "bytes": 60908,
+      "sha256": "4670aa4e1aa4de87b17ad1a540807b4917ba26cabd426c42d462f73f3688ea2b",
+      "derivedFrom": ".tmp_art/magnifying-glass-leaf.png (PNG, 1536x1024, Lanczos, WebP quality=82 method=6)",
+      "originalSha256": "3eaecde75f1173174a6167c25d1b4b78cd5a95aaf19e275ead8128ba2d5e61b2",
+      "generator": "OpenAI built-in image_gen",
+      "promptSummary": "花圃邊木桌近景，一片大葉和斜放在葉面的放大鏡居中，旁邊放空白紙和鉛筆。",
+      "antiSpoilerCheck": "PASS（實作者自查）— 只有單片未命名的葉子，沒有兩種葉脈對照、運輸示意或觀察成果。",
+      "visualReview": "PASS（Claude 獨立審查 2026-12-22）"
+    },
+    {
+      "slug": "rice-terrace-water",
+      "batch": "READ-ART-07",
+      "genre": "科學",
+      "title": "梯田怎麼留住雨水",
+      "src": "/assets/reading-rice-terrace-water.webp",
+      "alt": "山坡上彎曲的梯田逐層排列，部分田面倒映天空",
+      "size": [960, 640],
+      "bytes": 60602,
+      "sha256": "56bb7f46b733ee0e90a437b53c86eb562eeeed2795162b74e831c6560997cc7b",
+      "derivedFrom": ".tmp_art/rice-terrace-water.png (PNG, 1536x1024, Lanczos, WebP quality=76 method=6)",
+      "originalSha256": "df822a7e41c1af13f09b98cb4264cc7b7f730bf24e442f26d92c76b74d388d10",
+      "generator": "OpenAI built-in image_gen",
+      "promptSummary": "斜視近中景呈現沿等高線彎曲的水平稻田與層間落差，部分田面有淺水倒影。",
+      "antiSpoilerCheck": "PASS（實作者自查）— 呈現靜態地景，沒有降雨、沖刷、引排水、因果圖解或田埂標示。",
+      "visualReview": "PASS（Claude 獨立審查 2026-12-22）"
     }
   ]
 }
