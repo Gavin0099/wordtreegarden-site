@@ -14,3 +14,14 @@
 - Validation boundary: f7_full_update dry-run final_status=full_update_completed; external_repo_readiness ready=True; governance_drift_checker severity=ok; external_repo_smoke ok=True; session_start ok=True; pre_task_check ok=True; governance_version_check verdict=compatible; build_site hub+legacy and check_site_build passed with no governance files in output.
 - Next action: Owner reviews and merges the G0 PR; then rebase PR #61 (PUB-02) and resolve PR #60 conflicts per PLAN.md backlog.
 - PLAN reconciliation: `updated`
+
+<!-- memory_record_projection:review-log:cc21219b69ffc4f541bbb96e354de53f85887f509c9dfcb0a0b3858e3f35c9b2 -->
+### Canonical memory checkpoint — cli-20261222-170710
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `cc21219b69ffc4f541bbb96e354de53f85887f509c9dfcb0a0b3858e3f35c9b2`
+- Commit binding: `ef3a37e` (bound)
+- Record: SYNC-06：48 篇 contentVersion 文章的閱讀進度改可隨家庭同步，owner 於 2026-12-22 核准。舊本機進度只供接續，家長保留後才上傳。Codex 實作，Claude 複審。
+- Validation boundary: 本機 Chrome：sync06_reading_cloud、funnel07、wavec_reading_ui、r11ux_family_browser（family build）、r12b 12/12、dashboard、recovery、navigation 與 Node 測試 exit 0；兩項故意破壞（取消身分重設、提前刪除舊值）均被 sync06 測試攔下。NOT CLAIMED：正式站與真實帳號。
+- Next action: Owner 核准後合併並部署 family-beta，再用真實帳號驗證一篇新版文章。
+- PLAN reconciliation: `not_applicable`
