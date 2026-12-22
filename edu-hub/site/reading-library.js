@@ -1,6 +1,8 @@
 'use strict';
 const groups = document.querySelectorAll('.library-filters');
 const search = document.querySelector('#library-query');
+const topic = document.querySelector('#library-topic');
+topic.closest('.library-topic').hidden = false;
 search.closest('.library-search').hidden = false;
 const empty = document.querySelector('.library-empty');
 const count = document.querySelector('#library-count');
@@ -18,7 +20,8 @@ function updateResults() {
   for (const item of items) {
     const title = item.querySelector('h2').textContent.normalize('NFKC').toLowerCase();
     const matchesFilters = (!band || item.dataset.grade === band) &&
-      (!genre || item.dataset.genre === genre) && title.includes(query);
+      (!genre || item.dataset.genre === genre) &&
+      (!topic.value || item.dataset.topic === topic.value) && title.includes(query);
     if (matchesFilters) matches++;
     item.hidden = !matchesFilters || matches > limit;
   }
@@ -43,6 +46,10 @@ search.addEventListener('input', () => {
   limit = batchSize;
   updateResults();
 });
+topic.addEventListener('change', () => {
+  limit = batchSize;
+  updateResults();
+});
 more.addEventListener('click', () => {
   const firstNewCard = [...items].filter(item => !item.hidden).length;
   limit += batchSize;
@@ -51,6 +58,7 @@ more.addEventListener('click', () => {
 });
 document.querySelector('#library-reset').addEventListener('click', () => {
   search.value = '';
+  topic.value = '';
   for (const group of groups) group.querySelector('button').click();
   search.focus();
 });
