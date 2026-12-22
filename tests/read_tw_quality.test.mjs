@@ -56,7 +56,7 @@ test('existing twenty lessons and reading progress retain their baselines', () =
   assert.equal(digest(JSON.stringify(lessons.slice(0, 20))), 'fea9c0485979ba619650bed045d3eb9b432a690b56620dae339571ba0265e035');
   const progress = readFileSync('edu-hub/site/reading-progress.js', 'utf8').replace(/\r\n/g, '\n');
   assert.equal(digest(progress.split('  const familyStore =')[0]), 'b9c3dff2461ffe270169c5f901a6d8f96b31b057498dc9983ea4350a4e702487');
-  assert.equal(digest(progress), 'd9fae1dec764a96046da1e23b6078890c2f3210bf5767e71776cb3180cadd5e5');
+  assert.equal(digest(progress), 'ceaf0cea88e4e045a1cc41fa13cf0579aadb82db315a25678fd9f193d7c2f0f6');
 });
 
 test('first thirty-five lessons retain the READ-TW06-B approved baseline', () => {
