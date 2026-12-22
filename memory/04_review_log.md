@@ -25,3 +25,14 @@
 - Validation boundary: 本機 Chrome：sync06_reading_cloud、funnel07、wavec_reading_ui、r11ux_family_browser（family build）、r12b 12/12、dashboard、recovery、navigation 與 Node 測試 exit 0；兩項故意破壞（取消身分重設、提前刪除舊值）均被 sync06 測試攔下。NOT CLAIMED：正式站與真實帳號。
 - Next action: Owner 核准後合併並部署 family-beta，再用真實帳號驗證一篇新版文章。
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:eb0ffb7da6bfb8ac27aa7475a3c07b20520785121dd1b3643da17be3b437e183 -->
+### Canonical memory checkpoint — cli-20261222-190159
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `eb0ffb7da6bfb8ac27aa7475a3c07b20520785121dd1b3643da17be3b437e183`
+- Commit binding: `38e09ae` (bound)
+- Record: ART-EN-01：My Breakfast 與 My Pet Cat 考卷加入實體插畫。Codex 製圖與實作，Claude 複審並改為圖片已載入時同步列印。
+- Validation boundary: 本機 Chrome：建置、check_site_build、en_tw07_story_exam_ui、d3b_site_pwa、perf03、story_packs exit 0；彩色與灰階 A4 人工看圖。NOT CLAIMED：iPhone 真機列印、owner 美術核准、正式站
+- Next action: owner 看圖核准後合併
+- PLAN reconciliation: `not_applicable`

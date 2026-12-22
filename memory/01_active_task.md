@@ -8,4 +8,4 @@
 
 - Update this file when task state changes.
 
-- SYNC-06 閱讀同步已完成複審，Draft PR 待 owner 核准合併與部署。 <!-- memory_record_projection:active-task-summary:cc21219b69ffc4f541bbb96e354de53f85887f509c9dfcb0a0b3858e3f35c9b2 -->
+- ART-EN-01 兩張英文考卷插畫：Claude 複審通過，等待 CI 與 owner 美術核准 <!-- memory_record_projection:active-task-summary:eb0ffb7da6bfb8ac27aa7475a3c07b20520785121dd1b3643da17be3b437e183 -->
