@@ -69,6 +69,12 @@ test('first forty-one lessons retain the READ-TW06-C approved baseline', () => {
   assert.equal(digest, 'eaa384a778006f71890792fddea0088ead5e80cbc39a326afaef495f3a1ccb02');
 });
 
+test('first forty-seven lessons retain the READ-TW06-D approved baseline', () => {
+  assert.ok(lessons.length >= 47);
+  const digest = createHash('sha256').update(JSON.stringify(lessons.slice(0, 47)), 'utf8').digest('hex');
+  assert.equal(digest, 'ab82d69dc5fd32bbe4fb4b2f1e23a3ddc41bc93adba950994689bbe46df08ce1');
+});
+
 test('reading lessons meet quality requirements and cover all grade bands', () => {
   assert.equal(new Set(lessons.map(l => l.slug)).size, lessons.length, 'duplicate slug');
   const bands = new Set(lessons.map((lesson, index) => checkLesson(lesson, index < 11, index >= 20)));
