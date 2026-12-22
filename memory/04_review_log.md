@@ -47,3 +47,14 @@
 - Validation boundary: 本機 Chrome：r11ux_family_load_timeout、family_browser、r12b、sync06、funnel07、dashboard、recovery、tool_scope_unit exit 0；換回舊 bootstrap 時新測試失敗。NOT CLAIMED：正式站真實慢速登入
 - Next action: CI 通過且 owner 核准後合併部署
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:041cbe089a6f79bfff803a097ea6dcf76f3c01fa677c3cd53989f32ca94a5440 -->
+### Canonical memory checkpoint — cli-20261223-011218
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `041cbe089a6f79bfff803a097ea6dcf76f3c01fa677c3cd53989f32ca94a5440`
+- Commit binding: `aeff9c9` (bound)
+- Record: The Red Hat 內部網頁預覽：封面、四頁故事與練習；插畫只讀本機並核對雜湊，不進正式建置。
+- Validation boundary: 本機 Chrome：story_share_preview（含 hub、legacy 隔離掃描）、契約 8/8、check_site_build exit 0；390px 截圖人工檢視。NOT CLAIMED：使用權利、公開
+- Next action: owner 確認繪本使用權利
+- PLAN reconciliation: `not_applicable`
