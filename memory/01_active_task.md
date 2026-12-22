@@ -8,4 +8,4 @@
 
 - Update this file when task state changes.
 
-- 登入較慢時誤報家庭帳號載入失敗：Claude 複審通過，PR 104 草稿等待 CI 與 owner 核准 <!-- memory_record_projection:active-task-summary:9fba37c9cb3d983d8ac1d9f7290987a38da9e7fff6b93c8ff60d1423a2e8fd7a -->
+- READ-Q-02 候選完成；正式題目未改，採用前必須分開保存新舊進度 <!-- memory_record_projection:active-task-summary:9707b1a13706ac02a960eaa60cc4fe269aa85c37ba2af0e385e7010de10f29a6 -->

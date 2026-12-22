@@ -47,3 +47,14 @@
 - Validation boundary: 本機 Chrome：r11ux_family_load_timeout、family_browser、r12b、sync06、funnel07、dashboard、recovery、tool_scope_unit exit 0；換回舊 bootstrap 時新測試失敗。NOT CLAIMED：正式站真實慢速登入
 - Next action: CI 通過且 owner 核准後合併部署
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:9707b1a13706ac02a960eaa60cc4fe269aa85c37ba2af0e385e7010de10f29a6 -->
+### Canonical memory checkpoint — cli-20261223-011214
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `9707b1a13706ac02a960eaa60cc4fe269aa85c37ba2af0e385e7010de10f29a6`
+- Commit binding: `b273abc` (bound)
+- Record: READ-Q-02：24 題第二版候選。無文兩輪都答對由 22 降為 12；發現同一 slug 只有一個進度位置，換題會覆寫舊紀錄。
+- Validation boundary: gpt-6.1-terra 無文 15/24、16/24，附文 24/24；相容性測試 12 項通過，6 項 todo 仍失敗。NOT CLAIMED：學童難度
+- Next action: 採用前先做版本化進度保存
+- PLAN reconciliation: `not_applicable`
