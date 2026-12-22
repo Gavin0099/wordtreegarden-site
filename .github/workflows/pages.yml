@@ -285,6 +285,7 @@ jobs:
         if: github.event_name == 'pull_request' || contains(fromJSON('["family","family-beta","family-beta-paused"]'), inputs.target)
         run: |
           python tests/r11ux_family_browser.py --directory "$RUNNER_TEMP/family" --built-family --channel chromium --receipt "$RUNNER_TEMP/family-production.json"
+          python tests/sync06_reading_cloud.py --directory "$RUNNER_TEMP/family" --channel chromium
           python tests/r12b_lifecycle_e2e.py --directory "$RUNNER_TEMP/family" --channel chromium
       - name: Preserve family production receipt
         if: github.event_name == 'pull_request' || contains(fromJSON('["family","family-beta","family-beta-paused"]'), inputs.target)

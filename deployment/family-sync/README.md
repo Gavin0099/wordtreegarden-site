@@ -58,6 +58,6 @@ GitHub Actions repository variable `SUPABASE_PUBLISHABLE_KEY` 設為原國語專
 
 在 `20261212000000_hub_learning_v1.sql` 之後套用 `20261222000000_hub_learning_v1_contract_sync.sql`。英文每項上限由 48 提高至 100 字元，適用於目前與上一份教材，避免內建長句使 `hub_save_child_v1` 以 `invalid_hub_learning` 拒絕整份 Snapshot。
 
-閱讀進度接受最長 80 字元的小寫英數 kebab-case slug，每份 Snapshot 最多 300 篇。現有 42 篇文章的 slug 均符合規則。新版文章在閱讀頁仍使用本機進度，家庭備份還原則會依完整閱讀目錄驗證。增量只替換兩個驗證函式，沿用 v1 資料格式、國語驗證、既有 Snapshot 與權限。
+閱讀進度接受最長 80 字元的小寫英數 kebab-case slug，每份 Snapshot 最多 300 篇。所有閱讀文章都可由家長保留到已啟用同步的孩子；訪客進度保留在瀏覽器，可由家長預覽後帶入。孩子先前只存在同一瀏覽器與身分範圍的進度可接續，家長主動保留後才同步。家庭備份還原依完整閱讀目錄驗證，沿用 v1 資料格式、國語驗證、既有 Snapshot 與權限。
 
 正式套用前依 migration 檔尾步驟核對現況、備份、執行契約測試並以隔離的 PostgreSQL 演練。由擁有者核准 SQL 雜湊後才可套用。若需回退，另行執行檔尾的 Rollback SQL。已儲存的 Snapshot 會保留，但含有超過 48 字元的英文項目或原 12 篇以外的閱讀 slug 時，後續儲存可能遭拒，回退前須先保全這些資料。

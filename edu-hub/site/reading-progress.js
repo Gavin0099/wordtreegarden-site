@@ -137,9 +137,9 @@ const ReadingProgress = (() => {
     if (!access.store) throw Error("family storage unavailable");
     return access.store;
   };
-  function savedEntries() {
-    const scoped = familyStore();
-    if (scoped) return Object.fromEntries(Object.entries(scoped.readings()).map(([slug, value]) => [slug, JSON.stringify(value)]));
+  const localKey = (slug, scope) => "edu-reading-local-v1:" + (scope ? scope + ":" : "") + slug;
+  const readGuestVersioned = slug => localStorage.getItem(localKey(slug, "guest")) ?? localStorage.getItem(localKey(slug));
+  function guestEntries() {
     const reading = {};
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
@@ -147,18 +147,46 @@ const ReadingProgress = (() => {
     }
     return reading;
   }
-  function readSaved(slug) {
+  function guestTransferEntries() {
+    const reading = guestEntries();
+    for (const lesson of readingLessons) {
+      if (!lesson.contentVersion) continue;
+      const raw = readGuestVersioned(lesson.slug);
+      if (raw !== null) reading[lesson.slug] = raw;
+    }
+    return reading;
+  }
+  function savedEntries() {
     const scoped = familyStore();
-    if (!scoped) return localStorage.getItem(prefix + slug);
-    const saved = scoped.readings()[slug];
-    return saved ? JSON.stringify(saved) : null;
+    return scoped ? Object.fromEntries(Object.entries(scoped.readings()).map(([slug, value]) => [slug, JSON.stringify(value)])) : guestEntries();
+  }
+  function storageFor(slug) {
+    if (!lessonFor(slug)?.contentVersion) return {scope:null, store:familyStore()};
+    const scope = window.ReadingLocalProgress?.scope() ?? null;
+    return {scope, blocked:scope === null, store:scope && scope !== "guest" ? familyStore() : null};
+  }
+  function entry(slug) {
+    const {scope, blocked, store} = storageFor(slug);
+    if (blocked) return {raw:null, prior:null};
+    if (store) {
+      const saved = store.readings()[slug];
+      const prior = saved ? JSON.stringify(saved) : null;
+      return {raw:prior ?? (scope ? localStorage.getItem(localKey(slug, scope)) : null), prior};
+    }
+    const raw = scope === "guest" ? readGuestVersioned(slug) : localStorage.getItem(prefix + slug);
+    return {raw, prior:raw};
   }
   async function saveStored(slug, value, prior) {
-    const scoped = familyStore();
-    if (scoped) await scoped.saveReading(slug, value, prior);
+    const {scope, blocked, store} = storageFor(slug);
+    if (blocked) throw Error("Reading scope unavailable");
+    let saved;
+    if (store) saved = await store.saveReading(slug, value, prior);
+    else if (scope === "guest") window.ReadingLocalProgress.write(slug, value);
     else if (value === null) localStorage.removeItem(prefix + slug);
     else localStorage.setItem(prefix + slug, value);
     window.dispatchEvent(new Event("edu-reading-changed"));
+    return saved;
   }
-  return { prefix, lessonFor, identity, parse, exportValue, savedEntries, readSaved, saveStored };
+  return { prefix, lessonFor, identity, parse, exportValue, localKey, readGuestVersioned, guestTransferEntries,
+    savedEntries, entry, readSaved:slug => entry(slug).raw, saveStored, storageFor };
 })();
