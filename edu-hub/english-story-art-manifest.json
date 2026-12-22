@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "series": "ART-EN-01",
+  "artDirection": ".agents/skills/wordtreegarden-design-system/references/art-direction.md",
+  "skillVersion": ".agents/skills/wordtreegarden-reading-art/SKILL.md@v1",
+  "generator": {
+    "tool": "OpenAI built-in image_gen",
+    "model": "UNKNOWN",
+    "paidApiUsed": false
+  },
+  "referenceAssets": [
+    {
+      "path": "edu-hub/site/assets/garden-reading.webp",
+      "sha256": "e50dcda75348322699f54535ffe43d60ea4be1b69c3101495eda042b38b57ac5"
+    },
+    {
+      "path": "edu-hub/site/assets/reading-crosswalk.webp",
+      "sha256": "9cfa672c1d3edb6c34f06a0f9faeabbf542e23b92ae9b75453ee759679a6d22e"
+    }
+  ],
+  "style": "3:2 landscape, layered paper-cut and dry pastel, warm ivory border and soft light from the upper left. References used for medium, palette and light only.",
+  "license": "original-wordtreegarden-generated",
+  "items": [
+    {
+      "slug": "breakfast",
+      "storyId": "my-breakfast",
+      "title": "My Breakfast",
+      "src": "/assets/story-breakfast.webp",
+      "alt": "孩子坐在餐桌前，椅旁放著書包。",
+      "size": [960, 640],
+      "bytes": 69340,
+      "sha256": "480e566fcae25f96bd4fd9bb5559deda8c500d331d16edaf4935b00caf8d58d5",
+      "originalPath": ".tmp_art/breakfast.png",
+      "originalSha256": "675f72596ff98f6ce9fe46a33fc9a9b8665ea0ca3cc285105d9282913d6840f5",
+      "webpEncoding": { "resample": "Lanczos", "quality": 60, "method": 6 },
+      "generationAttempts": { "round1": "UNKNOWN", "round2": 0 },
+      "promptSummary": "A child sits at a morning breakfast table with bread on a plate, a blue cup with contents obscured and a schoolbag by the chair. Exclude eggs, milk bottles, apples, bananas, teapots, kettles, text, numbers and logos.",
+      "antiSpoilerCheck": "PASS — cup contents are indistinguishable and no egg, milk bottle, fruit, teapot or kettle appears.",
+      "visualReview": "PASS（Claude 獨立審查 2026-12-22）"
+    },
+    {
+      "slug": "pet-cat",
+      "storyId": "my-pet-cat",
+      "title": "My Pet Cat",
+      "src": "/assets/story-pet-cat.webp",
+      "alt": "一隻貓安靜坐在窗邊。",
+      "size": [960, 640],
+      "bytes": 69608,
+      "sha256": "2dcac544748c46e9cb28aab82ddf188ee9fb8c0eea26ffb3582581fd252d1b96",
+      "originalPath": ".tmp_art/pet-cat.png",
+      "originalSha256": "a42a2cb4c7aa97bbabd42cbce9218bfb36af83f465b63a37e2fa5ce494842884",
+      "webpEncoding": { "resample": "Lanczos", "quality": 40, "method": 6 },
+      "generationAttempts": { "round1": "UNKNOWN", "round2": 0 },
+      "promptSummary": "A cat sits quietly by a window and looks toward the viewer. Exclude birds, ducks, ponds, animals in trees, text, numbers and logos.",
+      "antiSpoilerCheck": "PASS — the cat looks at the viewer, and no bird, duck, pond or animal in a tree appears.",
+      "visualReview": "PASS（Claude 獨立審查 2026-12-22）"
+    }
+  ]
+}

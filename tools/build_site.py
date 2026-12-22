@@ -358,6 +358,7 @@ def build_hub(photo_assets=None, english_trial_dir=None, english_app_url=None,
             'lesson-receiver.js', 'lesson-session.js', 'lesson-workbook.js',
             'lesson-picker.css', 'lesson-picker.js', 'curriculum.css', 'curriculum.js'}
     core.update(context_assets)
+    core.update({'assets/story-breakfast.webp', 'assets/story-pet-cat.webp'})
     core.update(name for name in pages.SITE_FILES if name.endswith(('.js', '.css')) and name in files)
     core.update(name for name in files if name.startswith('zh-worksheet/') and
                 ((name.endswith(('.html', '.css', '.js')) and not name.endswith('verified-tw.js')) or

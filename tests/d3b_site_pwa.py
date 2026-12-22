@@ -80,6 +80,8 @@ try:
         assert not [x for x in cached if x.startswith(('/account', '/workbench', '/english-trial')) and not (family and x == '/account/family-bootstrap.js')]
         assert '/lesson-catalog.js' not in cached
         if family: assert '/account/family-bootstrap.js' in cached
+        else:
+            assert {'/assets/story-breakfast.webp', '/assets/story-pet-cat.webp'} <= set(cached)
         console_errors = []
         page.on('console', lambda msg: console_errors.append(msg.text) if msg.type == 'error' else None)
         # Warm on-demand assets, including the selected stroke packs, before disconnecting.
@@ -116,6 +118,12 @@ try:
                 assert page.locator('[data-dictation-preview]').inner_text().strip()
         page.goto(base + '/zh-worksheet/index.html?local=1', wait_until='load')
         assert page.locator('#characters').count()
+        if not family:
+            page.goto(base + '/tools/english-story-exam/', wait_until='load')
+            for story in ('my-breakfast', 'my-pet-cat'):
+                page.locator('#story-choice').select_option(story)
+                image = page.locator('.student-sheet .story-exam-art')
+                assert image.evaluate('async img => { await img.decode(); return img.naturalWidth; }') == 960
         if family:
             page.goto(base + '/tools/chinese-worksheet/', wait_until='load')
             assert page.evaluate("window.EduFamilyLearning && EduFamilyLearning.active()")
