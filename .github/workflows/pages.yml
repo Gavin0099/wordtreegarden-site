@@ -144,6 +144,9 @@ jobs:
         run: |
           python -m pip install -r requirements-test.txt
           python -m playwright install --with-deps chromium
+      - name: Check Family draft resend after HTTP 400
+        if: github.event_name == 'pull_request'
+        run: python -B -X utf8 tests/r11ux_family_resend_browser.py --directory "$RUNNER_TEMP/family" --channel chromium --receipt "$RUNNER_TEMP/family-resend.json"
       - name: Check curriculum transfers, drafts and family isolation
         if: github.event_name == 'pull_request'
         env:
@@ -299,6 +302,7 @@ jobs:
             ${{ runner.temp }}/dashboard/receipt.json
             ${{ runner.temp }}/recovery/receipt.json
             ${{ runner.temp }}/family-browser.json
+            ${{ runner.temp }}/family-resend.json
             ${{ runner.temp }}/family-legacy.json
       - name: Check 194 existing lessons and 195 original practice sets on the final family artifacts
         if: github.event_name == 'pull_request' || contains(fromJSON('["family","family-beta","family-beta-paused"]'), inputs.target)
