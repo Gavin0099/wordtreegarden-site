@@ -25,3 +25,14 @@
 - Validation boundary: 本機 Chrome：sync06_reading_cloud、funnel07、wavec_reading_ui、r11ux_family_browser（family build）、r12b 12/12、dashboard、recovery、navigation 與 Node 測試 exit 0；兩項故意破壞（取消身分重設、提前刪除舊值）均被 sync06 測試攔下。NOT CLAIMED：正式站與真實帳號。
 - Next action: Owner 核准後合併並部署 family-beta，再用真實帳號驗證一篇新版文章。
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:f1e99138c2b6fbed56a8d465f0f28a0037d916a16dd3af9ee5826320c060007d -->
+### Canonical memory checkpoint — cli-20261222-185119
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `f1e99138c2b6fbed56a8d465f0f28a0037d916a16dd3af9ee5826320c060007d`
+- Commit binding: `7c480e3` (bound)
+- Record: READ-ART-07 第一批：六張實體閱讀插畫接入，覆蓋 27/60。Codex 製圖與實作，Claude 複審。
+- Validation boundary: 本機 Chrome：hub 與 legacy 建置、check_site_build、wavec_reading_ui、library_filters、funnel07、waveb_uiux、seo、d3b_site_pwa、perf03 與 Node 測試 exit 0；六張原圖與成品 SHA-256 核對一致。NOT CLAIMED：owner 美術核准、正式站
+- Next action: owner 看圖核准後合併；接著第二批六張
+- PLAN reconciliation: `not_applicable`
