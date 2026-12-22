@@ -47,3 +47,14 @@
 - Validation boundary: 本機 Chrome：r11ux_family_load_timeout、family_browser、r12b、sync06、funnel07、dashboard、recovery、tool_scope_unit exit 0；換回舊 bootstrap 時新測試失敗。NOT CLAIMED：正式站真實慢速登入
 - Next action: CI 通過且 owner 核准後合併部署
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:30f05f3ca389cc8e60d627dac789937b3f395e2640e1b2d2f98299c3728d1b98 -->
+### Canonical memory checkpoint — cli-20261223-011612
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `30f05f3ca389cc8e60d627dac789937b3f395e2640e1b2d2f98299c3728d1b98`
+- Commit binding: `971d4d3` (bound)
+- Record: PERF-08：閱讀圖書館控制項先保留版面。複審修正選擇器中文變成問號、id 選擇器蓋過 flex 兩項缺陷。
+- Validation boundary: 本機 Chrome 慢速網路：CLS 390px 0.2957 降為 0，1280px 0.0065；建置、check_site_build、filters、reading_ui、uiux、perf03、pwa、Node exit 0
+- Next action: CI 通過後由 owner 決定合併；國語考卷位移另案
+- PLAN reconciliation: `not_applicable`
