@@ -6,3 +6,7 @@ projection superseded them. History only; not current state.
 - G0 AI Governance F-7 adoption done on codex/governance-f7-adoption; awaiting owner review. <!-- memory_record_projection:active-task-summary:8fd2ac51fc86711ec86f5c90cdde71eb8e6afaee3b2be8b9836e49402ebb2b7d -->
 
 - SYNC-06 閱讀同步已完成複審，Draft PR 待 owner 核准合併與部署。 <!-- memory_record_projection:active-task-summary:cc21219b69ffc4f541bbb96e354de53f85887f509c9dfcb0a0b3858e3f35c9b2 -->
+
+- 安裝提示印進英文情境短文考卷：Claude 複審通過，PR 103 草稿等待 CI 與 owner 核准 <!-- memory_record_projection:active-task-summary:6f62a4627b58b9c648886db4041dedaaebbf0d08e525b7408e667db7241adb13 -->
+
+- 登入較慢時誤報家庭帳號載入失敗：Claude 複審通過，PR 104 草稿等待 CI 與 owner 核准 <!-- memory_record_projection:active-task-summary:9fba37c9cb3d983d8ac1d9f7290987a38da9e7fff6b93c8ff60d1423a2e8fd7a -->

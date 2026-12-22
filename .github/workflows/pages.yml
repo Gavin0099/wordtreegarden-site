@@ -173,6 +173,7 @@ jobs:
           python tests/en_tw07_sentence_ui.py "$RUNNER_TEMP/hub" chromium
           # Includes A4 story illustrations and print fallback when an image fails.
           python tests/en_tw07_story_exam_ui.py "$RUNNER_TEMP/hub" chromium
+          python tests/fix98_print_hints.py "$RUNNER_TEMP/hub" chromium
           python tests/wavee_seo_discovery.py "$RUNNER_TEMP/hub" chromium
           python tests/d3b_site_pwa.py "$RUNNER_TEMP/hub" chromium
           python tests/funnel07_reading_isolation.py "$RUNNER_TEMP/hub" chromium
@@ -288,6 +289,7 @@ jobs:
           python tests/r11ux_family_browser.py --directory "$RUNNER_TEMP/family" --built-family --channel chromium --receipt "$RUNNER_TEMP/family-production.json"
           python tests/sync06_reading_cloud.py --directory "$RUNNER_TEMP/family" --channel chromium
           python tests/r12b_lifecycle_e2e.py --directory "$RUNNER_TEMP/family" --channel chromium
+          python tests/r11ux_family_load_timeout.py --directory "$RUNNER_TEMP/family" --channel chromium
       - name: Preserve family production receipt
         if: github.event_name == 'pull_request' || contains(fromJSON('["family","family-beta","family-beta-paused"]'), inputs.target)
         uses: actions/upload-artifact@v4

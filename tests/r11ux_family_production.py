@@ -33,8 +33,8 @@ teacher_routes = ('teacher/vocabulary.html', 'teacher/exam.html', 'teacher/revie
 private_routes = ('account/index.html', 'workbench/index.html', *teacher_routes)
 # Verify the reviewed account bundle and its pinned production dependencies.
 for rel, digest in {
-    'account/family-sync.js': '9281cfd2d6fd3d9b0371a95e955e52204ab4a0c81a470759bab656d1cba79edb',
-    'account/family-bootstrap.js': '6536a401d6d5d84a64e27e6de23ebdd9c80cf635f004d46ea2bce55a075773fd',
+    'account/family-sync.js': 'd6478472ab3059c65bb6e48b53ff7edbe799f4ed3752cb1915007292ee1c225f',
+    'account/family-bootstrap.js': 'f403824af591c196d0e2f7b26c596d38619b6459a447ecedf196551ad8fb3c39',
     'account/legacy-backup-format.js': '76469866e2f61957e5e9ff77cfab44f1d613b3b6a3557ddda8b3b5f798e3339e',
     'account/indexedDbQueueStorage.js': 'f09bbb3b396acd47dfb6f46683cce65de85e223483dbbad4abad02ea81ca6515',
     'account/googleAuth.js': '2f1e266c7cd04bd51a2b99951d45a5d268f7b0b4e12d168f88244710752ab951',
