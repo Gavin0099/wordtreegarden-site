@@ -25,3 +25,14 @@
 - Validation boundary: 本機 Chrome：sync06_reading_cloud、funnel07、wavec_reading_ui、r11ux_family_browser（family build）、r12b 12/12、dashboard、recovery、navigation 與 Node 測試 exit 0；兩項故意破壞（取消身分重設、提前刪除舊值）均被 sync06 測試攔下。NOT CLAIMED：正式站與真實帳號。
 - Next action: Owner 核准後合併並部署 family-beta，再用真實帳號驗證一篇新版文章。
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:6f62a4627b58b9c648886db4041dedaaebbf0d08e525b7408e667db7241adb13 -->
+### Canonical memory checkpoint — cli-20261222-181511
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `6f62a4627b58b9c648886db4041dedaaebbf0d08e525b7408e667db7241adb13`
+- Commit binding: `78ba669` (bound)
+- Record: 安裝提示印進英文情境短文考卷：在 pwa-install.js 集中加入三種提示的列印隱藏規則
+- Validation boundary: 本機 Chrome：fix98_print_hints、en_tw07_story_exam_ui、d3b_site_pwa exit 0；換回舊 pwa-install.js 時新測試失敗。NOT CLAIMED：iPhone Safari 真機
+- Next action: CI 通過且 owner 核准後合併部署
+- PLAN reconciliation: `not_applicable`

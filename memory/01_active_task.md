@@ -8,4 +8,4 @@
 
 - Update this file when task state changes.
 
-- SYNC-06 閱讀同步已完成複審，Draft PR 待 owner 核准合併與部署。 <!-- memory_record_projection:active-task-summary:cc21219b69ffc4f541bbb96e354de53f85887f509c9dfcb0a0b3858e3f35c9b2 -->
+- 安裝提示印進英文情境短文考卷：Claude 複審通過，PR 103 草稿等待 CI 與 owner 核准 <!-- memory_record_projection:active-task-summary:6f62a4627b58b9c648886db4041dedaaebbf0d08e525b7408e667db7241adb13 -->
