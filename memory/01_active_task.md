@@ -8,4 +8,4 @@
 
 - Update this file when task state changes.
 
-- SYNC-06 閱讀同步已完成複審，Draft PR 待 owner 核准合併與部署。 <!-- memory_record_projection:active-task-summary:cc21219b69ffc4f541bbb96e354de53f85887f509c9dfcb0a0b3858e3f35c9b2 -->
+- 登入較慢時誤報家庭帳號載入失敗：Claude 複審通過，PR 104 草稿等待 CI 與 owner 核准 <!-- memory_record_projection:active-task-summary:9fba37c9cb3d983d8ac1d9f7290987a38da9e7fff6b93c8ff60d1423a2e8fd7a -->

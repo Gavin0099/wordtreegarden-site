@@ -25,3 +25,14 @@
 - Validation boundary: 本機 Chrome：sync06_reading_cloud、funnel07、wavec_reading_ui、r11ux_family_browser（family build）、r12b 12/12、dashboard、recovery、navigation 與 Node 測試 exit 0；兩項故意破壞（取消身分重設、提前刪除舊值）均被 sync06 測試攔下。NOT CLAIMED：正式站與真實帳號。
 - Next action: Owner 核准後合併並部署 family-beta，再用真實帳號驗證一篇新版文章。
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:9fba37c9cb3d983d8ac1d9f7290987a38da9e7fff6b93c8ff60d1423a2e8fd7a -->
+### Canonical memory checkpoint — cli-20261222-181504
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `9fba37c9cb3d983d8ac1d9f7290987a38da9e7fff6b93c8ff60d1423a2e8fd7a`
+- Commit binding: `b435e10` (bound)
+- Record: 登入較慢時誤報家庭帳號載入失敗：分開 loadPending 與 loadFailed，登入完成後由事件自動恢復；身分未確認時仍拒絕讀寫
+- Validation boundary: 本機 Chrome：r11ux_family_load_timeout、family_browser、r12b、sync06、funnel07、dashboard、recovery、tool_scope_unit exit 0；換回舊 bootstrap 時新測試失敗。NOT CLAIMED：正式站真實慢速登入
+- Next action: CI 通過且 owner 核准後合併部署
+- PLAN reconciliation: `not_applicable`
