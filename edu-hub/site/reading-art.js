@@ -35,6 +35,12 @@ const ReadingArt = (() => {
     'lantern-night-walk': {src: '/assets/reading-lantern-night-walk.webp', alt: '小安和妹妹各提一盞紙燈籠，和爸爸、灰髮阿嬤走在掛著燈籠的夜街'},
     'fair-stall-budget': {src: '/assets/reading-fair-stall-budget.webp', alt: '幾位穿制服的同學在掛著三角彩旗的空攤位旁討論'},
     'raincoat-and-boots': {src: '/assets/reading-raincoat-and-boots.webp', alt: '兩個孩子穿著一綠一黃的雨衣和雨鞋，踩過積水走進校門'},
+    'ants-on-the-path': {src: '/assets/reading-ants-on-the-path.webp', alt: '男孩站在校園小路上低頭看一列螞蟻'},
+    'ocean-tide-schedule': {src: '/assets/reading-ocean-tide-schedule.webp', alt: '小晴和大人在海岸步道上望向海與礁石'},
+    'teamwork-listening': {src: '/assets/reading-teamwork-listening.webp', alt: '同學圍著教室桌子，桌上放著空白紙和彩色筆'},
+    'backstage-rain-sound': {src: '/assets/reading-backstage-rain-sound.webp', alt: '三位同學在禮堂舞台的布幕旁準備排練'},
+    'taiwan-night-market-map': {src: '/assets/reading-taiwan-night-market-map.webp', alt: '一家人走向黃昏時亮著燈的夜市入口'},
+    'temple-roof-porcelain-bird': {src: '/assets/reading-temple-roof-porcelain-bird.webp', alt: '沛寧和外婆在廟前抬頭看彩色屋脊'},
   };
   function visual(lesson, {lazy = false} = {}) {
     const art = assets[lesson.slug];
