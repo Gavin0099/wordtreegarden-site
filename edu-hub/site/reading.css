@@ -678,3 +678,13 @@ footer {
 @media (max-width:800px) { #library-result { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media (max-width:560px) { #library-result { grid-template-columns:minmax(0,1fr); } }
 #library-more { display:block; margin:1.25rem auto 0; min-height:44px; }
+
+/* Reserve the controls' natural layout until their handlers are ready. */
+@media (scripting: enabled) {
+  .library :is(.library-topic, .library-search)[hidden] { display: grid !important; visibility: hidden; }
+  .library .library-filters[hidden] { display: flex !important; visibility: hidden; }
+  .library #library-count[hidden] { display: block !important; visibility: hidden; }
+}
+@media (scripting: enabled) and (max-width: 560px) {
+  .library .library-filters[aria-label="選擇年級"][hidden] { display: grid !important; }
+}
