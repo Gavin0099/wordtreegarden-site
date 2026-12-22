@@ -11,6 +11,8 @@ window.ReadingLocalProgress = (() => {
       const selected = window.EduWeek?.readScope();
       if (!selected?.ok) return null;
       const bridge = window.EduFamilyLearning;
+      if (bridge?.loadPending || bridge?.loadFailed)
+        return bridge.readToolScope?.().identityKey === 'guest' ? 'guest' : null;
       const sync = window.EduFamilySync;
       const state = sync?.getState?.();
       if (selected.value !== null) {
