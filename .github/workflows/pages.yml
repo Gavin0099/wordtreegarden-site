@@ -171,6 +171,7 @@ jobs:
           node --test tests/waved_english_packs.mjs tests/en_tw02_curriculum_packs.test.mjs tests/en_tw07_sentence_packs.test.mjs tests/en_tw07_sync_contract.test.mjs tests/en_tw07_story_packs.test.mjs
           python tests/waved_english_ui.py "$RUNNER_TEMP/hub" chromium
           python tests/en_tw07_sentence_ui.py "$RUNNER_TEMP/hub" chromium
+          # Includes A4 story illustrations and print fallback when an image fails.
           python tests/en_tw07_story_exam_ui.py "$RUNNER_TEMP/hub" chromium
           python tests/fix98_print_hints.py "$RUNNER_TEMP/hub" chromium
           python tests/wavee_seo_discovery.py "$RUNNER_TEMP/hub" chromium

@@ -23,12 +23,42 @@ const ReadingArt = (() => {
     'rain-preparation': {src: '/assets/reading-rain-preparation.webp', alt: '窗外飄雨的家中玄關，木長椅上放著淺綠色雨衣、黃色摺疊傘與深綠色書包，長椅下放著一雙雨鞋'},
     'plant-care': {src: '/assets/reading-plant-care.webp', alt: '教室木窗台上擺放著一盆紅陶盆綠葉植物，旁邊立著一張空白對折小卡'},
     crosswalk: {src: '/assets/reading-crosswalk.webp', alt: '清晨綠蔭校園圍牆外的街口，背著書包的兩位孩子牽著手準備過馬路'},
+    'silkworm-cocoon-diary': {src: '/assets/reading-silkworm-cocoon-diary.webp', alt: '兩位孩子在木桌旁看著竹盤裡桑葉上的一隻白色蠶寶寶'},
+    'fiddler-crab-wetland': {src: '/assets/reading-fiddler-crab-wetland.webp', alt: '一隻招潮蟹在紅樹林前的泥地上移動'},
+    'taiwan-black-bear-habitat': {src: '/assets/reading-taiwan-black-bear-habitat.webp', alt: '一隻黑熊背向觀者，走進長滿蕨類的山林'},
+    'moon-phase-calendar': {src: '/assets/reading-moon-phase-calendar.webp', alt: '芷安坐在窗邊看著空白月曆，窗外有一輪圓月'},
+    'magnifying-glass-leaf': {src: '/assets/reading-magnifying-glass-leaf.webp', alt: '木桌上，一支放大鏡斜放在一片綠葉上，旁邊有空白紙和鉛筆'},
+    'rice-terrace-water': {src: '/assets/reading-rice-terrace-water.webp', alt: '山坡上彎曲的梯田逐層排列，部分田面倒映天空'},
+    'market-morning-note': {src: '/assets/reading-market-morning-note.webp', alt: '阿嬤提著菜籃，牽著小晴走過晨光裡的市場紅磚拱門'},
+    'hakka-oil-paper-umbrella': {src: '/assets/reading-hakka-oil-paper-umbrella.webp', alt: '老街的紅磚工作坊前，幾把畫著花葉的油紙傘在石板院子裡撐開'},
+    'class-library-rules': {src: '/assets/reading-class-library-rules.webp', alt: '背著綠書包的孩子望向教室裡的木書櫃，櫃前是一張空著的綠色閱讀墊'},
+    'lantern-night-walk': {src: '/assets/reading-lantern-night-walk.webp', alt: '小安和妹妹各提一盞紙燈籠，和爸爸、灰髮阿嬤走在掛著燈籠的夜街'},
+    'fair-stall-budget': {src: '/assets/reading-fair-stall-budget.webp', alt: '幾位穿制服的同學在掛著三角彩旗的空攤位旁討論'},
+    'raincoat-and-boots': {src: '/assets/reading-raincoat-and-boots.webp', alt: '兩個孩子穿著一綠一黃的雨衣和雨鞋，踩過積水走進校門'},
+    'ants-on-the-path': {src: '/assets/reading-ants-on-the-path.webp', alt: '男孩站在校園小路上低頭看一列螞蟻'},
+    'ocean-tide-schedule': {src: '/assets/reading-ocean-tide-schedule.webp', alt: '小晴和大人在海岸步道上望向海與礁石'},
+    'teamwork-listening': {src: '/assets/reading-teamwork-listening.webp', alt: '同學圍著教室桌子，桌上放著空白紙和彩色筆'},
+    'backstage-rain-sound': {src: '/assets/reading-backstage-rain-sound.webp', alt: '三位同學在禮堂舞台的布幕旁準備排練'},
+    'taiwan-night-market-map': {src: '/assets/reading-taiwan-night-market-map.webp', alt: '一家人走向黃昏時亮著燈的夜市入口'},
+    'temple-roof-porcelain-bird': {src: '/assets/reading-temple-roof-porcelain-bird.webp', alt: '沛寧和外婆在廟前抬頭看彩色屋脊'},
   };
-  function visual(lesson) {
+  function visual(lesson, {lazy = false} = {}) {
     const art = assets[lesson.slug];
     const fallback = () => { const el = document.createElement('div'); el.className = 'lesson-cover'; el.setAttribute('aria-hidden', 'true'); el.dataset.genre = lesson.genre || '故事'; el.textContent = ({'故事':'✦ 故事花園', '科學':'✿ 發現與觀察', '生活資訊':'❋ 生活小指南'})[lesson.genre] || '✦ 閱讀花園'; return el; };
     if (!art) return fallback();
-    const img = document.createElement('img'); img.src = art.src; img.alt = art.alt; img.addEventListener('error', () => { const replacement = fallback(); if (img.classList.contains('hero-art')) replacement.classList.add('hero-art'); img.replaceWith(replacement); }, {once:true}); return img;
+    const img = document.createElement('img');
+    img.width = 960;
+    img.height = 640;
+    img.alt = art.alt;
+    if (lazy) img.loading = 'lazy';
+    else img.fetchPriority = 'high';
+    img.addEventListener('error', () => {
+      const replacement = fallback();
+      if (img.classList.contains('hero-art')) replacement.classList.add('hero-art');
+      img.replaceWith(replacement);
+    }, {once: true});
+    img.src = art.src;
+    return img;
   }
   return {assets, visual};
 })();
