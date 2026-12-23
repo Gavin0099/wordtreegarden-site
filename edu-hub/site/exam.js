@@ -620,8 +620,12 @@ async function selectSource(button) {
   if (pickerApi && matchMedia('(max-width: 700px)').matches) picker.scrollIntoView({block:'start', behavior:'smooth'});
   if (!pickerApi) try {
     const {mountLessonPicker} = await import('/lesson-picker.js');
+    const latest = getScope(), changed = !unchangedScope(scope, latest);
+    // Clearing the previous child's content also advances sourceRevision. Open the
+    // picker for the new child unless another source or load has taken over.
+    if (changed && latest?.ok && activeSource === 'textbook' && !pickerApi) return selectSource(button);
     if (request !== sourceRevision) return;
-    if (!unchangedScope(scope, getScope())) {
+    if (changed) {
       finishPickerLoading();
       return;
     }
