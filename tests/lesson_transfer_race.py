@@ -149,6 +149,41 @@ def changed_child(page, base, target):
     assert TRANSFER not in page.evaluate('Object.keys(sessionStorage)')
 
 
+def child_during_picker_load(page, base, target):
+    page.add_init_script(FAMILY)
+    page.goto(base + MANAGER)
+    page.evaluate('switchFamily(["test-owner","A"])')
+    held = []
+    pattern = '**/lesson-picker.js'
+    page.route(pattern, lambda route: held.append(route))
+    with page.expect_request(pattern):
+        page.goto(base + target_path(target))
+    page.evaluate('switchFamily(["test-owner","B"])')
+    assert len(held) == 1
+    held[0].continue_()
+    # The picker opens for the new child without another press.
+    publisher = page.locator('#exam-picker [data-field=publisher]')
+    expect(publisher).to_be_visible()
+    publisher.select_option('康軒')
+    expect(page.locator('#exam-picker')).not_to_have_attribute('aria-busy', 'true')
+    expect(page.locator(EDITOR[target])).to_have_value('')
+
+
+def child_during_receiver_load(page, base, target):
+    page.add_init_script(FAMILY)
+    page.goto(base + MANAGER)
+    page.evaluate('switchFamily(["test-owner","A"])')
+    held = []
+    pattern = '**/lesson-receiver.js'
+    page.route(pattern, lambda route: held.append(route))
+    with page.expect_request(pattern):
+        page.goto(base + target_path(target))
+    page.evaluate('switchFamily(["test-owner","B"])')
+    for route in held:
+        route.continue_()
+    expect(page.locator('#exam-picker [data-field=publisher]')).to_be_visible()
+
+
 def child_with_pending_draft(page, base, target):
     page.add_init_script(FAMILY)
     page.goto(base + MANAGER)
@@ -197,6 +232,9 @@ def run(browser, base):
                 case(mode, f'{mode} {n}/8', target, lambda page, _: matrix(page, base, target, mode))
         for check in (change_selection, redraw_while_sending, change_source, changed_child, child_with_pending_draft, history):
             case(check.__name__, check.__name__, target, lambda page, _: check(page, base, target))
+        if target == 'exam':
+            for check in (child_during_picker_load, child_during_receiver_load):
+                case(check.__name__, check.__name__, target, lambda page, _: check(page, base, target))
         scripts = ('exam.js', 'week.js') if target == 'exam' else ('site.js', 'private-surface.js', 'week.js')
         for script in scripts:
             case(script, 'drop ' + script, target,
