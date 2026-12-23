@@ -179,3 +179,14 @@
 - Validation boundary: 有文章盲測 24/24、無歧義；Node 47/47；本機 Chrome：題目版本升級、閱讀、圖書館、funnel07、PWA、SEO、家庭正式版、SYNC-06、lifecycle、recovery、learning exit 0
 - Next action: Owner 決定是否採用；先合併 PR 112 與 106
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:a43b14db4441682d6bdd1c1c2a516ee0eb1595481acb3b3debdc52f0e34f982a -->
+### Canonical memory checkpoint — cli-20261223-150317
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `a43b14db4441682d6bdd1c1c2a516ee0eb1595481acb3b3debdc52f0e34f982a`
+- Commit binding: `2bad718cf18d5952004eceb5744d6c9da03eb94e` (bound)
+- Record: 英文情境短文考卷納入量測白名單；新增閱讀開始與完成事件（只含年段）；錯題複習卷標示 source=review；新增路由漏列即失敗的檢查；隱私權說明與事件字典同步
+- Validation boundary: Claude 重跑 11 項 exit 0：hub/legacy build、check_site_build、grow_e01_measure、launch_l02_ga4、en_tw07_story_exam_ui、wavec_reading_ui、reading_question_versions_ui、retest_exam_e2e、funnel05c_privacy、d3b_site_pwa；正式 GA4 收件未驗證
+- Next action: 等擁有者核准合併；上線後確認 GA4 收到新事件
+- PLAN reconciliation: `not_applicable`

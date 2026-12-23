@@ -34,3 +34,5 @@ projection superseded them. History only; not current state.
 - 中文閱讀插畫 21 張完成複審（60/60），待 Owner 看圖核准 <!-- memory_record_projection:active-task-summary:cf6444e09bdf21d18800a041d38c71a79ec37d6026e4db19d2cbb863604bdeb4 -->
 
 - READ-Q-V03 24 題第二版完成複審，待 Owner 決定採用 <!-- memory_record_projection:active-task-summary:9a8245c30f125058995c0ab6558910e2e0a5f3fb1c97eb34374319c83eb50d02 -->
+
+- PLAN 已對帳到 07f5b613；等待 owner 核准插畫與真機驗收 <!-- memory_record_projection:active-task-summary:a23eb697dbf82ced164a1e9a3fb866b253692f813f06f0d6d508551b3d5a4c1c -->
