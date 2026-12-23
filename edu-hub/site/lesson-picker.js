@@ -10,6 +10,36 @@ const WORKBOOK = 'edu-r11p-workbook-1151-v1';
 const publishers = new Map([['kang-xuan','康軒'], ['nan-yi','南一'], ['han-lin','翰林']]);
 const han = text => [...text].filter(c => /^\p{Script=Han}$/u.test(c));
 const unique = chars => [...new Set(chars)].join('');
+
+function selectionFrom(course, lessons, contentKind, extensions) {
+  if (!course || !lessons.length) return null;
+  const builtIn = course.id.startsWith('included:');
+  const original = builtIn && (course.original || course.practice || course.sourceVersion === 'garden-114-2-v1');
+  const text = contentKind === 'extension' ? extensions.join('\n') : unique(lessons.flatMap(lesson =>
+    lesson.characters.filter(c => contentKind === 'both' || c.kind === contentKind).map(c => c.character)));
+  return {publisher: course.publisher, academicYear: course.academicYear, grade: course.grade, semester: course.semester,
+    catalogId: course.sourceVersion || OWN, editionId: course.id,
+    lessons: lessons.map(({number, title}) => ({number, title: title || ''})),
+    sourceType: original ? 'original-practice' : builtIn ? 'textbook' : 'user-imported',
+    contentKind, extensions, text};
+}
+
+function originalTerms(lessons) {
+  return [...new Set(lessons.flatMap(lesson => lesson.gardenWords || []))];
+}
+
+// Only call with validated courses from includedCourses(), never imported data.
+export function includedLessonSelection(courses, record, numbers = record.lessons) {
+  const course = courses.find(c => 'included:' + courseKey(c) === record.editionId && c.sourceVersion === record.catalogId);
+  if (!course) return null;
+  const lessons = course.lessons.filter(lesson => numbers.includes(lesson.number)).sort((a, b) => a.number - b.number);
+  if (lessons.length !== numbers.length) return null;
+  const kind = record.contentKind;
+  if (course.original && ['recognition', 'both'].includes(kind)) return null;
+  if (kind === 'extension' && !course.original) return null;
+  const terms = kind === 'extension' ? originalTerms(lessons) : [];
+  return normalizeLessonSelection(selectionFrom({...course, id:record.editionId}, lessons, kind, terms));
+}
 class UserMessageError extends Error {}
 
 function readOwnLessons() {
@@ -457,39 +487,14 @@ export function mountLessonPicker(container, { onApply, applyPendingMessage, man
     selectedExtensions.clear();
     renderLessons();
   });
-  function selectionFrom(course, lessons, contentKind, extensions) {
-    if (!course || !lessons.length) return null;
-    const builtIn = course.id.startsWith('included:');
-    const original = builtIn && (course.original || course.practice || course.sourceVersion === 'garden-114-2-v1');
-    const text = contentKind === 'extension' ? extensions.join('\n') : unique(lessons.flatMap(lesson =>
-      lesson.characters.filter(c => contentKind === 'both' || c.kind === contentKind).map(c => c.character)));
-    return {publisher: course.publisher, academicYear: course.academicYear, grade: course.grade, semester: course.semester,
-      catalogId: course.sourceVersion || OWN, editionId: course.id,
-      lessons: lessons.map(({number, title}) => ({number, title: title || ''})),
-      sourceType: original ? 'original-practice' : builtIn ? 'textbook' : 'user-imported',
-      contentKind, extensions, text};
-  }
-
   function getSelection() {
     if (!checkedLessonScope() || scopeIdentity !== currentScopeIdentity()) return null;
     return selectionFrom(chosen, safeLessons(chosen).filter(l => selected.has(l.number)),
       q('[data-kind]').value, [...selectedExtensions]);
   }
 
-  function originalTerms(lessons) {
-    return [...new Set(lessons.flatMap(lesson => lesson.gardenWords || []))];
-  }
-
   function selectionForLastChoice(record, numbers) {
-    const course = sources().find(c => c.id === record.editionId && c.sourceVersion === record.catalogId);
-    if (!course) return null;
-    const lessons = safeLessons(course).filter(lesson => numbers.includes(lesson.number));
-    if (lessons.length !== numbers.length) return null;
-    const kind = record.contentKind;
-    if (course.original && ['recognition', 'both'].includes(kind)) return null;
-    if (kind === 'extension' && !course.original) return null;
-    const terms = kind === 'extension' ? originalTerms(lessons) : [];
-    return normalizeLessonSelection(selectionFrom(course, lessons, kind, terms));
+    return includedLessonSelection(included || [], record, numbers);
   }
 
   function renderLastChoice() {

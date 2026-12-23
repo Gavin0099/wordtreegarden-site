@@ -289,3 +289,14 @@
 - Validation boundary: perf_exam_cls.py 通過；回訪家長情境 0.01
 - Next action: 等 owner 核准合併
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:18d351e5dd6fd6c07b57a0cc8907f7a0e2a77bc2871ceed70c2030cd02e0fb32 -->
+### Canonical memory checkpoint — cli-20261223-193032
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `18d351e5dd6fd6c07b57a0cc8907f7a0e2a77bc2871ceed70c2030cd02e0fb32`
+- Commit binding: `dce86970161cbecf31211f3aabc08a31484f9369` (bound)
+- Record: 國語考卷與國字練習紙可用連結傳到電腦接續，連結只含教材識別與設定；更新 PLAN 對帳
+- Validation boundary: 合併 #122-#126 後 20 項瀏覽器檢查通過；正式教材清單手機到電腦內容一致
+- Next action: 等 owner 核准整批合併與部署
+- PLAN reconciliation: `not_applicable`

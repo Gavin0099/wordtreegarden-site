@@ -4,7 +4,7 @@ window.EduChinese = {
       <div class="zh-work">
         <div class="zh-editor">
           <div class="zh-sources" aria-label="選擇教材來源"><button type="button" data-source="textbook"><span aria-hidden="true" class="source-icon">▤</span><span>課本教材</span></button><button type="button" data-source="custom"><span aria-hidden="true" class="source-icon">✎</span><span>自訂生字</span></button><button type="button" data-source="review"><span aria-hidden="true" class="source-icon">↻</span><span>錯題複習</span></button></div>
-          <div class="lesson-summary"></div><div class="zh-picker" hidden><p role="status">正在準備課次…</p></div><div class="zh-photo" hidden></div><p class="zh-source-status" role="status"></p>
+          <div class="lesson-handoff" data-lesson-handoff aria-live="polite"></div><div class="lesson-summary"></div><div class="zh-picker" hidden><p role="status">正在準備課次…</p></div><div class="zh-photo" hidden></div><p class="zh-source-status" role="status"></p>
           <label for="zh-input">本次練習生字</label>
           <p id="zh-format">選課帶入或直接貼上。空格、換行、頓號、逗號和分號都可以分隔，重複字照原順序保留。</p>
           <textarea id="zh-input" rows="3" autocomplete="off" aria-describedby="zh-format zh-count zh-problem" placeholder="例如：蘋果、學校、朋友"></textarea>
@@ -58,6 +58,13 @@ window.EduChinese = {
       <iframe class="zh-engine" title="國字練習工具背景執行" src="/zh-worksheet/embedded.html?local=1" tabindex="-1" aria-hidden="true" inert></iframe>`;
 
     const $ = (selector) => host.querySelector(selector);
+    let interacted = false;
+    const noteInteraction = event => { if (event.isTrusted) interacted = true; };
+    for (const name of ['click', 'input', 'change']) host.addEventListener(name, noteInteraction, true);
+    const privateLessonNote = document.createElement('p');
+    privateLessonNote.className = 'lesson-handoff';
+    privateLessonNote.hidden = true;
+    $('.zh-sources').after(privateLessonNote);
     const input = $("#zh-input");
     const generate = $("#zh-generate");
     const download = $("#zh-download");
@@ -419,7 +426,13 @@ window.EduChinese = {
       sourceStatus.textContent = "孩子已切換，請重新選擇教材。";
     }
     const sourceButtons = [...host.querySelectorAll("[data-source]")];
-    function markSource(source) { sourceButtons.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.source === source))); }
+    function updatePrivateLessonNote() {
+      privateLessonNote.hidden = !input.value || $('[data-source=custom]').getAttribute('aria-pressed') !== 'true';
+    }
+    function markSource(source) {
+      sourceButtons.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.source === source)));
+      updatePrivateLessonNote();
+    }
     markSource("custom");
     async function selectSource(source, {interactive = true} = {}) {
       if (sourceButtons.some(b => b.getAttribute("aria-pressed") === "true" && b.dataset.source !== source)) {
@@ -621,6 +634,7 @@ window.EduChinese = {
       cleared = null;
       if (!busy && !pages.length && win) status.textContent = "";
       photoEntries = null;
+      updatePrivateLessonNote();
       const reset = syncEntries();
       invalidate();
       if (reset) status.textContent = "重複字的位置有歧義，相關注音已清除，請重新確認。";
@@ -642,6 +656,7 @@ window.EduChinese = {
     $(".zh-clear").addEventListener("click", () => {
       cleared = { text: input.value, entries, photoEntries };
       input.value = ""; entries = []; photoEntries = null;
+      updatePrivateLessonNote();
       syncEntries(); invalidate();
       tabDraft?.save(true);
       status.textContent = "已清空，可復原上一次的生字和注音。";
@@ -649,6 +664,7 @@ window.EduChinese = {
     $(".zh-undo").addEventListener("click", () => {
       if (!cleared) return;
       input.value = cleared.text; entries = cleared.entries;
+      updatePrivateLessonNote();
       photoEntries = cleared.photoEntries;
       cleared = null;
       syncEntries(); invalidate();
@@ -879,6 +895,7 @@ window.EduChinese = {
       cleared = null;
       composing = false;
       input.value = recipe.text;
+      updatePrivateLessonNote();
       setOptions(recipe);
       entries = recipe.readings.map(({char, zhuyin}) => ({char, zhuyin}));
       syncEntries(); invalidate();
@@ -921,12 +938,37 @@ window.EduChinese = {
     async function receive() {
       const initial = sourceRevision;
       let editing = false;
+      let finishHandoff;
+      const handoffReady = new Promise(resolve => { finishHandoff = resolve; });
       const noteInput = event => { if (event.isTrusted) editing = true; };
       host.addEventListener('input', noteInput, true);
       try {
         const [{consumeLessonForTool, checkedLessonScope}, {receiveLesson, lessonDraft},
-          {readLessonState, writeLessonState, worksheetSettingsKey}] = await Promise.all([
-          import('/lesson-transfer.js'), import('/lesson-receiver.js'), import('/lesson-session.js')]);
+          {readLessonState, writeLessonState, worksheetSettingsKey, draftKey}, handoff] = await Promise.all([
+          import('/lesson-transfer.js'), import('/lesson-receiver.js'), import('/lesson-session.js'), import('/lesson-handoff.js')]);
+        privateLessonNote.textContent = handoff.privateLessonMessage;
+        const incoming = handoff.takeLessonHandoff('worksheet');
+        const worksheetDraft = () => readLessonState(draftKey('worksheet'));
+        const openPicker = () => selectSource('textbook', {interactive:false});
+        handoff.mountLessonHandoff('worksheet', $('[data-lesson-handoff]'), incoming, handoffReady, {
+          hasDraft: () => !tabDraft || Boolean(input.value || cleared || settingsTouched || worksheetDraft()),
+          async apply(selection, settings, current) {
+            const mounting = openPicker(), source = sourceRevision, edits = revision;
+            const api = await mounting;
+            const unchanged = () => current() && source === sourceRevision && edits === revision && !input.value && !cleared && !settingsTouched;
+            if (!api || !unchanged()) return false;
+            const result = await api.restoreSelection(selection);
+            if (!result.ok || !unchanged()) return false;
+            restoreEditor({text:selection.text, readings:[], ...settings});
+            appliedLesson = input.value;
+            appliedSelection = selection;
+            localOnly = true;
+            host.dispatchEvent(new Event('edu-local-only-source'));
+            tabDraft.accepted(selection);
+            sourceStatus.textContent = '已帶入這份練習，請核對字音。';
+            return true;
+          },
+        });
         const transfer = await consumeLessonForTool('worksheet');
         const query = new URLSearchParams(location.search);
         const useExplicitRecipe = ['resume', 'practice', 'new', 'example', 'from'].some(key => query.has(key)) ||
@@ -943,8 +985,9 @@ window.EduChinese = {
           setOptions(savedSettings);
           invalidate();
         }
-        const openPicker = () => selectSource('textbook', {interactive:false});
         tabDraft = lessonDraft('worksheet', {picker, card:summary, status:sourceStatus, editor:input, openPicker, transferReason:transfer.reason, allowInitialSave:!useExplicitRecipe,
+          onSummary: (selection, intact) => handoff.addLessonShare(summary, 'worksheet', selection,
+            () => intact() && !entries.some(entry => entry.zhuyin) ? options() : null),
           draftEntry:useExplicitRecipe ? location.search : 'worksheet',
           getSource:() => sourceButtons.find(b => b.getAttribute('aria-pressed') === 'true')?.dataset.source,
           setCustom:() => selectSource('custom', {interactive:false}), clearPicker:() => pickerApi?.clearSelection(),
@@ -979,7 +1022,7 @@ window.EduChinese = {
           void openPicker();
         }
         await receiveLesson(transfer, {card:summary, openPicker, draft:tabDraft, restoreDraft:!editing && !cleared && !photoApplied,
-          allowWorksheetReturn:regularEntry,
+          allowWorksheetReturn:regularEntry || !!incoming,
           status:sourceStatus, editor:input, sourceRevision:() => sourceRevision, openLegacyPicker:true,
           apply(material) {
             localOnly = true;
@@ -993,12 +1036,22 @@ window.EduChinese = {
             sourceStatus.textContent = '教材已帶入本次練習，請核對字音。';
             return true;
           }});
+        if (!incoming && regularEntry && transfer.reason === 'empty' && !photoApplied && !interacted &&
+            initial === sourceRevision && !input.value && !worksheetDraft()) {
+          const {readLastLessonChoice} = await import('/lesson-last-choice.js');
+          const last = readLastLessonChoice();
+          const token = scopeApi?.captureToolScope();
+          if (last && await handoff.resolveIncludedLesson(last) && !interacted && initial === sourceRevision &&
+              !input.value && !worksheetDraft() && scopeApi?.checkToolScope(token).status === 'valid') await openPicker();
+        }
         tabDraft.finishInitialization();
       } catch { sourceStatus.textContent = '無法讀取傳入教材，請重新選課。'; }
       finally {
         restoringDraft = false;
         validateDraft();
         host.removeEventListener('input', noteInput, true);
+        for (const name of ['click', 'input', 'change']) host.removeEventListener(name, noteInteraction, true);
+        finishHandoff();
       }
     }
     import('/private-surface.js').then(({createPrivateSurface}) => {

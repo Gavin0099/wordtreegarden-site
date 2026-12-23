@@ -65,3 +65,7 @@
 .lesson-summary p { margin: .4rem 0; font-size: .95rem; line-height: 1.5; }
 .lesson-summary [data-edited]:not([hidden]) { display: block; color: var(--wtg-brand-deep, #245348); }
 @media print { .lesson-summary { display: none; } }
+.lesson-handoff:empty { display: none; }
+.lesson-handoff { overflow-wrap: anywhere; }
+.lesson-handoff button { min-height: 44px; }
+@media print { .lesson-handoff { display: none !important; } }

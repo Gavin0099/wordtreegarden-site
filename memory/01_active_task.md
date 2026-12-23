@@ -8,4 +8,4 @@
 
 - Update this file when task state changes.
 
-- 考卷版面跳動修正候選 <!-- memory_record_projection:active-task-summary:373671a4f395688bf406e2ad455b7704702b2a0f287cdc3b500c7438e66a6881 -->
+- 傳到電腦接續候選 <!-- memory_record_projection:active-task-summary:18d351e5dd6fd6c07b57a0cc8907f7a0e2a77bc2871ceed70c2030cd02e0fb32 -->
