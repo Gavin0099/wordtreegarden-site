@@ -1,12 +1,12 @@
 # iPhone 與 LINE 真機驗收清單
 
-對象版本：`main` `07f5b613`（2026-12-22 部署）。桌面 Chrome 的模擬不能代替這份清單。
+對象版本：`main` `d88cafb`（2026-12-23 部署）。桌面 Chrome 的模擬不能代替這份清單。
 每項填「通過」或「不通過」，不通過時附截圖，並記下 iOS 版本。不要在截圖或回報中放孩子姓名、帳號或分享連結。
 
 | # | 在哪裡 | 怎麼做 | 應該看到 | 結果 |
 |---|---|---|---|---|
-| 1 | iPhone Safari | 開 `/tools/english-story-exam/`，選任一篇，按「列印學生卷」 | 預覽只有 1 頁，沒有安裝提示或按鈕 | |
-| 2 | iPhone Safari | 同一篇按含解答列印 | 預覽共 2 頁，解答在第 2 頁 | |
+| 1 | iPhone Safari | 開 `/tools/english-story-exam/`，選「After-School Sports」，不勾選附解答，按「列印／存成 PDF」 | 預覽只有 1 頁，有插畫，沒有安裝提示或按鈕 | |
+| 2 | iPhone Safari | 同一篇勾選「附家長答案與解析頁」再列印 | 預覽共 2 頁，解答在第 2 頁 | |
 | 3 | iPhone Safari | 在列印預覽存成 PDF，用「檔案」打開 | 文字清楚，邊緣沒有被切掉 | |
 | 4 | iPhone Safari | 開 `/tools/chinese-exam/`，產生一份考卷並預覽 | 注音、直排與格線完整 | |
 | 5 | LINE | 把首頁網址傳給自己，在 LINE 內點開 | 頁面可讀，並提示改用 Safari 開啟 | |
