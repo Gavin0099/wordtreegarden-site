@@ -113,3 +113,14 @@
 - Validation boundary: 本機 Chrome：check_site_build、en_tw07_story_exam_ui、fix98_print_hints、d3b_site_pwa、wavec_reading_ui、wavee_seo_discovery、perf03、Node exit 0；五種字型六篇皆一頁
 - Next action: CI 通過後合併 PR 107；部署另需 Owner 核准
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:cb44c7dd570f452d8e56486a1c0f688ac11a0c5f7c7c5161f968964034f5f32d -->
+### Canonical memory checkpoint — cli-20261223-140032
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `cb44c7dd570f452d8e56486a1c0f688ac11a0c5f7c7c5161f968964034f5f32d`
+- Commit binding: `1dbf638` (bound)
+- Record: READ-Q-V01/V02：文章可設 questionVersion，版本 2 起進度存於 <slug>-q<n>，版本 1 鍵與位元組不變；舊紀錄保留、不轉換；家庭備份還原可保留舊版紀錄；沒有任何文章切到版本 2，也沒有 SQL 變更。Claude 複審 PASS
+- Validation boundary: 本機 Chrome：reading_question_versions（Node 50 項中含新測試、換回舊程式時 14 項失敗）、reading_question_versions_ui、wavec_reading_ui、funnel07、sync06、family_production、family_browser、family_legacy、resend、lifecycle、load_timeout、learning、recovery、transfer、d3b_site_pwa、check_site_build exit 0
+- Next action: 開 PR 等 CI；採用新版題目另需 Owner 決定
+- PLAN reconciliation: `not_applicable`
