@@ -146,6 +146,8 @@ def input_probe(page):
     # The real tool parses user-entered words and hints before reporting generation.
     sample = "\n".join(f"fixture{key} | {value}" for key, value in PROBES.items())
     field = page.locator("#dictation-input")
+    field.fill(sample + "||")
+    page.locator("#dictation-generate").click()
     field.fill(sample)
     if field.input_value() != sample:
         raise ValueError("the form did not accept every synthetic marker")
@@ -159,7 +161,7 @@ def picture_tool(page, preview):
 
 
 def story_exam(page):
-    page.locator("#story-choice").select_option("my-pet-cat")
+    page.locator("#story-choice").press("ArrowDown")
 
 
 def read_article(page):
@@ -208,14 +210,17 @@ def browser_report(build, channel, checks):
     base = f"http://127.0.0.1:{server.server_port}"
     cases = [
         ("english_flashcards", "/tools/english-flashcards/", partial(picture_tool, preview=".word-card img"),
-         [("tool_generate", {"tool": "en_cards"})]),
+         [("tool_start", {"tool": "en_cards", "via": "example"}), ("tool_generate", {"tool": "en_cards"})]),
         ("picture_spelling", "/tools/english-spelling/", partial(picture_tool, preview=".picture-spelling-art img"),
-         [("tool_generate", {"tool": "en_spelling"})]),
+         [("tool_start", {"tool": "en_spelling", "via": "example"}), ("tool_generate", {"tool": "en_spelling"})]),
         ("english_story_exam", "/tools/english-story-exam/", story_exam,
-         [("tool_generate", {"tool": "en_story_exam"})]),
+         [("tool_start", {"tool": "en_story_exam", "via": "example"}), ("tool_generate", {"tool": "en_story_exam"})]),
         *((f"reading_{band}", f"/reading/{band}-story/", read_article,
            [("reading_start", {"band": band}), ("reading_complete", {"band": band})]) for band in BANDS),
-        ("form_input", "/tools/english-flashcards/", input_probe, [("tool_generate", {"tool": "en_cards"})]),
+        ("form_input", "/tools/english-flashcards/", input_probe,
+         [("tool_start", {"tool": "en_cards", "via": "typed"}),
+          ("generate_blocked", {"tool": "en_cards", "reason": "invalid_input"}),
+          ("tool_generate", {"tool": "en_cards"})]),
     ]
     privacy_failures = []
     try:

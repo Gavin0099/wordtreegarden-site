@@ -245,25 +245,29 @@ export function mountContextExam({loadReadings, phraseReadings, invalidate, edit
   $('ctx-sync').addEventListener('click',()=>applyLesson(lessonMeta,getWords().split(/\r?\n/u).map(x=>x.trim().split(/\s+/u)[0]).filter(Boolean)));
   function applyTargets(items){$('ctx-targets-input').value=items.join('、');dirty();scan();}
   const currentSnapshot = () => snapshot && snapshot.revision === revision && checkToolScope(snapshotToken).status === 'valid';
+  const blocked = reason => window.wtgToolStep?.('generate_blocked', reason);
   function render(role='child') {if(!validScope() || !currentSnapshot()) return; $('child').setAttribute('aria-pressed',String(role==='child'));$('answers').setAttribute('aria-pressed',String(role==='answers'));$('pages').replaceChildren(renderContextExamSheet(snapshot,{role:role==='child'?'student':'answers',showBodyZhuyin:$('ctx-body-zhuyin').checked,bodyReadings:Object.fromEntries(Array.from(new Set(paragraphs().join(''))).map(c=>[c,readings(c)]).filter(([,r])=>r.length===1).map(([c,r])=>[c,r[0]]))}));}
   function runGenerate(allowPartial=false){
     delete $('ctx-status').dataset.tone;
-    if (loadingUnverified()) return;
+    if (loadingUnverified()) {
+      if (window.EduFamilyLearning?.loadFailed) blocked('load_failed');
+      return;
+    }
     if(scopeKey===null && owner===undefined && checkedLessonScope()===null) { pendingGenerate=true; $('ctx-status').textContent='正在確認使用身分，確認後將自動產生考卷…'; Promise.resolve().then(guardedScopeCheck); return; }
-    if(!validScope()) return;
-    if(!$('ctx-title').value.trim()) { $('ctx-status').textContent='請填寫文章標題。'; return; }
-    if(!paragraphs().length) { $('ctx-status').textContent='請填寫文章內容。'; return; }
-    if(!targets().length) { $('ctx-status').textContent='請填寫目標生字或詞語。'; return; }
-    if(!occurrences.length) { const hints=[!$('ctx-use-sample-targets').hidden?'「改用本篇示範考詞」':'',!$('ctx-copy-ai-prompt').hidden?'「複製 AI 寫作提示詞」':''].filter(Boolean).join('／'); $('ctx-status').textContent=`目前的文章中沒有包含任何目標生字（0 / ${targets().length}），請貼上包含這些字的文章${hints ? `，或點${hints}` : ''}。`; return; }
-    if(!occurrences.some(o=>o.checked)) { $('ctx-status').textContent='請至少選擇一個題項。'; return; }
+    if(!validScope()) { blocked('other'); return; }
+    if(!$('ctx-title').value.trim()) { blocked('empty'); $('ctx-status').textContent='請填寫文章標題。'; return; }
+    if(!paragraphs().length) { blocked('empty'); $('ctx-status').textContent='請填寫文章內容。'; return; }
+    if(!targets().length) { blocked('empty'); $('ctx-status').textContent='請填寫目標生字或詞語。'; return; }
+    if(!occurrences.length) { blocked('invalid_input'); const hints=[!$('ctx-use-sample-targets').hidden?'「改用本篇示範考詞」':'',!$('ctx-copy-ai-prompt').hidden?'「複製 AI 寫作提示詞」':''].filter(Boolean).join('／'); $('ctx-status').textContent=`目前的文章中沒有包含任何目標生字（0 / ${targets().length}），請貼上包含這些字的文章${hints ? `，或點${hints}` : ''}。`; return; }
+    if(!occurrences.some(o=>o.checked)) { blocked('invalid_input'); $('ctx-status').textContent='請至少選擇一個題項。'; return; }
     const selected=occurrences.filter(o=>o.checked), missing=selected.filter(o=>o.readings.some(r=>!valid(r)));
     const totalTargets=targets().length, coveredTargets=targets().filter(t=>paragraphs().some(p=>p.includes(t))).length;
-    if(coveredTargets<totalTargets && !allowPartial) { $('ctx-status').textContent=`本次選擇 ${totalTargets} 個生字，文章僅包含 ${coveredTargets} 個。是否只練習這 ${coveredTargets} 個字？`; $('ctx-confirm-partial').textContent=`確認只練習這 ${coveredTargets} 個字`; $('ctx-confirm-partial').hidden=false; return; }
-    if(missing.length){$('ctx-occurrence-editor').open=true;$('ctx-status').textContent=`請確認讀音：${missing.map(o=>`第 ${o.paragraphIndex+1} 段「${o.text}」#${o.number}`).join('、')}`;return;}
+    if(coveredTargets<totalTargets && !allowPartial) { blocked('invalid_input'); $('ctx-status').textContent=`本次選擇 ${totalTargets} 個生字，文章僅包含 ${coveredTargets} 個。是否只練習這 ${coveredTargets} 個字？`; $('ctx-confirm-partial').textContent=`確認只練習這 ${coveredTargets} 個字`; $('ctx-confirm-partial').hidden=false; return; }
+    if(missing.length){blocked('needs_reading'); $('ctx-occurrence-editor').open=true;$('ctx-status').textContent=`請確認讀音：${missing.map(o=>`第 ${o.paragraphIndex+1} 段「${o.text}」#${o.number}`).join('、')}`;return;}
     const spec={version:1,id:lessonStory?.id || 'custom-context',title:$('ctx-title').value.trim(),gradeBand:sample?.gradeBand || (lessonStory ? (lessonStory.grade<=2?'low':lessonStory.grade<=4?'middle':'high') : 'middle'),source:(sample || lessonStory)?'original-sample':'user-pasted',paragraphs:paragraphs(),targets:selected.map((o,i)=>({id:`target-${i}`,paragraphIndex:o.paragraphIndex,start:o.start,length:o.text.length,text:o.text,readings:o.readings,promptType:'mixed'}))};
-    const check=validateContextExamSpec(spec);if(!check.valid){$('ctx-status').textContent='請填寫標題、文章並選擇至少一個有效題項。';return;}
+    const check=validateContextExamSpec(spec);if(!check.valid){blocked('invalid_input'); $('ctx-status').textContent='請填寫標題、文章並選擇至少一個有效題項。';return;}
     snapshotToken = captureToolScope();
-    if (!snapshotToken) return;
+    if (!snapshotToken) { blocked('other'); return; }
     $('ctx-confirm-partial').hidden=true; snapshot=buildContextExamSnapshot(spec,$('ctx-mode').value,1,{revision,showBodyZhuyin:$('ctx-body-zhuyin').checked});lastTargets=spec.targets.map(t=>({text:t.text,readings:[...t.readings]}));render();$('ctx-occurrence-editor').open=false;for(const id of ['child','answers','print']) $(id).disabled=false;$('ctx-occurrence-editor').open=false;$('ctx-status').dataset.tone='success';$('ctx-status').textContent='已產生，請核對讀音後列印。'; onGenerated?.();
   }
   $('ctx-generate').addEventListener('click',()=>runGenerate());

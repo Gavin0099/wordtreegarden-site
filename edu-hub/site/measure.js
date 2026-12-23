@@ -32,6 +32,12 @@
   const ROUTES = ['home', 'resources', 'app', 'privacy', 'reading', 'reading_library', 'reading_article',
     'chinese_worksheet', 'chinese_exam', 'english_dictation', 'english_spelling', 'english_flashcards', 'english_story_exam'];
   const TOOLS = ['zh_worksheet', 'zh_exam', 'en_dictation', 'en_spelling', 'en_cards', 'en_story_exam', 'reading'];
+  const tool = {
+    chinese_worksheet: 'zh_worksheet', chinese_exam: 'zh_exam',
+    english_dictation: 'en_dictation', english_spelling: 'en_spelling',
+    english_flashcards: 'en_cards', english_story_exam: 'en_story_exam',
+  }[routeKey(path)];
+  const FUNNEL_TOOLS = TOOLS.filter(value => value !== 'reading');
   const BANDS = ['low', 'middle', 'high'];
   const UTM = {
     utm_source: ['site_share', 'line', 'line_openchat', 'facebook', 'teacher', 'print', 'ios_app'],
@@ -42,6 +48,9 @@
   // Every property is an enum (array) or a fixed-format pattern. Anything else is dropped.
   const SCHEMA = {
     pageview: {route: ROUTES, ...UTM},
+    tool_start: {tool: FUNNEL_TOOLS, via: ['textbook', 'typed', 'example', 'resume', 'link', 'photo']},
+    lesson_apply: {tool: FUNNEL_TOOLS, outcome: ['applied', 'failed', 'cancelled']},
+    generate_blocked: {tool: FUNNEL_TOOLS, reason: ['empty', 'needs_reading', 'load_failed', 'invalid_input', 'other']},
     tool_generate: {tool: TOOLS, source: ['textbook', 'custom', 'example', 'photo', 'review', 'context']},
     print_request: {tool: TOOLS, method: ['print_dialog', 'mobile_pdf']},
     pdf_saved: {tool: TOOLS},
@@ -53,16 +62,22 @@
     pwa_install: {outcome: ['accepted', 'dismissed', 'installed']},
   };
   const REQUIRED = {tool_generate: ['tool'], print_request: ['tool'], pdf_saved: ['tool'],
+    tool_start: ['tool', 'via'], lesson_apply: ['tool', 'outcome'], generate_blocked: ['tool', 'reason'],
     share_click: ['route', 'outcome'], app_click: ['target'], family_cta_click: ['from'], pwa_install: ['outcome'],
     pageview: ['route']};
   const allowed = (rule, value) => typeof value === 'string' &&
     (Array.isArray(rule) ? rule.includes(value) : rule.test(value));
   const buffer = [];
   const LIMIT = 100;
+  const STEP_FIELD = {tool_start: 'via', lesson_apply: 'outcome', generate_blocked: 'reason'};
+  const stepField = name => Object.prototype.hasOwnProperty.call(STEP_FIELD, name) ? STEP_FIELD[name] : undefined;
+  let started = false;
 
   function track(name, props) {
     const schema = Object.prototype.hasOwnProperty.call(SCHEMA, name) ? SCHEMA[name] : null;
     if (!schema || optedOut()) return false;
+    if (stepField(name) && (!tool || props?.tool !== tool)) return false;
+    if (name === 'tool_start' && started) return false;
     const clean = {};
     for (const key of Object.keys(schema)) {
       const value = props && Object.prototype.hasOwnProperty.call(props, key) ? props[key] : undefined;
@@ -71,6 +86,7 @@
       clean[key] = value;
     }
     if ((REQUIRED[name] || []).some(key => !(key in clean))) return false;
+    if (name === 'tool_start') started = true;
     // Only the matched public pathname is ever attached; never query, hash or titles.
     const event = Object.freeze({name, path, props: Object.freeze(clean), t: Date.now()});
     buffer.push(event);
@@ -82,6 +98,38 @@
   track.route = routeKey(path);
   Object.defineProperty(track, 'buffer', {get: () => buffer.slice()});
   Object.defineProperty(window, 'wtgTrack', {value: track});
+
+  if (tool) {
+    function toolStep(name, value) {
+      try {
+        const field = stepField(name);
+        if (field) track(name, {tool, [field]: value});
+      } catch (_) { /* Measurement must not interrupt the tool. */ }
+    }
+    Object.defineProperty(window, 'wtgToolStep', {value: toolStep});
+    const chinese = tool === 'zh_worksheet' || tool === 'zh_exam';
+    const starts = chinese ? {
+      click: [
+        ['[data-last-resume], [data-last-next]', 'resume'],
+        ['[data-source="textbook"], [data-apply], [data-all-words], .exam-picker-disclosure:not([open]) > summary, #ctx-use-lesson-story', 'textbook'],
+        ['.zh-sample, #exam-example, #ctx-use-sample-targets', 'example'],
+        ['[data-source="photo"], [data-empty-photo]', 'photo'],
+      ],
+      input: [['#zh-input, #words, #ctx-title, #ctx-article, #ctx-targets-input, .zh-reading-row input, .ctx-reading-row input', 'typed']],
+      change: [['[data-field], [data-list] input, [data-kind], [data-extensions] input', 'textbook']],
+    } : {
+      click: [['#english-example, #english-picture-words, #sentence-apply', 'example']],
+      input: [['#dictation-input', 'typed']],
+      change: [['#story-grade, #story-topic, #story-choice, #english-pack', 'example']],
+    };
+    for (const [type, rules] of Object.entries(starts)) {
+      document.addEventListener(type, event => {
+        if (!event.isTrusted || started) return;
+        const match = rules.find(([selector]) => event.target?.closest?.(selector));
+        if (match) toolStep('tool_start', match[1]);
+      }, true);
+    }
+  }
 
   const params = new URLSearchParams(location.search);
   const view = {route: track.route};

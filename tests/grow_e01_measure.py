@@ -233,6 +233,7 @@ try:
             page.locator('#dictation-print').click()
             assert page.evaluate('window.printed') == 1
             assert [(e['name'], e['props']) for e in events(page)[1:]] == [
+                ('tool_start', {'tool': tool, 'via': 'example'}),
                 ('tool_generate', {'tool': tool}), ('print_request', {'tool': tool, 'method': 'print_dialog'})], events(page)
             assert page.locator(f'.print-brand-footer img[src="/assets/qr-print-{qr}.svg"]').count() >= 1, route
 
@@ -268,6 +269,7 @@ try:
         page.locator('[data-source=custom]').click()
         page.locator('#words').fill('山 ㄕㄢ\n小明 ㄒㄧㄠˇ ㄇㄧㄥˊ'); page.locator('#generate').click(); page.locator('#print').click()
         assert [(e['name'], e['props']) for e in events(page)[1:]] == [
+            ('tool_start', {'tool': 'zh_exam', 'via': 'typed'}),
             ('tool_generate', {'tool': 'zh_exam', 'source': 'custom'}), ('print_request', {'tool': 'zh_exam', 'method': 'print_dialog'})], events(page)
         assert page.locator('img[src="/assets/qr-print-e.svg"]').count() >= 1
         page.locator('.public-share button').click()
@@ -302,6 +304,7 @@ try:
             page.locator('#zh-download').click()
         page.wait_for_function("window.__wtgEvents.some(e => e.name === 'pdf_saved')", timeout=30000)
         assert [(e['name'], e['props']) for e in events(page)[1:]] == [
+            ('tool_start', {'tool': 'zh_worksheet', 'via': 'typed'}),
             ('tool_generate', {'tool': 'zh_worksheet'}), ('pdf_saved', {'tool': 'zh_worksheet'})], events(page)
 
         # Reading print sheet.
@@ -415,6 +418,7 @@ try:
             page.add_script_tag(url='/measure.js')
             assert page.evaluate("wtgTrack('pageview', {route: 'home'})") is False, url
             assert page.evaluate("wtgTrack('reading_complete', {band: 'low'})") is False, url
+            assert page.evaluate("wtgTrack('tool_start', {tool: 'zh_exam', via: 'typed'})") is False, url
             assert page.evaluate("wtgTrack.enabled") is False and page.evaluate('wtgTrack.buffer.length') == 0, url
             assert events(page) == [], url
         print('PASS negative control: no dispatcher or events on', len(private_urls), 'private routes, inert when injected')

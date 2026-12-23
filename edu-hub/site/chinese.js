@@ -149,6 +149,13 @@ window.EduChinese = {
     let restoringDraft = true;
     let draft = parseDraft(input.value);
     const validReading = value => !value || /^(?:˙[\u3105-\u312f\u31a0-\u31bf]{1,3}|[\u3105-\u312f\u31a0-\u31bf]{1,3}[ˊˇˋ˙]?)$/.test(value);
+    const blocked = reason => window.wtgToolStep?.("generate_blocked", reason);
+    function draftBlockReason() {
+      if (composing) return "other";
+      if (draft.overflow || draft.invalid.size) return "invalid_input";
+      if (entries.some(entry => !validReading(entry.zhuyin))) return "needs_reading";
+      return "empty";
+    }
     function validateDraft() {
       const { chars, invalid, overflow } = draft;
       const badReading = entries.findIndex(entry => !validReading(entry.zhuyin));
@@ -503,7 +510,10 @@ window.EduChinese = {
           const {mountLessonPicker} = await import('/lesson-picker.js');
           if (pickerApi) return pickerApi;
           pickerApi = mountLessonPicker(picker, {onApply(text, metadata) {
-            if (input.value.trim() && !confirm("套用課本教材會取代目前輸入，確定繼續嗎？")) return false;
+            if (input.value.trim() && !confirm("套用課本教材會取代目前輸入，確定繼續嗎？")) {
+              metadata.onCancel();
+              return false;
+            }
             localOnly = true; host.dispatchEvent(new Event("edu-local-only-source"));
             input.value = text; input.dispatchEvent(new Event("input", {bubbles:true}));
             appliedLesson = input.value;
@@ -579,7 +589,7 @@ window.EduChinese = {
       } catch (_) { sourceStatus.textContent = "無法帶入考卷，請檢查瀏覽器儲存設定。"; }
     });
     const retry = $(".zh-retry");
-    let loadTimer, engineLoading = false, pendingGenerate = false;
+    let loadTimer, engineLoading = false, pendingGenerate = false, measuringPendingGenerate = false;
     function loading() {
       engineLoading = true;
       clearTimeout(loadTimer);
@@ -596,6 +606,8 @@ window.EduChinese = {
       }, 12000);
     }
     function loadFailed() {
+      if (measuringPendingGenerate) blocked("load_failed");
+      measuringPendingGenerate = false;
       engineLoading = false;
       clearTimeout(loadTimer);
       win = null;
@@ -635,6 +647,8 @@ window.EduChinese = {
         status.textContent = input.value ? "工具已準備好。" : "先選課本教材，或輸入生字。";
         if (pendingGenerate) {
           pendingGenerate = false;
+          if (measuringPendingGenerate && !busy && !validateDraft()) blocked(draftBlockReason());
+          measuringPendingGenerate = false;
           if (!busy && validateDraft()) generate.click();
         }
       } catch (error) {
@@ -698,17 +712,25 @@ window.EduChinese = {
       edit();
       input.focus();
     });
+    // Disabled buttons suppress click. A deliberate pointer release can still
+    // report validation feedback without enabling the button or changing its UI.
+    generate.addEventListener("pointerup", event => {
+      if (event.isTrusted && event.isPrimary && event.button === 0 && generate.disabled && !busy && !restoringDraft) {
+        blocked(draftBlockReason());
+      }
+    });
     generate.addEventListener("click", async () => {
-      if (!worksheetScopeValid()) return;
+      if (!worksheetScopeValid()) { blocked("other"); return; }
       if (busy) { status.textContent = "正在產生練習紙，請稍候。"; return; }
       if (!win || typeof win.renderSheets !== "function") {
         pendingGenerate = true;
+        measuringPendingGenerate = true;
         if (engineLoading) status.textContent = "國字工具還在載入，準備好後將自動產生…";
         else { loading(); status.textContent = "正在重新載入國字工具，準備好後將自動產生…"; engine.src = "/zh-worksheet/embedded.html?local=1"; }
         return;
       }
       pendingGenerate = false;
-      if (!validateDraft()) { status.textContent = "請檢查輸入內容。"; return; }
+      if (!validateDraft()) { blocked(draftBlockReason()); status.textContent = "請檢查輸入內容。"; return; }
       generate.textContent = "產生中…";
       dismissKeyboard();
       const characters = draft.chars;
@@ -724,6 +746,7 @@ window.EduChinese = {
       updateOutputControls();
       status.textContent = "正在準備筆順資料…";
       let failureNotice = "筆順資料載入未完成";
+      let failureReason = "load_failed";
       try {
         const readings = operationEntries.map(entry => {
           if (entry.zhuyin) return entry.zhuyin;
@@ -736,12 +759,12 @@ window.EduChinese = {
           try {
             const { loadFallback, resolveReading } = await import('/phonetic-fallback.js');
             const fallback = await loadFallback();
-            if (!current()) return;
+            if (!current()) { blocked("other"); return; }
             readings.forEach((value, i) => {
               if (!value) readings[i] = resolveReading(operationEntries[i].char, '', renderer.MOE_DATA, fallback);
             });
           } catch (_) { /* Keep the normal missing-reading prompt available. */ }
-          if (!current()) return;
+          if (!current()) { blocked("other"); return; }
         }
         let strokeTimer;
         try {
@@ -749,9 +772,10 @@ window.EduChinese = {
             strokeTimer = setTimeout(() => reject(new Error("筆順資料載入逾時")), 25000);
           })]);
         } finally { clearTimeout(strokeTimer); }
-        if (!current()) return;
+        if (!current()) { blocked("other"); return; }
         failureNotice = "無法產生練習紙";
-        if (!worksheetScopeValid()) return;
+        failureReason = "other";
+        if (!worksheetScopeValid()) { blocked("other"); return; }
         renderer.renderSheets(characters.join(""), null, readings, settings);
         pages = [
           ...win.document.querySelectorAll("#sheets-container .sheet-page"),
@@ -770,6 +794,7 @@ window.EduChinese = {
         status.textContent = `已產生 ${pages.length} 頁。請確認預覽內容。`;
         window.wtgTrack?.("tool_generate", { tool: "zh_worksheet", source: photoEntries ? "photo" : undefined });
       } catch (error) {
+        blocked(current() ? failureReason : "other");
         if (current()) {
           invalidate();
           status.textContent = (error?.message === "筆順資料載入逾時" ? error.message : failureNotice) + "，已保留輸入與注音。請再按一次產生練習紙。";

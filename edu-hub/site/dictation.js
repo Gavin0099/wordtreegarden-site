@@ -146,7 +146,10 @@
     host.querySelector('#sentence-apply').addEventListener('click', () => {
       const sentences = sentencePacks?.filterSentencePacks({topicGroup: sentenceTopic.value || undefined, gradeBand: sentenceGrade.value || undefined}) || [];
       const message = host.querySelector('#sentence-meta');
-      if (!sentences.length) { message.textContent = '沒有符合條件的句型，請調整篩選。'; return; }
+      if (!sentences.length) {
+        window.wtgToolStep?.('generate_blocked', sentencePacks ? 'empty' : 'load_failed');
+        message.textContent = '沒有符合條件的句型，請調整篩選。'; return;
+      }
       if (input.value.trim() && !window.confirm('目前已有輸入內容，帶入句型會取代這些文字。要繼續嗎？')) return;
       input.value = sentencePacks.toText(sentences);
       picker.value = '';
@@ -358,6 +361,7 @@
         window.wtgTrack?.('tool_generate', {tool: TRACK_TOOL});
         status.textContent = adjustment + (spelling && artOption.checked ? '請核對看圖拼字預覽。' : `已產生 ${items.length} ${cards ? '張單字卡' : '題'}，請先核對預覽。`);
       } catch (error) {
+        window.wtgToolStep?.('generate_blocked', input.value.trim() ? 'invalid_input' : 'empty');
         clearPreview();
         status.textContent = error.message;
       }
@@ -373,7 +377,7 @@
       radio.addEventListener('change', render);
     });
     host.querySelector('#dictation-shuffle').addEventListener('click', () => {
-      try { materials=parse(); const adjustment=adjustInheritedCount(); const next=(seedValue()+1)>>>0; seedInput.value=next; shuffled=true; host.querySelector('#dictation-random').checked=true; order=ordered(next); applyOrder(); acceptSettings(); results.hidden=false; render(); status.textContent=`${adjustment}已${cards ? '重新排序' : '重新抽題'}。`; } catch(e){ clearPreview(); status.textContent=e.message; }
+      try { materials=parse(); const adjustment=adjustInheritedCount(); const next=(seedValue()+1)>>>0; seedInput.value=next; shuffled=true; host.querySelector('#dictation-random').checked=true; order=ordered(next); applyOrder(); acceptSettings(); results.hidden=false; render(); status.textContent=`${adjustment}已${cards ? '重新排序' : '重新抽題'}。`; } catch(e){ window.wtgToolStep?.('generate_blocked', input.value.trim() ? 'invalid_input' : 'empty'); clearPreview(); status.textContent=e.message; }
     });
     questionCount.addEventListener('input',()=>{countEdited=true; dirty=true; if(items.length){clearPreview();status.textContent=(cards ? '卡片張數' : '出題數') + '已變更，請重新產生預覽。';}});
     host.querySelector('#dictation-random').addEventListener('change',()=>{dirty=true; if(items.length){clearPreview();status.textContent='排序設定已變更，請重新產生預覽。';}});

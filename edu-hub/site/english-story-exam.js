@@ -166,6 +166,7 @@
     choice.disabled = !matches.length;
     status.textContent = matches.length ? `共 ${matches.length} 篇短文` : '沒有符合條件的短文，請更換年段或主題。';
     renderPreview();
+    if (event?.isTrusted && !matches.length) window.wtgToolStep?.('generate_blocked', 'empty');
     if (event && choice.value && choice.value !== selected) trackGeneration();
   }
 
