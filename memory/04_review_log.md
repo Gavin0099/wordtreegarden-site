@@ -300,3 +300,14 @@
 - Validation boundary: 合併 #122-#126 後 20 項瀏覽器檢查通過；正式教材清單手機到電腦內容一致
 - Next action: 等 owner 核准整批合併與部署
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:634c89469dc392586ad5e6e501899d43036207659bf7a0b6f912a34650b3c3fd -->
+### Canonical memory checkpoint — cli-20261223-213544
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `634c89469dc392586ad5e6e501899d43036207659bf7a0b6f912a34650b3c3fd`
+- Commit binding: `77262a915a620fba8490b3b8b33a2df60985e84f` (bound)
+- Record: 國字練習紙有上次紀錄時預留選課區，CLS 0.139 降為 0.012；PLAN 對帳 #122-#127 已上線
+- Validation boundary: perf_exam_cls.py 新增回訪情境通過；6 項相關瀏覽器檢查通過
+- Next action: 等 owner 核准合併並部署
+- PLAN reconciliation: `not_applicable`
