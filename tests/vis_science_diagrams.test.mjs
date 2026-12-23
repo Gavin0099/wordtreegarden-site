@@ -92,7 +92,7 @@ before(() => {
     hub = join(scratch, 'hub');
     python(['tools/build_site.py', '--mode', 'hub', '--out', hub]);
   }
-  const routes = [...Object.keys(readingPages), 'low-story', 'check-online-news'];
+  const routes = [...Object.keys(readingPages), 'low-story'];
   html = JSON.parse(python(['-c', parseReadingPage, ...routes.map(slug => pagePath(hub, slug))]));
 });
 
@@ -135,23 +135,24 @@ for (const [slug, name] of Object.entries(readingPages)) {
     assert.equal(figure['data-lesson'], slug);
     assert.ok(Object.hasOwn(figure, 'hidden'));
     assert.equal(cover.length, 1);
-    if (slug === 'urban-heat-island-trees') {
-      assert.match(cover[0].class, /\blesson-cover\b/);
-    } else {
-      assert.equal(cover[0].src, `/assets/reading-${slug}.webp`);
-      assert.equal(cover[0].width, '960');
-      assert.equal(cover[0].height, '640');
-      assert.equal(cover[0].fetchpriority, 'high');
-      assert.notEqual(cover[0].loading, 'lazy');
-    }
+    assert.equal(cover[0].src, `/assets/reading-${slug}.webp`);
+    assert.equal(cover[0].width, '960');
+    assert.equal(cover[0].height, '640');
+    assert.equal(cover[0].fetchpriority, 'high');
+    assert.notEqual(cover[0].loading, 'lazy');
   });
 }
 
-test('existing illustrated and fallback readings keep their covers', () => {
+test('illustrated readings use their cover and lessons without art get the genre fallback', () => {
   const illustrated = html[pagePath(hub, 'low-story')];
   assert.equal(illustrated.cover[0]?.src, '/assets/reading-low-story.webp');
   assert.deepEqual(illustrated.images, []);
-  const fallback = html[pagePath(hub, 'check-online-news')];
-  assert.match(fallback.cover[0]?.class, /\blesson-cover\b/);
-  assert.deepEqual(fallback.images, []);
+  // Every current lesson has art, so exercise the generator with a slug that has none.
+  const fallback = JSON.parse(python(['-c', `
+import json, sys
+sys.path.insert(0, 'edu-hub/site')
+import pages
+print(json.dumps(pages.reading_hero('lesson-without-art', {'genre': '科學'})))
+`]));
+  assert.match(fallback, /^<div class="lesson-cover hero-art" aria-hidden="true" data-genre="科學">✿ 發現與觀察<\/div>$/);
 });
