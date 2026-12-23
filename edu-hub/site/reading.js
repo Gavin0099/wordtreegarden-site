@@ -54,7 +54,8 @@ const paragraphsPerPage = 2;
 const pageCount = Math.ceil(paragraphElements.length / paragraphsPerPage);
 let active = 0;
 let pageIndex = 0;
-const readingBand = (lesson || bookshelfLesson).gradeBand;
+// The oldest articles have no gradeBand; the whole site treats them as low.
+const readingBand = (lesson || bookshelfLesson).gradeBand || 'low';
 const readingEventProps = ['low', 'middle', 'high'].includes(readingBand) ? {band: readingBand} : {};
 let startedThisPage = false;
 let completionCounted = false;

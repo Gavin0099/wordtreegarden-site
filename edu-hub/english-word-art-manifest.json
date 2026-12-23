@@ -1,0 +1,312 @@
+{
+  "schemaVersion": 1,
+  "series": "VIS-EN-01",
+  "artDirection": ".agents/skills/wordtreegarden-design-system/references/art-direction.md",
+  "skillVersion": ".agents/skills/wordtreegarden-reading-art/SKILL.md@v1",
+  "generator": {
+    "tool": "OpenAI built-in image_gen",
+    "model": "UNKNOWN",
+    "paidApiUsed": false
+  },
+  "referenceAssets": [
+    {
+      "path": "edu-hub/site/assets/reading-crosswalk.webp",
+      "sha256": "9cfa672c1d3edb6c34f06a0f9faeabbf542e23b92ae9b75453ee759679a6d22e"
+    },
+    {
+      "path": "edu-hub/site/assets/story-pet-cat.webp",
+      "sha256": "2dcac544748c46e9cb28aab82ddf188ee9fb8c0eea26ffb3582581fd252d1b96"
+    }
+  ],
+  "license": "original-wordtreegarden-generated",
+  "items": [
+    {
+      "word": "apple",
+      "zh": "蘋果",
+      "prompt": "Educational original picture-book vocabulary icon. Square 1:1 canvas, absolutely pure white (#FFFFFF) background, single isolated centered object filling approximately 80% of canvas in its longest dimension, fully visible. Fine but clearly dark ink outlines and softly muted flat paper-cut gouache color fills, subtle pencil-like edge character, very little grain, crisp recognizable silhouette and internal lines that survive black-and-white photocopying. No other objects, setting, floor, cast shadow, framing, words, letters, numerals, logos, brands, watermarks, characters, or humans. Animals are natural, unclothed and never anthropomorphic. Saturation restrained like an illustrated children's field guide. One whole red apple, with the classic rounded apple lobes, dimple, short brown stem and one small green leaf attached to the stem. No cut fruit or extra apples.",
+      "generationAttempts": 1,
+      "src": "/assets/word-apple.webp",
+      "alt": "蘋果",
+      "size": [
+        480,
+        480
+      ],
+      "bytes": 20998,
+      "sha256": "8f963945a340ed9a6f7c4aa792d19bbbd9ad2b1a8042b3b510f6d4ca777cbf0a",
+      "originalPath": ".tmp_art/en-apple.png",
+      "originalSha256": "aedb2f2d77f365011d4beecdf987a702a09a16bc14c2586c608ebee02bead6d5",
+      "webpEncoding": {
+        "resample": "Lanczos",
+        "quality": 92,
+        "method": 6
+      },
+      "source": "本站原創生成",
+      "visualReview": "PASS（Claude 獨立審查 2026-12-23，彩色與灰階）",
+      "ownerApproval": "PENDING"
+    },
+    {
+      "word": "banana",
+      "zh": "香蕉",
+      "prompt": "Educational original picture-book vocabulary icon. Square 1:1 canvas, absolutely pure white (#FFFFFF) background, single isolated centered object filling approximately 80% of canvas in its longest dimension, fully visible. Fine but clearly dark ink outlines and softly muted flat paper-cut gouache color fills, subtle pencil-like edge character, very little grain, crisp recognizable silhouette and internal lines that survive black-and-white photocopying. No other objects, setting, floor, cast shadow, framing, words, letters, numerals, logos, brands, watermarks, characters, or humans. Animals are natural, unclothed and never anthropomorphic. Saturation restrained like an illustrated children's field guide. One ripe slightly curved whole yellow banana with stem and dark tip, shown diagonally. One banana only, with intact peel, no bunch.",
+      "generationAttempts": 1,
+      "src": "/assets/word-banana.webp",
+      "alt": "香蕉",
+      "size": [
+        480,
+        480
+      ],
+      "bytes": 14632,
+      "sha256": "7a03c5e02a530b9ad8c5d5e0c8fdc150b23f37bb235580d1c47a84fd7d61e93d",
+      "originalPath": ".tmp_art/en-banana.png",
+      "originalSha256": "df16fed3aad087228901f738f6a18317ae0617663c735def717139a80c7db69a",
+      "webpEncoding": {
+        "resample": "Lanczos",
+        "quality": 92,
+        "method": 6
+      },
+      "source": "本站原創生成",
+      "visualReview": "PASS（Claude 獨立審查 2026-12-23，彩色與灰階）",
+      "ownerApproval": "PENDING"
+    },
+    {
+      "word": "cat",
+      "zh": "貓",
+      "prompt": "Educational original picture-book vocabulary icon. Square 1:1 canvas, absolutely pure white (#FFFFFF) background, single isolated centered object filling approximately 80% of canvas in its longest dimension, fully visible. Fine but clearly dark ink outlines and softly muted flat paper-cut gouache color fills, subtle pencil-like edge character, very little grain, crisp recognizable silhouette and internal lines that survive black-and-white photocopying. No other objects, setting, floor, cast shadow, framing, words, letters, numerals, logos, brands, watermarks, characters, or humans. Animals are natural, unclothed and never anthropomorphic. Saturation restrained like an illustrated children's field guide. One natural domestic short-haired tabby cat sitting in a three-quarter view, with pointed ears, whiskers and distinct long curled tail. Full body. An original animal with natural anatomy.",
+      "generationAttempts": 1,
+      "src": "/assets/word-cat.webp",
+      "alt": "貓",
+      "size": [
+        480,
+        480
+      ],
+      "bytes": 24688,
+      "sha256": "2d5fd3008fbac85d2acef2a312b438f5803b6840462d118084b8fe48ff9cde49",
+      "originalPath": ".tmp_art/en-cat.png",
+      "originalSha256": "4b5b3b050d5ce8aeec30b564362fc2f8c81a67428152a01c9ddbae42d41bc70d",
+      "webpEncoding": {
+        "resample": "Lanczos",
+        "quality": 91,
+        "method": 6
+      },
+      "source": "本站原創生成",
+      "visualReview": "PASS（Claude 獨立審查 2026-12-23，彩色與灰階）",
+      "ownerApproval": "PENDING"
+    },
+    {
+      "word": "dog",
+      "zh": "狗",
+      "prompt": "Educational original picture-book vocabulary icon. Square 1:1 canvas, absolutely pure white (#FFFFFF) background, single isolated centered object filling approximately 80% of canvas in its longest dimension, fully visible. Fine but clearly dark ink outlines and softly muted flat paper-cut gouache color fills, subtle pencil-like edge character, very little grain, crisp recognizable silhouette and internal lines that survive black-and-white photocopying. No other objects, setting, floor, cast shadow, framing, words, letters, numerals, logos, brands, watermarks, characters, or humans. Animals are natural, unclothed and never anthropomorphic. Saturation restrained like an illustrated children's field guide. One natural small golden-brown domestic dog standing in three-quarter side view, with distinctly floppy ears, short fur, muzzle, paws and curved tail. No collar or accessories.",
+      "generationAttempts": 1,
+      "src": "/assets/word-dog.webp",
+      "alt": "狗",
+      "size": [
+        480,
+        480
+      ],
+      "bytes": 24746,
+      "sha256": "f0943f9100bd959e095b3430046b8fcc28f6db5fe6690ef090f2bfb5ae5db63b",
+      "originalPath": ".tmp_art/en-dog.png",
+      "originalSha256": "a4c55de1a0f711e20f24bad0ab2c24a9150d8254911abefd6f3e23103d2ae1f9",
+      "webpEncoding": {
+        "resample": "Lanczos",
+        "quality": 91,
+        "method": 6
+      },
+      "source": "本站原創生成",
+      "visualReview": "PASS（Claude 獨立審查 2026-12-23，彩色與灰階）",
+      "ownerApproval": "PENDING"
+    },
+    {
+      "word": "fish",
+      "zh": "魚",
+      "prompt": "Educational original picture-book vocabulary icon. Square 1:1 canvas, absolutely pure white (#FFFFFF) background, single isolated centered object filling approximately 80% of canvas in its longest dimension, fully visible. Fine but clearly dark ink outlines and softly muted flat paper-cut gouache color fills, subtle pencil-like edge character, very little grain, crisp recognizable silhouette and internal lines that survive black-and-white photocopying. No other objects, setting, floor, cast shadow, framing, words, letters, numerals, logos, brands, watermarks, characters, or humans. Animals are natural, unclothed and never anthropomorphic. Saturation restrained like an illustrated children's field guide. One ordinary bony freshwater fish in side view, with oval body, clearly forked tail, fins, curved gill line and small eye. Muted blue-green. No shark shape or water.",
+      "generationAttempts": 1,
+      "src": "/assets/word-fish.webp",
+      "alt": "魚",
+      "size": [
+        480,
+        480
+      ],
+      "bytes": 17152,
+      "sha256": "9fb9660835eafae5e7ce52aa75dc98541734afec3bc00a42b63b95b6d30164b2",
+      "originalPath": ".tmp_art/en-fish.png",
+      "originalSha256": "7e8be0a70d91bdaf29fb8b9e46aaf63f5536a19410a0fa01ab1650a28ac92c8d",
+      "webpEncoding": {
+        "resample": "Lanczos",
+        "quality": 92,
+        "method": 6
+      },
+      "source": "本站原創生成",
+      "visualReview": "PASS（Claude 獨立審查 2026-12-23，彩色與灰階）",
+      "ownerApproval": "PENDING"
+    },
+    {
+      "word": "bird",
+      "zh": "鳥",
+      "prompt": "Educational original picture-book vocabulary icon. Square 1:1 canvas, absolutely pure white (#FFFFFF) background, single isolated centered object filling approximately 80% of canvas in its longest dimension, fully visible. Fine but clearly dark ink outlines and softly muted flat paper-cut gouache color fills, subtle pencil-like edge character, very little grain, crisp recognizable silhouette and internal lines that survive black-and-white photocopying. No other objects, setting, floor, cast shadow, framing, words, letters, numerals, logos, brands, watermarks, characters, or humans. Animals are natural, unclothed and never anthropomorphic. Saturation restrained like an illustrated children's field guide. One small flying passerine songbird, sparrow-like with short pointed beak, both feathered wings extended and recognizable fan tail. Warm tawny and beige. No duck, no chicken, no branch.",
+      "generationAttempts": 1,
+      "src": "/assets/word-bird.webp",
+      "alt": "鳥",
+      "size": [
+        480,
+        480
+      ],
+      "bytes": 26684,
+      "sha256": "34303c04284b3eda6b5c91120ea27826943c84b4220ca15e7bb0674a06b89de5",
+      "originalPath": ".tmp_art/en-bird.png",
+      "originalSha256": "45492b1cfbb4961eb16570a74513c21132fba0dbd336b639369ad0913bc85fa3",
+      "webpEncoding": {
+        "resample": "Lanczos",
+        "quality": 91,
+        "method": 6
+      },
+      "source": "本站原創生成",
+      "visualReview": "PASS（Claude 獨立審查 2026-12-23，彩色與灰階）",
+      "ownerApproval": "PENDING"
+    },
+    {
+      "word": "book",
+      "zh": "書",
+      "prompt": "Educational original picture-book vocabulary icon. Square 1:1 canvas, absolutely pure white (#FFFFFF) background, single isolated centered object filling approximately 80% of canvas in its longest dimension, fully visible. Fine but clearly dark ink outlines and softly muted flat paper-cut gouache color fills, subtle pencil-like edge character, very little grain, crisp recognizable silhouette and internal lines that survive black-and-white photocopying. No other objects, setting, floor, cast shadow, framing, words, letters, numerals, logos, brands, watermarks, characters, or humans. Animals are natural, unclothed and never anthropomorphic. Saturation restrained like an illustrated children's field guide. One closed hardcover book angled slightly so the blank sage-green front cover, spine and off-white page edges are visible. Completely blank cover and spine, no writing, no emblem, no bookmark.",
+      "generationAttempts": 1,
+      "src": "/assets/word-book.webp",
+      "alt": "書",
+      "size": [
+        480,
+        480
+      ],
+      "bytes": 14664,
+      "sha256": "89476d3cee7ccc4fe8bab752ed60bfeedc33d02c7f8c00e301dafe6a91a50f36",
+      "originalPath": ".tmp_art/en-book.png",
+      "originalSha256": "26a936856dea4ac7aba261715925dc9a8dbccd7b5252eb52fe576c2e6c2df780",
+      "webpEncoding": {
+        "resample": "Lanczos",
+        "quality": 92,
+        "method": 6
+      },
+      "source": "本站原創生成",
+      "visualReview": "PASS（Claude 獨立審查 2026-12-23，彩色與灰階）",
+      "ownerApproval": "PENDING"
+    },
+    {
+      "word": "pencil",
+      "zh": "鉛筆",
+      "prompt": "Educational original picture-book vocabulary icon. Square 1:1 canvas, absolutely pure white (#FFFFFF) background, single isolated centered object filling approximately 80% of canvas in its longest dimension, fully visible. Fine but clearly dark ink outlines and softly muted flat paper-cut gouache color fills, subtle pencil-like edge character, very little grain, crisp recognizable silhouette and internal lines that survive black-and-white photocopying. No other objects, setting, floor, cast shadow, framing, words, letters, numerals, logos, brands, watermarks, characters, or humans. Animals are natural, unclothed and never anthropomorphic. Saturation restrained like an illustrated children's field guide. One sharpened ordinary wooden writing pencil, diagonally placed, with yellow-ochre shaft, exposed wood cone, black graphite tip, and muted red eraser. Shaft seamless and unmarked. No drawing or line outside the object.",
+      "generationAttempts": 1,
+      "src": "/assets/word-pencil.webp",
+      "alt": "鉛筆",
+      "size": [
+        480,
+        480
+      ],
+      "bytes": 10490,
+      "sha256": "e2061b4a18db69cf61df3dfbf6ee007daa3730fe609993ba37de2d79c79f3fa5",
+      "originalPath": ".tmp_art/en-pencil.png",
+      "originalSha256": "4043629da4d9d9ede6c55a95600f570a11116a1945d2789f45d36c3fcdb02328",
+      "webpEncoding": {
+        "resample": "Lanczos",
+        "quality": 92,
+        "method": 6
+      },
+      "source": "本站原創生成",
+      "visualReview": "PASS（Claude 獨立審查 2026-12-23，彩色與灰階）",
+      "ownerApproval": "PENDING"
+    },
+    {
+      "word": "chair",
+      "zh": "椅子",
+      "prompt": "Educational original picture-book vocabulary icon. Square 1:1 canvas, absolutely pure white (#FFFFFF) background, single isolated centered object filling approximately 80% of canvas in its longest dimension, fully visible. Fine but clearly dark ink outlines and softly muted flat paper-cut gouache color fills, subtle pencil-like edge character, very little grain, crisp recognizable silhouette and internal lines that survive black-and-white photocopying. No other objects, setting, floor, cast shadow, framing, words, letters, numerals, logos, brands, watermarks, characters, or humans. Animals are natural, unclothed and never anthropomorphic. Saturation restrained like an illustrated children's field guide. One plain wooden four-legged dining chair with a seat and a distinct slatted backrest, three-quarter view, warm brown and clearly seen entirely, no cushion, no other furniture.",
+      "generationAttempts": 1,
+      "src": "/assets/word-chair.webp",
+      "alt": "椅子",
+      "size": [
+        480,
+        480
+      ],
+      "bytes": 19004,
+      "sha256": "2e295fad6eae172e81a3f77207ca893ed8b9fc242cdebdacbdde369881a56749",
+      "originalPath": ".tmp_art/en-chair.png",
+      "originalSha256": "4a202d54a242a1bbe35810f0a6aa287f26a8ffd52bec8e301202ca49838011e9",
+      "webpEncoding": {
+        "resample": "Lanczos",
+        "quality": 92,
+        "method": 6
+      },
+      "source": "本站原創生成",
+      "visualReview": "PASS（Claude 獨立審查 2026-12-23，彩色與灰階）",
+      "ownerApproval": "PENDING"
+    },
+    {
+      "word": "bus",
+      "zh": "公車",
+      "prompt": "Educational original picture-book vocabulary icon. Square 1:1 canvas, absolutely pure white (#FFFFFF) background, single isolated centered object filling approximately 80% of canvas in its longest dimension, fully visible. Fine but clearly dark ink outlines and softly muted flat paper-cut gouache color fills, subtle pencil-like edge character, very little grain, crisp recognizable silhouette and internal lines that survive black-and-white photocopying. No other objects, setting, floor, cast shadow, framing, words, letters, numerals, logos, brands, watermarks, characters, or humans. Animals are natural, unclothed and never anthropomorphic. Saturation restrained like an illustrated children's field guide. One ordinary city passenger bus in a three-quarter side view, with a muted teal body, several windows, windshield and two visible wheels. Clearly a long city bus. No people, no route display or visible marks or school bus wording.",
+      "generationAttempts": 1,
+      "src": "/assets/word-bus.webp",
+      "alt": "公車",
+      "size": [
+        480,
+        480
+      ],
+      "bytes": 14612,
+      "sha256": "5bb4ac3e6785e27b30ced46fd432679346834f0a666e036afceddb573e8a9735",
+      "originalPath": ".tmp_art/en-bus.png",
+      "originalSha256": "8da1a5e8507ccca51e2d8fca8a5e9e4648c2d6d17c349cbfb33c1445e4c916f0",
+      "webpEncoding": {
+        "resample": "Lanczos",
+        "quality": 92,
+        "method": 6
+      },
+      "source": "本站原創生成",
+      "visualReview": "PASS（Claude 獨立審查 2026-12-23，彩色與灰階）",
+      "ownerApproval": "PENDING"
+    },
+    {
+      "word": "sun",
+      "zh": "太陽",
+      "prompt": "Educational original picture-book vocabulary icon. Square 1:1 canvas, absolutely pure white (#FFFFFF) background, single isolated centered object filling approximately 80% of canvas in its longest dimension, fully visible. Fine but clearly dark ink outlines and softly muted flat paper-cut gouache color fills, subtle pencil-like edge character, very little grain, crisp recognizable silhouette and internal lines that survive black-and-white photocopying. No other objects, setting, floor, cast shadow, framing, words, letters, numerals, logos, brands, watermarks, characters, or humans. Animals are natural, unclothed and never anthropomorphic. Saturation restrained like an illustrated children's field guide. One classic warm golden-yellow sun symbol, a plain circular disk with distinct short straight rays arranged around it and crisp thin dark outlines. Blank disk with no facial features, no sky, no clouds.",
+      "generationAttempts": 1,
+      "src": "/assets/word-sun.webp",
+      "alt": "太陽",
+      "size": [
+        480,
+        480
+      ],
+      "bytes": 16964,
+      "sha256": "9330e89a3d582f9180e92a7eda46008ecff76e433d16941b9bcdb027047fc518",
+      "originalPath": ".tmp_art/en-sun.png",
+      "originalSha256": "4f5d5231a3434f7f1dc524b69b1d783e75e84dba781300d6fd30d42d0f2120e5",
+      "webpEncoding": {
+        "resample": "Lanczos",
+        "quality": 92,
+        "method": 6
+      },
+      "source": "本站原創生成",
+      "visualReview": "PASS（Claude 獨立審查 2026-12-23，彩色與灰階）",
+      "ownerApproval": "PENDING"
+    },
+    {
+      "word": "umbrella",
+      "zh": "雨傘",
+      "prompt": "Educational original picture-book vocabulary icon. Square 1:1 canvas, absolutely pure white (#FFFFFF) background, single isolated centered object filling approximately 80% of canvas in its longest dimension, fully visible. Fine but clearly dark ink outlines and softly muted flat paper-cut gouache color fills, subtle pencil-like edge character, very little grain, crisp recognizable silhouette and internal lines that survive black-and-white photocopying. No other objects, setting, floor, cast shadow, framing, words, letters, numerals, logos, brands, watermarks, characters, or humans. Animals are natural, unclothed and never anthropomorphic. Saturation restrained like an illustrated children's field guide. One fully open rain umbrella with a softly muted teal canopy, distinct scalloped segments and one curved J-shaped wooden handle. No rain, no hands.",
+      "generationAttempts": 1,
+      "src": "/assets/word-umbrella.webp",
+      "alt": "雨傘",
+      "size": [
+        480,
+        480
+      ],
+      "bytes": 13418,
+      "sha256": "265e038f0da29c35560f48621a513cc0f4b08952d5e013f9325c018d23c5b0a0",
+      "originalPath": ".tmp_art/en-umbrella.png",
+      "originalSha256": "6afbf24b8c5e47f8e55fec1745b235b24011390b060327bd66112d7d6fb638b2",
+      "webpEncoding": {
+        "resample": "Lanczos",
+        "quality": 92,
+        "method": 6
+      },
+      "source": "本站原創生成",
+      "visualReview": "PASS（Claude 獨立審查 2026-12-23，彩色與灰階）",
+      "ownerApproval": "PENDING"
+    }
+  ]
+}
