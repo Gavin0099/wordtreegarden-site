@@ -67,7 +67,7 @@ count.hidden = false;
 for (const card of items) {
   const lesson = card.dataset.slug === 'bookshelf' ? bookshelfLesson : readingLessons.find(x => x.slug === card.dataset.slug);
   if (!lesson) continue;
-  const art = ReadingArt.visual(lesson);
+  const art = ReadingArt.visual(lesson, {lazy: true});
   const existing = card.querySelector('img');
   if (existing) existing.replaceWith(art); else card.prepend(art);
   const details = document.createElement('p');

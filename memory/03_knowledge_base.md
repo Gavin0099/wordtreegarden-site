@@ -19,3 +19,11 @@
 - fix: 分開 loadPending 與 loadFailed，登入完成後由事件自動恢復；身分未確認時仍拒絕讀寫
 - fix_commit: b435e10
 - test_evidence: 本機 Chrome：r11ux_family_load_timeout、family_browser、r12b、sync06、funnel07、dashboard、recovery、tool_scope_unit exit 0；換回舊 bootstrap 時新測試失敗。NOT CLAIMED：正式站真實慢速登入
+
+### 英文考卷加圖後在較寬字型下變成兩頁
+
+- status: CANDIDATE / UNREVIEWED
+- root_cause: 加圖後高年級兩篇學生卷約 273mm，貼齊 A4 可印高度；CI 的 Linux 字型較寬，多一行就換頁
+- fix: 收緊列印行距與段落間距，字級 12pt 與圖寬 50mm 不變；測試要求學生卷高度不超過 263mm
+- fix_commit: c561eca
+- test_evidence: 本機 Chrome 五種字型六篇皆一頁（最高 258mm）；en_tw07_story_exam_ui exit 0；舊版建置時新檢查失敗。NOT CLAIMED：iPhone 與實體印表機

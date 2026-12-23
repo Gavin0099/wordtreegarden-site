@@ -484,7 +484,7 @@ footer {
 .library-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0; }
 .lesson-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 22px;
   align-items: center; padding: var(--wtg-gap); max-width: 740px; }
-.lesson-card img { width: 100%; aspect-ratio: 3/2; object-fit: cover; border-radius: 12px; }
+.lesson-card img { width: 100%; height: auto; aspect-ratio: 3/2; object-fit: cover; border-radius: 12px; }
 .lesson-card h2 { line-height: 1.3; margin: 4px 0; }
 .library-empty { padding: var(--wtg-space-large); }
 .library [hidden] { display: none !important; }
