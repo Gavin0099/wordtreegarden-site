@@ -267,3 +267,14 @@
 - Validation boundary: lesson_last_choice.py 通過；正式教材清單 390px 實走兩個工具
 - Next action: 等 owner 核准合併；RET-03 手機傳到電腦接續
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:e0aa69d3e74e0456ec61217c90f80cc40fc5323d803047e46d01692cce0a539c -->
+### Canonical memory checkpoint — cli-20261223-191259
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `e0aa69d3e74e0456ec61217c90f80cc40fc5323d803047e46d01692cce0a539c`
+- Commit binding: `398671dac133e71734a7b4e593b23d8521e20742` (bound)
+- Record: 六篇閱讀題改用第三批修訂題並分開保存版本；無文平均 14.7/24 未達 14 題目標
+- Validation boundary: 閱讀 Node 74 項與 Chrome 版本隔離測試通過
+- Next action: 等 owner 決定是否採用
+- PLAN reconciliation: `not_applicable`

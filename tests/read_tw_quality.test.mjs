@@ -7,6 +7,8 @@ import { runInNewContext } from 'node:vm';
 const source = readFileSync('edu-hub/site/reading-lessons.js', 'utf8');
 const lessons = JSON.parse(source.split('const readingLessons = ')[1].trim().slice(0, -1));
 const originalQuestions = JSON.parse(readFileSync('tests/fixtures/read-q-v1-questions.json', 'utf8'));
+const thirdBatch = JSON.parse(readFileSync('docs/reading-quality/read-q-candidates-03.json', 'utf8')).lessons;
+const thirdBatchSlugs = new Set(thirdBatch.map(l => l.slug));
 const historicalLessons = lessons.map(lesson => {
   if (!Object.hasOwn(originalQuestions, lesson.slug)) return lesson;
   const { questionVersion, ...original } = lesson;
@@ -87,21 +89,43 @@ test('first fifty-three lessons and the standalone bookshelf retain the READ-TW0
   assert.equal(digest(bookshelf), 'd66b2f94de330a49a96855fe2931ecf268048a1f16e120d0c30f7147473ef299');
 });
 
-test('READ-Q-V03 pins story content, unchanged lessons and both question versions', () => {
-  const revised = lessons.filter(lesson => lesson.questionVersion === 2);
-  const unchanged = lessons.filter(lesson => !Object.hasOwn(originalQuestions, lesson.slug));
-  const metadata = lessons.map(({ questions, questionVersion, ...article }) => article);
-  // The 54th unchanged lesson is the standalone bookshelf pinned above.
+const questionsBySlug = items => Object.fromEntries(items.map(l => [l.slug, l.questions]));
+
+test('READ-Q-V03 retains the six previously adopted question versions and its baselines', () => {
+  const revised = lessons.filter(l => l.questionVersion === 2 && !thirdBatchSlugs.has(l.slug));
+  const unchanged = historicalLessons.filter(l => !revised.some(item => item.slug === l.slug));
   assert.equal(unchanged.length, 53);
   assert.equal(revised.length, 6);
-  assert.deepEqual(revised.map(l => l.slug).sort(), Object.keys(originalQuestions).sort());
-  assert.equal(digest(metadata), '13d3b8165880dad2781db548099d247a5184f38bc626b3f5c5e476ed3441bdaf');
   assert.equal(digest(unchanged), '3db697c12f61e5e1d93bbba21eab969170b7a6091c896b88f4e2824b38ecc172');
-  const questionsBySlug = items => Object.fromEntries(items.map(l => [l.slug, l.questions]));
   assert.equal(digest(questionsBySlug(revised)), 'b19afc8ca45251c93c31fd620cc57100f08ff05c9ab8067f037f0b6e376a57dd');
   assert.equal(digest(questionsBySlug(revised.map(l => ({ ...l, questions: originalQuestions[l.slug] })))),
     'cbda8b02f1825dbad51527fa94ebffda70e91dbdaabeb19b7ec5b8486c4b3949');
+  checkRevisedQuestions(revised, 4);
+});
 
+test('READ-Q-03 pins story content, the 54 unaffected articles and both versions of its six question sets', () => {
+  const metadata = lessons.map(({ questions, questionVersion, ...article }) => article);
+  const revised = lessons.filter(l => thirdBatchSlugs.has(l.slug));
+  const unaffected = lessons.filter(l => !thirdBatchSlugs.has(l.slug));
+  const versioned = lessons.filter(l => l.questionVersion === 2).map(l => l.slug).sort();
+  assert.equal(versioned.length, 12);
+  assert.deepEqual(versioned, Object.keys(originalQuestions).sort());
+  assert.equal(revised.length, 6);
+  assert.equal(unaffected.length, 53); // The standalone bookshelf is pinned above.
+  assert.equal(digest(metadata), '13d3b8165880dad2781db548099d247a5184f38bc626b3f5c5e476ed3441bdaf');
+  assert.equal(digest(unaffected), '5ea78d38ea27036d333846b55b0c75e709b388ff1afdeb8206f1bc56fd455647');
+  assert.equal(digest(questionsBySlug(revised)), '2b9fac9f54492940e647366a8bf613659f690e1b375aade1f48f4fae17501a46');
+  assert.equal(digest(questionsBySlug(revised.map(l => ({ ...l, questions: originalQuestions[l.slug] })))),
+    '812d62c1d8e3aa0f12351c9383a930bec8f29ce942b10e0dbe6408a160b6baa9');
+  for (const lesson of revised) {
+    const candidate = thirdBatch.find(l => l.slug === lesson.slug);
+    assert.deepEqual(lesson.questions, candidate.questions, lesson.slug);
+    assert.deepEqual(originalQuestions[lesson.slug], candidate.originalQuestions, lesson.slug);
+  }
+  checkRevisedQuestions(revised, 9);
+});
+
+function checkRevisedQuestions(revised, maxLengthSpread) {
   const answers = [0, 0, 0];
   for (const lesson of revised) {
     assert.equal(lesson.questions.length, 4, lesson.slug);
@@ -112,13 +136,13 @@ test('READ-Q-V03 pins story content, unchanged lessons and both question version
       assert.ok(q.passages.length && q.passages.every(n => Number.isInteger(n) && n > 0 && n <= lesson.passages.length), label);
       assert.ok(q.passages.some(n => lesson.passages[n - 1].includes(q.evidence)), label);
       const lengths = q.options.map(option => [...option].length);
-      assert.ok(Math.max(...lengths) - Math.min(...lengths) <= 4, label);
+      assert.ok(Math.max(...lengths) - Math.min(...lengths) <= maxLengthSpread, label);
       assert.ok(lengths.some((length, i) => i !== q.correct && length >= lengths[q.correct]), label);
       answers[q.correct]++;
     }
   }
   assert.deepEqual(answers, [8, 8, 8]);
-});
+}
 
 test('reading lessons meet quality requirements and cover all grade bands', () => {
   assert.equal(new Set(lessons.map(l => l.slug)).size, lessons.length, 'duplicate slug');

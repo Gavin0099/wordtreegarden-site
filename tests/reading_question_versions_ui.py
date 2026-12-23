@@ -17,9 +17,12 @@ class Quiet(SimpleHTTPRequestHandler):
 
 
 root = Path(sys.argv[1]).resolve()
-original_questions = json.loads((Path(__file__).parent / 'fixtures/read-q-v1-questions.json').read_text(encoding='utf-8'))
+tests = Path(__file__).parent
+original_questions = json.loads((tests / 'fixtures/read-q-v1-questions.json').read_text(encoding='utf-8'))
+third_batch = json.loads((tests.parent / 'docs/reading-quality/read-q-candidates-03.json').read_text(encoding='utf-8'))['lessons']
 catalog_source = (root / 'reading-lessons.js').read_text(encoding='utf-8')
 catalog = json.loads(catalog_source.split('const readingLessons = ', 1)[1].strip().removesuffix(';'))
+titles_by_slug = {lesson['slug']: lesson['title'] for lesson in catalog}
 revised_questions = {lesson['slug']: lesson['questions'] for lesson in catalog if lesson.get('questionVersion') == 2}
 assert revised_questions.keys() == original_questions.keys()
 original_catalog = catalog_source + '\n' + f'''
@@ -43,6 +46,108 @@ def start_questions(page):
     while page.locator('#story-next').is_visible():
         page.locator('#story-next').click()
     page.locator('#story-questions').click()
+
+
+def stored(page, key):
+    return page.evaluate('key => localStorage.getItem(key)', key)
+
+
+def mobile_fits(page):
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), page.url
+
+
+def save_original(page, base, slug):
+    page.goto(f'{base}/reading/{slug}/')
+    start_questions(page)
+    questions = original_questions[slug]
+    for index, q in enumerate(questions, 1):
+        question = page.locator(f'#question-{index}')
+        expect(question.locator('h3')).to_have_text(q['q'])
+        question.locator('input').nth(q['correct']).check()
+        question.locator('[data-check]').click()
+        if index < len(questions):
+            question.locator('[data-next]').click()
+    controls = page.locator('#reading-progress-controls')
+    controls.locator('summary').click()
+    controls.locator('[data-save]').click()
+    expect(controls.get_by_role('status')).to_have_text('已保留這篇的進度。')
+    original_key = f'edu-reading-local-v1:guest:{slug}'
+    original = stored(page, original_key)
+    assert json.loads(original)['completed'] == [0, 1, 2, 3]
+    assert stored(page, f'{original_key}-q2') is None
+    return original
+
+
+def check_candidate_progress(page, base, slug, original):
+    article = f'{base}/reading/{slug}/'
+    original_key = f'edu-reading-local-v1:guest:{slug}'
+    revised_key = f'{original_key}-q2'
+    controls = page.locator('#reading-progress-controls')
+    status = controls.get_by_role('status')
+    updated = '題目已更新，之前的紀錄有保留。'
+    reading = page.locator('[data-reading]')
+    link = reading.get_by_role('link')
+
+    page.goto(base + '/reading/library/')
+    page.locator('#library-query').fill(titles_by_slug[slug])
+    card = page.locator(f'[data-slug="{slug}"]')
+    expect(card).to_be_visible()
+    expect(card).not_to_contain_text('已完成')
+    mobile_fits(page)
+    card.get_by_role('link').click()
+    page.wait_for_url(article, wait_until='load')
+    controls.locator('summary').click()
+    expect(status).to_have_text(updated)
+    expect(controls.locator('[data-resume]')).to_be_hidden()
+    expect(controls.locator('[data-clear]')).to_be_disabled()
+    mobile_fits(page)
+
+    start_questions(page)
+    question = page.locator('#question-1')
+    first = revised_questions[slug][0]
+    expect(question.locator('h3')).to_have_text(first['q'])
+    question.locator('input').nth(first['correct']).check()
+    question.locator('[data-check]').click()
+    expect(question.locator('.feedback')).to_contain_text(first['why'][first['correct']])
+    if not controls.locator('details').evaluate('details => details.open'):
+        controls.locator('summary').click()
+    controls.locator('[data-save]').click()
+    expect(status).to_have_text('已保留這篇的進度。')
+    assert stored(page, revised_key) and stored(page, original_key) == original
+
+    page.reload()
+    controls.locator('summary').click()
+    controls.locator('[data-resume]').click()
+    expect(status).to_have_text('已接續保留的進度。')
+    expect(question.locator('input:checked')).to_have_value(str(first['correct']))
+    mobile_fits(page)
+    for index, q in enumerate(revised_questions[slug][1:], 2):
+        question.locator('[data-next]').click()
+        question = page.locator(f'#question-{index}')
+        expect(question.locator('h3')).to_have_text(q['q'])
+        question.locator('input').nth(q['correct']).check()
+        question.locator('[data-check]').click()
+        expect(question.locator('.feedback')).to_contain_text(q['why'][q['correct']])
+        mobile_fits(page)
+
+    page.goto(base + '/workbench/')
+    expect(link).to_have_count(1)
+    expect(link).to_have_attribute('href', f'/reading/{slug}/#reading-progress-controls')
+    expect(link).to_contain_text('作答')
+    mobile_fits(page)
+    link.click()
+    if not controls.locator('details').evaluate('details => details.open'):
+        controls.locator('summary').click()
+    controls.locator('[data-clear]').click()
+    expect(status).to_have_text('已清除保留的進度。')
+    assert stored(page, revised_key) is None and stored(page, original_key) == original
+    page.reload()
+    controls.locator('summary').click()
+    expect(status).to_have_text(updated)
+    page.goto(base + '/workbench/')
+    expect(link).to_have_count(0)
+    mobile_fits(page)
+    print(f'{slug}: upgrade, save, reload, clear and original bytes passed')
 
 
 with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=root)) as server:
@@ -78,20 +183,8 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=root)) as se
                 ])
                 old_page_counts[item] = pdf_pages(page)
 
-            page.goto(article)
-            start_questions(page)
-            for index, q in enumerate(original_questions[slug], 1):
-                question = page.locator(f'#question-{index}')
-                expect(question.locator('h3')).to_have_text(q['q'])
-                question.locator('input').nth(q['correct']).check()
-                question.locator('[data-check]').click()
-                if index < len(original_questions[slug]):
-                    question.locator('[data-next]').click()
-            controls.locator('summary').click()
-            controls.locator('[data-save]').click()
-            expect(status).to_have_text('已保留這篇的進度。')
-            original = readback(original_key)
-            assert json.loads(original)['completed'] == [0, 1, 2, 3] and readback(revised_key) is None
+            candidate_records = {item['slug']: save_original(page, base, item['slug']) for item in third_batch}
+            original = save_original(page, base, slug)
 
             # The same origin now serves the unmodified built revision.
             context.unroute(catalog_route)
@@ -152,7 +245,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=root)) as se
             expect(link).to_contain_text('作答')
             assert fits()
             link.click()
-            if not controls.evaluate('details => details.open'):
+            if not controls.locator('details').evaluate('details => details.open'):
                 controls.locator('summary').click()
             controls.locator('[data-clear]').click()
             expect(status).to_have_text('已清除保留的進度。')
@@ -163,6 +256,11 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=root)) as se
             page.goto(base + '/workbench/')
             expect(reading).to_contain_text('尚未保留閱讀進度')
             assert fits()
+
+            for item, raw in candidate_records.items():
+                check_candidate_progress(page, base, item, raw)
+            for item, raw in candidate_records.items():
+                assert stored(page, f'edu-reading-local-v1:guest:{item}') == raw, item
 
             page.goto(base + '/account/#backup')
             page.locator('.week-backup summary').click()
