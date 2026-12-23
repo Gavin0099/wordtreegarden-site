@@ -8,4 +8,4 @@
 
 - Update this file when task state changes.
 
-- PLAN 已對帳到 07f5b613；等待 owner 核准插畫與真機驗收 <!-- memory_record_projection:active-task-summary:a23eb697dbf82ced164a1e9a3fb866b253692f813f06f0d6d508551b3d5a4c1c -->
+- cb9a08e 已上線並驗證；PR 117 → 118 → 119 與文件 PR 待擁有者核准 <!-- memory_record_projection:active-task-summary:28f7c4f39dea8716c57a843fa941d453d425c647bedfbc0c9474b7bdb270e51e -->
