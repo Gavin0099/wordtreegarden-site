@@ -8,4 +8,4 @@
 
 - Update this file when task state changes.
 
-- 國字練習紙回訪位移修正 <!-- memory_record_projection:active-task-summary:634c89469dc392586ad5e6e501899d43036207659bf7a0b6f912a34650b3c3fd -->
+- 發布量測報表與比較模板 <!-- memory_record_projection:active-task-summary:7cde30555ae3deca9e6e966a5380e3faf9725b974f181355bf1bb94b1e2174ec -->
