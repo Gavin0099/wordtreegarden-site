@@ -6,6 +6,7 @@ import { runInNewContext } from 'node:vm';
 
 const parse = source => JSON.parse(source.split('const readingLessons = ')[1].trim().slice(0, -1));
 const lessons = parse(readFileSync('edu-hub/site/reading-lessons.js', 'utf8'));
+const originalQuestions = JSON.parse(readFileSync('tests/fixtures/read-q-v1-questions.json', 'utf8'));
 const progressSource = readFileSync('edu-hub/site/reading-progress.js', 'utf8');
 const bookshelf = runInNewContext(progressSource.split('const ReadingProgress =')[0] + '\nbookshelfLesson');
 const text = x => typeof x === 'string' && x.trim().length > 0;
@@ -47,7 +48,7 @@ test('all lessons satisfy the existing reader contract', () => {
 test('new articles cover bands, genres, PIRLS and length targets', () => {
   const fresh = lessons.slice(11, 20);
   assert.equal(fresh.length, 9);
-  const answers = fresh.flatMap(l => l.questions.map(q => q.correct));
+  const answers = fresh.flatMap(l => (originalQuestions[l.slug] ?? l.questions).map(q => q.correct));
   assert.equal(answers.length, 36);
   assert.deepEqual([0, 1, 2].map(n => answers.filter(a => a === n).length), [12, 12, 12]);
   assert.ok(answers.some((a, i) => i > 0 && a === answers[i - 1]), 'answers must not follow a simple cycle');

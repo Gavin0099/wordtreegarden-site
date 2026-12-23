@@ -1,12 +1,14 @@
-"""Inject a revised question set and exercise the shipped reading and workbench pages."""
+"""Save with the archived question set, then exercise the shipped revision."""
 import json
 import sys
 import threading
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from io import BytesIO
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
+from pypdf import PdfReader
 
 
 class Quiet(SimpleHTTPRequestHandler):
@@ -15,6 +17,34 @@ class Quiet(SimpleHTTPRequestHandler):
 
 
 root = Path(sys.argv[1]).resolve()
+original_questions = json.loads((Path(__file__).parent / 'fixtures/read-q-v1-questions.json').read_text(encoding='utf-8'))
+catalog_source = (root / 'reading-lessons.js').read_text(encoding='utf-8')
+catalog = json.loads(catalog_source.split('const readingLessons = ', 1)[1].strip().removesuffix(';'))
+revised_questions = {lesson['slug']: lesson['questions'] for lesson in catalog if lesson.get('questionVersion') == 2}
+assert revised_questions.keys() == original_questions.keys()
+original_catalog = catalog_source + '\n' + f'''
+  for (const [slug, questions] of Object.entries({json.dumps(original_questions, ensure_ascii=False)})) {{
+    const entry = readingLessons.find(lesson => lesson.slug === slug);
+    entry.questions = questions;
+    delete entry.questionVersion;
+  }}
+'''
+
+
+def pdf_pages(page):
+    pdf = PdfReader(BytesIO(page.pdf(prefer_css_page_size=True)))
+    for sheet in pdf.pages:
+        assert abs(float(sheet.mediabox.width) - 595.28) < 2
+        assert abs(float(sheet.mediabox.height) - 841.89) < 2
+    return len(pdf.pages)
+
+
+def start_questions(page):
+    while page.locator('#story-next').is_visible():
+        page.locator('#story-next').click()
+    page.locator('#story-questions').click()
+
+
 with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=root)) as server:
     base = f'http://127.0.0.1:{server.server_port}'
     thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -28,7 +58,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=root)) as se
             errors = []
             page.on('pageerror', lambda error: errors.append(str(error)))
             page.on('dialog', lambda dialog: dialog.accept())
-            slug = 'low-story'
+            slug = 'high-story'
             article = f'{base}/reading/{slug}/'
             original_key = f'edu-reading-local-v1:guest:{slug}'
             revised_key = f'{original_key}-q2'
@@ -36,20 +66,35 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=root)) as se
             status = controls.get_by_role('status')
             readback = lambda key: page.evaluate('key => localStorage.getItem(key)', key)
             fits = lambda: page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+            print_url = lambda item, mode: f'{base}/reading/?lesson={item}&print={mode}'
+            catalog_route = '**/reading-lessons.js'
+            context.route(catalog_route, lambda route: route.fulfill(content_type='text/javascript', body=original_catalog))
+
+            old_page_counts = {}
+            for item, questions in original_questions.items():
+                page.goto(print_url(item, 'student'))
+                expect(page.locator('.sheet-question > strong')).to_have_text([
+                    f'{index}．{q["q"]}' for index, q in enumerate(questions, 1)
+                ])
+                old_page_counts[item] = pdf_pages(page)
 
             page.goto(article)
+            start_questions(page)
+            for index, q in enumerate(original_questions[slug], 1):
+                question = page.locator(f'#question-{index}')
+                expect(question.locator('h3')).to_have_text(q['q'])
+                question.locator('input').nth(q['correct']).check()
+                question.locator('[data-check]').click()
+                if index < len(original_questions[slug]):
+                    question.locator('[data-next]').click()
             controls.locator('summary').click()
             controls.locator('[data-save]').click()
             expect(status).to_have_text('已保留這篇的進度。')
             original = readback(original_key)
-            assert original and readback(revised_key) is None
+            assert json.loads(original)['completed'] == [0, 1, 2, 3] and readback(revised_key) is None
 
-            injected = (root / 'reading-lessons.js').read_text(encoding='utf-8') + f'''
-              const fixtureLesson = readingLessons.find(item => item.slug === '{slug}');
-              fixtureLesson.questionVersion = 2;
-              fixtureLesson.questions[0].q += '（測試題）';
-            '''
-            context.route('**/reading-lessons.js', lambda route: route.fulfill(content_type='text/javascript', body=injected))
+            # The same origin now serves the unmodified built revision.
+            context.unroute(catalog_route)
             page.reload()
             controls.locator('summary').click()
             expect(status).to_have_text('題目已更新，之前的紀錄有保留。')
@@ -63,13 +108,21 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=root)) as se
             expect(reading.locator('a')).to_have_count(0)
             assert fits()
 
-            page.goto(article)
-            while page.locator('#story-next').is_visible():
-                page.locator('#story-next').click()
-            page.locator('#story-questions').click()
+            page.goto(base + '/reading/library/')
+            page.locator('#library-query').fill('公告欄上的空白')
+            card = page.locator(f'[data-slug="{slug}"]')
+            expect(card).to_be_visible()
+            expect(card).not_to_contain_text('已完成')
+            assert fits()
+            card.get_by_role('link').click()
+            page.wait_for_url(article, wait_until='load')
+            start_questions(page)
             question = page.locator('#question-1')
-            question.locator('input').nth(page.evaluate('questions[0].correct')).check()
+            first = revised_questions[slug][0]
+            expect(question.locator('h3')).to_have_text(first['q'])
+            question.locator('input').nth(first['correct']).check()
             question.locator('[data-check]').click()
+            expect(question.locator('.feedback')).to_contain_text(first['why'][first['correct']])
             controls.locator('summary').click()
             controls.locator('[data-save]').click()
             expect(status).to_have_text('已保留這篇的進度。')
@@ -80,6 +133,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=root)) as se
             controls.locator('summary').click()
             controls.locator('[data-resume]').click()
             expect(question.locator('input:checked')).to_have_count(1)
+            assert question.locator('input:checked').input_value() == str(first['correct'])
             expect(status).to_have_text('已接續保留的進度。')
             assert fits()
 
@@ -123,9 +177,27 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=root)) as se
             assert readback(revised_key) == revised and readback(original_key) == original
             page.goto(base + '/workbench/')
             expect(reading.get_by_role('link')).to_have_count(1)
-            assert fits() and not errors, errors
+            assert fits()
+
+            for item, questions in revised_questions.items():
+                titles = [f'{index}．{q["q"]}' for index, q in enumerate(questions, 1)]
+                page.goto(print_url(item, 'student'))
+                expect(page.locator('.sheet-question > strong')).to_have_text(titles)
+                expect(page.locator('.sheet-option > span:last-child')).to_have_text([
+                    option for q in questions for option in q['options']
+                ])
+                count = pdf_pages(page)
+                assert 0 < count <= old_page_counts[item], (item, old_page_counts[item], count)
+                print(f'{item}: A4 student pages {old_page_counts[item]} -> {count}')
+                page.goto(print_url(item, 'parent'))
+                expect(page.locator('.parent-sheet .answer h2')).to_have_text(titles)
+                for answer, q in zip(page.locator('.parent-sheet .answer').all(), questions, strict=True):
+                    expect(answer).to_contain_text(q['options'][q['correct']])
+                    expect(answer).to_contain_text(q['evidence'])
+                    expect(answer).to_contain_text(q['why'][q['correct']])
+            assert not errors, errors
             browser.close()
-            print('Question version upgrade, save/reload/resume, workbench, clear, backup/restore and 390px layout passed')
+            print('Question version upgrade, library, save/reload/resume, workbench, clear, backup/restore, print and 390px layout passed')
     finally:
         server.shutdown()
         thread.join()
