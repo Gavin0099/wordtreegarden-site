@@ -105,15 +105,9 @@ photoToClass.addEventListener('click', () => {
     location.href = '/teacher/vocabulary.html?photo=1';
   } catch (_) { $('status').textContent = '無法帶入詞庫，請檢查瀏覽器儲存設定。'; }
 });
-const importButton = el('button', 'import-week', '帶入本週國字（每字一題）');
-importButton.type = 'button';
-$('words').before(importButton);
-const convertActions = el('div', 'convert-actions');
-const convertButton = el('button', '', '單字轉成詞語');
-convertButton.id = 'convert-words'; convertButton.type = 'button';
-const undoButton = el('button', '', '還原為單字');
-undoButton.id = 'undo-convert-words'; undoButton.type = 'button'; undoButton.hidden = true;
-importButton.before(convertActions); convertActions.append(importButton, convertButton, undoButton);
+const importButton = document.querySelector('.convert-actions .import-week');
+const convertButton = $('convert-words');
+const undoButton = $('undo-convert-words');
 undoButton.addEventListener('click', () => {
   if (previousBeforeConvert === null) return;
   $('words').value = previousBeforeConvert; clearConversionUndo();
@@ -451,12 +445,9 @@ function renderRetestBank() {
 window.addEventListener('storage', e => { if (e.key === 'edu-retest-bank-v1:' + toolScopeKey() && !$('retest-bank-panel')?.hidden) renderRetestBank(); });
 const picker = $('exam-picker');
 const summary = document.querySelector('.lesson-summary');
-const pickerDisclosure = el('details', 'exam-picker-disclosure');
-const pickerToggle = el('summary', '', '更換課次');
-pickerToggle.hidden = true;
-pickerDisclosure.open = true;
-picker.before(pickerDisclosure);
-pickerDisclosure.append(pickerToggle, picker);
+const pickerDisclosure = picker.parentElement;
+const pickerToggle = pickerDisclosure.querySelector('summary');
+function finishPickerLoading() { picker.removeAttribute('aria-busy'); }
 function showAppliedLesson(applied) {
   const moveFocus = applied && picker.contains(document.activeElement);
   summary.hidden = applied;
@@ -597,7 +588,11 @@ async function selectSource(button) {
   if (pickerApi && matchMedia('(max-width: 700px)').matches) picker.scrollIntoView({block:'start', behavior:'smooth'});
   if (!pickerApi) try {
     const {mountLessonPicker} = await import('/lesson-picker.js');
-    if (request !== sourceRevision || !unchangedScope(scope, getScope())) return;
+    if (request !== sourceRevision) return;
+    if (!unchangedScope(scope, getScope())) {
+      finishPickerLoading();
+      return;
+    }
     if (pickerApi) return pickerApi;
     pickerApi = mountLessonPicker(picker, {
       applyPendingMessage: '正在準備教材與注音，請稍候。',
@@ -619,14 +614,22 @@ async function selectSource(button) {
         return ok;
       },
     });
-  } catch (_) { $('status').textContent = '教材選擇器無法載入，仍可直接輸入詞語。'; }
+    pickerApi.ready.then(finishPickerLoading, finishPickerLoading);
+  } catch (_) {
+    if (request === sourceRevision) {
+      finishPickerLoading();
+      picker.replaceChildren();
+      picker.hidden = true;
+      $('status').textContent = '教材選擇器無法載入，仍可直接輸入詞語。';
+    }
+  }
   return pickerApi;
 }
 sourceButtons.forEach(button => button.addEventListener('click', () => selectSource(button)));
 import('/photo-source.js').then(({photoAvailable}) => {
   if (!photoAvailable) return;
   const button = el('button', ''); button.innerHTML = '<svg aria-hidden="true" class="source-icon" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 6h3l1-2h6l1 2h3v10H3z"/><circle cx="10" cy="11" r="3"/></svg><span>拍照辨識</span>'; button.type = 'button'; button.dataset.source = 'photo';
-  document.querySelector('.exam-sources [data-source=textbook]').after(button); sourceButtons.push(button); window.dispatchEvent(new Event('edu-photo-source-ready'));
+  document.querySelector('.exam-sources').append(button); sourceButtons.push(button); window.dispatchEvent(new Event('edu-photo-source-ready'));
   button.addEventListener('click', () => selectSource(button));
 }).catch(() => {});
 async function receiveWorksheetTransfer(scope, isEditing, openPicker, initialSourceRevision) {

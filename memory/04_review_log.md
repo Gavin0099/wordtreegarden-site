@@ -278,3 +278,14 @@
 - Validation boundary: 閱讀 Node 74 項與 Chrome 版本隔離測試通過
 - Next action: 等 owner 決定是否採用
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:373671a4f395688bf406e2ad455b7704702b2a0f287cdc3b500c7438e66a6881 -->
+### Canonical memory checkpoint — cli-20261223-191811
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `373671a4f395688bf406e2ad455b7704702b2a0f287cdc3b500c7438e66a6881`
+- Commit binding: `38234ca9e9e2dcca01b13d21eef7d70eaa61b9f5` (bound)
+- Record: 國語考卷手機載入預留選課區高度，CLS 0.109 降為 0；載入中切換來源不會留下佔位區
+- Validation boundary: perf_exam_cls.py 通過；回訪家長情境 0.01
+- Next action: 等 owner 核准合併
+- PLAN reconciliation: `not_applicable`

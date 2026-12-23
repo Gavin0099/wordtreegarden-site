@@ -52,3 +52,5 @@ projection superseded them. History only; not current state.
 - 英文單字圖示與看圖拼字候選 <!-- memory_record_projection:active-task-summary:883415dae98a0dd0a0102b3c6935e0da03324db6069ed10584fe2417bbbd1c41 -->
 
 - 跨日接續選課候選 <!-- memory_record_projection:active-task-summary:aa99cf6347508e7f73ebca5d2d4bce2d7b216a6d92cdf71333e9183f3ae9781e -->
+
+- 閱讀題第三批網站候選 <!-- memory_record_projection:active-task-summary:e0aa69d3e74e0456ec61217c90f80cc40fc5323d803047e46d01692cce0a539c -->
