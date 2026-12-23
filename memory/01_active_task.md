@@ -8,4 +8,4 @@
 
 - Update this file when task state changes.
 
-- 國字練習紙回訪位移修正 <!-- memory_record_projection:active-task-summary:634c89469dc392586ad5e6e501899d43036207659bf7a0b6f912a34650b3c3fd -->
+- 教材帶入偶發失敗修正 <!-- memory_record_projection:active-task-summary:c282c5395ebc7b0a94a15f1f280d8da6db418a60da2a9d12f217c28602eb6c66 -->
