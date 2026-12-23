@@ -56,6 +56,10 @@
     display: block;
     min-block-size: var(--exam-picker-start-height);
     margin: 0;
+    padding: .6rem;
+    border: 1px solid var(--wtg-line);
+    border-radius: var(--wtg-radius);
+    background: var(--wtg-surface);
   }
   .exam-picker-placeholder::after {
     content: "";
