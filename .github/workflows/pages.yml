@@ -45,12 +45,15 @@ jobs:
           test "$REF_NAME" = refs/heads/main
           test "$EXPECTED_SHA" = "$ACTUAL_SHA"
           case "$TARGET" in hub|family|family-beta|family-beta-paused|legacy) ;; *) exit 1 ;; esac
-      # The fixed English commit must be published before this can succeed.
-      # Legacy and paused dispatch can run without the English source credential.
       - uses: actions/setup-node@v6
         if: github.event_name == 'pull_request' || inputs.target != 'legacy'
         with:
           node-version: '24.13.0'
+      - name: Check shared story trial contract
+        if: github.event_name == 'pull_request'
+        run: node --test tests/story_share_contract.test.mjs
+      # The fixed English commit must be published before this can succeed.
+      # Legacy and paused dispatch can run without the English source credential.
       - name: Require English repository read credential
         if: github.event_name == 'pull_request' || contains(fromJSON('["hub","family","family-beta"]'), inputs.target)
         env:
@@ -113,6 +116,10 @@ jobs:
           python tools/build_site.py --out "$RUNNER_TEMP/hub" --mode hub
           python tools/build_site.py --out "$RUNNER_TEMP/legacy" --mode legacy
           python tools/check_site_build.py "$RUNNER_TEMP/hub" "$RUNNER_TEMP/legacy"
+      - name: Keep draft shared stories out of Pages artifacts
+        run: |
+          test ! -e "$RUNNER_TEMP/hub/shared-stories"
+          test ! -e "$RUNNER_TEMP/legacy/shared-stories"
       - name: Build and check family production artifacts
         if: github.event_name == 'pull_request' || contains(fromJSON('["family","family-beta","family-beta-paused"]'), inputs.target)
         env:
@@ -144,6 +151,12 @@ jobs:
         run: |
           python -m pip install -r requirements-test.txt
           python -m playwright install --with-deps chromium
+      - name: Check internal shared story preview and release isolation
+        if: github.event_name == 'pull_request'
+        run: |
+          if ! command -v google-chrome >/dev/null; then python -m playwright install chrome; fi
+          python -B -X utf8 tests/story_share_preview.py --release \
+            "$RUNNER_TEMP/hub" "$RUNNER_TEMP/legacy" "$RUNNER_TEMP/family" "$RUNNER_TEMP/paused-family"
       - name: Check Family draft resend after HTTP 400
         if: github.event_name == 'pull_request'
         run: python -B -X utf8 tests/r11ux_family_resend_browser.py --directory "$RUNNER_TEMP/family" --channel chromium --receipt "$RUNNER_TEMP/family-resend.json"

@@ -1,0 +1,314 @@
+{
+  "storyId": "the-red-hat",
+  "seriesId": "little-stories-1.7",
+  "sourceRepo": "Gavin0099/english-vocab-trainer",
+  "sourceCommitSha": "ae5d4973438446dd8508d935444b233b66fd589e",
+  "source": {
+    "swiftPath": "ios/App/App/Domain/ConnectedReadingContent.swift",
+    "contentPath": "docs/product/phonics/one-seven-red-hat-v1.json",
+    "appStoryId": "red-hat",
+    "appContentSha256": "8df7d506955eee1eebcfb7f0f9b3c79725c67883dfb9cba548cb295cd6535ce2"
+  },
+  "contentVersion": 1,
+  "contentHash": "1f7f6660408b5bb4d337bc0c0358a2dd5261eb04d1ff22e3381ea00cd186ffb0",
+  "title": {
+    "en": "The Red Hat",
+    "zh": "紅帽子"
+  },
+  "characters": [
+    "Sam",
+    "Ben",
+    "the cat"
+  ],
+  "paragraphs": [
+    {
+      "id": "red-hat.p1",
+      "sentences": [
+        {
+          "id": "red-hat.s1",
+          "text": "Sam had a red hat."
+        },
+        {
+          "id": "red-hat.s2",
+          "text": "Sam put the hat on a bag."
+        }
+      ],
+      "text": "Sam had a red hat. Sam put the hat on a bag."
+    },
+    {
+      "id": "red-hat.p2",
+      "sentences": [
+        {
+          "id": "red-hat.s3",
+          "text": "A cat had mud on it."
+        },
+        {
+          "id": "red-hat.s4",
+          "text": "The cat sat on the hat."
+        }
+      ],
+      "text": "A cat had mud on it. The cat sat on the hat."
+    },
+    {
+      "id": "red-hat.p3",
+      "sentences": [
+        {
+          "id": "red-hat.s5",
+          "text": "The hat had mud on it."
+        },
+        {
+          "id": "red-hat.s6",
+          "text": "Ben got Sam a rag."
+        }
+      ],
+      "text": "The hat had mud on it. Ben got Sam a rag."
+    },
+    {
+      "id": "red-hat.p4",
+      "sentences": [
+        {
+          "id": "red-hat.s7",
+          "text": "Sam got the mud off the hat."
+        },
+        {
+          "id": "red-hat.s8",
+          "text": "Sam put the hat on."
+        }
+      ],
+      "text": "Sam got the mud off the hat. Sam put the hat on."
+    }
+  ],
+  "vocabulary": [
+    {
+      "id": "cr-1.6/sam",
+      "spelling": "sam",
+      "ipa": "/sæm/",
+      "meaningCueZh": "人名 Sam"
+    },
+    {
+      "id": "cr-1.6/had",
+      "spelling": "had",
+      "ipa": "/hæd/",
+      "meaningCueZh": "有／吃到了（過去）"
+    },
+    {
+      "id": "story-support-a",
+      "spelling": "a",
+      "ipa": "/ə/",
+      "meaningCueZh": "這篇裡，a 會輕輕讀。"
+    },
+    {
+      "id": "story-red",
+      "spelling": "red",
+      "ipa": "/ɹɛd/",
+      "meaningCueZh": "紅色"
+    },
+    {
+      "id": "story-hat",
+      "spelling": "hat",
+      "ipa": "/hæt/",
+      "meaningCueZh": "帽子"
+    },
+    {
+      "id": "story-support-put",
+      "spelling": "put",
+      "ipa": "/pʊt/",
+      "meaningCueZh": "put 在這裡是放上去；最後一句是戴上帽子。"
+    },
+    {
+      "id": "story-support-the",
+      "spelling": "the",
+      "ipa": "/ðə/",
+      "meaningCueZh": "the 指的是故事裡說過的那個。"
+    },
+    {
+      "id": "story-on",
+      "spelling": "on",
+      "ipa": "/ɑn/",
+      "meaningCueZh": "在上面"
+    },
+    {
+      "id": "story-bag",
+      "spelling": "bag",
+      "ipa": "/bæɡ/",
+      "meaningCueZh": "袋子"
+    },
+    {
+      "id": "story-cat",
+      "spelling": "cat",
+      "ipa": "/kæt/",
+      "meaningCueZh": "貓"
+    },
+    {
+      "id": "story-mud",
+      "spelling": "mud",
+      "ipa": "/mʌd/",
+      "meaningCueZh": "泥巴"
+    },
+    {
+      "id": "story-it",
+      "spelling": "it",
+      "ipa": "/ɪt/",
+      "meaningCueZh": "它；這裡指貓或帽子"
+    },
+    {
+      "id": "cr-1.6/sat",
+      "spelling": "sat",
+      "ipa": "/sæt/",
+      "meaningCueZh": "坐下了"
+    },
+    {
+      "id": "cr-1.6/ben",
+      "spelling": "ben",
+      "ipa": "/bɛn/",
+      "meaningCueZh": "人名 Ben"
+    },
+    {
+      "id": "story-got",
+      "spelling": "got",
+      "ipa": "/ɡɑt/",
+      "meaningCueZh": "替 Sam 拿來布；把泥巴弄掉"
+    },
+    {
+      "id": "story-rag",
+      "spelling": "rag",
+      "ipa": "/ɹæɡ/",
+      "meaningCueZh": "抹布"
+    },
+    {
+      "id": "story-support-off",
+      "spelling": "off",
+      "ipa": "/ɑf/",
+      "meaningCueZh": "off 讓泥巴離開帽子。兩個 f 合起來只有一個聲音。"
+    }
+  ],
+  "sentencePatterns": [
+    {
+      "template": "{person} had {object}.",
+      "exampleSentenceId": "red-hat.s1"
+    },
+    {
+      "template": "{person} put {object} on {place}.",
+      "exampleSentenceId": "red-hat.s2"
+    }
+  ],
+  "artworkManifest": [
+    {
+      "assetId": "storyboard-red-hat-v1-20261006",
+      "sha256": "928bb4642a58fd7fa54187f8f2bfb2dbc11415a3b1759c0b90dbcfcf2fa23bcf",
+      "sourcePath": "ios/App/App/Assets.xcassets/StoryScenes/storyboard-red-hat-v1-20261006.dataset/image.png",
+      "coverSceneIndex": 0,
+      "scenes": [
+        {
+          "paragraphId": "red-hat.p1",
+          "sceneIndex": 0
+        },
+        {
+          "paragraphId": "red-hat.p2",
+          "sceneIndex": 1
+        },
+        {
+          "paragraphId": "red-hat.p3",
+          "sceneIndex": 2
+        },
+        {
+          "paragraphId": "red-hat.p4",
+          "sceneIndex": 3
+        }
+      ]
+    }
+  ],
+  "audioManifest": [
+    {
+      "supportId": "support/a-weak-v1",
+      "spelling": "a",
+      "accent": "en-US",
+      "assetName": "story-support-a-v1",
+      "sha256": "eea924e4a4016d9c918172d78f65c960fdc9f7e0f0cc1790a942251cb7ada41a",
+      "provider": "Google Cloud Text-to-Speech",
+      "voice": "en-US-Standard-C",
+      "rightsReference": "Google Cloud customer synthesized output; owner-authorized staging batch 2026-09-30",
+      "approvalReference": "one-seven-support-final-20260930",
+      "sourcePath": "ios/App/App/Audio/Story-1.7-v1/story-support-a-v1.m4a"
+    },
+    {
+      "supportId": "support/the-before-consonant-v1",
+      "spelling": "the",
+      "accent": "en-US",
+      "assetName": "story-support-the-v1",
+      "sha256": "5500e521a5c3b946c822c06e964ebbdbd291d3c3ea4d653be0951abe662ed2d3",
+      "provider": "Google Cloud Text-to-Speech",
+      "voice": "en-US-Standard-C",
+      "rightsReference": "Google Cloud customer synthesized output; owner-authorized staging batch 2026-09-30",
+      "approvalReference": "one-seven-support-final-20260930",
+      "sourcePath": "ios/App/App/Audio/Story-1.7-v1/story-support-the-v1.m4a"
+    },
+    {
+      "supportId": "support/put-v1",
+      "spelling": "put",
+      "accent": "en-US",
+      "assetName": "story-support-put-v1",
+      "sha256": "9a99f472e3774eac385bdb009a1ea85474823027b57d37fc8f8a97686846813d",
+      "provider": "Google Cloud Text-to-Speech",
+      "voice": "en-US-Standard-C",
+      "rightsReference": "Google Cloud customer synthesized output; owner-authorized staging batch 2026-09-30",
+      "approvalReference": "one-seven-support-final-20260930",
+      "sourcePath": "ios/App/App/Audio/Story-1.7-v1/story-support-put-v1.m4a"
+    },
+    {
+      "supportId": "support/off-v1",
+      "spelling": "off",
+      "accent": "en-US",
+      "assetName": "story-support-off-v1",
+      "sha256": "8ec4b70e61233941371e44423bd9775415cb244000619b3919dd672c8f245b5f",
+      "provider": "Google Cloud Text-to-Speech",
+      "voice": "en-US-Standard-C",
+      "rightsReference": "Google Cloud customer synthesized output; owner-authorized staging batch 2026-09-30",
+      "approvalReference": "one-seven-support-final-20260930",
+      "sourcePath": "ios/App/App/Audio/Story-1.7-v1/story-support-off-v1.m4a"
+    }
+  ],
+  "curriculumMapping": {
+    "requiredGpcIds": [
+      "a-ae",
+      "b-b",
+      "c-k",
+      "d-d",
+      "e-e",
+      "g-g",
+      "h-h",
+      "i-i",
+      "m-m",
+      "n-n",
+      "o-ah",
+      "r-r",
+      "s-s",
+      "t-t",
+      "u-uh"
+    ],
+    "requiredSkillIds": [],
+    "requiredSupportIds": [
+      "support/a-weak-v1",
+      "support/the-before-consonant-v1",
+      "support/put-v1",
+      "support/off-v1"
+    ]
+  },
+  "rightsManifest": {
+    "permittedUse": "internal-review-only",
+    "publicDistributionApproved": false,
+    "text": {
+      "status": "unverified",
+      "evidencePath": "docs/product/phonics/one-seven-content-amendment.md"
+    },
+    "artwork": {
+      "status": "unverified",
+      "evidencePath": "docs/product/phonics/storyboard-red-hat-v1-20261006.json"
+    },
+    "audio": {
+      "status": "unverified",
+      "evidencePath": "docs/validation/one-seven-support-media-20260930.json"
+    }
+  },
+  "approvalStatus": "draft"
+}
