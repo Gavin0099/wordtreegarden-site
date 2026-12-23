@@ -187,6 +187,7 @@ jobs:
           python tests/funnel07_reading_isolation.py "$RUNNER_TEMP/hub" chromium
           python tests/funnel01_discovery_audit.py "$RUNNER_TEMP/hub" chromium
           python tests/grow_e01_measure.py "$RUNNER_TEMP/hub" chromium
+          python tests/measure_release_report.py "$RUNNER_TEMP/hub" chromium
           python tests/launch_l02_ga4.py "$RUNNER_TEMP/hub" chromium
           python tests/funnel04_app_page.py "$RUNNER_TEMP/hub" chromium
           python tests/ux_cleanup_pr1.py "$RUNNER_TEMP/hub" chromium
@@ -212,7 +213,7 @@ jobs:
       - name: Check reading question adoption and version isolation
         if: github.event_name == 'pull_request' || inputs.target != 'legacy'
         run: |
-          node --test tests/read_q_version_compat.test.mjs
+          node --test tests/read_q_version_compat.test.mjs tests/read_q_r6_candidates.test.mjs
           python tests/reading_question_versions_ui.py "$RUNNER_TEMP/hub" chromium
       - name: Prepare checked lesson index outside the sites before browser checks
         if: github.event_name == 'pull_request' || contains(fromJSON('["family","family-beta","family-beta-paused"]'), inputs.target)
