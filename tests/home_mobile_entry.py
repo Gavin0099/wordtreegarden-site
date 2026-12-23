@@ -39,7 +39,14 @@ with loopback(Path(sys.argv[1]).resolve()) as base, sync_playwright() as pw:
             page.locator(f'.garden-actions a:nth-child({index})').click()
             assert page.url.startswith(base + route), page.url
             if index == 3:
-                page.wait_for_function("document.querySelector('#english h2').getBoundingClientRect().top < innerHeight / 2")
+                # wait_for_function re-evaluates its string in the page, which the site CSP
+                # blocks unless the first check already passes. Poll from here instead.
+                for _ in range(100):
+                    if page.evaluate("document.querySelector('#english h2')?.getBoundingClientRect().top < innerHeight / 2"):
+                        break
+                    page.wait_for_timeout(50)
+                else:
+                    raise AssertionError('English section did not scroll into view')
                 assert page.locator('#english h2').evaluate('''e => {
                   const r = e.getBoundingClientRect();
                   const top = document.elementFromPoint(r.left + r.width / 2, r.top + 2);
