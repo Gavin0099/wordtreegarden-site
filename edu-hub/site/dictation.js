@@ -51,7 +51,7 @@
       <label>${cards ? '卡片張數' : '出題數'}（留白為全部） <input id="dictation-question-count" type="number" min="1" max="120" placeholder="全部"></label>
       <span id="dictation-count" aria-live="polite">0 項</span>
       <button type="button" id="dictation-generate">產生預覽</button>
-      <span id="dictation-status" role="status" aria-live="polite">請先輸入單字，產生預覽。</span>
+      <span id="dictation-status" role="status" aria-live="polite">請先輸入單字，產生預覽。</span>${cards || spelling ? '<span id="dictation-art-status" role="status"></span>' : ''}
       </div>
       </div>
       <div class="dictation-results" hidden>
@@ -117,11 +117,7 @@
     const initialOption = host.querySelector('#dictation-initial');
     const rolePicker = host.querySelector('.dictation-toolbar fieldset');
     const printButton = host.querySelector('#dictation-print');
-    const artStatus = document.createElement('span');
-    if (artOption) {
-      artStatus.setAttribute('role', 'status');
-      status.after(artStatus);
-    }
+    const artStatus = host.querySelector('#dictation-art-status');
     let items=[], materials=[], order=[], shuffled=false, dirty=true;
     let renderId = 0, spellingArtItems, spellingArtReady;
     let previousMaterialCount = 0, countEdited = false;
@@ -286,7 +282,7 @@
       dirty = true;
       results.hidden = true;
       preview.replaceChildren();
-      artStatus.textContent = '';
+      if (artStatus) artStatus.textContent = '';
     }
     function renderPages(rows, pictureSpelling) {
       const role = rolePicker.hidden ? 'child' : host.querySelector('input[name="dictation-role"]:checked').value;
@@ -311,7 +307,7 @@
         rolePicker.hidden = !pictureSpelling;
         host.querySelector('#dictation-initial-label').hidden = !pictureSpelling;
       }
-      artStatus.textContent = '';
+      if (artStatus) artStatus.textContent = '';
       printButton.disabled = false;
       if (!items.length) return;
       if (!pictureSpelling) renderPages(items, false);
