@@ -58,3 +58,5 @@ projection superseded them. History only; not current state.
 - 考卷版面跳動修正候選 <!-- memory_record_projection:active-task-summary:373671a4f395688bf406e2ad455b7704702b2a0f287cdc3b500c7438e66a6881 -->
 
 - 傳到電腦接續候選 <!-- memory_record_projection:active-task-summary:18d351e5dd6fd6c07b57a0cc8907f7a0e2a77bc2871ceed70c2030cd02e0fb32 -->
+
+- 國字練習紙回訪位移修正 <!-- memory_record_projection:active-task-summary:634c89469dc392586ad5e6e501899d43036207659bf7a0b6f912a34650b3c3fd -->

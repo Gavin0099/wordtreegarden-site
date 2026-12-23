@@ -8,4 +8,4 @@
 
 - Update this file when task state changes.
 
-- 國字練習紙回訪位移修正 <!-- memory_record_projection:active-task-summary:634c89469dc392586ad5e6e501899d43036207659bf7a0b6f912a34650b3c3fd -->
+- 練習紙聲調修正與 PDF 驗收包 <!-- memory_record_projection:active-task-summary:4e1230e19394aedd684b848f159c395ef113a127391716ac1fcbea4b6e831121 -->

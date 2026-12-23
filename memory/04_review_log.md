@@ -311,3 +311,14 @@
 - Validation boundary: perf_exam_cls.py 新增回訪情境通過；6 項相關瀏覽器檢查通過
 - Next action: 等 owner 核准合併並部署
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:4e1230e19394aedd684b848f159c395ef113a127391716ac1fcbea4b6e831121 -->
+### Canonical memory checkpoint — cli-20261224-002843
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `4e1230e19394aedd684b848f159c395ef113a127391716ac1fcbea4b6e831121`
+- Commit binding: `802bf0e73e8675d7f96a88cea7031c3cbfc69d2b` (bound)
+- Record: 加寬注音欄修正聲調碰格線；新增 PDF 驗收包；更新真機清單
+- Validation boundary: pdf_acceptance_pack 10 份 PDF 通過，修正前失敗；zh_mobile_p0、zh_print_p0、zh_pdf_glyph_ink、ux300_pdf 通過
+- Next action: 等 owner 核准合併與真機、紙本驗收
+- PLAN reconciliation: `not_applicable`
