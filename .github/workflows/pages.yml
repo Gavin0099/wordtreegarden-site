@@ -211,7 +211,7 @@ jobs:
       - name: Check reading question adoption and version isolation
         if: github.event_name == 'pull_request' || inputs.target != 'legacy'
         run: |
-          node --test tests/read_q_version_compat.test.mjs
+          node --test tests/read_q_version_compat.test.mjs tests/read_q_r6_candidates.test.mjs
           python tests/reading_question_versions_ui.py "$RUNNER_TEMP/hub" chromium
       - name: Prepare checked lesson index outside the sites before browser checks
         if: github.event_name == 'pull_request' || contains(fromJSON('["family","family-beta","family-beta-paused"]'), inputs.target)
