@@ -124,3 +124,14 @@
 - Validation boundary: 本機 Chrome：story_share_preview（含 hub、legacy 隔離掃描）、契約 8/8、check_site_build exit 0；390px 截圖人工檢視。NOT CLAIMED：使用權利、公開
 - Next action: owner 確認繪本使用權利
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:ff3f794be0532ffa15da2b1c1177aeb7baa621ac14a5aed1dea842073c0ee911 -->
+### Canonical memory checkpoint — cli-20261223-140206
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `ff3f794be0532ffa15da2b1c1177aeb7baa621ac14a5aed1dea842073c0ee911`
+- Commit binding: `0c308f5` (bound)
+- Record: STORY-SHARE-07：內部預覽可列印故事、學生練習與家長答案。第一輪因中文變成問號、題型不清與未測 PDF 退回；第二輪通過，Claude 另修正排序題號混淆與缺少 afterprint 的保險
+- Validation boundary: 本機 Chrome：story_share_preview（真實插畫 9 頁 PDF、最高 235.7mm、外流掃描）、story_share_contract 8/8、check_site_build exit 0；逐頁人工檢視
+- Next action: Owner 確認使用權利前不公開；iPhone 列印未測
+- PLAN reconciliation: `not_applicable`
