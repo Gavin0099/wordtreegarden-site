@@ -311,3 +311,14 @@
 - Validation boundary: perf_exam_cls.py 新增回訪情境通過；6 項相關瀏覽器檢查通過
 - Next action: 等 owner 核准合併並部署
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:fb88cf79215760b809743f13a06b5466f4f11b4db4a628d1fbf3a8f0a28bd4be -->
+### Canonical memory checkpoint — cli-20261224-001247
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `fb88cf79215760b809743f13a06b5466f4f11b4db4a628d1fbf3a8f0a28bd4be`
+- Commit binding: `085bba396d6cd638903daabcb20b6ff2e9251d81` (bound)
+- Record: READ-Q-03 線上第二版重測 14.3/24；第六輪候選 13.2/24、附文 24/24，只出候選
+- Validation boundary: read_q_r6_candidates 與 read_q_version_compat 通過；六輪無文加一輪附文盲測
+- Next action: 等 owner 決定是否採用為 questionVersion 3
+- PLAN reconciliation: `not_applicable`
