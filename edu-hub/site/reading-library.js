@@ -2,8 +2,6 @@
 const groups = document.querySelectorAll('.library-filters');
 const search = document.querySelector('#library-query');
 const topic = document.querySelector('#library-topic');
-topic.closest('.library-topic').hidden = false;
-search.closest('.library-search').hidden = false;
 const empty = document.querySelector('.library-empty');
 const count = document.querySelector('#library-count');
 const items = document.querySelectorAll('[data-grade]');
@@ -11,7 +9,6 @@ const more = document.querySelector('#library-more');
 const batchSize = 9;
 let limit = batchSize;
 
-count.hidden = false;
 function updateResults() {
   const band = document.querySelector('[data-band][aria-pressed="true"]').dataset.band;
   const genre = document.querySelector('[data-genre-filter][aria-pressed="true"]').dataset.genreFilter;
@@ -31,7 +28,6 @@ function updateResults() {
   count.textContent = `顯示 ${visibleCount} / ${matches} 篇`;
 }
 for (const group of groups) {
-  group.hidden = false;
   group.addEventListener('click', event => {
     const selected = event.target.closest('button');
     if (!selected) return;
@@ -63,6 +59,10 @@ document.querySelector('#library-reset').addEventListener('click', () => {
   search.focus();
 });
 updateResults();
+for (const group of groups) group.hidden = false;
+topic.closest('.library-topic').hidden = false;
+search.closest('.library-search').hidden = false;
+count.hidden = false;
 
 for (const card of items) {
   const lesson = card.dataset.slug === 'bookshelf' ? bookshelfLesson : readingLessons.find(x => x.slug === card.dataset.slug);
