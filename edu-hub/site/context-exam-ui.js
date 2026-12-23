@@ -4,11 +4,12 @@ import {contextDraftKey, readLessonState, writeLessonState, onLessonScopeCheck} 
 import {validateContextExamSpec, buildContextExamSnapshot} from '/context-exam-contract.js';
 import {renderContextExamSheet} from '/context-exam-layout.js';
 import {contextExamSamples} from '/context-exam-samples.js';
-import {contextExamLessonStories, findLessonStory} from '/context-exam-lesson-stories.js';
 
 export function mountContextExam({loadReadings, phraseReadings, invalidate, editorScopeValid, getWords, onGenerated, onLessonChange}) {
   const $ = id => document.getElementById(id), panel = $('context-exam-panel');
   panel.innerHTML = `<section class="ctx-step">
+    <p id="ctx-story-load-status" role="status" hidden></p>
+    <button type="button" id="ctx-story-retry" hidden>重試載入原創短文</button>
     <p id="ctx-source" hidden>本課原創短文</p>
     <p id="ctx-lesson-status" role="status" hidden></p>
     <button type="button" id="ctx-use-lesson-story" hidden>改用本課原創短文</button>
@@ -36,16 +37,57 @@ export function mountContextExam({loadReadings, phraseReadings, invalidate, edit
   let mode = 'words', revision = 0, snapshot = null, lastTargets = [], occurrences = [], db = null, sample = null, modeVersion = 0;
   let lessonMeta = null, lessonStory = null, lessonItems = null, snapshotToken = null;
   let owner = undefined, scopeKey = null, savedId = null, initialized = false, userTypedBeforeReady = false, pendingGenerate = false;
+  let storyData, storyLoading, storyAttempts = 0, restoredStoryId = null;
+  let storyRefreshPending = false, articleEditedBeforeStories = false;
+  const findLessonStory = meta => storyData?.findLessonStory(meta);
   const sourceLabel = () => {
     $('ctx-source').hidden = !lessonStory;
     $('ctx-sync').hidden = !!lessonMeta;
     const status = $('ctx-lesson-status');
-    status.hidden = !lessonMeta || !!findLessonStory(lessonMeta) || !!$('ctx-article').value.trim();
+    status.hidden = !storyData || !lessonMeta || !!findLessonStory(lessonMeta) || !!$('ctx-article').value.trim();
     status.textContent = status.hidden ? '' : lessonMeta.lessons?.length > 1
       ? '可貼上文章，或選一課查看該課是否有原創短文。'
       : '這一課還沒有原創短文。貼上文章就能出卷。';
   };
-  const payload = () => ({title:$('ctx-title').value, article:$('ctx-article').value, paragraphs:paragraphs(), targetsText:$('ctx-targets-input').value, occurrences:structuredClone(occurrences), mode:$('ctx-mode').value, bodyZhuyin:$('ctx-body-zhuyin').checked, sampleId:sample?.id || null, lessonStoryId:lessonStory?.id || null, id:savedId});
+  function restoreStoryReference() {
+    if (!storyData || !restoredStoryId) return;
+    lessonStory = storyData.contextExamLessonStories.find(story => story.id === restoredStoryId &&
+      story.paragraphs.join('\n') === $('ctx-article').value) || null;
+    restoredStoryId = null;
+  }
+  function refreshLessonStory() {
+    const scope = checkedLessonScope();
+    if (!storyData || !scope?.ok || currentKey(scope) !== scopeKey || scope.value !== owner) return;
+    storyRefreshPending = false;
+    restoreStoryReference();
+    if (mode === 'context' && lessonMeta) applyLesson(lessonMeta, null, !articleEditedBeforeStories);
+    else sourceLabel();
+  }
+  function loadLessonStories() {
+    if (storyData || storyLoading) return;
+    const status = $('ctx-story-load-status'), retry = $('ctx-story-retry');
+    retry.hidden = true;
+    status.textContent = '正在載入本課原創短文…';
+    status.hidden = false;
+    // Failed module fetches are remembered by URL for the lifetime of the page.
+    const path = storyAttempts ? `/context-exam-lesson-stories.js?retry=${storyAttempts}` : '/context-exam-lesson-stories.js';
+    storyAttempts++;
+    storyLoading = import(path);
+    void storyLoading.then(data => {
+      storyLoading = null;
+      storyData = data;
+      storyRefreshPending = true;
+      status.hidden = true;
+      status.textContent = '';
+      refreshLessonStory();
+    }, () => {
+      storyLoading = null;
+      status.textContent = '原創短文載入失敗。可重試，或貼上自己的文章出卷。';
+      retry.hidden = false;
+    });
+  }
+  $('ctx-story-retry').addEventListener('click', loadLessonStories);
+  const payload = () => ({title:$('ctx-title').value, article:$('ctx-article').value, paragraphs:paragraphs(), targetsText:$('ctx-targets-input').value, occurrences:structuredClone(occurrences), mode:$('ctx-mode').value, bodyZhuyin:$('ctx-body-zhuyin').checked, sampleId:sample?.id || null, lessonStoryId:lessonStory?.id || restoredStoryId, id:savedId});
   function saveDraft() { if (initialized && scopeKey !== null && checkedLessonScope()?.value === owner) writeLessonState(contextDraftKey,payload(),owner); }
   function currentKey(scope) { if (!scope) return null; if (scope.mode === 'signed-in-local') return 'signed-in-local:' + scope.value; if (scope.value === null) return 'guest'; const identity=window.EduFamilyLearning?.selection?.(); return identity?.child ? 'child:' + JSON.stringify([identity.owner,identity.family,identity.child]) : null; }
   const storageKey = () => 'edu-context-exam-saved-v1:' + scopeKey;
@@ -57,8 +99,26 @@ export function mountContextExam({loadReadings, phraseReadings, invalidate, edit
       return Array.isArray(rows) ? rows.filter(row => row && typeof row.id === 'string') : [];
     } catch { return []; }
   }
-  function loadState(data) { if (!data || typeof data.title !== 'string' || typeof data.targetsText !== 'string' || !Array.isArray(data.occurrences)) return; $('ctx-title').value=data.title; $('ctx-article').value=typeof data.article==='string' ? data.article : (data.paragraphs || []).join('\n'); lessonStory=contextExamLessonStories.find(s=>s.id===data.lessonStoryId && s.paragraphs.join('\n')===$('ctx-article').value) || null; $('ctx-targets-input').value=data.targetsText; $('ctx-mode').value=['writing','zhuyin','mixed'].includes(data.mode) ? data.mode : 'writing'; $('ctx-body-zhuyin').checked=!!data.bodyZhuyin; sample=contextExamSamples.find(x=>x.id===data.sampleId) || null; savedId=data.id || null; occurrences=data.occurrences; scan(); sourceLabel(); }
-  function clearEditor() { $('ctx-confirm-partial').hidden=true; $('ctx-confirm-partial').textContent=''; pendingGenerate=false; lessonMeta=null; lessonStory=null; lessonItems=null; $('ctx-use-lesson-story').hidden=true; $('ctx-title').value=''; $('ctx-article').value=''; $('ctx-targets-input').value=''; $('ctx-mode').value='writing'; $('ctx-body-zhuyin').checked=false; sample=null; savedId=null; occurrences=[]; lastTargets=[]; scan(); sourceLabel(); onLessonChange?.(false); revision++; snapshot=null; invalidate(); }
+  function loadState(data) {
+    if (!data || typeof data.title !== 'string' || typeof data.targetsText !== 'string' || !Array.isArray(data.occurrences)) return;
+    $('ctx-title').value = data.title;
+    $('ctx-article').value = typeof data.article === 'string' ? data.article : (data.paragraphs || []).join('\n');
+    lessonStory = null;
+    restoredStoryId = data.lessonStoryId || null;
+    if (restoredStoryId) {
+      if (storyData) restoreStoryReference();
+      else loadLessonStories();
+    }
+    $('ctx-targets-input').value = data.targetsText;
+    $('ctx-mode').value = ['writing','zhuyin','mixed'].includes(data.mode) ? data.mode : 'writing';
+    $('ctx-body-zhuyin').checked = !!data.bodyZhuyin;
+    sample = contextExamSamples.find(x => x.id === data.sampleId) || null;
+    savedId = data.id || null;
+    occurrences = data.occurrences;
+    scan();
+    sourceLabel();
+  }
+  function clearEditor() { $('ctx-confirm-partial').hidden=true; $('ctx-confirm-partial').textContent=''; pendingGenerate=false; lessonMeta=null; lessonStory=null; restoredStoryId=null; articleEditedBeforeStories=false; lessonItems=null; $('ctx-use-lesson-story').hidden=true; $('ctx-title').value=''; $('ctx-article').value=''; $('ctx-targets-input').value=''; $('ctx-mode').value='writing'; $('ctx-body-zhuyin').checked=false; sample=null; savedId=null; occurrences=[]; lastTargets=[]; scan(); sourceLabel(); onLessonChange?.(false); revision++; snapshot=null; invalidate(); }
   function showSaved() { const root=$('ctx-saved-list'); root.replaceChildren(); root.hidden=scopeKey===null; $('ctx-save-article').disabled=$('ctx-save-copy').disabled=scopeKey===null; if(scopeKey===null) return; const rowKey=scopeKey; for(const item of records()) { const row=document.createElement('div'), open=document.createElement('button'), del=document.createElement('button'); open.type=del.type='button'; open.textContent=item.title || '未命名文章'; del.textContent='刪除'; open.addEventListener('click',()=>{if(!row.isConnected||scopeKey!==rowKey||!validScope())return; loadState(item); dirty();}); del.addEventListener('click',()=>{if(!row.isConnected||scopeKey!==rowKey||!validScope())return; try { localStorage.setItem(storageKey(),JSON.stringify(records().filter(x=>x.id!==item.id))); if(savedId===item.id) savedId=null; showSaved(); saveDraft(); } catch {} }); row.append(open,del); root.append(row); } }
   function validScope() {
     if (!editorScopeValid()) {
@@ -101,6 +161,7 @@ export function mountContextExam({loadReadings, phraseReadings, invalidate, edit
       return;
     }
     scopeCheck();
+    if (storyRefreshPending) refreshLessonStory();
   }
   onLessonScopeCheck(guardedScopeCheck); Promise.resolve(window.EduFamilyLearning?.ready).then(()=>{initialized=true; guardedScopeCheck(); if(scopeKey===null) Promise.resolve().then(guardedScopeCheck);},()=>{initialized=true; guardedScopeCheck(); if(scopeKey===null) Promise.resolve().then(guardedScopeCheck);});
   const overlaps = (a,b) => a.paragraphIndex === b.paragraphIndex && a.start < b.start + b.text.length && b.start < a.start + a.text.length;
@@ -199,14 +260,29 @@ export function mountContextExam({loadReadings, phraseReadings, invalidate, edit
     });
     root.scrollTop = scroll;
   }
-  for (const id of ['ctx-targets-input','ctx-title','ctx-article']) $(id).addEventListener('input',()=>{if(owner===undefined && scopeKey===null && !loadingUnverified()) userTypedBeforeReady=true; if(id==='ctx-article' && !(lessonStory && $('ctx-article').value===lessonStory.paragraphs.join('\n'))) { for(const o of occurrences) { Array.from(o.text).forEach((c,i)=>{ if(!o.touched?.[i] && readings(c).length>1) o.readings[i]=''; }); } } if(id==='ctx-title' || id==='ctx-article') { if(id==='ctx-article' && $('ctx-article').value!==lessonStory?.paragraphs.join('\n')) lessonStory=null; sample=null; sourceLabel(); $('ctx-use-lesson-story').hidden=!findLessonStory(lessonMeta); } scan(); dirty();});
+  for (const id of ['ctx-targets-input','ctx-title','ctx-article']) $(id).addEventListener('input',()=>{
+    if (owner === undefined && scopeKey === null && !loadingUnverified()) userTypedBeforeReady = true;
+    if (id === 'ctx-article' && $('ctx-article').value !== lessonStory?.paragraphs.join('\n')) {
+      restoredStoryId = null;
+      lessonStory = null;
+      for (const o of occurrences) Array.from(o.text).forEach((c,i)=>{ if(!o.touched?.[i] && readings(c).length>1) o.readings[i]=''; });
+    }
+    if (id === 'ctx-title' || id === 'ctx-article') {
+      if (!storyData) articleEditedBeforeStories = true;
+      sample = null;
+      sourceLabel();
+      $('ctx-use-lesson-story').hidden = !findLessonStory(lessonMeta);
+    }
+    scan();
+    dirty();
+  });
   for (const id of ['ctx-mode','ctx-body-zhuyin']) $(id).addEventListener('change',dirty);
-  function applyLesson(meta, items) {
+  function applyLesson(meta, items, autoFill = true) {
     if (meta !== lessonMeta || items) lessonItems = items || null;
     lessonMeta = meta || null;
     const hasCustomDraft = ($('ctx-article').value.trim() || $('ctx-title').value.trim()) && !sample && !lessonStory;
     const story = findLessonStory(lessonMeta);
-    if (!story && lessonStory) {
+    if (storyData && !story && lessonStory) {
       lessonStory = null;
       $('ctx-title').value = '';
       $('ctx-article').value = '';
@@ -216,7 +292,7 @@ export function mountContextExam({loadReadings, phraseReadings, invalidate, edit
       dirty();
     }
     if (items && (mode === 'context' || !hasCustomDraft)) applyTargets(items);
-    if (story && lessonStory?.id !== story.id && !hasCustomDraft) useLessonStory();
+    if (autoFill && story && lessonStory?.id !== story.id && !hasCustomDraft) useLessonStory();
     $('ctx-use-lesson-story').hidden = !story || lessonStory?.id === story.id;
     sourceLabel();
     if (mode === 'context') onLessonChange?.(!!lessonMeta);
@@ -225,6 +301,7 @@ export function mountContextExam({loadReadings, phraseReadings, invalidate, edit
     const story = findLessonStory(lessonMeta);
     if (!story) return;
     lessonStory = story;
+    restoredStoryId = null;
     sample = null;
     $('ctx-title').value = story.title;
     $('ctx-article').value = story.paragraphs.join('\n');
@@ -276,8 +353,10 @@ export function mountContextExam({loadReadings, phraseReadings, invalidate, edit
     $('word-exam-panel').hidden=mode==='context';
     panel.hidden=mode!=='context';
     dirty();
-    if (mode==='context' && lessonMeta) applyLesson(lessonMeta);
-    else onLessonChange?.(false);
+    if (mode==='context') {
+      loadLessonStories();
+      if (lessonMeta) applyLesson(lessonMeta);
+    } else onLessonChange?.(false);
   }));
   function refreshReadings() {
     const scope = checkedLessonScope();

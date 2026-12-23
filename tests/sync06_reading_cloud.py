@@ -11,19 +11,25 @@ from r11p_google import QuietHandler
 from r11ux_family_browser import CHILD_A, CHILD_B, FAMILY_A, OWNER_A, PROJECT, SDK, SDK_FIXTURE
 
 
-def exercise(browser, base):
+def exercise(browser, base, *, retry_from_tool=False):
     records = {child: {"revision": 0, "snapshot": None} for child in (CHILD_A, CHILD_B)}
     saves, errors, dialogs = [], [], []
     reject_saves = False
     held_saves = []
     hold_save = False
     accept_dialog = True
+    block_catalog = False
+    catalog_attempts = []
     headers = {"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "x-fixture-owner",
                "Access-Control-Allow-Methods": "POST, OPTIONS"}
 
     def intercept(route):
         request = route.request
         if request.url.startswith(base + "/"):
+            if request.url == base + "/reading-lessons.js":
+                catalog_attempts.append(block_catalog)
+                if block_catalog:
+                    return route.abort()
             return route.continue_()
         if request.url == SDK:
             return route.fulfill(content_type="text/javascript", headers=headers, body=SDK_FIXTURE)
@@ -160,11 +166,33 @@ def exercise(browser, base):
     assert values_match(legacy_a) and values_match(legacy_b)
     assert page.evaluate("completed.size === questions.length && selectedAnswers.size === questions.length")
     # The retry can occur after reloading. Retirement is tied to acknowledgement of the draft.
-    reject_saves = False
-    page.reload()
+    if retry_from_tool:
+        block_catalog = True
+        catalog_count = len(catalog_attempts)
+        count = len(saves)
+        page.goto(base + "/tools/chinese-worksheet/")
+        wait("s.phase === 'offline' && s.queued")
+        assert len(catalog_attempts) > catalog_count and catalog_attempts[-1] is True
+        assert len(saves) == count and not cloud()
+        assert values_match(legacy_a) and values_match(legacy_b)
+        block_catalog = False
+        reject_saves = False
+        page.evaluate("EduFamilySync.sync()")
+    else:
+        reject_saves = False
+        page.reload()
     ready()
     assert len(cloud()[slug]["completed"]) == 4
     assert values_match(dict.fromkeys(legacy_a)) and values_match(legacy_b)
+    if retry_from_tool:
+        assert catalog_attempts[-1] is False and len(saves) == count + 1
+        page.goto(url)
+        ready()
+        resume.click()
+        expect(page.locator("#reading-progress")).to_contain_text("四題都完成了")
+        assert not errors, errors
+        context.close()
+        return
 
     # Even with a conflicting stale local value, the cloud supplies the displayed progress.
     legacy_a = seed([(slug, scope_a, False)])

@@ -60,3 +60,15 @@ projection superseded them. History only; not current state.
 - 傳到電腦接續候選 <!-- memory_record_projection:active-task-summary:18d351e5dd6fd6c07b57a0cc8907f7a0e2a77bc2871ceed70c2030cd02e0fb32 -->
 
 - 國字練習紙回訪位移修正 <!-- memory_record_projection:active-task-summary:634c89469dc392586ad5e6e501899d43036207659bf7a0b6f912a34650b3c3fd -->
+
+- READ-Q-03 第六輪候選 <!-- memory_record_projection:active-task-summary:fb88cf79215760b809743f13a06b5466f4f11b4db4a628d1fbf3a8f0a28bd4be -->
+
+- 發布量測報表與比較模板 <!-- memory_record_projection:active-task-summary:7cde30555ae3deca9e6e966a5380e3faf9725b974f181355bf1bb94b1e2174ec -->
+
+- 傳到電腦與接續上次的邊界修正 <!-- memory_record_projection:active-task-summary:f767cc11ce4fe744b3e4a24408a37a6099f3e21cafa470897898834bf0ad0e7a -->
+
+- 練習紙聲調修正與 PDF 驗收包 <!-- memory_record_projection:active-task-summary:4e1230e19394aedd684b848f159c395ef113a127391716ac1fcbea4b6e831121 -->
+
+- 工具頁按需載入大資料 <!-- memory_record_projection:active-task-summary:5ad23a5fd82e71b5eddac9a695c64178e3db168f32006781be9856904c2dab15 -->
+
+- 通用搜尋字文案 <!-- memory_record_projection:active-task-summary:20e86bc7ef2c2b1e5183320732e91cb752e907575fe5582c860665e07bd5d51f -->

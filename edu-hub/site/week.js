@@ -295,8 +295,9 @@
         document.head.append(script);
       });
       const progress = typeof ReadingProgress !== "undefined" ? Promise.resolve()
-        : load("/reading-lessons.js").then(() => load("/reading-progress.js"));
-      readingHelpers = progress.then(() => window.ReadingLocalProgress || load("/reading-local-progress.js"));
+        : import("/reading-helpers.js").then(({loadReadingProgress}) => loadReadingProgress());
+      readingHelpers = progress.then(() => window.ReadingLocalProgress || load("/reading-local-progress.js"))
+        .catch(error => { readingHelpers = null; throw error; });
     }
     return readingHelpers;
   }
