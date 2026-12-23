@@ -1,0 +1,2170 @@
+{
+ "date": "2026-12-22",
+ "model": "gpt-6.1-terra medium",
+ "rounds": 2,
+ "questions": 240,
+ "bothCorrect": 233,
+ "uniqueLongestCorrect": 113,
+ "items": [
+  {
+   "slug": "bookshelf",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "G",
+   "round2": true,
+   "round2Basis": "G",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "bookshelf",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "bookshelf",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "bookshelf",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "lost-glove",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "lost-glove",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "lost-glove",
+   "question": 3,
+   "round1": false,
+   "round1Basis": "G",
+   "round2": true,
+   "round2Basis": "G",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "lost-glove",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "seed-cup",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "seed-cup",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "seed-cup",
+   "question": 3,
+   "round1": false,
+   "round1Basis": "W",
+   "round2": false,
+   "round2Basis": "W",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "seed-cup",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "rainy-game",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "G",
+   "round2": true,
+   "round2Basis": "G",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "rainy-game",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "rainy-game",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "rainy-game",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "shadow",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "shadow",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "shadow",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "shadow",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "magnet",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "magnet",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "magnet",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "magnet",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "water-drops",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "water-drops",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "water-drops",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "water-drops",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "seeds-travel",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "seeds-travel",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "seeds-travel",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "seeds-travel",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "library-sign",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "G",
+   "round2": false,
+   "round2Basis": "G",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "library-sign",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "library-sign",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "library-sign",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "rain-preparation",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "rain-preparation",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "rain-preparation",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "rain-preparation",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "plant-care",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "plant-care",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "plant-care",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "plant-care",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "crosswalk",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "crosswalk",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "crosswalk",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "crosswalk",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "low-story",
+   "question": 1,
+   "round1": false,
+   "round1Basis": "G",
+   "round2": true,
+   "round2Basis": "G",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "low-story",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "low-story",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "G",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "low-story",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "low-science",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "low-science",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "low-science",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "low-science",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "low-life",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "low-life",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "low-life",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "low-life",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "middle-story",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "G",
+   "round2": true,
+   "round2Basis": "G",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "middle-story",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "middle-story",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "middle-story",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "middle-science",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "G",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "middle-science",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "middle-science",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "middle-science",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "middle-life",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "middle-life",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "middle-life",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "middle-life",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "high-story",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "high-story",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "high-story",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "high-story",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "high-science",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "high-science",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "high-science",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "high-science",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "high-life",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "high-life",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "high-life",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "high-life",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "ants-on-the-path",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "G",
+   "round2": true,
+   "round2Basis": "G",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "ants-on-the-path",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "ants-on-the-path",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "ants-on-the-path",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "market-morning-note",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "market-morning-note",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "market-morning-note",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "market-morning-note",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "school-lunch-containers",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "school-lunch-containers",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "school-lunch-containers",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "school-lunch-containers",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "moon-changing-face",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "moon-changing-face",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "moon-changing-face",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "moon-changing-face",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "park-map-mystery",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "G",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "park-map-mystery",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "park-map-mystery",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "park-map-mystery",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "typhoon-family-plan",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "typhoon-family-plan",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "typhoon-family-plan",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "typhoon-family-plan",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "feather-fossil-clues",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "feather-fossil-clues",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "feather-fossil-clues",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "feather-fossil-clues",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "teamwork-listening",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "G",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "teamwork-listening",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "teamwork-listening",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "teamwork-listening",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "fair-stall-budget",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "G",
+   "round2": false,
+   "round2Basis": "G",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "fair-stall-budget",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "fair-stall-budget",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "fair-stall-budget",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "fiddler-crab-wetland",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "fiddler-crab-wetland",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "fiddler-crab-wetland",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "fiddler-crab-wetland",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "lantern-night-walk",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "G",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "lantern-night-walk",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "lantern-night-walk",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "lantern-night-walk",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "paper-cup-sorting",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "paper-cup-sorting",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "paper-cup-sorting",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "paper-cup-sorting",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "solar-panel-cloudy-day",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "solar-panel-cloudy-day",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "solar-panel-cloudy-day",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "solar-panel-cloudy-day",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "library-bookmark-code",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "library-bookmark-code",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "library-bookmark-code",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "G",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "library-bookmark-code",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "check-online-news",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "check-online-news",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "check-online-news",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "check-online-news",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "rice-terrace-water",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "rice-terrace-water",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "rice-terrace-water",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "rice-terrace-water",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "hakka-oil-paper-umbrella",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "hakka-oil-paper-umbrella",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "hakka-oil-paper-umbrella",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "hakka-oil-paper-umbrella",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "school-bus-seat-safety",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "school-bus-seat-safety",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "school-bus-seat-safety",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "school-bus-seat-safety",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "taiwan-elephant-fossil",
+   "question": 1,
+   "round1": false,
+   "round1Basis": "K",
+   "round2": false,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "taiwan-elephant-fossil",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "taiwan-elephant-fossil",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "taiwan-elephant-fossil",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "class-debate-homework",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "class-debate-homework",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "class-debate-homework",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "class-debate-homework",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "urban-heat-island-trees",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "urban-heat-island-trees",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "urban-heat-island-trees",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "urban-heat-island-trees",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "taiwan-train-signal",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "taiwan-train-signal",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "taiwan-train-signal",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "taiwan-train-signal",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "silkworm-cocoon-diary",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "silkworm-cocoon-diary",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "silkworm-cocoon-diary",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "silkworm-cocoon-diary",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "class-library-rules",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "G",
+   "round2": true,
+   "round2Basis": "G",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "class-library-rules",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "class-library-rules",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "class-library-rules",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "taiwan-earthquake-drill",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "taiwan-earthquake-drill",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "taiwan-earthquake-drill",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "taiwan-earthquake-drill",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "moon-phase-calendar",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "moon-phase-calendar",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "moon-phase-calendar",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "moon-phase-calendar",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "taiwan-black-bear-habitat",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "taiwan-black-bear-habitat",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "taiwan-black-bear-habitat",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "taiwan-black-bear-habitat",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "brush-teeth-timer",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "brush-teeth-timer",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "brush-teeth-timer",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "brush-teeth-timer",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "taiwan-night-market-map",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "taiwan-night-market-map",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "taiwan-night-market-map",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "G",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "taiwan-night-market-map",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "ocean-tide-schedule",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "ocean-tide-schedule",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "G",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "ocean-tide-schedule",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "ocean-tide-schedule",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "raincoat-and-boots",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "raincoat-and-boots",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "raincoat-and-boots",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "raincoat-and-boots",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "magnifying-glass-leaf",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "magnifying-glass-leaf",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "magnifying-glass-leaf",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "magnifying-glass-leaf",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "plastic-free-picnic",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "G",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "plastic-free-picnic",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "plastic-free-picnic",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "plastic-free-picnic",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "triceratops-paper-mask",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "G",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "triceratops-paper-mask",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "triceratops-paper-mask",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "triceratops-paper-mask",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "blank-side-for-sketches",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "G",
+   "round2": true,
+   "round2Basis": "G",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "blank-side-for-sketches",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "blank-side-for-sketches",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "blank-side-for-sketches",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "fossil-footprint-spacing",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "G",
+   "round2": true,
+   "round2Basis": "G",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "fossil-footprint-spacing",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "fossil-footprint-spacing",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "fossil-footprint-spacing",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "backstage-rain-sound",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "G",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "backstage-rain-sound",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "G",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "backstage-rain-sound",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "backstage-rain-sound",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "temple-roof-porcelain-bird",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "temple-roof-porcelain-bird",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "temple-roof-porcelain-bird",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "temple-roof-porcelain-bird",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "recording-for-the-pair",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "G",
+   "round2": false,
+   "round2Basis": "G",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "recording-for-the-pair",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": true
+  },
+  {
+   "slug": "recording-for-the-pair",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "correctUniqueLongest": false
+  },
+  {
+   "slug": "recording-for-the-pair",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "K",
+   "round2": true,
+   "round2Basis": "K",
+   "correctUniqueLongest": false
+  }
+ ]
+}
