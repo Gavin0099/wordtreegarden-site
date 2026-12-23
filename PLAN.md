@@ -2,7 +2,7 @@
 <!-- governance-baseline: overridable -->
 <!-- baseline_version: 1.0.0 -->
 
-> **最後更新**: 2026-12-22
+> **最後更新**: 2026-12-23
 > **Owner**: Gavin0099
 > **Freshness**: Sprint (7d)
 
@@ -15,36 +15,43 @@
 
 ## Active Sprint
 
-### RELEASED
+### RELEASED（2026-12-23，正式站）
 
-- `family-beta` HEAD `89455ca`，Run #50786944534 PASS；A01 正式站 Smoke PASS（0 pageerror）。
-- PR #80：GA4 opt-out 跨分頁與讀取 fail-closed；PR #81：READ-TW02 閱讀 Roadmap 與自動品質檢查；PR #82：Facebook 粉絲團與英文學習入口。
-- PR #83：首批 3 篇新閱讀文章，上線後全站 24 篇；PR #79：300 字國小英文基礎教材庫，36 包及主題／年段篩選。
+- `main` `d88cafb`，部署 Run #51227259614 成功；正式站 337 個檔案與該次建置逐一相同。
+- 插畫（owner 於 2026-12-23 看圖核准）：中文閱讀 39/60 篇（PR #105、#108、#109）；英文情境短文 6/6 篇（PR #107）。
+- 閱讀 60 篇：PR #83、#86、#89、#92、#95、#99、#101；主題篩選 PR #87。
+- 閱讀進度家庭同步涵蓋全部文章：PR #93、#100、#102（SYNC-05／06）。
+- 國小英文：基礎字庫 PR #79、句型 PR #88／#91、情境短文考卷 PR #94／#98。
+- 科學圖解：PR #97。效能：PR #85（PERF-03）。
+- 列印時隱藏安裝提示：PR #103。登入較慢時不再永久誤報失敗：PR #104。
+- GA4 opt-out 與讀取 fail-closed：PR #80；2026-12-23 在正式站確認預設送出一筆 `page_view` 且不含非白名單參數，opt-out 與 DNT 下完全不載入；GA4 後台是否收到仍由 owner 查看。
+- `english-vocab-trainer`：PR #605、#606、#608、#609 已合併（句子重組狀態機、介面與今日學習入口）。
 
-### MERGED TO MAIN（整合收斂，待最終 family-beta 部署與 Smoke）
+### CANDIDATE（尚未合併）
 
-- PR #85（PERF-03）：解除首頁、閱讀與考卷頁 `<head>` 中 `family-bootstrap.js` 同步阻塞並接入 CI。
-- PR #86（READ-TW06-A）：閱讀擴至 30 篇，24/24 盲解 PASS。
-- PR #89（READ-TW06-B）：閱讀擴至 36 篇，24/24 盲解 PASS。
-- PR #92（READ-TW06-Q／READ-TW06-C）：鎖定前 35 篇閱讀陣列 SHA-256 指紋，並擴充至 42 篇（低 16／中 13／高 13），24/24 獨立盲解 PASS。
-- PR #87（READ-TW07）：圖書館九大主題組合篩選及舊 21 篇主題映射，已接入 CI。
-- PR #88（EN-TW07-A/B/Q）：12 主題、60 句原創國小英文基礎句型資料與規格，已接入 CI。
-- PR #91（EN-TW07-C1/C2）：60 句國小英文基礎句型接入聽寫／拼字／單字卡工具與 A4 PDF，獨立複審修補後已接入 CI。
+- 閱讀圖書館版面位移 PR #111（PERF-08）：與 60 張插畫合併後的手機模擬 CLS 0.4531 → 0；待 owner 核准合併。
+- 最後 21 篇中文閱讀插畫 PR #113（7 張）、#114（14 張，疊在 #113 上）：合併後 60/60；Claude 逐張審查通過，待 owner 看圖核准。手機首次開啟圖書館的圖片量不變，單篇首圖約多 80KB。
+- 閱讀題目版本化 PR #112（READ-Q-V01／V02）：新舊題目的進度分開保存，現有文章與舊進度不變。
+- 閱讀題第二版 PR #116（READ-Q-V03，疊在 #112 上，含 #106 的候選題）：六篇 24 題；有文章的模型作答 24/24，不看文章兩輪答對 16、14 題（隨機約 8 題）。第一版進度保留；尚無真實學生資料。
+- The Red Hat 繪本共享 PR #96：預覽與可列印的 A4 教材 PDF 已完成；使用權利未確認，不公開。
+- 官網直接發布 PR #61：落後 `main`，需重新固定來源 commit、重建清冊與雜湊並重跑 CI。
 
-### CANDIDATE / WAIT_OWNER（跨 Repo）
+### WAIT_OWNER
 
-- `english-vocab-trainer` PR #605（Ref #560）：M1（1,210 單元測試）、M4-1 未知欄位保留修補及 M2／M4 規格，已對帳最新 `main` `ee90e666`，待完整 Governance Gate 通過。
-- `english-vocab-trainer` PR #606（Ref #560，stacked on #605）：`M4-3-A` 句子重組純 TypeScript 狀態機與單元測試（零修改 `ios/`）；`applyHint` 提示語意留待 `M4-3-B/C` 與 iOS 對齊，不宣稱為完整句子重組上線。
+- 看圖核准最後 21 張中文閱讀插畫（PR #113、#114）。
+- 是否採用閱讀題第二版（PR #116）。
+- iPhone／LINE 真機驗收：[清單](docs/acceptance/iphone-line-checklist.md)。
+- The Red Hat 使用權利、公開 Hub 的教材授權。
+- `english-vocab-trainer` M4-3-D2：HOLD（owner，2026-10-09），句子重組不寫入學習紀錄。
 
 ## Backlog
 
 以下為 PENDING，並非已完成：
 
-- 真機驗收：owner 在 iPhone Safari 確認列印與 PDF；Chromium 不代替真機。
-- Issue #84 網站效能：PR #85 上線後重跑相同條件正式站 TTFB／LCP 前後量化比對（PERF-05），並評估 Cloudflare（PERF-04）；不提前關閉 #84。
-- 中文閱讀：補齊新增文章專屬插畫（READ-TW03-B，目前採文字卡 fallback），持續推進 42 → 48 → 54 → 60 篇（READ-TW06-D/E/F）。
-- 國小英文：專屬句型填空與紙本驗收（EN-TW07-C3/C4）、依主題字包與句型生成英文情境短文考卷（EN-TW07-D1/D2），不誤稱出版社課本。
-- 英文 PWA（#560）：M4-3-B/C 句子重組 React UI 與提示語意對齊、M4-2 自然拼讀移植、M2-B1-R Firebase 外部環境確認與隔離 Preview、實體裝置驗收；不加遊戲。
+- Issue #84 網站效能：圖書館版面位移修正（PERF-08）在 PR #111，尚未合併；國語考卷選課區載入時仍有位移。PERF-04 Cloudflare 尚未決定，不提前關閉 #84。
+- 中文閱讀：文章數維持 60 篇，不再擴充。
+- 閱讀題：採用後收集真實作答情形；兩輪盲測仍都答對的 14 題列為後續修訂候選。
+- 英文 PWA（#560）：M4-2 自然拼讀移植、M2-B1-R Firebase 外部環境確認與隔離 Preview、實體裝置驗收；不加遊戲。
 
 ## Release Gates
 
@@ -65,6 +72,7 @@
 
 ## Known Risks
 
+- 2026-12-23：閱讀進度以文章 slug 為唯一位置。若直接替換題目，儲存或清除新版作答會覆寫或刪除孩子的舊紀錄（`tests/read_q_version_compat.test.mjs`，PR #106）。
 - 2026-12-20 的 Issue #15 派工曾涵蓋 PUB-02、W7-INT、教材授權、真機驗收、量測與 SEO；當時 #62 疊在 #60 上，#60 有衝突及 CI 失敗。這是歷史狀態，不能推定目前仍被擋或已解除。
 - 真機 iPhone Safari 列印與 PDF 只能由 owner 驗收，Chromium 結果不能代替。
 - 共用程式若多個 agent 同時修改會互相覆蓋；同一時間只允許一個整合者。

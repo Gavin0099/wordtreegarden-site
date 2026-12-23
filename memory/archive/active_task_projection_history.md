@@ -32,3 +32,5 @@ projection superseded them. History only; not current state.
 - ART-W10 七張插畫完成複審（46/60），待 Owner 看圖核准 <!-- memory_record_projection:active-task-summary:0116702cf791d741f7583d537989927e3132787b885a022d6ce1b5161fad8858 -->
 
 - 中文閱讀插畫 21 張完成複審（60/60），待 Owner 看圖核准 <!-- memory_record_projection:active-task-summary:cf6444e09bdf21d18800a041d38c71a79ec37d6026e4db19d2cbb863604bdeb4 -->
+
+- READ-Q-V03 24 題第二版完成複審，待 Owner 決定採用 <!-- memory_record_projection:active-task-summary:9a8245c30f125058995c0ab6558910e2e0a5f3fb1c97eb34374319c83eb50d02 -->
