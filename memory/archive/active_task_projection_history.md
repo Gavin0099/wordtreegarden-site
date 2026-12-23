@@ -56,3 +56,5 @@ projection superseded them. History only; not current state.
 - 閱讀題第三批網站候選 <!-- memory_record_projection:active-task-summary:e0aa69d3e74e0456ec61217c90f80cc40fc5323d803047e46d01692cce0a539c -->
 
 - 考卷版面跳動修正候選 <!-- memory_record_projection:active-task-summary:373671a4f395688bf406e2ad455b7704702b2a0f287cdc3b500c7438e66a6881 -->
+
+- 傳到電腦接續候選 <!-- memory_record_projection:active-task-summary:18d351e5dd6fd6c07b57a0cc8907f7a0e2a77bc2871ceed70c2030cd02e0fb32 -->
