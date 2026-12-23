@@ -25,7 +25,7 @@ export function readLastLessonChoice() {
     const raw = localStorage.getItem(lastChoicePrefix + identity);
     if (!raw || raw.length > 4096) return null;
     const record = JSON.parse(raw);
-    return validChoice(record) ? record : null;
+    return validChoice(record) && record.savedDate <= new Date().toISOString().slice(0, 10) ? record : null;
   } catch { return null; }
 }
 
