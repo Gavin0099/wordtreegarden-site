@@ -32,20 +32,22 @@ self.addEventListener('fetch', event => {
   if (url.pathname === '/lesson-catalog.js') return;
   if (url.pathname !== '/account/family-bootstrap.js' && /^\/(?:account|workbench|english-trial|beta|api|teacher|photo)(?:\/|$)/i.test(url.pathname) || url.pathname === '/sync.html') return;
   if (!allowed.has(url.pathname)) return;
-  const knownQuery = (url.pathname === '/zh-worksheet/index.html' && url.search === '?local=1') ||
+  const storyRetry = url.pathname === '/context-exam-lesson-stories.js' && /^\?retry=[1-9]\d*$/.test(url.search);
+  const knownQuery = storyRetry || (url.pathname === '/zh-worksheet/index.html' && url.search === '?local=1') ||
     (url.pathname === '/zh-worksheet/embedded.html' && url.search === '?local=1') ||
     (url.pathname === '/zh-worksheet/script.js' && url.search === '?mode=public-manual') ||
     (url.pathname === '/zh-worksheet/embedded-script.js' && url.search === '?mode=public-manual') ||
     (url.pathname === '/zh-worksheet/worksheetHome.js' && url.search === '?mode=public-manual');
   if (url.search && !knownQuery) return;
+  const cacheKey = storyRetry ? url.pathname : url.href;
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     try {
       const response = await fetch(url.href, {credentials: 'omit', redirect: 'error'});
-      if (safe(response, url.pathname)) await cache.put(url.href, response.clone());
+      if (safe(response, url.pathname)) await cache.put(cacheKey, response.clone());
       return response;
     } catch (error) {
-      const cached = await cache.match(url.href) || (knownQuery ? await cache.match(url.pathname) : null);
+      const cached = await cache.match(cacheKey) || (knownQuery && !storyRetry ? await cache.match(url.pathname) : null);
       if (cached) return cached;
       throw error;
     }

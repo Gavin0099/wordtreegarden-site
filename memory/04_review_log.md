@@ -356,6 +356,17 @@
 - Next action: 等 owner 核准合併與真機、紙本驗收
 - PLAN reconciliation: `not_applicable`
 
+<!-- memory_record_projection:review-log:5ad23a5fd82e71b5eddac9a695c64178e3db168f32006781be9856904c2dab15 -->
+### Canonical memory checkpoint — cli-20261224-003630
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `5ad23a5fd82e71b5eddac9a695c64178e3db168f32006781be9856904c2dab15`
+- Commit binding: `e3af49d092a096965ef0fc440f5fbe7e12fdf710` (bound)
+- Record: 情境短文改按需載入；工具頁不載閱讀資料；離線閱讀保留
+- Validation boundary: perf09、ctx07、d3b_site_pwa、sync06、perf03 通過
+- Next action: 等 owner 核准合併
+- PLAN reconciliation: `not_applicable`
+
 <!-- memory_record_projection:review-log:20e86bc7ef2c2b1e5183320732e91cb752e907575fe5582c860665e07bd5d51f -->
 ### Canonical memory checkpoint — cli-20261224-003700
 

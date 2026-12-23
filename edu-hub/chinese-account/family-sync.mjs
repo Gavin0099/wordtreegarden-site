@@ -1,6 +1,7 @@
 import { deploymentCloud } from "./cloudConfig.js";
 import { finishGoogleFlow, googleIdentity, readGoogleCallback, startGoogleFlow, takeGoogleFlow } from "./googleAuth.js";
 import { createIndexedDbQueueStorage } from "./indexedDbQueueStorage.js";
+import { loadReadingProgress } from "/reading-helpers.js";
 
 const SDK = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/+esm";
 const changeEvent = "edu-family-sync-changed";
@@ -355,6 +356,12 @@ export async function initialize(bridge) {
           }
           if (state.draft) {
             const {base, id, snapshot} = state.draft;
+            const legacy = state.draft.legacyReading;
+            if (legacy?.session === scope.session && Object.keys(legacy.entries).length) {
+              // An unavailable catalog must leave the draft and its local originals intact.
+              try { await loadReadingProgress(); }
+              catch { throw Object.assign(connectionError(), {retry:true}); }
+            }
             try {
               check();
               const revision = await rpc("hub_save_child_v1", {p_family_id:scope.family, p_child_id:scope.child,
@@ -371,9 +378,9 @@ export async function initialize(bridge) {
             const cloud = await getCloud(scope, check);
             // A retry or reload can acknowledge this draft. Only retire the unchanged values
             // captured from this exact browser scope, after the provider acknowledges the write.
-            if (state.draft.legacyReading?.session === scope.session) {
+            if (legacy?.session === scope.session) {
               check();
-              for (const [readingKey, raw] of Object.entries(state.draft.legacyReading.entries)) {
+              for (const [readingKey, raw] of Object.entries(legacy.entries)) {
                 if (!ReadingProgress.resolveKey(readingKey)?.current) continue;
                 const key = ReadingProgress.localKey(readingKey, readingLocalScope(scope));
                 if (localStorage.getItem(key) === raw) localStorage.removeItem(key);
