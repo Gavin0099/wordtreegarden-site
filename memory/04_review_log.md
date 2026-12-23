@@ -168,3 +168,14 @@
 - Validation boundary: 本機 Chrome：check_site_build、Node、read_tw07_library_filters、wavec_reading_ui（60 張縮圖 390/1280px）、wavee_seo_discovery、d3b_site_pwa exit 0；清冊雜湊一致
 - Next action: Owner 看圖核准
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:9a8245c30f125058995c0ab6558910e2e0a5f3fb1c97eb34374319c83eb50d02 -->
+### Canonical memory checkpoint — cli-20261223-143228
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `9a8245c30f125058995c0ab6558910e2e0a5f3fb1c97eb34374319c83eb50d02`
+- Commit binding: `5651c98` (bound)
+- Record: READ-Q-V03：六篇 24 題以 questionVersion 2 接入；第一版題組存為測試 fixture，舊進度逐位元組保留。Claude 複審換掉一個有爭議的干擾項、統一一題選項用詞，並重跑盲測
+- Validation boundary: 有文章盲測 24/24、無歧義；Node 47/47；本機 Chrome：題目版本升級、閱讀、圖書館、funnel07、PWA、SEO、家庭正式版、SYNC-06、lifecycle、recovery、learning exit 0
+- Next action: Owner 決定是否採用；先合併 PR 112 與 106
+- PLAN reconciliation: `not_applicable`

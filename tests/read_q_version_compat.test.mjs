@@ -5,7 +5,7 @@ import { runInNewContext } from 'node:vm';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 const lessons = JSON.parse(read('../edu-hub/site/reading-lessons.js').split('const readingLessons = ')[1].trim().slice(0, -1));
-const candidate = JSON.parse(read('../docs/reading-quality/read-q-candidates-02.json'));
+const originalQuestions = JSON.parse(read('./fixtures/read-q-v1-questions.json'));
 const progressSource = read('../edu-hub/site/reading-progress.js');
 const localSource = read('../edu-hub/site/reading-local-progress.js');
 const owners = ['guest', 'child-a', 'child-b'];
@@ -21,13 +21,14 @@ function browserStorage() {
   };
 }
 
-function fixture(candidateLesson) {
-  const { slug } = candidateLesson;
+function fixture(slug) {
   const readingLessons = structuredClone(lessons);
   const lesson = readingLessons.find(item => item.slug === slug);
-  const original = lesson.questions;
-  const { contentVersion } = lesson;
-  const revised = candidateLesson.questions;
+  const { questions: revised, questionVersion } = lesson;
+  const original = originalQuestions[slug];
+  assert.equal(questionVersion, 2);
+  lesson.questions = original;
+  delete lesson.questionVersion;
   const localStorage = browserStorage();
   const sessionStorage = browserStorage();
   const window = new EventTarget();
@@ -46,16 +47,16 @@ function fixture(candidateLesson) {
   window.EduFamilyLearning = {
     active: () => child !== null,
     selection: () => ({ owner: 'test-owner', session: 'test-session', family: 'test-family', child }),
-    // Emulate the Family store's single reading[slug] slot per child. No sync or network.
+    // Keep synthetic snapshots per child, using the same persisted keys and payloads as Family.
     store: {
       curriculumPreference: () => null,
       readings: () => records.get(child),
-      saveReading(slug, raw, prior) {
+      saveReading(key, raw, prior) {
         const snapshot = records.get(child);
-        const current = snapshot[slug] ? JSON.stringify(snapshot[slug]) : null;
+        const current = snapshot[key] ? JSON.stringify(snapshot[key]) : null;
         assert.equal(prior, current, 'the write must target the selected child\'s prior value');
-        if (raw === null) delete snapshot[slug];
-        else snapshot[slug] = { ...progress.exportValue(slug, raw), source: 'original-reading' };
+        if (raw === null) delete snapshot[key];
+        else snapshot[key] = { ...progress.exportStoredValue(key, raw), source: 'original-reading' };
         return true;
       },
     },
@@ -72,7 +73,14 @@ function fixture(candidateLesson) {
 
   function useRevision(revisedVersion) {
     lesson.questions = revisedVersion ? revised : original;
-    lesson.contentVersion = revisedVersion ? contentVersion + 1 : contentVersion;
+    if (revisedVersion) lesson.questionVersion = questionVersion;
+    else delete lesson.questionVersion;
+  }
+
+  function stored(owner, key) {
+    if (owner === 'guest') return localStorage.getItem(`edu-reading-local-v1:guest:${key}`);
+    const value = records.get(owner)[key];
+    return value ? JSON.stringify(value) : null;
   }
 
   async function save(numberCorrect, active) {
@@ -90,18 +98,20 @@ function fixture(candidateLesson) {
     return value;
   }
 
-  return { slug, lesson, progress, select, useRevision, save };
+  return { lesson, progress, select, useRevision, save, stored };
 }
 
-async function seedOriginal(harness, fullyAnswered) {
-  const { slug, lesson, progress, select, save } = harness;
+async function seedOriginal(slug, harness, fullyAnswered) {
+  const { lesson, progress, select, save, stored } = harness;
   const saved = new Map();
+  assert.equal(progress.storageKey(slug), slug);
   for (const [index, owner] of owners.entries()) {
     select(owner);
     assert.equal(progress.readSaved(slug), null, `${owner} starts without another owner's record`);
     const count = fullyAnswered ? lesson.questions.length : index + 1;
     const value = await save(count, index);
     const raw = progress.readSaved(slug);
+    assert.equal(raw, stored(owner, slug));
     const readback = progress.parse(slug, raw).value;
     assert.deepEqual(structuredClone(readback.answers), value.answers);
     assert.deepEqual(structuredClone(readback.completed), value.completed);
@@ -112,22 +122,25 @@ async function seedOriginal(harness, fullyAnswered) {
   return saved;
 }
 
-for (const candidateLesson of candidate.lessons) {
+const adoptedSlugs = Object.keys(originalQuestions);
+for (const slug of adoptedSlugs) {
   for (const fullyAnswered of [true, false]) {
     const state = fullyAnswered ? 'completed' : 'in progress';
-    test(`${candidateLesson.slug}: switching versions preserves ${state} original records without resuming them`, async () => {
-      const harness = fixture(candidateLesson);
-      const { slug, lesson, progress, select, useRevision } = harness;
-      const saved = await seedOriginal(harness, fullyAnswered);
+    test(`${slug}: switching versions preserves ${state} original records without resuming them`, async () => {
+      const harness = fixture(slug);
+      const { lesson, progress, select, useRevision, stored } = harness;
+      const saved = await seedOriginal(slug, harness, fullyAnswered);
       const originalId = progress.identity(lesson);
 
       useRevision(true);
+      assert.equal(progress.storageKey(slug), `${slug}-q2`);
       assert.notEqual(progress.identity(lesson), originalId);
       for (const [owner, raw] of saved) {
         select(owner);
-        assert.equal(progress.readSaved(slug), raw, `${owner}: original bytes survive read-only switching`);
+        assert.equal(progress.readSaved(slug), null, `${owner}: no current-version record exists`);
+        assert.equal(progress.hasOlderEntry(slug), true);
         assert.throws(() => progress.parse(slug, raw), /^Error: invalid progress$/, `${owner}: cannot resume old answers`);
-        assert.equal(progress.readSaved(slug), raw, `${owner}: rejection leaves original bytes intact`);
+        assert.equal(stored(owner, slug), raw, `${owner}: rejection leaves original bytes intact`);
       }
 
       useRevision(false);
@@ -140,36 +153,38 @@ for (const candidateLesson of candidate.lessons) {
   }
 }
 
-// Adoption requirements. These assertions remain strict while the current storage only
-// has one slot per slug. Reading the revised questions is safe, but writing or clearing is not.
 for (const owner of owners) {
   for (const operation of ['save', 'clear']) {
-    test(`adoption: revised ${operation} must preserve the original record for ${owner}`, {todo: 'known gap: one progress slot per slug; fix before adopting revised questions'}, async () => {
-      const harness = fixture(candidate.lessons[0]);
-      const { slug, progress, select, useRevision, save } = harness;
-      const saved = await seedOriginal(harness, false);
+    test(`adoption: revised ${operation} preserves the original record for ${owner}`, async () => {
+      for (const slug of adoptedSlugs) {
+        const harness = fixture(slug);
+        const { progress, select, useRevision, save, stored } = harness;
+        const saved = await seedOriginal(slug, harness, false);
+        const key = `${slug}-q2`;
 
-      useRevision(true);
-      select(owner);
-      if (operation === 'save') {
-        const value = await save(1, 0);
-        assert.equal(progress.parse(slug, progress.readSaved(slug)).value.contentId, value.contentId);
-      } else {
-        await progress.saveStored(slug, null, progress.entry(slug).prior);
+        useRevision(true);
+        select(owner);
+        assert.equal(progress.storageKey(slug), key);
         assert.equal(progress.readSaved(slug), null);
+        const value = await save(1, 0);
+        const revised = progress.readSaved(slug);
+        assert.equal(revised, stored(owner, key));
+        const expected = owner === 'guest' ? value : { ...value, source: 'original-reading' };
+        assert.deepEqual(JSON.parse(revised), expected);
+        assert.deepEqual(structuredClone(progress.parse(slug, revised).value), expected);
+        for (const [other, raw] of saved) assert.equal(stored(other, slug), raw, `${slug}: save changed ${other}'s old record`);
+        if (operation === 'clear') {
+          await progress.saveStored(slug, null, progress.entry(slug).prior);
+          assert.equal(progress.readSaved(slug), null);
+        }
+        useRevision(false);
+        for (const [other, raw] of saved) {
+          select(other);
+          assert.equal(progress.readSaved(slug), raw, `${slug}: ${operation} changed ${other}'s old record`);
+          assert.deepEqual(structuredClone(progress.parse(slug, raw).value), JSON.parse(raw));
+          assert.equal(stored(other, key), other === owner && operation === 'save' ? revised : null);
+        }
       }
-
-      useRevision(false);
-      for (const [other, raw] of saved) {
-        if (other === owner) continue;
-        select(other);
-        assert.equal(progress.readSaved(slug), raw, `${operation} must leave ${other}'s original bytes intact`);
-      }
-      select(owner);
-      const restored = progress.readSaved(slug);
-      const observed = restored === null ? 'cleared' : 'replaced by revised progress';
-      assert.ok(restored === saved.get(owner), `${owner}: original record was ${observed} after revised ${operation}`);
-      assert.deepEqual(structuredClone(progress.parse(slug, restored).value), JSON.parse(saved.get(owner)));
     });
   }
 }
