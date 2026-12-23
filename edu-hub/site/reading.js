@@ -54,6 +54,10 @@ const paragraphsPerPage = 2;
 const pageCount = Math.ceil(paragraphElements.length / paragraphsPerPage);
 let active = 0;
 let pageIndex = 0;
+const readingBand = (lesson || bookshelfLesson).gradeBand;
+const readingEventProps = ['low', 'middle', 'high'].includes(readingBand) ? {band: readingBand} : {};
+let startedThisPage = false;
+let completionCounted = false;
 
 function showStory(shouldFocus) {
   app.dataset.stage = 'reading';
@@ -119,6 +123,10 @@ function checkAnswer() {
   const choice = selectedAnswers.get(active);
   if (choice === item.correct) {
     completed.add(active);
+    if (!completionCounted && completed.size === questions.length) {
+      completionCounted = true;
+      window.wtgTrack?.('reading_complete', readingEventProps);
+    }
     box.innerHTML = `<strong>找到了！</strong> ${item.why[choice]}<br>故事線索：「${item.evidence}」`;
   } else {
     completed.delete(active);
@@ -183,6 +191,10 @@ questionsEl.addEventListener('click', event => {
 questionsEl.addEventListener('change', event => {
   const option = event.target.closest('input[type=radio]');
   if (!option) return;
+  if (!startedThisPage) {
+    startedThisPage = true;
+    window.wtgTrack?.('reading_start', readingEventProps);
+  }
   selectedAnswers.set(active, Number(option.value));
   option.closest('.question').querySelector('.feedback').hidden = true;
   completed.delete(active);
@@ -274,6 +286,7 @@ if (!['student', 'parent'].includes(params.get('print')) && (!slug || lesson)) {
       selectedAnswers.clear(); completed.clear();
       saved.answers.forEach((answer, i) => { if (answer !== null) selectedAnswers.set(i, answer); });
       saved.completed.forEach(i => completed.add(i));
+      if (completed.size === questions.length) completionCounted = true;
       updateRecommendation();
       pageIndex = saved.page; active = saved.active;
       if (saved.stage === 'questions') showQuestion(); else { renderQuestions(); showStory(true); }

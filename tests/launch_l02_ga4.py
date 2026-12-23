@@ -12,13 +12,15 @@ import json, re, shutil, sys, tempfile, threading
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 site = Path(sys.argv[1]).resolve()
 channel = sys.argv[2] if len(sys.argv) > 2 else 'chromium'
 TEST_ID = 'G-TEST12345'
 SECRETS = ('SECRETCODE', 'FAMILYID', 'CHILDNAME', '小明', '%E5%B0%8F%E6%98%8E', 'textbook', '/groups/')
 GTM = 'googletagmanager.com'
+STORY = '/tools/english-story-exam/'
+READING = '/reading/low-story/'
 
 # --- static checks on the shipped build ---------------------------------------
 ga4 = (site / 'ga4.js').read_text(encoding='utf-8')
@@ -94,6 +96,16 @@ def layer(page):
     return page.evaluate('JSON.parse(JSON.stringify((window.dataLayer || []).map(a => Array.from(a))))')
 
 
+def action_hits(page):
+    return [e for e in layer(page) if e[0] == 'event' and e[1] != 'page_view']
+
+
+def open_questions(page):
+    while page.locator('#story-next').is_visible():
+        page.locator('#story-next').click()
+    page.locator('#story-questions').click()
+
+
 def assert_clean(entries):
     blob = json.dumps(entries, ensure_ascii=False)
     for secret in SECRETS:
@@ -161,13 +173,75 @@ try:
         assert not outside, outside
         print('PASS positive: tool page drops its query/hash; only schema props are forwarded; invalid events dropped')
 
+        page.goto(base + STORY + '?lesson=SECRETCODE#FAMILYID')
+        page.wait_for_function('() => window.__gtagLoaded === true')
+        assert not action_hits(page)
+        page.locator('#story-choice').select_option('my-pet-cat')
+        page.evaluate('() => { window.print = () => { window.printed = (window.printed || 0) + 1; }; }')
+        page.locator('#story-print').click()
+        page.wait_for_function('() => window.printed === 1')
+        page.locator('#story-with-answers').check()
+        page.locator('#story-print').click()
+        page.wait_for_function('() => window.printed === 2')
+        app = page.locator('footer a[href="/app/"]')
+        app.evaluate("a => a.addEventListener('click', event => event.preventDefault())")
+        app.click()
+        assert ['event', 'page_view', {'page_location': base + STORY, 'page_referrer': '', 'route': 'english_story_exam'}] in layer(page)
+        assert action_hits(page) == [
+            ['event', 'tool_generate', {'tool': 'en_story_exam'}],
+            ['event', 'print_request', {'tool': 'en_story_exam', 'method': 'print_dialog'}],
+            ['event', 'print_request', {'tool': 'en_story_exam', 'method': 'print_dialog'}],
+            ['event', 'app_click', {'target': 'app_page', 'from': 'english_story_exam'}],
+        ], action_hits(page)
+        assert_clean(layer(page))
+
+        page.goto(base + READING + '?child=CHILDNAME#SECRETCODE')
+        page.wait_for_function('() => window.__gtagLoaded === true')
+        open_questions(page)
+        assert not action_hits(page)
+        answers = page.evaluate('questions.map(item => item.correct)')
+        for i, answer in enumerate(answers):
+            question = page.locator(f'#question-{i + 1}')
+            question.locator('input').nth(answer).check()
+            question.locator('[data-check]').click()
+            if i < len(answers) - 1:
+                question.locator('[data-next]').click()
+        question.locator('[data-check]').click()
+        assert action_hits(page) == [
+            ['event', 'reading_start', {'band': 'low'}],
+            ['event', 'reading_complete', {'band': 'low'}],
+        ], action_hits(page)
+        assert ['event', 'page_view', {'page_location': base + READING, 'page_referrer': '', 'route': 'reading_article'}] in layer(page)
+        # The new schema drops arbitrary keys even if a caller tries to pass them.
+        page.evaluate("""wtgTrack('reading_start', {band: 'low', title: 'CHILDNAME',
+            slug: 'SECRETCODE', answer: '小明', correct: true, question: 1, child: 'CHILDNAME', family: 'FAMILYID'})""")
+        assert action_hits(page)[-1] == ['event', 'reading_start', {'band': 'low'}]
+        assert_clean(layer(page))
+        page.locator('#reading-progress-controls summary').click()
+        page.locator('[data-save]').click()
+        expect(page.locator('[data-resume]')).to_be_visible()
+        page.on('dialog', lambda dialog: dialog.accept())
+        page.reload()
+        page.locator('[data-resume]').click()
+        expect(page.locator('#reading-progress')).to_contain_text('四題都完成了')
+        question.locator('[data-check]').click()
+        assert not action_hits(page), action_hits(page)
+        assert not errors and not outside, (errors, outside)
+        print('PASS positive: story generation, both print modes, App click and reading hits carry only approved props; restored completion stays silent')
+
         for name, init in (('DNT', "Object.defineProperty(navigator, 'doNotTrack', {get: () => '1'});"),
                            ('GPC', "Object.defineProperty(navigator, 'globalPrivacyControl', {get: () => true});")):
             hits = []
-            p = context(browser, base, init=init, gtm=hits).new_page()
-            p.goto(base + '/tools/chinese-exam/')
-            p.wait_for_load_state('networkidle')
+            protected = context(browser, base, init=init, gtm=hits)
+            p = protected.new_page()
+            p.goto(base + STORY)
+            p.locator('#story-choice').select_option('my-pet-cat')
             assert not hits and p.evaluate('window.dataLayer === undefined'), (name, hits)
+            p.goto(base + READING)
+            open_questions(p)
+            p.locator('#question-1 input').first.check()
+            assert not hits and p.evaluate('window.dataLayer === undefined'), (name, hits)
+            protected.close()
         print('PASS negative: DNT and GPC load nothing from Google')
 
         # Opt-out switch on /privacy/: stops this page at once and every later page.
@@ -185,8 +259,12 @@ try:
         assert len([e for e in layer(p) if e[0] == 'event']) == before, 'event forwarded after opt-out'
         assert '已停止' in p.inner_text('#analytics-choice-status')
         hits.clear()
-        p.goto(base + '/tools/chinese-exam/')
-        p.wait_for_load_state('networkidle')
+        p.goto(base + STORY)
+        p.locator('#story-choice').select_option('my-pet-cat')
+        assert not hits and p.evaluate('window.dataLayer === undefined'), ('opted out', hits)
+        p.goto(base + READING)
+        open_questions(p)
+        p.locator('#question-1 input').first.check()
         assert not hits and p.evaluate('window.dataLayer === undefined'), ('opted out', hits)
         p.goto(base + '/privacy/')
         p.wait_for_load_state('networkidle')
@@ -257,6 +335,7 @@ try:
             p.wait_for_timeout(800)
             # Even a hand-injected adapter must stay inert because measure.js is a no-op here.
             p.add_script_tag(url=base + '/measure.js'); p.add_script_tag(url=base + '/ga4.js')
+            assert p.evaluate("wtgTrack('reading_complete', {band: 'low'})") is False
             p.wait_for_timeout(300)
             assert not hits and p.evaluate('window.dataLayer === undefined'), (route, hits)
         print('PASS negative: private routes', ', '.join(private), 'never load gtag, even with the adapter injected')

@@ -828,7 +828,7 @@ $('generate').addEventListener('click', () => {
     const lessonTag = summary.textContent.trim().slice(0, 32) || lastLessonLabel || '自訂詞語';
     renderRetestPanel(exam.questions.map(q => ({ word: q.word, readings: [...q.pronunciation], lessonLabel: lessonTag })), isRetest);
     $('status').dataset.tone = 'success';
-    window.wtgTrack?.('tool_generate', {tool: 'zh_exam', source: activeSource});
+    window.wtgTrack?.('tool_generate', {tool: 'zh_exam', source: isRetest ? 'review' : activeSource});
     $('status').textContent = `已產生 ${exam.count} 題。${words.length !== unique.length ? `已合併 ${words.length - unique.length} 筆相同詞語與注音。` : ''}請核對注音後列印。`;
     if (mobileLayout.matches && !isRetest) $('pages').closest('.result').scrollIntoView({block:'start'});
   } catch (error) { $('status').dataset.tone = 'error'; $('status').textContent = error.message; }

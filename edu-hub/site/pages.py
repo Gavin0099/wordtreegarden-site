@@ -435,8 +435,10 @@ def render_page(site, route, origin=None, *, static=False):
                             '<script defer src="/reading-local-progress.js"></script>\n</head>', 1)
         initial = initial.replace('</main>', '<p><a href="/teacher/vocabulary.html">班級詞庫、歷史考卷與錯題複習 →</a></p></main>')
     if not route:
-        actions = ('<p class="garden-actions" id="learning"><a class="wtg-action wtg-primary" href="#tools">開始製作練習單</a>'
-                   '<a class="wtg-action" href="#app-download">下載字樹花園 App</a></p>')
+        actions = ('<div class="garden-actions" id="learning"><a class="wtg-action wtg-primary" href="/tools/chinese-exam/"><strong>國語考卷</strong><small>選課出題，含注音與生字</small></a>'
+                   '<a class="wtg-action wtg-primary" href="/tools/chinese-worksheet/"><strong>國字練習紙</strong><small>筆順、注音、田字格</small></a>'
+                   '<a class="wtg-action" href="/resources/#english"><strong>英文練習</strong><small>單字、句型、聽寫、短文</small></a>'
+                   '<a class="wtg-action" href="/reading/library/"><strong>閱讀故事</strong><small>60 篇短文與題目</small></a></div>')
         app = ('<section class="home-app" id="app-download"><h2>字樹花園 App</h2>'
                '<p>在 iPhone 或 iPad 練習英文單字、聽音與拼字。</p><a class="wtg-text" href="/app/">字樹花園 App 介紹</a> '
                '<a class="wtg-text" href="https://apps.apple.com/tw/app/id6797821317">在 App Store 下載</a></section>')

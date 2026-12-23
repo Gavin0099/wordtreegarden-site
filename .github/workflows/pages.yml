@@ -185,6 +185,7 @@ jobs:
           python tests/launch_l02_ga4.py "$RUNNER_TEMP/hub" chromium
           python tests/funnel04_app_page.py "$RUNNER_TEMP/hub" chromium
           python tests/ux_cleanup_pr1.py "$RUNNER_TEMP/hub" chromium
+          python tests/home_mobile_entry.py "$RUNNER_TEMP/hub" chromium
           node --test tests/exam_word_to_phrase_unit.mjs
           python tests/exam_word_to_phrase.py "$RUNNER_TEMP/hub" chromium
           python tests/wave_a_polish.py "$RUNNER_TEMP/hub" chromium

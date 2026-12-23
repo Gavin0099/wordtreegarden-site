@@ -36,3 +36,7 @@ projection superseded them. History only; not current state.
 - READ-Q-V03 24 題第二版完成複審，待 Owner 決定採用 <!-- memory_record_projection:active-task-summary:9a8245c30f125058995c0ab6558910e2e0a5f3fb1c97eb34374319c83eb50d02 -->
 
 - PLAN 已對帳到 07f5b613；等待 owner 核准插畫與真機驗收 <!-- memory_record_projection:active-task-summary:a23eb697dbf82ced164a1e9a3fb866b253692f813f06f0d6d508551b3d5a4c1c -->
+
+- GROW-FIX-01~04、GROW-READ-01~02 完成並複審，草稿 PR 待擁有者核准 <!-- memory_record_projection:active-task-summary:a43b14db4441682d6bdd1c1c2a516ee0eb1595481acb3b3debdc52f0e34f982a -->
+
+- UX-HOME-M01/M02 完成並複審，草稿 PR 待擁有者核准 <!-- memory_record_projection:active-task-summary:d8e936b1de8e74b5ef49c2a6d368eef88b8a3ce95895e36ce04e19f3b520cbb3 -->

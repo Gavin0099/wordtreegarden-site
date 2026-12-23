@@ -11,7 +11,7 @@ from functools import partial
 from html.parser import HTMLParser
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qsl, parse_qs, urlsplit
+from urllib.parse import parse_qsl, parse_qs, urljoin, urlsplit
 from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -44,6 +44,19 @@ def head(rel):
 # ---- Static artifact checks -------------------------------------------------
 catalog = json.loads((site / 'resources.json').read_text(encoding='utf-8'))
 public_pages = [item['path'].strip('/') + '/index.html' if item['path'] != '/' else 'index.html' for item in catalog]
+measurement_exclusions = {
+    '/credits/': 'Attribution reference only, outside the measured tool and reading flows.',
+}
+measurement_paths = []
+for file in sorted(site.rglob('*.html')):
+    rel = file.relative_to(site).as_posix()
+    path = '/' + rel.removesuffix('index.html') if file.name == 'index.html' else '/' + rel
+    page_url = 'https://wordtreegarden.com' + path
+    if any(urlsplit(urljoin(page_url, src))[:3] == ('https', 'wordtreegarden.com', '/measure.js')
+           for src in head(rel).scripts):
+        measurement_paths.append(path)
+assert measurement_paths
+assert all(reason.strip() and path in measurement_paths for path, reason in measurement_exclusions.items())
 for rel in public_pages:
     page = head(rel)
     assert page.scripts.count('/measure.js') == 1, rel
@@ -125,9 +138,50 @@ def names(page):
     return [e['name'] for e in events(page)]
 
 
+def actions(page):
+    return [(event['name'], event['props']) for event in events(page) if event['name'] != 'pageview']
+
+
+def start_questions(page):
+    while page.locator('#story-next').is_visible():
+        page.locator('#story-next').click()
+    page.locator('#story-questions').click()
+
+
+def check_measurement_coverage(browser):
+    # Use the real built dispatcher at each built path without loading unrelated page assets.
+    context = browser.new_context(service_workers='block')
+    context.add_init_script(INIT)
+    page = context.new_page()
+    page.route('**/*', lambda route: route.fulfill(
+        content_type='text/html', body='<script src="/measure.js"></script>'
+    ) if route.request.is_navigation_request() else route.continue_())
+    try:
+        missing, routes = [], {}
+        for path in measurement_paths:
+            page.goto(base + path)
+            if path in measurement_exclusions:
+                assert page.evaluate('window.wtgTrack.enabled') is False and not events(page), path
+                continue
+            if page.evaluate('window.wtgTrack?.enabled') is not True or names(page) != ['pageview']:
+                missing.append(path)
+            else:
+                routes[path] = events(page)[0]['props']
+        assert not missing, f'Built pages load measure.js but are rejected by its allowlist: {missing}'
+        for path, props in routes.items():
+            expected_route = links['route_keys'].get(path)
+            if expected_route is None and re.fullmatch(r'/reading/[a-z0-9-]+/', path):
+                expected_route = links['route_keys']['/reading/<slug>/']
+            assert expected_route and props == {'route': expected_route}, (path, props)
+    finally:
+        context.close()
+    print('PASS coverage:', len(measurement_paths), 'built pages load measure.js;', len(measurement_exclusions), 'exclusions')
+
+
 try:
     with sync_playwright() as pw:
         browser = pw.chromium.launch(**({'channel': channel} if channel != 'chromium' else {}))
+        check_measurement_coverage(browser)
         context = browser.new_context(accept_downloads=True, service_workers='block')
         context.add_init_script(INIT)
         outside, posts, measure_loads = [], [], []
@@ -143,7 +197,7 @@ try:
         context.route('**/*', guard)
         page = context.new_page(); errors = []
         page.on('pageerror', lambda e: errors.append(str(e)))
-        page.on('dialog', lambda d: d.dismiss())
+        page.on('dialog', lambda d: d.accept())
 
         # Pageview keeps the path and valid UTM only; everything else in the URL is dropped.
         page.goto(base + '/?utm_source=line&utm_medium=social&utm_campaign=202701_grade1_exam&utm_content=home'
@@ -182,6 +236,32 @@ try:
                 ('tool_generate', {'tool': tool}), ('print_request', {'tool': tool, 'method': 'print_dialog'})], events(page)
             assert page.locator(f'.print-brand-footer img[src="/assets/qr-print-{qr}.svg"]').count() >= 1, route
 
+        # Initial preview, filters preserving the same story, and answer visibility are not generation.
+        page.goto(base + '/tools/english-story-exam/')
+        assert events(page)[0]['props'] == {'route': 'english_story_exam'} and not actions(page)
+        choice = page.locator('#story-choice')
+        page.locator('#story-grade').select_option(index=1)
+        assert not actions(page)
+        choice.select_option('my-pet-cat')
+        page.locator('#story-grade').select_option(index=2)
+        assert actions(page) == [('tool_generate', {'tool': 'en_story_exam'})] * 2, events(page)
+        page.evaluate('() => { window.print = () => { window.printed = (window.printed || 0) + 1; }; }')
+        page.locator('#story-print').click()
+        page.wait_for_function('() => window.printed === 1')
+        page.locator('#story-with-answers').check()
+        expect(page.locator('#story-preview .parent-answer-sheet')).to_be_visible()
+        page.locator('#story-print').click()
+        page.wait_for_function('() => window.printed === 2')
+        app = page.locator('footer a[href="/app/"]')
+        app.evaluate(block); app.click()
+        assert actions(page) == [
+            ('tool_generate', {'tool': 'en_story_exam'}),
+            ('tool_generate', {'tool': 'en_story_exam'}),
+            ('print_request', {'tool': 'en_story_exam', 'method': 'print_dialog'}),
+            ('print_request', {'tool': 'en_story_exam', 'method': 'print_dialog'}),
+            ('app_click', {'target': 'app_page', 'from': 'english_story_exam'}),
+        ], events(page)
+
         # Chinese exam: generate, print, then share with UTM while canonical stays clean.
         page.goto(base + '/tools/chinese-exam/', wait_until='load')
         page.evaluate('() => { window.print = () => { window.printed = 1; }; }')
@@ -199,6 +279,19 @@ try:
         page.evaluate("Object.defineProperty(navigator, 'share', {value: async () => { throw new DOMException('cancel', 'AbortError'); }})")
         page.locator('.public-share button').click()
         page.wait_for_function("window.__wtgEvents.at(-1).props.outcome === 'cancelled'")
+        # The one-click retest from the answers and the saved review bank use the same source.
+        page.locator('#answers').click()
+        page.locator('#retest-panel .retest-item input').first.check()
+        page.locator('#retest-generate').click()
+        expect(page.locator('#status')).to_contain_text('錯題產生複習卷')
+        assert actions(page)[-1] == ('tool_generate', {'tool': 'zh_exam', 'source': 'review'})
+        page.locator('[data-source=review]').click()
+        page.locator('#retest-bank-generate').click()
+        assert [props for name, props in actions(page) if name == 'tool_generate'] == [
+            {'tool': 'zh_exam', 'source': 'custom'},
+            {'tool': 'zh_exam', 'source': 'review'},
+            {'tool': 'zh_exam', 'source': 'review'},
+        ], events(page)
 
         # Chinese worksheet: generate and save a PDF through the embedded engine.
         page.goto(base + '/tools/chinese-worksheet/', wait_until='load')
@@ -217,6 +310,60 @@ try:
         assert events(page)[-1]['props'] == {'tool': 'reading', 'method': 'print_dialog'}
         assert page.locator('img[src="/assets/qr-print-r.svg"]').count() >= 1
 
+        # Exercise real reading and save/resume controls, without relying on a storage schema fixture.
+        reading_path = '/reading/low-story/'
+        page.goto(base + reading_path + '?child=CHILDNAME#SECRETCODE')
+        start_questions(page)
+        assert not actions(page)
+        assert page.evaluate("wtgTrack('reading_start', {band: 'CHILDNAME'})") is False
+        answers = page.evaluate('questions.map(item => item.correct)')
+        assert len(answers) == 4
+        start = ('reading_start', {'band': 'low'})
+        complete = ('reading_complete', {'band': 'low'})
+        first = page.locator('#question-1')
+        first.locator('input').nth((answers[0] + 1) % 3).check()
+        assert actions(page) == [start]
+        first.locator('[data-check]').click()
+        first.locator('[data-reveal]').click()
+        page.locator('#return-question').click()
+        assert actions(page) == [start]
+        for index, answer in enumerate(answers[:3]):
+            question = page.locator(f'#question-{index + 1}')
+            question.locator('input').nth(answer).check()
+            question.locator('[data-check]').click()
+            question.locator('[data-next]').click()
+        page.locator('#reading-progress-controls summary').click()
+        page.locator('[data-save]').click()
+        expect(page.locator('[data-resume]')).to_be_visible()
+        assert actions(page) == [start]
+        page.reload()
+        page.locator('[data-resume]').click()
+        expect(page.locator('#reading-progress')).to_contain_text('3 / 4')
+        assert not actions(page)
+        last = page.locator('#question-4')
+        last.locator('input').nth(answers[3]).check()
+        assert actions(page) == [start]
+        last.locator('[data-check]').click()
+        assert actions(page) == [start, complete]
+        last.locator('input').nth((answers[3] + 1) % 3).check()
+        last.locator('[data-check]').click()
+        last.locator('input').nth(answers[3]).check()
+        last.locator('[data-check]').click()
+        assert actions(page) == [start, complete]
+        assert all(event['path'] == reading_path for event in events(page)), events(page)
+        page.locator('#reading-progress-controls summary').click()
+        page.locator('[data-save]').click()
+        expect(page.locator('#reading-progress-controls [role=status]')).to_have_text('已保留這篇的進度。')
+        page.reload()
+        page.locator('[data-resume]').click()
+        expect(page.locator('#reading-progress')).to_contain_text('四題都完成了')
+        last.locator('[data-check]').click()
+        assert not actions(page)
+        page.goto(base + '/reading/')
+        start_questions(page)
+        page.locator('#question-1 input').first.check()
+        assert actions(page) == [('reading_start', {})], events(page)
+
         # Printed QR short paths land on the tool with print attribution.
         for code, (target, content) in redirects.items():
             page.goto(base + f'/q/{code}/')
@@ -224,16 +371,21 @@ try:
             page.wait_for_function("window.__wtgEvents.some(e => e.name === 'pageview')")
             assert events(page)[0]['props'] | {'route': None} == {'route': None, 'utm_source': 'print', 'utm_medium': 'qr', 'utm_campaign': 'worksheet_footer', 'utm_content': content}, (code, events(page))
 
-        # Do Not Track / Global Privacy Control: dispatcher present but inert.
-        dnt = browser.new_context(service_workers='block')
-        dnt.add_init_script(INIT + "Object.defineProperty(navigator, 'globalPrivacyControl', {value: true});")
-        dnt.route('**/*', guard)
-        quiet = dnt.new_page(); quiet.goto(base + '/tools/english-dictation/', wait_until='load')
-        quiet.wait_for_function('window.wtgTrack !== undefined')
-        quiet.locator('#english-example').click(); quiet.locator('#dictation-generate').click()
-        assert quiet.evaluate('wtgTrack.enabled') is False and events(quiet) == [] and quiet.evaluate('wtgTrack.buffer.length') == 0
-        dnt.close()
-        print('PASS positive: pageview, tool_generate, print_request, pdf_saved, share_click, app_click, family_cta_click, pwa_install; DNT/GPC inert')
+        # Do Not Track / Global Privacy Control: dispatcher present but inert during the new actions.
+        for flag, value in (('doNotTrack', "'1'"), ('globalPrivacyControl', 'true')):
+            protected = browser.new_context(service_workers='block')
+            protected.add_init_script(INIT + f"Object.defineProperty(navigator, '{flag}', {{value: {value}}});")
+            protected.route('**/*', guard)
+            quiet = protected.new_page()
+            quiet.goto(base + '/tools/english-story-exam/')
+            quiet.locator('#story-choice').select_option('my-pet-cat')
+            assert quiet.evaluate('wtgTrack.enabled') is False and not events(quiet)
+            quiet.goto(base + reading_path)
+            start_questions(quiet)
+            quiet.locator('#question-1 input').first.check()
+            assert not events(quiet) and quiet.evaluate('wtgTrack.buffer.length') == 0
+            protected.close()
+        print('PASS public actions: generation, review, print, PDF, share, App, Family CTA, install, reading; DNT/GPC inert')
 
         # ---- Negative control: private and Family routes --------------------------
         private_urls = ['/account/?code=SECRETCODE&state=FAMILYID', '/account/#support', '/workbench/',
@@ -257,6 +409,7 @@ try:
             page.evaluate("() => { window.stop(); }")
             page.add_script_tag(url='/measure.js')
             assert page.evaluate("wtgTrack('pageview', {route: 'home'})") is False, url
+            assert page.evaluate("wtgTrack('reading_complete', {band: 'low'})") is False, url
             assert page.evaluate("wtgTrack.enabled") is False and page.evaluate('wtgTrack.buffer.length') == 0, url
             assert events(page) == [], url
         print('PASS negative control: no dispatcher or events on', len(private_urls), 'private routes, inert when injected')
