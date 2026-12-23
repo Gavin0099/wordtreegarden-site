@@ -113,3 +113,14 @@
 - Validation boundary: 本機 Chrome：check_site_build、en_tw07_story_exam_ui、fix98_print_hints、d3b_site_pwa、wavec_reading_ui、wavee_seo_discovery、perf03、Node exit 0；五種字型六篇皆一頁
 - Next action: CI 通過後合併 PR 107；部署另需 Owner 核准
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:0116702cf791d741f7583d537989927e3132787b885a022d6ce1b5161fad8858 -->
+### Canonical memory checkpoint — cli-20261223-140314
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `0116702cf791d741f7583d537989927e3132787b885a022d6ce1b5161fad8858`
+- Commit binding: `56a69f4` (bound)
+- Record: ART-W10：七張中文閱讀插畫，46/60。Claude 逐張審查：畫錯的那一面（場景錯成戶外）、月亮日記（光線方向矛盾）退回重畫後通過
+- Validation boundary: 本機 Chrome：check_site_build、Node、read_tw07_library_filters、wavec_reading_ui、wavee_seo_discovery、d3b_site_pwa exit 0；七張雜湊與 alt 一致
+- Next action: Owner 看圖核准
+- PLAN reconciliation: `not_applicable`
