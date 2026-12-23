@@ -10,13 +10,13 @@ const progressSource = readFileSync('edu-hub/site/reading-progress.js', 'utf8');
 const bookshelf = runInNewContext(progressSource.split('const ReadingProgress =')[0] + '\nbookshelfLesson');
 const text = x => typeof x === 'string' && x.trim().length > 0;
 
-// Pin the historical lesson and progress parser from 660fc16 and the full SYNC-06 storage module.
+// Pin the original lesson content and the version-aware progress module.
 const sha256 = value => createHash('sha256').update(value, 'utf8').digest('hex');
 test('original lessons and progress retain their historical identity', () => {
   assert.equal(sha256(JSON.stringify(lessons.slice(0, 11))), 'ab6e54a54d0b55177ec7b1d21bb75670be82c7d5ab42577a470fe15c880b051e');
   const progress = progressSource.replace(/\r\n/g, '\n');
-  assert.equal(sha256(progress.split('  const familyStore =')[0]), 'b9c3dff2461ffe270169c5f901a6d8f96b31b057498dc9983ea4350a4e702487');
-  assert.equal(sha256(progress), 'ceaf0cea88e4e045a1cc41fa13cf0579aadb82db315a25678fd9f193d7c2f0f6');
+  assert.equal(sha256(progress.split('  const familyStore =')[0]), '77d0863949cfeae1d6ff7fbf33d28395d7d3f9b7f58e937db3c76280f4bf625b');
+  assert.equal(sha256(progress), '488ec662d6064acfa31428c1369d22dc679f165bfae4ab79e5acdbac440ffd89');
 });
 test('all lessons satisfy the existing reader contract', () => {
   assert.ok(lessons.length >= 20); // The twelfth original is bookshelf in reading-progress.js.

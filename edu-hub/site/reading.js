@@ -196,9 +196,9 @@ showStory(false);
 if (!['student', 'parent'].includes(params.get('print')) && (!slug || lesson)) {
   const progressLesson = lesson || bookshelfLesson;
   const progressSlug = progressLesson.slug;
-  const progressKey = ReadingProgress.prefix + progressSlug;
+  const scopedIdentity = ReadingProgress.usesScopedIdentity(progressLesson);
   // A sync can temporarily close the store without changing whose answers are on screen.
-  const readingBinding = () => progressLesson.contentVersion ? ReadingLocalProgress.binding() : null;
+  const readingBinding = () => scopedIdentity ? ReadingLocalProgress.binding() : null;
   let currentScope = readingBinding();
   let scopeChanges = 0;
   const updateScope = nextScope => {
@@ -223,7 +223,7 @@ if (!['student', 'parent'].includes(params.get('print')) && (!slug || lesson)) {
     return ReadingProgress.parse(progressLesson.slug, raw).value;
   };
   const refresh = () => {
-    const {blocked, store} = progressLesson.contentVersion
+    const {blocked, store} = scopedIdentity
       ? ReadingProgress.storageFor(progressSlug) : {store:window.EduFamilyLearning?.active()};
     updateScope(readingBinding());
     const family = Boolean(store);
@@ -243,7 +243,8 @@ if (!['student', 'parent'].includes(params.get('print')) && (!slug || lesson)) {
       controls.querySelector('[data-resume]').disabled = !saved;
       controls.querySelector('[data-resume]').hidden = !saved;
       controls.querySelector('[data-clear]').disabled = !saved;
-      status.textContent = saved ? '已保留這篇的進度，可選擇接續或清除。' : '尚未保留這篇的進度。';
+      status.textContent = saved ? '已保留這篇的進度，可選擇接續或清除。'
+        : ReadingProgress.hasOlderEntry(progressSlug) ? '題目已更新，之前的紀錄有保留。' : '尚未保留這篇的進度。';
     } catch (_) {
       controls.querySelector('[data-resume]').disabled = true;
       controls.querySelector('[data-resume]').hidden = true;
@@ -292,8 +293,8 @@ if (!['student', 'parent'].includes(params.get('print')) && (!slug || lesson)) {
     } catch (_) { if (before === scopeChanges) status.textContent = '無法清除進度，資料可能已變更，請重新確認。'; }
   };
   refresh();
-  if (progressLesson.contentVersion) ReadingLocalProgress.onChange(refresh);
-  else window.addEventListener('storage', event => { if (event.key === progressKey || event.key === null) refresh(); });
+  if (scopedIdentity) ReadingLocalProgress.onChange(refresh);
+  else window.addEventListener('storage', event => { if (event.key === ReadingProgress.prefix + ReadingProgress.storageKey(progressSlug) || event.key === null) refresh(); });
   window.addEventListener('edu-reading-changed', refresh);
 }
 const student=`<article class="sheet student-sheet"><div class="print-brand">字樹花園 · 字樹學習園地 · wordtreegarden.com</div><h1>${title}</h1><p class="sheet-meta">閱讀練習單　　姓名：____________　　日期：____________</p><div class="sheet-story">${passages.map(p=>`<p>${p}</p>`).join('')}</div><h2>讀一讀，圈出一個答案</h2>${questions.map((q,i)=>`<div class="sheet-question"><strong>${i+1}．${q.q}</strong><div class="sheet-options">${q.options.map((o,j)=>`<div class="sheet-option"><span class="option-mark">（${labels[j]}）</span><span>${o}</span></div>`).join('')}</div></div>`).join('')}<p class="provenance">原創文章與題目</p><div class="print-brand-footer"><img src="/assets/qr-print-r.svg" alt=""><span>字樹花園 wordtreegarden.com · 免費國小國語、英文與閱讀練習單</span></div></article>`;
