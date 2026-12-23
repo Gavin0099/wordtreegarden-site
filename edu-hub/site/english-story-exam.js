@@ -154,7 +154,11 @@
     if (includeAnswers.checked) preview.append(parentSheet(data));
   }
 
-  function applyFilters() {
+  function trackGeneration() {
+    window.wtgTrack?.('tool_generate', {tool: 'en_story_exam'});
+  }
+
+  function applyFilters(event) {
     const matches = packs.filterStoryPacks({ gradeBand: grade.value || undefined, topicGroup: topic.value || undefined });
     const selected = choice.value;
     choice.replaceChildren(...matches.map(pack => new Option(`${pack.titleZh} · ${pack.title}`, pack.id)));
@@ -162,6 +166,7 @@
     choice.disabled = !matches.length;
     status.textContent = matches.length ? `共 ${matches.length} 篇短文` : '沒有符合條件的短文，請更換年段或主題。';
     renderPreview();
+    if (event && choice.value && choice.value !== selected) trackGeneration();
   }
 
   for (const name of new Set(packs.storyPacks.map(pack => pack.topicGroup))) {
@@ -171,7 +176,10 @@
   topic.disabled = false;
   grade.addEventListener('change', applyFilters);
   topic.addEventListener('change', applyFilters);
-  choice.addEventListener('change', renderPreview);
+  choice.addEventListener('change', () => {
+    renderPreview();
+    if (choice.value) trackGeneration();
+  });
   includeAnswers.addEventListener('change', renderPreview);
   print.addEventListener('click', async () => {
     const student = preview.querySelector('.student-sheet');
@@ -183,6 +191,7 @@
       if (!student.isConnected) return;
       print.disabled = false;
     }
+    window.wtgTrack?.('print_request', {tool: 'en_story_exam', method: 'print_dialog'});
     window.print();
   });
   applyFilters();
