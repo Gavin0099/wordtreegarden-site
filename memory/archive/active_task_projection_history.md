@@ -24,3 +24,5 @@ projection superseded them. History only; not current state.
 - 24 張插畫已獲 Owner 核准；PR 105、108、109 已合併，PR 107 修正列印換頁後等 CI <!-- memory_record_projection:active-task-summary:5dc3e6556869df6008f34e4af147bf38b8538ada8a72b11ed755be05c02038f9 -->
 
 - READ-Q-02 候選完成；正式題目未改，採用前必須分開保存新舊進度 <!-- memory_record_projection:active-task-summary:9707b1a13706ac02a960eaa60cc4fe269aa85c37ba2af0e385e7010de10f29a6 -->
+
+- READ-Q-V01/V02 閱讀題目版本化完成複審，等 CI 與合併核准 <!-- memory_record_projection:active-task-summary:cb44c7dd570f452d8e56486a1c0f688ac11a0c5f7c7c5161f968964034f5f32d -->
