@@ -245,51 +245,89 @@ export async function sendLessonToTool(selection, target, current = () => true) 
   } catch { return reject('invalid'); }
 }
 
-function markConsumed(transferId, createdAt) {
+function recentTransfers() {
   const now = Date.now();
-  const recent = JSON.parse(sessionStorage.getItem(USED) ?? '[]').filter(entry => entry[1] + TTL >= now);
-  if (recent.some(entry => entry[0] === transferId)) return false;
-  recent.push([transferId, createdAt]);
-  sessionStorage.setItem(USED, JSON.stringify(recent));
-  return true;
+  return JSON.parse(sessionStorage.getItem(USED) ?? '[]').filter(entry => entry[1] + TTL >= now);
 }
 
-export async function consumeLessonForTool(target) {
+export async function consumeLessonForTool(target, {defer = false} = {}) {
+  let raw;
+  const discard = () => {
+    if (sessionStorage.getItem(KEY) === raw) sessionStorage.removeItem(KEY);
+  };
+  const fail = reason => {
+    discard();
+    return reject(reason);
+  };
   try {
     checkedLessonScope(); // Observe readiness even when no transfer exists.
     await window.EduFamilyLearning?.ready;
-    const bridge = window.EduFamilyLearning;
-    if ((bridge?.loadPending || bridge?.loadFailed) && !checkedLessonScope()) return reject('scope_mismatch');
-    const raw = sessionStorage.getItem(KEY);
-    sessionStorage.removeItem(KEY);
+    raw = sessionStorage.getItem(KEY);
     if (raw === null) return reject('empty');
-    const value = JSON.parse(raw);
+    let value;
+    try { value = JSON.parse(raw); } catch { return fail('invalid'); }
     if (!value || ![1, 2].includes(value.version) || !Number.isFinite(value.createdAt) ||
-        !(value.scope === null || id(value.scope))) return reject('invalid');
+        !(value.scope === null || id(value.scope))) return fail('invalid');
     if (!Object.hasOwn(ROUTES, target) || location.pathname !== ROUTES[target] || value.target !== target)
-      return reject('target_mismatch');
-    const rawBefore = window.EduWeek?.readScope();
+      return fail('target_mismatch');
+    const age = Date.now() - value.createdAt;
+    if (age < 0) return fail('invalid');
+    if (age > TTL) return fail('expired');
+    const rawBefore = storedLessonScope();
+    const bridge = window.EduFamilyLearning;
+    if ((bridge?.loadPending || bridge?.loadFailed) && !checkedLessonScope()) {
+      if (typeof value.identityKey === 'string' && value.identityKey.startsWith('signed-in-local:') &&
+          rawBefore?.ok && rawBefore.value === null) return reject('unavailable');
+      return rawBefore?.ok && rawBefore.value === value.scope ? reject('unavailable') : fail('scope_mismatch');
+    }
     const token = captureToolScope();
-    checkedLessonScope(); // Start observing bridge readiness before awaiting it.
-    await window.EduFamilyLearning?.ready;
     const scope = checkedLessonScope();
-    // Payloads from sendLessonToTool carry the sender's guard identity; older payloads keep the scope checks below.
     if (!rawBefore?.ok || !scope || !token || checkToolScope(token).status !== 'valid' ||
         (token.identityKey === 'guest' ? ((value.identityKey !== undefined && value.identityKey !== 'guest') || (value.bindingKey !== undefined && value.bindingKey !== 'guest')) :
           (value.identityKey !== token.identityKey || value.bindingKey !== token.bindingKey)) || value.scope !== scope.value ||
-        (scope.mode === 'signed-in-local' ? rawBefore.value !== null : value.scope !== rawBefore.value)) return reject('scope_mismatch');
-    const age = Date.now() - value.createdAt;
-    if (age < 0) return reject('invalid');
-    if (age > TTL) return reject('expired');
+        (scope.mode === 'signed-in-local' ? rawBefore.value !== null : value.scope !== rawBefore.value)) return fail('scope_mismatch');
+    let transfer;
     if (value.version === 1) {
-      if (!validText(value.text, value.kind)) return reject('invalid');
-      return {ok: true, version: 1, scope: scope.value, token, selection: null, text: value.text, kind: value.kind,
+      if (!validText(value.text, value.kind)) return fail('invalid');
+      transfer = {ok: true, version: 1, scope: scope.value, token, selection: null, text: value.text, kind: value.kind,
         message: '舊版教材只帶入文字，請重新選擇課次。'};
+    } else {
+      const selection = normalizeLessonSelection(value.selection);
+      if (!id(value.transferId) || !selection) return fail('invalid');
+      if (recentTransfers().some(entry => entry[0] === value.transferId)) return fail('replayed');
+      transfer = {ok: true, version: 2, transferId: value.transferId, scope: scope.value, token, selection,
+        text: selection.text, kind: selection.contentKind, original: selection.sourceType === 'original-practice'};
     }
-    const selection = normalizeLessonSelection(value.selection);
-    if (!id(value.transferId) || !selection) return reject('invalid');
-    if (!markConsumed(value.transferId, value.createdAt)) return reject('replayed');
-    return {ok: true, version: 2, transferId: value.transferId, scope: scope.value, token, selection,
-      text: selection.text, kind: selection.contentKind, original: selection.sourceType === 'original-practice'};
-  } catch { return reject('invalid'); }
+    const watch = defer ? new AbortController() : null;
+    function current() {
+      if (sessionStorage.getItem(KEY) !== raw) {
+        watch?.abort();
+        return false;
+      }
+      const authorization = checkToolScope(token);
+      if (authorization.status === 'invalid' || Date.now() - value.createdAt > TTL) {
+        discard();
+        watch?.abort();
+        return false;
+      }
+      return authorization.status === 'valid' && checkedLessonScope()?.value === scope.value;
+    }
+    function complete() {
+      if (!current()) return false;
+      if (value.version === 2) {
+        const recent = recentTransfers();
+        recent.push([value.transferId, value.createdAt]);
+        sessionStorage.setItem(USED, JSON.stringify(recent));
+      }
+      discard();
+      watch?.abort();
+      return true;
+    }
+    // Keep rechecking the binding even if the editor cancels or waits for a draft decision.
+    if (watch) for (const event of ['edu-family-sync-changed', 'edu-family-scope-change', 'storage', 'pageshow'])
+      window.addEventListener(event, current, {signal:watch.signal});
+    if (!window.EduWeek?.readScope) return reject('unavailable');
+    if (defer) return {...transfer, current, complete};
+    return complete() ? transfer : reject('scope_mismatch');
+  } catch { return reject('unavailable'); }
 }

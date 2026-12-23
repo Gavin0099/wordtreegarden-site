@@ -279,11 +279,18 @@ def interrupted_transfer(page, base, target, catalog):
     page.route(url, delay)
     page.reload()
     expect(page.locator('html')).to_have_attribute('data-waiting-catalog', 'yes')
-    page.wait_for_function("sessionStorage.getItem('edu-lesson-tool-transfer-v1') === null")
+    transfer_key = 'edu-lesson-tool-transfer-v1'
+    assert transfer_key in page.evaluate('Object.keys(sessionStorage)')
     expect(editor).to_have_value('')
     page.unroute(url, delay)
     page.reload()
     expect(editor).to_have_value(draft)
+    keep = page.get_by_role('button', name='保留目前草稿')
+    expect(keep).to_be_visible()
+    assert transfer_key in page.evaluate('Object.keys(sessionStorage)')
+    keep.click()
+    expect(editor).to_have_value(draft)
+    assert transfer_key not in page.evaluate('Object.keys(sessionStorage)')
     expect(page.locator('.lesson-summary [data-edited]')).to_be_visible()
 
 

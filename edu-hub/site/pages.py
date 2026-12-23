@@ -438,6 +438,17 @@ def render_page(site, route, origin=None, *, static=False):
         html = html.replace("</head>", '<link rel="stylesheet" href="/lesson-picker.css">\n'
                             '<script defer src="/reading-local-progress.js"></script>\n</head>', 1)
         initial = initial.replace('</main>', '<p><a href="/teacher/vocabulary.html">班級詞庫、歷史考卷與錯題複習 →</a></p></main>')
+    if page.subject in ("zh", "workbench"):
+        initial = initial.replace('</main>', '<p id="tool-startup-status" role="status" hidden>'
+                                  '練習工具無法載入，請重新整理後再試。</p></main>')
+        # The deferred site script replaces the static shell when it runs.
+        html = html.replace('</head>', """<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const status = document.getElementById('tool-startup-status');
+  if (status) status.hidden = false;
+});
+</script>
+</head>""", 1)
     if not route:
         actions = ('<div class="garden-actions" id="learning"><a class="wtg-action wtg-primary" href="/tools/chinese-exam/"><strong>國語考卷</strong><small>選課出題，含注音與生字</small></a>'
                    '<a class="wtg-action wtg-primary" href="/tools/chinese-worksheet/"><strong>國字練習紙</strong><small>筆順、注音、田字格</small></a>'

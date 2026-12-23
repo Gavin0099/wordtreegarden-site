@@ -110,6 +110,9 @@ def separated(source, directory, receipt=None):
 
 
 class QuietHandler(SimpleHTTPRequestHandler):
+    # Reuse loopback connections across module requests to limit ephemeral port use.
+    protocol_version = "HTTP/1.1"
+
     def log_message(self, *args):
         pass
 
