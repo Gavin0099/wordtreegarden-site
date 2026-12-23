@@ -19,6 +19,16 @@ TRANSLATION = '我的寵物是一隻貓。'
 EXPLANATION = '第三句說鳥停在樹上。'
 
 
+STORY_ART = {
+    'my-breakfast': 'breakfast',
+    'my-pet-cat': 'pet-cat',
+    'in-my-classroom': 'in-my-classroom',
+    'a-rainy-day': 'a-rainy-day',
+    'sunday-with-my-family': 'sunday-with-my-family',
+    'after-school-sports': 'after-school-sports',
+}
+
+
 class QuietHandler(SimpleHTTPRequestHandler):
     def log_message(self, *args):
         pass
@@ -35,14 +45,62 @@ def assert_no_overflow(page, width):
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), f'Horizontal overflow at {width}px'
 
 
-def check_pdf(page, title, with_answers):
+def wait_until(page, expression):
+    # wait_for_function evaluates strings inside the page, which the site CSP blocks in Chromium.
+    for _ in range(100):
+        if page.evaluate(expression):
+            return
+        page.wait_for_timeout(100)
+    raise AssertionError(f'Timed out: {expression}')
+
+
+def check_print_headroom(page, story_id):
+    # A4 leaves 273mm inside the margins. Fonts differ by device, so keep spare room for extra lines.
+    page.set_viewport_size({'width': 703, 'height': 900})  # 186mm, the printable width
+    try:
+        height = page.locator('.student-sheet').bounding_box()['height'] * 25.4 / 96
+        assert height <= 263, (story_id, f'{height:.1f}mm of 273mm')
+    finally:
+        page.set_viewport_size({'width': 1440, 'height': 900})
+
+
+def check_art(page, story_id, width):
+    image = page.locator('.student-sheet .story-exam-art')
+    slug = STORY_ART[story_id]
+    expect(page.locator('.parent-answer-sheet .story-exam-art')).to_have_count(0)
+    expect(image).to_be_visible()
+    expect(image).to_have_attribute('src', f'/assets/story-{slug}.webp')
+    assert image.get_attribute('alt').strip()
+    assert image.evaluate('async img => { await img.decode(); return [img.naturalWidth, img.naturalHeight]; }') == [960, 640]
+    if width == 390:
+        layout = image.evaluate('''img => {
+            const passage = img.parentElement;
+            const text = document.createRange();
+            text.selectNode(passage.lastChild);
+            const art = img.getBoundingClientRect();
+            const box = passage.getBoundingClientRect();
+            return {centerOffset: art.left + art.width / 2 - (box.left + box.width / 2),
+                    aboveText: art.bottom <= text.getBoundingClientRect().top};
+        }''')
+        assert abs(layout['centerOffset']) < 1 and layout['aboveText'], layout
+    page.emulate_media(media='print')
+    try:
+        assert 45 <= image.bounding_box()['width'] * 25.4 / 96 <= 55, story_id
+        if width == 1440:
+            check_print_headroom(page, story_id)
+    finally:
+        page.emulate_media(media='null')
+
+
+def check_pdf(page, title, with_answers, with_art=False):
     pdf = page.pdf(prefer_css_page_size=True)
     assert pdf.startswith(b'%PDF'), title
     pages = PdfReader(BytesIO(pdf)).pages
     assert len(pages) == (2 if with_answers else 1), (title, with_answers, len(pages))
-    for sheet in pages:
+    for index, sheet in enumerate(pages):
         assert abs(float(sheet.mediabox.width) - 595.28) < 2, (title, sheet.mediabox)
         assert abs(float(sheet.mediabox.height) - 841.89) < 2, (title, sheet.mediabox)
+        assert len(sheet.images) == int(with_art and index == 0), (title, index, list(sheet.images.keys()))
         content = ' '.join(sheet.extract_text().split())
         for required in (title, 'Part A', 'Part B', 'Part C', 'wordtreegarden.com'):
             assert required in content, (title, required)
@@ -81,6 +139,7 @@ def check_story_exam(page, base, width):
     expect(student.get_by_role('img', name='Blank')).to_have_count(3)
     expect(student.locator('.story-exam-options')).to_have_count(3)
     expect(student.locator('.story-exam-options > li')).to_have_count(9)
+    check_art(page, 'my-breakfast', width)
     assert_no_overflow(page, width)
 
     for band, stories in STORIES_BY_GRADE.items():
@@ -101,7 +160,8 @@ def check_story_exam(page, base, width):
     expect(choice.locator('option')).to_have_count(1)
     expect(choice).to_have_value('my-pet-cat')
 
-    check_pdf(page, 'My Pet Cat', with_answers=False)
+    check_art(page, 'my-pet-cat', width)
+    check_pdf(page, 'My Pet Cat', with_answers=False, with_art=True)
     answers.check()
     expect(parent.get_by_role('heading', name='My Pet Cat', exact=True)).to_be_visible()
     expect(parent).to_contain_text(TRANSLATION)
@@ -111,24 +171,71 @@ def check_story_exam(page, base, width):
     expect(parent).to_contain_text(EXPLANATION)
     expect(student).not_to_contain_text(TRANSLATION)
     assert_no_overflow(page, width)
-    check_pdf(page, 'My Pet Cat', with_answers=True)
+    check_pdf(page, 'My Pet Cat', with_answers=True, with_art=True)
 
     answers.uncheck()
     expect(parent).to_have_count(0)
-    check_pdf(page, 'My Pet Cat', with_answers=False)
-    page.evaluate('window.print = () => { window.storyPrintRequested = true; }')
+    check_art(page, 'my-pet-cat', width)
+    page.evaluate('''() => {
+        window.print = () => { window.storyPrintRequested = true; };
+        document.querySelector('#story-print').addEventListener('click', () => {
+            window.storyPrintedDuringClick = window.storyPrintRequested === true;
+        }, { once: true });
+    }''')
     print_button.click()
-    assert page.evaluate('window.storyPrintRequested === true')
+    assert page.evaluate('window.storyPrintedDuringClick === true')
 
-    if width == 1440:
-        topic.select_option('')
-        grade.select_option('')
-        answers.check()
-        for stories in STORIES_BY_GRADE.values():
-            for story_id, title in stories.items():
-                choice.select_option(story_id)
+    topic.select_option('')
+    grade.select_option('')
+    for stories in STORIES_BY_GRADE.values():
+        for story_id, title in stories.items():
+            choice.select_option(story_id)
+            expect(student.get_by_role('heading', name=title, exact=True)).to_be_visible()
+            check_art(page, story_id, width)
+            assert_no_overflow(page, width)
+            if width == 1440:
+                check_pdf(page, title, with_answers=False, with_art=True)
+                answers.check()
                 expect(parent.get_by_role('heading', name=title, exact=True)).to_be_visible()
-                check_pdf(page, title, with_answers=True)
+                check_art(page, story_id, width)
+                check_pdf(page, title, with_answers=True, with_art=True)
+                answers.uncheck()
+
+
+def check_print_waits_for_art(browser, base, fail_image):
+    page = browser.new_page(viewport={'width': 390, 'height': 900}, service_workers='block')
+    try:
+        held_requests = []
+        slug = 'a-rainy-day' if fail_image else 'breakfast'
+        page.route(f'**/assets/story-{slug}.webp', lambda route: held_requests.append(route))
+        page.goto(f'{base}/tools/english-story-exam/', wait_until='domcontentloaded')
+        if fail_image:
+            page.locator('#story-choice').select_option('a-rainy-day')
+        page.evaluate('''() => {
+            window.print = () => {
+                const image = document.querySelector('.story-exam-art');
+                window.printedArt = image ? image.naturalWidth : 0;
+            };
+        }''')
+        image = page.locator('.story-exam-art')
+        expect(image).to_be_visible()
+        button = page.locator('#story-print')
+        button.click()
+        expect(button).to_be_disabled()
+        assert page.evaluate('window.printedArt === undefined')
+        assert len(held_requests) == 1
+        if fail_image:
+            held_requests[0].abort()
+            wait_until(page, 'window.printedArt === 0')
+            expect(image).to_have_count(0)
+            assert_no_overflow(page, 390)
+            check_pdf(page, 'A Rainy Day', with_answers=False)
+        else:
+            held_requests[0].continue_()
+            wait_until(page, 'window.printedArt === 960')
+        expect(button).to_be_enabled()
+    finally:
+        page.close()
 
 
 def main(directory, channel):
@@ -139,18 +246,21 @@ def main(directory, channel):
         try:
             with sync_playwright() as p:
                 browser = p.chromium.launch(channel=channel)
-                for width in (360, 1440):
+                base = f'http://127.0.0.1:{server.server_port}'
+                for width in (360, 390, 1440):
                     page = browser.new_page(viewport={'width': width, 'height': 900})
                     errors = []
                     page.on('pageerror', lambda error: errors.append(str(error)))
-                    check_story_exam(page, f'http://127.0.0.1:{server.server_port}', width)
+                    check_story_exam(page, base, width)
                     assert not errors, (width, errors)
                     page.close()
+                for fail_image in (False, True):
+                    check_print_waits_for_art(browser, base, fail_image)
                 browser.close()
         finally:
             server.shutdown()
             thread.join()
-    print('EN-TW07 story exam UI checks passed (360px and 1440px, 0 pageerror, A4 PDFs for all six stories)')
+    print('EN-TW07 story exam UI checks passed (360/390/1440px, A4 PDFs for six stories, delayed and failed art)')
 
 
 if __name__ == '__main__':
