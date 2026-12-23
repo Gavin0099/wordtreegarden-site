@@ -49,6 +49,9 @@ def cls(shifts):
 def measure(browser, base, path, height, scenario, catalog):
     with browser.new_context(viewport={'width': 390, 'height': height}, service_workers='block') as context:
         restrict_to_loopback(context, base)
+        # Published builds enable photo input, which adds a fourth source button.
+        context.route('**/photo-capability.js', lambda route: route.fulfill(
+            content_type='text/javascript', body='export const photoAvailable = true;'))
         if scenario != 'public':
             context.route('**/lesson-catalog.js', lambda route: route.fulfill(
                 content_type='text/javascript', body=catalog))

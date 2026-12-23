@@ -301,7 +301,7 @@ def source_buttons(browser, base, evidence):
                 page.goto(base + route)
                 buttons = page.locator(group + ' button')
                 expect(buttons).to_have_count(4)
-                assert buttons.all_text_contents() == ['▤課本教材', '拍照辨識', '✎自訂生字', '↻錯題複習']
+                assert buttons.all_text_contents() == ['▤課本教材', '✎自訂生字', '↻錯題複習', '拍照辨識']
                 for button in buttons.all():
                     assert button.bounding_box()['height'] >= 44
                     expect(button.locator('[aria-hidden="true"]')).to_have_count(1)
