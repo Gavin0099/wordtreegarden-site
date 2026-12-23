@@ -102,3 +102,14 @@
 - Validation boundary: 本機 Chrome：建置、check_site_build、en_tw07_story_exam_ui（六篇 A4 頁數）、fix98、d3b_site_pwa、Node exit 0；六張雜湊一致；灰階學生卷人工檢視。NOT CLAIMED：owner 核准、實體印表機、iPhone
 - Next action: owner 看圖核准後合併 PR 107
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:5dc3e6556869df6008f34e4af147bf38b8538ada8a72b11ed755be05c02038f9 -->
+### Canonical memory checkpoint — cli-20261223-095555
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `5dc3e6556869df6008f34e4af147bf38b8538ada8a72b11ed755be05c02038f9`
+- Commit binding: `c561eca` (bound)
+- Record: PR 107 CI 失敗修正：英文學生卷在較寬字型下變兩頁，收緊列印間距並加入 263mm 高度檢查；併入 main（PR 105、108、109）。Owner 已核准 24 張插畫
+- Validation boundary: 本機 Chrome：check_site_build、en_tw07_story_exam_ui、fix98_print_hints、d3b_site_pwa、wavec_reading_ui、wavee_seo_discovery、perf03、Node exit 0；五種字型六篇皆一頁
+- Next action: CI 通過後合併 PR 107；部署另需 Owner 核准
+- PLAN reconciliation: `not_applicable`
