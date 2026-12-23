@@ -234,3 +234,14 @@
 - Validation boundary: Claude 執行 exit 0：picker_default_year（新）、check_site_build、ux300_cur_wave1/2/3、cat_ux09_prod_bring、r11p_lesson_flow、r11p_curriculum、cat300_synthetic、ux_mob01_flows、cat300_release（真實目錄 194 課、195 組）、ux300_cur01_repro、r11ux_family_production；真機未驗證
 - Next action: 等擁有者核准合併與部署
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:aa99cf6347508e7f73ebca5d2d4bce2d7b216a6d92cdf71333e9183f3ae9781e -->
+### Canonical memory checkpoint — cli-20261223-185845
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `aa99cf6347508e7f73ebca5d2d4bce2d7b216a6d92cdf71333e9183f3ae9781e`
+- Commit binding: `423a38999b757f7e1483af14e38d02bbf5a2e3fd` (bound)
+- Record: 國語考卷與國字練習紙可跨日接續上次的內建教材課次，並提供下一課；只存教材識別，依身分隔離
+- Validation boundary: lesson_last_choice.py 通過；正式教材清單 390px 實走兩個工具
+- Next action: 等 owner 核准合併；RET-03 手機傳到電腦接續
+- PLAN reconciliation: `not_applicable`

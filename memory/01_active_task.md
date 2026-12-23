@@ -8,4 +8,4 @@
 
 - Update this file when task state changes.
 
-- 601c446 已上線；選課預設學年 PR 待擁有者核准 <!-- memory_record_projection:active-task-summary:175e7861e8214ea9052c8567435e20aa86b0098c2e4ecc74a007daad25b5eff2 -->
+- 跨日接續選課候選 <!-- memory_record_projection:active-task-summary:aa99cf6347508e7f73ebca5d2d4bce2d7b216a6d92cdf71333e9183f3ae9781e -->
