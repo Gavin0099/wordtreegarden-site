@@ -60,6 +60,8 @@
 .story-exam-identity { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin: .8em 0; }
 .story-exam-identity > span { display: flex; align-items: baseline; gap: .4em; }
 .story-exam-passage { margin: .75em 0 0; padding: .65em .8em; border: 1px solid currentColor; }
+.story-exam-passage:has(.story-exam-art) { display: flow-root; }
+.story-exam-art { float: right; width: min(50mm, 35%); height: auto; margin: 0 0 .25em .8em; }
 .story-exam-part { margin-top: .85em; }
 .story-exam-part h3 { margin: 0 0 .15em; font-size: 1.1em; }
 .story-exam-instructions { margin: 0 0 .25em; }
@@ -87,6 +89,7 @@
 
 @media screen and (max-width: 700px) {
   .story-exam-layout { grid-template-columns: minmax(0, 1fr); }
+  .story-exam-art { display: block; float: none; width: min(50mm, 100%); margin: 0 auto .65em; }
 }
 
 @page { size: A4 portrait; margin: 12mm; }
@@ -103,9 +106,15 @@
     background: white;
     color: black;
     font-size: 12pt;
-    line-height: 1.4;
+    line-height: 1.32;
   }
+  /* Keep the student sheet on one page when a device substitutes a wider font. */
   .story-sheet-header h2 { font-size: 20pt; }
+  .story-exam-identity { margin-block: .5em; }
+  .story-exam-passage { margin-top: .5em; }
+  .story-exam-part { margin-top: .6em; }
+  .story-sheet-footer { margin-top: .7em; }
+  .story-exam-art { width: 50mm; }
   .story-exam-options {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
