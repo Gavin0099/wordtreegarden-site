@@ -356,6 +356,39 @@
 - Next action: 等 owner 核准合併與真機、紙本驗收
 - PLAN reconciliation: `not_applicable`
 
+<!-- memory_record_projection:review-log:5ad23a5fd82e71b5eddac9a695c64178e3db168f32006781be9856904c2dab15 -->
+### Canonical memory checkpoint — cli-20261224-003630
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `5ad23a5fd82e71b5eddac9a695c64178e3db168f32006781be9856904c2dab15`
+- Commit binding: `e3af49d092a096965ef0fc440f5fbe7e12fdf710` (bound)
+- Record: 情境短文改按需載入；工具頁不載閱讀資料；離線閱讀保留
+- Validation boundary: perf09、ctx07、d3b_site_pwa、sync06、perf03 通過
+- Next action: 等 owner 核准合併
+- PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:20e86bc7ef2c2b1e5183320732e91cb752e907575fe5582c860665e07bd5d51f -->
+### Canonical memory checkpoint — cli-20261224-003700
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `20e86bc7ef2c2b1e5183320732e91cb752e907575fe5582c860665e07bd5d51f`
+- Commit binding: `a9cb8c99f59feb7b062a5873ffd03309e0a6b2e6` (bound)
+- Record: 國字練習紙、國語考卷、學習資源的標題說明與常見問題補上通用搜尋字
+- Validation boundary: wavee_seo_discovery、funnel01_discovery_audit、waveb_uiux 通過
+- Next action: 等 owner 核准合併；部署後看非品牌字曝光
+- PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:c282c5395ebc7b0a94a15f1f280d8da6db418a60da2a9d12f217c28602eb6c66 -->
+### Canonical memory checkpoint — cli-20261224-004021
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `c282c5395ebc7b0a94a15f1f280d8da6db418a60da2a9d12f217c28602eb6c66`
+- Commit binding: `47ad4f260e53c13eaf88a18df8dcb2d2804cf89e` (bound)
+- Record: 交接資料改為套用後才清除；重繪不取消送出；載入失敗顯示提示
+- Validation boundary: lesson_transfer_race 矩陣 48/48、定向 17/17，修正前定向 2/17
+- Next action: 等 owner 核准合併
+- PLAN reconciliation: `not_applicable`
+
 <!-- memory_record_projection:review-log:4898f3b4f71cd12234865b94ecd3a4abda83ee72898d467a1e410862f2275abf -->
 ### Canonical memory checkpoint — cli-20261224-005916
 

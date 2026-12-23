@@ -31,14 +31,14 @@ class Page:
     def title(self):
         if self.seo_title:
             return self.seo_title
-        titles = {"zh": "免費國字練習紙產生器｜生字筆順注音練習單", "exam": "國小國語考卷產生器｜國字注音練習", "en": "免費英文聽寫卷產生器｜單字聽寫練習", "spelling": "英文拼字練習單產生器｜免費列印", "cards": "英文單字卡列印｜免費單字卡產生器"}
+        titles = {"zh": "免費國字練習紙產生器｜國小生字簿・筆順注音", "exam": "國小國語考卷產生器｜國字注音練習", "en": "免費英文聽寫卷產生器｜單字聽寫練習", "spelling": "英文拼字練習單產生器｜免費列印", "cards": "英文單字卡列印｜免費單字卡產生器"}
         return titles.get(self.subject, self.heading + "｜字樹花園" if self.subject else "字樹花園｜國語、英文與閱讀練習")
 
 
 PAGES = {
     "": Page("", "每天一小步，陪孩子慢慢學習。", "字樹花園提供免費國小學習資源：國字練習紙、國語考卷、英文聽寫卷與單字卡產生器，以及分年段閱讀理解短文。輸入孩子的生字或單字，預覽後即可列印或存成 PDF，免登入。",
              "選擇要練習的項目，帶入自己的教材，預覽後再列印或下載 PDF。"),
-    "tools/chinese-worksheet": Page("zh", "國字練習紙", "免費國字練習紙產生器：挑選或輸入生字，校正注音後製作國小生字筆順注音練習單。",
+    "tools/chinese-worksheet": Page("zh", "國字練習紙", "免費國字練習紙產生器：選康軒、南一、翰林一到六年級課次，或輸入自己的生字，製作有筆順和注音的國小生字簿，可列印或存 PDF。",
                                     "可貼上本週生字。需要時逐字調整讀音，確認預覽後再下載 PDF。"),
     "tools/english-dictation": Page("en", "英文單字聽寫卷", "免費英文聽寫卷產生器：輸入單字，製作孩子的聽寫卷和題號一致的家長朗讀表。",
                                     "每行輸入一個單字，中文提示選填。先選題數與順序，再分別預覽孩子卷和朗讀表。"),
@@ -47,16 +47,18 @@ PAGES = {
     "tools/english-flashcards": Page("cards", "英文單字卡", "免費英文單字卡列印：將單字和提示排在同一面，製作可剪下攜帶的 A4 複習卡。",
                                      "每行輸入一個單字與選填的中文提示，確認卡片順序後再列印。"),
     "tools/english-story-exam": Page("english-story-exam", "英文情境短文考卷", "依年段與主題選一篇國小英文短文，預覽單字、句型與閱讀理解考卷，並可加印家長答案與解析。"),
-    "tools/chinese-exam": Page("exam", "國語考卷", "免費國小國語考卷產生器：輸入詞語與注音，製作國字、注音或混合填空題，另印答案。"),
+    "tools/chinese-exam": Page("exam", "國語考卷", "免費國小國語考卷產生器：選康軒、南一、翰林一到六年級課次，或輸入自己的詞語，製作國字、注音或混合填空題，另印家長答案。"),
 }
 SUBJECTS = {page.subject: route for route, page in PAGES.items() if page.subject != "exam"}
 GUIDE_TOPICS = {"zh": "國小生字筆順與注音練習紙", "exam": "國小國語考卷", "en": "英文單字聽寫卷", "spelling": "英文拼字練習單", "cards": "英文單字卡"}
 GUIDE_FAQ = [("需要付費或登入嗎？", "這項工具免費使用，製作時不需要登入。"), ("可以存成 PDF 嗎？", "可以在瀏覽器的列印視窗選擇儲存為 PDF，實際選項依裝置而異。"), ("列印前要注意什麼？", "請先檢查內容與預覽，並在列印設定選擇 A4 紙張；需要時調整縮放。")]
 # Tool-specific questions describe only behavior that exists in each tool.
 TOOL_FAQ = {
-    "zh": [("練習紙有注音和筆順嗎？", "有。每個字會顯示注音和逐筆筆順；多音字可以逐字改選讀音。少數字沒有筆順資料時，預覽會列出這些字並提醒。"),
+    "zh": [("可以做小一到小六的生字簿嗎？", "可以。按「課本教材」選康軒、南一或翰林、年級與學期，再勾選課次，就能做出該課的國字練習紙；送印前請和孩子的課本核對。"),
+           ("練習紙有注音和筆順嗎？", "有。每個字會顯示注音和逐筆筆順；多音字可以逐字改選讀音。少數字沒有筆順資料時，預覽會列出這些字並提醒。"),
            ("可以用學校本週的生字嗎？", "可以。直接貼上或輸入本週生字即可製作，也可以拍照辨識課本或聯絡簿上的生字後再確認。")],
-    "exam": [("可以出國字和注音的題目嗎？", "可以。輸入詞語和注音後，可以選擇寫國字、寫注音或混合填空，答案另外列印一頁，方便家長批改。"),
+    "exam": [("可以照課本的課次出題嗎？", "可以。按「課本教材」選康軒、南一或翰林、年級與學期，再勾選課次帶入生字；送印前請和孩子的課本核對。"),
+             ("可以出國字和注音的題目嗎？", "可以。輸入詞語和注音後，可以選擇寫國字、寫注音或混合填空，答案另外列印一頁，方便家長批改。"),
              ("題目可以用自己的詞語嗎？", "可以。每行輸入一個詞語和注音即可產生考卷。")],
     "en": [("家長要怎麼唸題目？", "工具會另外產生題號一致的家長朗讀表，照表唸給孩子聽，孩子寫在聽寫卷上。"),
            ("可以打亂題目順序嗎？", "可以。製作前可以選擇題數與題目順序。")],
@@ -201,7 +203,8 @@ PAGES.update({
     "reading/library": Page("reading-library", "國小閱讀故事", "依低、中、高年級挑選原創故事、科普與生活資訊短文，每篇附閱讀理解練習與家長解答，可線上作答或 A4 列印，免登入。",
                             seo_title="國小閱讀理解短文與練習題｜免費列印｜字樹花園"),
 })
-PAGES["resources"] = Page("resources", "學習資源", "依國語、英文、閱讀選擇免費練習工具：國字筆順注音練習紙、國語考卷、英文聽寫卷、拼字練習單、單字卡與閱讀理解短文。")
+PAGES["resources"] = Page("resources", "學習資源", "免費列印國小國語學習單、英文練習單與閱讀短文：國字筆順注音練習紙、國語考卷、英文聽寫卷、拼字練習單、單字卡與閱讀理解短文。",
+                          seo_title="國小國語學習單、英文練習單免費列印｜字樹花園")
 PAGES.update({f"reading/{slug}": Page("reading", lesson["title"], reading_description(lesson),
                                       seo_title=f"{lesson['title']}｜{reading_labels(lesson)[0]}閱讀理解｜字樹花園")
               for slug, lesson in READING_LESSONS.items()})
@@ -221,7 +224,7 @@ WORD_ART_FILES = {
 }
 SITE_FILES = {"common-words.js", "phonetic-fallback.js", "phonetic-fallback-data.json", "PHONETIC-NOTICE.md", "lesson-import.js", "lesson-transfer.js", "lesson-receiver.js", "lesson-session.js", "lesson-last-choice.js", "lesson-catalog.js", "lesson-workbook.js", "lesson-picker.css", "lesson-picker.js", "curriculum.css", "curriculum.js", "unified.css", "site.css", "site.js", "week.js", "chinese.js", "chinese.css", "dictation.js", "dictation.css", "english-word-packs.js", "english-sentence-packs.js", "resource-account.css",
               "english-story-packs.js", "english-story-exam.js", "english-story-exam.css",
-              "exam.css", "exam.js", "lesson-handoff.js", "retest-store.js", "reading.css", "reading.js", "reading-library.js", "reading-local-progress.js", "reading-lessons.js", "reading-progress.js", "reading-art.js",
+              "exam.css", "exam.js", "lesson-handoff.js", "retest-store.js", "reading.css", "reading.js", "reading-library.js", "reading-local-progress.js", "reading-helpers.js", "reading-lessons.js", "reading-progress.js", "reading-art.js",
               "print-system.css", "worksheet-print.css", "assets/brand-mark.svg", "assets/qr-wordtreegarden.svg", "assets/qr-print-e.svg", "assets/qr-print-d.svg", "assets/qr-print-s.svg", "assets/qr-print-c.svg", "assets/qr-print-r.svg", "assets/brand-180.png", "assets/brand-192.png", "assets/brand-512.png", "assets/brand-share.png", "assets/brand.webmanifest", "assets/study-desk.webp",
               "assets/garden-hero.webp", "assets/garden-reading.webp", "assets/story-bookshelf.png", "assets/story-bookshelf.webp",
               "assets/reading-low-story.webp", "assets/reading-low-science.webp", "assets/reading-low-life.webp",
@@ -438,6 +441,17 @@ def render_page(site, route, origin=None, *, static=False):
         html = html.replace("</head>", '<link rel="stylesheet" href="/lesson-picker.css">\n'
                             '<script defer src="/reading-local-progress.js"></script>\n</head>', 1)
         initial = initial.replace('</main>', '<p><a href="/teacher/vocabulary.html">班級詞庫、歷史考卷與錯題複習 →</a></p></main>')
+    if page.subject in ("zh", "workbench"):
+        initial = initial.replace('</main>', '<p id="tool-startup-status" role="status" hidden>'
+                                  '練習工具無法載入，請重新整理後再試。</p></main>')
+        # The deferred site script replaces the static shell when it runs.
+        html = html.replace('</head>', """<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const status = document.getElementById('tool-startup-status');
+  if (status) status.hidden = false;
+});
+</script>
+</head>""", 1)
     if not route:
         actions = ('<div class="garden-actions" id="learning"><a class="wtg-action wtg-primary" href="/tools/chinese-exam/"><strong>國語考卷</strong><small>選課出題，含注音與生字</small></a>'
                    '<a class="wtg-action wtg-primary" href="/tools/chinese-worksheet/"><strong>國字練習紙</strong><small>筆順、注音、田字格</small></a>'

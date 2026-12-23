@@ -495,7 +495,7 @@ async function mountTool() {
     }
   }
   else
-    host.innerHTML = `<p class="adapter-missing" role="status">練習工具暫時無法開啟。${tool === "zh" ? '<a class="wtg-text" href="/zh-worksheet/index.html?local=1">開啟國字練習工具 ↗</a>' : "請重新整理，或到學習資源選擇其他練習。"}
+    host.innerHTML = `<p class="adapter-missing" role="status">練習工具暫時無法開啟。${tool === "zh" ? '請重新整理後再試。<a class="wtg-text" href="/zh-worksheet/index.html?local=1">開啟國字練習工具 ↗</a>' : "請重新整理，或到學習資源選擇其他練習。"}
 </p>`;
 }
 
@@ -604,6 +604,7 @@ if (isWorkbench) {
   (async () => {
     const manager = document.getElementById('curriculum-manager');
     try {
+      if (!window.EduWeek?.readScope) throw new Error('Week scope unavailable');
       if (window.EduFamilyLearning?.ready) await window.EduFamilyLearning.ready;
       const [{mountLessonPicker}, {sendLessonToTool}] = await Promise.all([import('/lesson-picker.js'), import('/lesson-transfer.js')]);
       mountLessonPicker(manager, {management: true, editMaterials, async onApply(text, selection) {

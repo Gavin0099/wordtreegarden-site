@@ -981,7 +981,7 @@ window.EduChinese = {
       const noteInput = event => { if (event.isTrusted) editing = true; };
       host.addEventListener('input', noteInput, true);
       try {
-        const [{consumeLessonForTool, checkedLessonScope}, {receiveLesson, lessonDraft},
+        const [{consumeLessonForTool, checkedLessonScope}, {receiveLesson, lessonDraft, reportInterruptedLesson},
           {readLessonState, writeLessonState, worksheetSettingsKey, draftKey}, handoff] = await Promise.all([
           import('/lesson-transfer.js'), import('/lesson-receiver.js'), import('/lesson-session.js'), import('/lesson-handoff.js')]);
         privateLessonNote.textContent = handoff.privateLessonMessage;
@@ -1007,7 +1007,7 @@ window.EduChinese = {
             return true;
           },
         });
-        const transfer = await consumeLessonForTool('worksheet');
+        const transfer = await consumeLessonForTool('worksheet', {defer:true});
         const query = new URLSearchParams(location.search);
         const useExplicitRecipe = ['resume', 'practice', 'new', 'example', 'from'].some(key => query.has(key)) ||
           initialSource === 'review';
@@ -1052,7 +1052,7 @@ window.EduChinese = {
         if (initial !== sourceRevision || ((editing || cleared) && transfer.reason === 'empty')) {
           tabDraft.save(!input.value && (editing || !!cleared));
           tabDraft.finishInitialization();
-          return;
+          return reportInterruptedLesson(transfer, sourceStatus);
         }
         if (transfer.reason === 'empty' && savedSettings?.resumeTextbook && !initialSource &&
             performance.getEntriesByType('navigation')[0]?.type === 'reload') {
@@ -1117,6 +1117,11 @@ window.EduChinese = {
       for (const selector of ['.zh-editor', '.lesson-summary', '.zh-picker', '.zh-photo', '.zh-source-status', '.zh-preview', '.zh-status', '.zh-warning', '.zh-action-status']) { const el = $(selector); if (el) surface.root(el); }
       surface.check(); updateOutputControls();
       void receive();
+    }).catch(error => {
+      restoringDraft = false;
+      validateDraft();
+      sourceStatus.textContent = '教材暫時無法載入，請重新整理後再試。';
+      console.error(error);
     });
     return adapter;
   },
