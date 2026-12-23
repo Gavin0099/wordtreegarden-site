@@ -201,3 +201,14 @@
 - Validation boundary: Claude 重跑 exit 0：hub/legacy build、check_site_build、home_mobile_entry（390x664、360x640、1280x720）、ux_cleanup_pr1、waveb_uiux、funnel01、funnel04、mobile_tabbar_first_tap、wavee_seo_discovery、grow_e01_measure、test_english_trial_packaging；真實手機未驗證
 - Next action: 等擁有者核准合併；上線後比較手機首次造訪到工具頁的比例（基線 40.9%，目標 50%）
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:6e62909cf73751470b9b062f63e9a220360862d6b51890b1fb1096e111550acd -->
+### Canonical memory checkpoint — cli-20261223-152522
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `6e62909cf73751470b9b062f63e9a220360862d6b51890b1fb1096e111550acd`
+- Commit binding: `f7b4da0523336a15a9f32f6dc881a29f7bb647ab` (bound)
+- Record: 手機工具頁：國語考卷帶入課文後移到產生按鈕、產生後移到預覽、注音載入中有提示；國字練習紙帶入後固定操作列保留，空白時提示先選課本或輸入生字；新增手機流程與隔日回訪測試
+- Validation boundary: Claude 重跑 exit 0：hub/legacy build、check_site_build、ux_mob01_flows（合成教材）、zh_mobile_p0、zh_print_p0、fix98_print_hints、wave3_ctx_exam_e2e、ctx05_vertical_layout、retest_exam_e2e、retest_identity_gate_e2e、unit、ux300_cur_wave1/2/3、cat_ux09_prod_bring、waveb_uiux；真實課本流程為 Codex 執行、Claude 未重跑；真機未驗證
+- Next action: 等擁有者核准合併；上線後比較手機工具頁到產生練習的比例（基線 36.9%，目標 40%）
+- PLAN reconciliation: `not_applicable`

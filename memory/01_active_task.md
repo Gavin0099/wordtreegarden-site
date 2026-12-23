@@ -8,4 +8,4 @@
 
 - Update this file when task state changes.
 
-- UX-HOME-M01/M02 完成並複審，草稿 PR 待擁有者核准 <!-- memory_record_projection:active-task-summary:d8e936b1de8e74b5ef49c2a6d368eef88b8a3ce95895e36ce04e19f3b520cbb3 -->
+- UX-TOOL-M01/M02 與 RETENTION-01 完成並複審，草稿 PR 待擁有者核准 <!-- memory_record_projection:active-task-summary:6e62909cf73751470b9b062f63e9a220360862d6b51890b1fb1096e111550acd -->
