@@ -41,6 +41,13 @@ const ReadingArt = (() => {
     'backstage-rain-sound': {src: '/assets/reading-backstage-rain-sound.webp', alt: '三位同學在禮堂舞台的布幕旁準備排練'},
     'taiwan-night-market-map': {src: '/assets/reading-taiwan-night-market-map.webp', alt: '一家人走向黃昏時亮著燈的夜市入口'},
     'temple-roof-porcelain-bird': {src: '/assets/reading-temple-roof-porcelain-bird.webp', alt: '沛寧和外婆在廟前抬頭看彩色屋脊'},
+    'brush-teeth-timer': {src: '/assets/reading-brush-teeth-timer.webp', alt: '孩子在明亮浴室的鏡前微笑，手裡拿著牙刷'},
+    'triceratops-paper-mask': {src: '/assets/reading-triceratops-paper-mask.webp', alt: '小禾坐在美勞桌前拿著空白橢圓紙，桌上有色紙、剪刀和膠水'},
+    'blank-side-for-sketches': {src: '/assets/reading-blank-side-for-sketches.webp', alt: '明亮教室裡，小葵和阿佑坐在桌邊，看著一疊白紙和彩色筆'},
+    'moon-changing-face': {src: '/assets/reading-moon-changing-face.webp', alt: '傍晚小安抱著闔上的筆記本，和家人在公園望向一彎細月'},
+    'park-map-mystery': {src: '/assets/reading-park-map-mystery.webp', alt: '老師和同學站在公園樹下，準備一起出發'},
+    'typhoon-family-plan': {src: '/assets/reading-typhoon-family-plan.webp', alt: '小恩和爸爸媽媽坐在客廳窗邊，看著平靜的天空'},
+    'paper-cup-sorting': {src: '/assets/reading-paper-cup-sorting.webp', alt: '午餐後，小芸在教室桌旁拿著一個素色紙杯思考'},
   };
   function visual(lesson, {lazy = false} = {}) {
     const art = assets[lesson.slug];
