@@ -256,3 +256,14 @@
 - Validation boundary: english_word_art.py 通過；A4 PDF 與灰階由 Claude 目視複審
 - Next action: 等 owner 核准圖片上線
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:aa99cf6347508e7f73ebca5d2d4bce2d7b216a6d92cdf71333e9183f3ae9781e -->
+### Canonical memory checkpoint — cli-20261223-185845
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `aa99cf6347508e7f73ebca5d2d4bce2d7b216a6d92cdf71333e9183f3ae9781e`
+- Commit binding: `423a38999b757f7e1483af14e38d02bbf5a2e3fd` (bound)
+- Record: 國語考卷與國字練習紙可跨日接續上次的內建教材課次，並提供下一課；只存教材識別，依身分隔離
+- Validation boundary: lesson_last_choice.py 通過；正式教材清單 390px 實走兩個工具
+- Next action: 等 owner 核准合併；RET-03 手機傳到電腦接續
+- PLAN reconciliation: `not_applicable`

@@ -853,7 +853,7 @@ surface = createPrivateSurface({name:'exam', clear(reason) {
   const message = reason === 'invalid' ? '使用身分已變更或過期，內容已清除，請重新確認身分' : '使用身分已切換，已清除上一位使用者的內容。';
   $('status').textContent = message;
   if ($('ctx-status')) $('ctx-status').textContent = message;
-}});
+}, onState: () => pickerApi?.refreshLastChoice()});
 for (const node of [document.querySelector('.lesson-summary'), $('exam-picker'), $('retest-bank-panel'), $('word-exam-panel'),
   $('context-exam-panel'), $('retest-panel'), $('pages')]) if (node) surface.root(node);
 surface.check();

@@ -1,5 +1,6 @@
-import { checkedLessonScope, readToolScope, normalizeLessonSelection, localPracticeNote } from '/lesson-transfer.js';
+import { checkedLessonScope, readToolScope, captureToolScope, checkToolScope, normalizeLessonSelection, localPracticeNote } from '/lesson-transfer.js';
 import {onLessonScopeCheck, readLessonState, writeLessonState, returnKey} from '/lesson-session.js';
+import {readLastLessonChoice, saveLastLessonChoice} from '/lesson-last-choice.js';
 import { courseKey, isVerifiedLesson } from '/zh-worksheet/characterLookup.js';
 import { mergeCourses } from '/zh-worksheet/learningData.js';
 
@@ -55,6 +56,12 @@ export function mountLessonPicker(container, { onApply, applyPendingMessage, man
     <button type="button" data-save>儲存這一課</button><p data-own-status role="status">訪客自備字表只保存在這個瀏覽器。選擇孩子時，自備字表只保留在這一頁，離開或切換孩子即清除，不會跨裝置；只有單課偏好可以同步。</p></details><details data-json><summary>匯入課次 JSON</summary><p>選擇家長自備且有權使用的 candidate JSON，可一併選擇同批 comparison JSON。資料保留在此瀏覽器。</p><label>課次資料 JSON<input type="file" accept=".json,application/json" multiple data-json-files></label><button type="button" data-json-import>匯入到此裝置</button><p data-json-status role="status"></p></details>`;
   container.innerHTML = `<section class="lesson-picker" aria-label="依課本選課">
     <h3>依課本選課</h3><p>選擇教材和課次，查看習寫字與認讀字，再帶入練習。</p>
+    ${management ? '' : `<div class="lp-last-choice" data-last-choice hidden>
+      <p data-last-summary></p><div class="lp-last-actions">
+        <button type="button" data-last-resume>接續上次</button>
+        <button type="button" data-last-next hidden></button>
+        <button type="button" data-last-dismiss>重新選擇</button>
+      </div></div>`}
     <div class="lp-filters" data-filters><label>出版社<select data-field="publisher"></select></label><label>學年度<select data-field="year"></select></label><label>年級<select data-field="grade"></select></label><label>學期<select data-field="semester"></select></label><label class="lp-edition">教材版本<select data-field="edition"></select></label></div>
     <p data-term-note hidden><span data-origin>依課名選擇練習。</span><span data-credit>115 上生字來源為<a href="https://ball.ling.sinica.edu.tw/brain/edu/radical.html" target="_blank" rel="noopener noreferrer">中央研究院大腦與語言實驗室</a>（2026-07-23）。</span>${management ? '' : '<a href="/workbench/?materials=1#curriculum-management">管理自備教材</a>'}</p>
     <details data-quick-start hidden><summary>使用康軒、南一、翰林字表</summary>
@@ -80,6 +87,8 @@ export function mountLessonPicker(container, { onApply, applyPendingMessage, man
 
   const q = selector => container.querySelector(selector);
   const applyButtons = [...container.querySelectorAll('[data-apply]')];
+  const lastChoice = q('[data-last-choice]');
+  let lastRecord = null, lastChoiceScope = null, lastChoiceDismissed = false;
   if (management) {
     q('[data-empty-actions]').remove();
     q('[data-quick-start]').remove();
@@ -125,9 +134,11 @@ export function mountLessonPicker(container, { onApply, applyPendingMessage, man
       load();
       preferenceLoaded = false;
       applyPreference();
+      renderLastChoice();
     } catch {
       catalogState = 'error';
       renderLessons();
+      renderLastChoice();
       q('[data-catalog-status]').textContent = '教材讀取工具無法載入，請重試；已保留的資料不會變更。';
       q('[data-catalog-retry]').hidden = false;
     }
@@ -215,7 +226,7 @@ export function mountLessonPicker(container, { onApply, applyPendingMessage, man
       : '帶入所選生字';
   }
   q('[data-kind]').addEventListener('change', () => { selectionRevision++; updateAction(); });
-  function build({restore, preserve = false} = {}) {
+  function build({restore, placement, preserve = false} = {}) {
     const oldEdition = chosen?.id;
     available = sources();
     const filters = [
@@ -226,7 +237,8 @@ export function mountLessonPicker(container, { onApply, applyPendingMessage, man
     ];
     for (const [key, prop, format] of filters) {
       const el = fields[key];
-      const previous = restore ? String(restore[prop]) : el.value;
+      const previous = restore ? String(restore[prop]) :
+        placement ? (key === 'semester' ? '' : String(placement[prop])) : el.value;
       const keepBlank = preserve && userRevision !== scopeStartRevision && !previous && el.options.length > 1;
       const values = [...new Set(available.map(course => course[prop]))].sort((a, b) =>
         typeof a === 'number' ? (key === 'year' ? b - a : a - b) : 0);
@@ -238,7 +250,7 @@ export function mountLessonPicker(container, { onApply, applyPendingMessage, man
       }
       if (values.some(value => String(value) === previous)) el.value = previous;
       // Years are sorted newest first; default to the current one and leave older years selectable.
-      else if ((values.length === 1 || (key === 'year' && values.length)) && !keepBlank) el.value = String(values[0]);
+      else if (!placement && (values.length === 1 || (key === 'year' && values.length)) && !keepBlank) el.value = String(values[0]);
       available = el.value ? available.filter(course => String(course[prop]) === el.value) : [];
     }
     const previous = restore?.editionId ?? fields.edition.value;
@@ -464,6 +476,79 @@ export function mountLessonPicker(container, { onApply, applyPendingMessage, man
       q('[data-kind]').value, [...selectedExtensions]);
   }
 
+  function originalTerms(lessons) {
+    return [...new Set(lessons.flatMap(lesson => lesson.gardenWords || []))];
+  }
+
+  function selectionForLastChoice(record, numbers) {
+    const course = sources().find(c => c.id === record.editionId && c.sourceVersion === record.catalogId);
+    if (!course) return null;
+    const lessons = safeLessons(course).filter(lesson => numbers.includes(lesson.number));
+    if (lessons.length !== numbers.length) return null;
+    const kind = record.contentKind;
+    if (course.original && ['recognition', 'both'].includes(kind)) return null;
+    if (kind === 'extension' && !course.original) return null;
+    const terms = kind === 'extension' ? originalTerms(lessons) : [];
+    return normalizeLessonSelection(selectionFrom(course, lessons, kind, terms));
+  }
+
+  function renderLastChoice() {
+    if (!lastChoice) return;
+    lastRecord = lastChoiceDismissed || explicitSelection || scopeIdentity !== currentScopeIdentity() ?
+      null : readLastLessonChoice();
+    lastChoiceScope = lastRecord ? captureToolScope() : null;
+    lastChoice.hidden = !lastRecord;
+    const summary = q('[data-last-summary]');
+    const next = q('[data-last-next]');
+    summary.textContent = '';
+    next.hidden = true;
+    next.textContent = '';
+    if (!lastRecord) return;
+    const {publisher, academicYear, grade, semester, lessons} = lastRecord;
+    summary.textContent = `上次：${publisher} ${academicYear} 學年度 ${grade} 年級${semester === 1 ? '上' : '下'}・第 ${lessons.join('、')} 課`;
+    q('[data-last-resume]').disabled = !catalogReader || included === null;
+    const nextNumber = lessons[0] + 1;
+    if (lessons.length === 1 && selectionForLastChoice(lastRecord, lessons) &&
+        selectionForLastChoice(lastRecord, [nextNumber])) {
+      next.textContent = `下一課（第 ${nextNumber} 課）`;
+      next.hidden = false;
+    }
+  }
+
+  function resumeLastChoice(next) {
+    const record = readLastLessonChoice();
+    if (!record || lastChoice.hidden || checkToolScope(lastChoiceScope).status !== 'valid' ||
+        JSON.stringify(record) !== JSON.stringify(lastRecord)) {
+      renderLastChoice();
+      return;
+    }
+    const previous = selectionForLastChoice(record, record.lessons);
+    const selection = next && previous ? selectionForLastChoice(record, [record.lessons[0] + 1]) : previous;
+    if (next && q('[data-last-next]').hidden) return;
+    lastChoiceDismissed = explicitSelection = true;
+    restoreToken++;
+    renderLastChoice();
+    if (selection) {
+      build({restore: selection});
+      if (selection.extensions.length) q('[data-extensions]').open = true;
+      q('[data-list] input:checked')?.focus({preventScroll:true});
+    } else {
+      build({placement: record});
+      status.textContent = '上次的課次已變更，請重新選擇。';
+      if (!q('[data-filters]').hidden) fields[fields.grade.value ? 'semester' : 'publisher'].focus({preventScroll:true});
+    }
+  }
+
+  if (lastChoice) {
+    q('[data-last-resume]').addEventListener('click', () => resumeLastChoice(false));
+    q('[data-last-next]').addEventListener('click', () => resumeLastChoice(true));
+    q('[data-last-dismiss]').addEventListener('click', () => {
+      lastChoiceDismissed = true;
+      renderLastChoice();
+      if (!q('[data-filters]').hidden) fields.publisher.focus({preventScroll:true});
+    });
+  }
+
   function rememberReturn() {
     const selection = getSelection();
     // Re-read the lesson content from the catalog on return.
@@ -492,6 +577,7 @@ export function mountLessonPicker(container, { onApply, applyPendingMessage, man
   async function restoreSelection(value, {scope = checkedLessonScope()?.value, refresh = false} = {}) {
     const token = ++restoreToken, revision = userRevision, family = scopeToken;
     explicitSelection = true;
+    renderLastChoice();
     await catalogReady;
     const failure = (reason, message, missingLessons = []) => {
       if (message) result.textContent = message;
@@ -545,6 +631,10 @@ export function mountLessonPicker(container, { onApply, applyPendingMessage, man
       return;
     }
     const token = scopeToken, revision = selectionRevision, scope = checkedLessonScope().value;
+    const identity = captureToolScope();
+    const gardenTerms = chosen.original ? originalTerms(safeLessons(chosen).filter(l => selected.has(l.number))) : [];
+    const restorable = selection.contentKind !== 'extension' ||
+      (gardenTerms.length === selectedExtensions.size && gardenTerms.every(term => selectedExtensions.has(term)));
     const current = () => token === scopeToken && revision === selectionRevision && scope === checkedLessonScope()?.value;
     for (const action of applyButtons) action.disabled = true;
     if (applyPendingMessage) result.textContent = applyPendingMessage;
@@ -557,7 +647,12 @@ export function mountLessonPicker(container, { onApply, applyPendingMessage, man
         kind: selection.contentKind, original: selection.sourceType === 'original-practice',
         titles: selection.lessons.map(l => l.title), current, target: button.dataset.apply,
         localPracticeNote: checkedLessonScope()?.mode === 'signed-in-local' ? localPracticeNote : ''});
-      if (ok && current()) appliedTerm = [fields.year.value, fields.semester.value];
+      if (ok && current()) {
+        appliedTerm = [fields.year.value, fields.semester.value];
+        if (!management && restorable) saveLastLessonChoice(selection, identity);
+        lastChoiceDismissed = true;
+        renderLastChoice();
+      }
       if (!ok) sending = false;
       if (current()) result.textContent = ok ? (selection.contentKind === 'extension' ? '已帶入所選詞語。' : '已帶入所選生字。') + (checkedLessonScope()?.mode === 'signed-in-local' ? localPracticeNote : '') : '無法帶入，請重新確認孩子與教材。';
     } catch {
@@ -814,7 +909,10 @@ export function mountLessonPicker(container, { onApply, applyPendingMessage, man
     const paused = authorization.status === 'transient';
     container.toggleAttribute('data-lesson-scope-paused', paused);
     container.inert = paused;
-    if (paused && (!scopeBinding || authorization.bindingKey === scopeBinding)) return;
+    if (paused && (!scopeBinding || authorization.bindingKey === scopeBinding)) {
+      renderLastChoice();
+      return;
+    }
     const next = currentScopeIdentity();
     const bindingChanged = scopeBinding !== undefined && scopeBinding !== authorization.bindingKey;
     scopeBinding = authorization.bindingKey;
@@ -831,6 +929,7 @@ export function mountLessonPicker(container, { onApply, applyPendingMessage, man
       scopeToken++;
       sending = false;
       explicitSelection = false;
+      lastChoiceDismissed = false;
       scopeStartRevision = userRevision;
       restoreToken++;
       selected.clear();
@@ -862,6 +961,7 @@ export function mountLessonPicker(container, { onApply, applyPendingMessage, man
     rawScope = raw;
     q('[data-preference]').hidden = !active() || checkedLessonScope()?.mode === 'signed-in-local';
     applyPreference();
+    renderLastChoice();
   }
   onLessonScopeCheck(familyChanged);
   window.addEventListener('storage', event => {
@@ -869,6 +969,7 @@ export function mountLessonPicker(container, { onApply, applyPendingMessage, man
       load();
       preferenceLoaded = false;
       applyPreference();
+      renderLastChoice();
     }
   });
   if (!management) {
@@ -898,5 +999,5 @@ export function mountLessonPicker(container, { onApply, applyPendingMessage, man
     return ['gardenWords', 'pediaWords', 'extensions'].flatMap(key =>
       lessons.flatMap(lesson => Array.isArray(lesson[key]) ? lesson[key] : []));
   }
-  return {restoreSelection, getSelection, getLessonTerms, clearSelection, ready};
+  return {restoreSelection, getSelection, getLessonTerms, clearSelection, refreshLastChoice: renderLastChoice, ready};
 }

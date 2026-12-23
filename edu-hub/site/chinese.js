@@ -1019,6 +1019,7 @@ window.EduChinese = {
         validateDraft();
       }, onState(state) {
         if (state === 'paused') activeExport?.abort();
+        pickerApi?.refreshLastChoice();
         if (surface) updateOutputControls();
       }});
       for (const selector of ['.zh-editor', '.lesson-summary', '.zh-picker', '.zh-photo', '.zh-source-status', '.zh-preview', '.zh-status', '.zh-warning', '.zh-action-status']) { const el = $(selector); if (el) surface.root(el); }
