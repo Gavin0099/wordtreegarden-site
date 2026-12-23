@@ -8,4 +8,4 @@
 
 - Update this file when task state changes.
 
-- 24 張插畫已獲 Owner 核准；PR 105、108、109 已合併，PR 107 修正列印換頁後等 CI <!-- memory_record_projection:active-task-summary:5dc3e6556869df6008f34e4af147bf38b8538ada8a72b11ed755be05c02038f9 -->
+- PERF-08 圖書館版面位移修正待合併；國語考卷位移尚未處理 <!-- memory_record_projection:active-task-summary:30f05f3ca389cc8e60d627dac789937b3f395e2640e1b2d2f98299c3728d1b98 -->
