@@ -50,12 +50,10 @@ const next = byId('next');
 let page = 0;
 let practiceReady = false;
 
-function renderArtwork(paragraph) {
-  const frame = byId('artwork');
-  if (!storyboard) return;
+function renderArtwork(frame, paragraph) {
   const index = paragraph ? artwork.scenes.find(scene => scene.paragraphId === paragraph.id).sceneIndex : artwork.coverSceneIndex;
   frame.hidden = false;
-  frame.className = `scene scene-${index}`;
+  frame.classList.add('scene', `scene-${index}`);
   frame.style.aspectRatio = `${storyboard.width} / ${storyboard.height}`;
   const image = node('img');
   image.src = 'storyboard.png';
@@ -114,7 +112,11 @@ function showReader(focus = true) {
   } else {
     byId('page-content').replaceChildren(node('p', 'cover-translation', story.title.zh));
   }
-  renderArtwork(paragraph);
+  if (storyboard) {
+    const frame = byId('artwork');
+    frame.className = '';
+    renderArtwork(frame, paragraph);
+  }
   previous.disabled = page === 0;
   next.textContent = page === 0 ? '開始閱讀' : page === story.paragraphs.length ? '開始練習' : '下一頁';
   if (focus) title.focus();
@@ -304,3 +306,184 @@ byId('parent-answers').addEventListener('toggle', event => {
   if (event.currentTarget.open && !byId('parent-content').hasChildNodes()) renderParentAnswers();
 });
 showReader(false);
+
+const printPages = byId('print-pages');
+const printButton = byId('print-button');
+const printStatus = byId('print-status');
+const printOptions = ['story', 'student', 'parent'].map(section => byId(`print-${section}`));
+const printWords = exercises.visualVocabulary.map(item => vocabulary.get(item.vocabularyId));
+const optionLabel = (index, text) => `${String.fromCharCode(65 + index)}. ${text}`;
+
+function printSheet(title, section, label) {
+  const sheet = node('section', 'print-sheet');
+  sheet.dataset.section = section;
+  sheet.append(node('p', 'print-kicker', label), node('h2', '', title));
+  return sheet;
+}
+
+function printStory() {
+  return [null, ...story.paragraphs].map((paragraph, index) => {
+    const label = index === 0 ? '封面' : `故事第 ${index} 頁`;
+    const sheet = printSheet(story.title.en, 'story', label);
+    sheet.querySelector('h2').lang = 'en';
+    if (storyboard) {
+      const frame = node('div', 'print-scene');
+      renderArtwork(frame, paragraph);
+      // Fit one whole scene within the illustration area, including tall artwork.
+      frame.style.width = `${Math.min(186, 176 * storyboard.width / storyboard.height)}mm`;
+      frame.firstElementChild.addEventListener('error', () => { frame.hidden = true; });
+      sheet.append(frame);
+    }
+    const text = node('p', 'print-story-text', paragraph ? paragraph.text : story.title.zh);
+    if (paragraph) text.lang = 'en';
+    sheet.append(text);
+    return sheet;
+  });
+}
+
+// Use the unmarked questions from the source, even after an online attempt.
+function printStudent() {
+  const words = printSheet('單字意思', 'student', '學生練習 1 / 3');
+  words.append(node('p', '', '讀一讀英文單字，在橫線上寫出中文意思。'));
+  const wordList = node('ol');
+  for (const word of printWords) {
+    const item = node('li', 'print-question');
+    const row = node('div', 'print-response');
+    row.append(english(node('strong', 'print-word'), word.spelling), node('span', 'print-line'));
+    item.append(row);
+    wordList.append(item);
+  }
+  words.append(wordList);
+
+  const spelling = printSheet('拼字填空與故事排序', 'student', '學生練習 2 / 3');
+  spelling.append(node('h3', '', '拼字填空'), node('p', '', '在方格裡填入缺少的一個英文字母。'));
+  const masks = node('ol');
+  for (const { mask } of exercises.spelling) {
+    const item = node('li', 'print-question');
+    const row = node('div', 'print-response');
+    const word = english(node('span', 'print-mask'), '');
+    const [left, right] = mask.split('_');
+    word.append(left, node('span', 'print-box'), right);
+    row.append(word);
+    item.append(row);
+    masks.append(item);
+  }
+  spelling.append(masks, node('h3', '', '故事排序'),
+    node('p', '', '在每張卡前的方格填入 1 到 4。最先發生的填 1。'));
+  const cards = node('ul', 'print-order'); // No item numbers beside boxes that ask for numbers.
+  // The exercise JSON stores the cards in their shuffled display order.
+  for (const card of exercises.storyOrder.cards) {
+    const item = node('li', 'print-question');
+    const row = node('div', 'print-response');
+    row.append(node('span', 'print-box'), node('span', '', card.textZh));
+    item.append(row);
+    cards.append(item);
+  }
+  spelling.append(cards);
+
+  const reading = printSheet('閱讀理解', 'student', '學生練習 3 / 3');
+  reading.append(node('p', '', '圈出每題最適合的答案。'));
+  const questions = node('ol');
+  for (const question of exercises.comprehension) {
+    const item = node('li', 'print-question');
+    const choices = node('div', 'print-choice-list');
+    question.options.forEach((option, index) => choices.append(node('span', '', optionLabel(index, option))));
+    item.append(node('p', '', question.promptZh), choices);
+    questions.append(item);
+  }
+  reading.append(questions);
+  return [words, spelling, reading];
+}
+
+function printParent() {
+  const sheet = printSheet('家長答案', 'parent', story.title.zh);
+  const keys = node('div', 'print-keys');
+  const meanings = node('section');
+  const wordList = node('ol');
+  for (const word of printWords) {
+    const item = node('li');
+    item.append(english(node('span'), word.spelling), `：${word.meaningCueZh}`);
+    wordList.append(item);
+  }
+  meanings.append(node('h3', '', '單字意思'), wordList);
+  const spelling = node('section');
+  const wordAnswers = node('ol');
+  for (const { id } of exercises.spelling) wordAnswers.append(english(node('li'), spellingAnswers.get(id)));
+  spelling.append(node('h3', '', '拼字填空'), wordAnswers);
+  keys.append(meanings, spelling);
+  const order = exercises.storyOrder.cards.map((_, index) => exercises.parentAnswers.storyOrder.indexOf(index) + 1);
+  sheet.append(keys, node('h3', '', '故事排序'), node('p', '', `從上到下的方格依序填：${order.join('、')}`),
+    node('h3', '', '閱讀理解'));
+  const reading = node('ol');
+  for (const question of exercises.comprehension) {
+    const answer = comprehensionAnswers.get(question.id);
+    const item = node('li', 'print-question');
+    item.append(node('strong', '', optionLabel(answer.optionIndex, question.options[answer.optionIndex])),
+      node('p', '', answer.explanationZh));
+    appendEvidence(item, answer.evidenceSentenceIds.map(id => sentencesById.get(id)));
+    reading.append(item);
+  }
+  sheet.append(reading);
+  return [sheet];
+}
+
+const printSections = [printStory, printStudent, printParent];
+const maxSheetHeight = 263 * 96 / 25.4; // A4 less 12 mm margins and 10 mm of clearance.
+let pendingPrint = null;
+let printing = false;
+
+function updatePrintSelection() {
+  const cancelled = pendingPrint !== null;
+  pendingPrint = null;
+  printPages.replaceChildren(...printSections.flatMap((render, index) => printOptions[index].checked ? render() : []));
+  printButton.disabled = !printPages.childElementCount;
+  printStatus.textContent = printButton.disabled ? '請至少勾選一項列印內容。' :
+    cancelled ? '列印內容已變更，請再按一次列印。' : '';
+}
+
+for (const option of printOptions) option.addEventListener('change', updatePrintSelection);
+updatePrintSelection();
+
+printButton.addEventListener('click', () => {
+  if (printing || pendingPrint || !printPages.childElementCount) return;
+  const images = [...printPages.querySelectorAll('img')];
+  const pending = images.filter(image => !image.complete);
+
+  function printSelected() {
+    const failed = images.filter(image => !image.naturalWidth);
+    for (const image of failed) image.parentElement.hidden = true;
+    if ([...printPages.children].some(sheet => sheet.getBoundingClientRect().height > maxSheetHeight)) {
+      printStatus.textContent = '有頁面超出 A4 列印範圍，請縮小瀏覽器文字後再試。';
+      printButton.disabled = false;
+      return;
+    }
+    printing = true;
+    printButton.disabled = true;
+    for (const option of printOptions) option.disabled = true;
+    printStatus.textContent = failed.length ? '插圖無法載入，將列印文字。' : '';
+    window.print();
+    setTimeout(finishPrint, 3000); // Some iOS versions do not send afterprint.
+  }
+
+  if (!pending.length) {
+    printSelected(); // Keep the print call in the click event on iOS.
+    return;
+  }
+  printButton.disabled = true;
+  printStatus.textContent = '正在載入插圖，請稍候。';
+  const request = Promise.allSettled(pending.map(image => image.decode()));
+  pendingPrint = request;
+  request.then(() => {
+    if (pendingPrint !== request) return;
+    pendingPrint = null;
+    printSelected();
+  });
+});
+
+function finishPrint() {
+  if (!printing) return;
+  printing = false;
+  for (const option of printOptions) option.disabled = false;
+  printButton.disabled = false;
+}
+window.addEventListener('afterprint', finishPrint);

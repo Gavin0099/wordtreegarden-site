@@ -20,6 +20,14 @@
     </div>
   </header>
   <main class="preview-main">
+    <section class="print-controls" aria-label="選擇列印內容">
+      <label><input id="print-story" type="checkbox" checked> 故事</label>
+      <label><input id="print-student" type="checkbox" checked> 學生練習</label>
+      <label><input id="print-parent" type="checkbox"> 家長答案</label>
+      <button id="print-button" class="wtg-action" type="button" aria-describedby="print-status" disabled>列印／存成 PDF</button>
+      <span id="print-status" role="status"></span>
+    </section>
+    <div id="print-pages"></div>
     <section id="reader" class="reader wtg-card" aria-labelledby="reader-title">
       <div class="reader-grid">
         <div class="reader-copy">

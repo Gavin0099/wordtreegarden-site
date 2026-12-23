@@ -146,3 +146,46 @@ html body.story-preview {
   html { scroll-behavior: auto; }
   .story-preview *, .story-preview *::before, .story-preview *::after { animation: none; transition: none; }
 }
+
+.print-controls { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem 1rem; margin-bottom: 1rem; }
+.print-controls label { display: inline-flex; align-items: center; gap: .25rem; min-height: 44px; }
+#print-button:disabled { opacity: .5; cursor: default; }
+#print-status:not(:empty) { flex-basis: 100%; }
+
+/* Measure at the same width and font sizes used on paper. */
+#print-pages {
+  width: 186mm;
+  color: #182624;
+  font: 12pt/1.45 Arial, "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
+}
+.print-sheet { display: flow-root; break-inside: avoid; }
+.print-sheet h2 { font: inherit; font-size: 23pt; font-weight: 700; line-height: 1.2; margin: 0 0 5mm; }
+.print-sheet h3 { font: inherit; font-size: 15pt; font-weight: 700; margin: 6mm 0 2mm; }
+.print-sheet p { margin: 0 0 2mm; }
+.print-sheet .print-kicker { margin-bottom: 2mm; color: #3c6258; font-weight: 700; }
+.print-sheet .print-story-text { margin: 6mm 0 0; font-size: 19pt; }
+.print-scene { max-width: 100%; border-radius: 0; }
+.print-sheet ol { margin: 2mm 0 0; padding-inline-start: 8mm; }
+.print-sheet li { padding-inline-start: 1mm; }
+.print-sheet .print-order { list-style: none; margin: 2mm 0 0; padding: 0; }
+.print-line, .print-box { display: inline-block; vertical-align: middle; min-height: 8mm; }
+.print-line { width: 72mm; border-bottom: 1px solid #596966; }
+.print-box { width: 9mm; border: 1px solid #596966; }
+.print-response { display: flex; align-items: center; gap: 4mm; min-height: 12mm; }
+.print-word { min-width: 18mm; }
+.print-mask { font-family: monospace; }
+.print-question { break-inside: avoid; margin-bottom: 3mm; }
+.print-choice-list { display: flex; flex-wrap: wrap; gap: 1mm 5mm; }
+.print-keys { display: grid; grid-template-columns: 1fr 1fr; gap: 0 6mm; }
+.print-sheet blockquote { margin-block: 1mm; }
+
+@media screen {
+  #print-pages { position: absolute; top: 0; right: 100%; visibility: hidden; }
+}
+@page { size: A4 portrait; margin: 12mm; }
+@media print {
+  html body.story-preview { margin: 0; background: white; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .unified-header, .preview-main > :not(#print-pages) { display: none !important; }
+  .preview-main { width: auto; margin: 0; }
+  .print-sheet + .print-sheet { break-before: page; }
+}
