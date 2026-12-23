@@ -33,6 +33,15 @@ try:
         page.on('pageerror', lambda error: errors.append(str(error)))
         page.on('response', lambda response: errors.append(response.url) if response.status == 404 and '/assets/' in response.url else None)
         page.goto(base + '/reading/library/')
+        for width in (390, 1280):
+            page.set_viewport_size({'width': width, 'height': 900})
+            while page.locator('#library-more').is_visible():
+                page.locator('#library-more').click()
+            page.locator('.lesson-card img').evaluate_all("imgs => imgs.forEach(img => { img.loading = 'eager'; })")
+            page.wait_for_function("() => Array.from(document.querySelectorAll('.lesson-card img')).every(img => img.complete && img.naturalWidth > 0)")
+            assert page.locator('.lesson-card img').count() == 60
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        page.reload()
         expected_total = page.evaluate('() => readingLessons.length + 1')
         assert expected_total >= 24
         assert page.locator('.lesson-card').count() == expected_total
@@ -64,9 +73,9 @@ try:
         page.set_viewport_size({'width': 360, 'height': 900})
         diagrams = (
             ('rice-terrace-water', '', 'rice-terrace-water'),
-            ('urban-heat-island-trees', '', None),
+            ('urban-heat-island-trees', '', 'urban-heat-island-trees'),
             ('moon-phase-calendar', '', 'moon-phase-calendar'),
-            ('rice-terrace-water', '?lesson=urban-heat-island-trees', None),
+            ('rice-terrace-water', '?lesson=urban-heat-island-trees', 'urban-heat-island-trees'),
         )
         for slug, query, cover_slug in diagrams:
             page.goto(base + f'/reading/{slug}/{query}')
