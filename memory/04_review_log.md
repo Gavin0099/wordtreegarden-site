@@ -355,3 +355,14 @@
 - Validation boundary: pdf_acceptance_pack 10 份 PDF 通過，修正前失敗；zh_mobile_p0、zh_print_p0、zh_pdf_glyph_ink、ux300_pdf 通過
 - Next action: 等 owner 核准合併與真機、紙本驗收
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:4898f3b4f71cd12234865b94ecd3a4abda83ee72898d467a1e410862f2275abf -->
+### Canonical memory checkpoint — cli-20261224-005916
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `4898f3b4f71cd12234865b94ecd3a4abda83ee72898d467a1e410862f2275abf`
+- Commit binding: `ea366347e70b0ecd9e8a9c734d1bbf725543a18a` (bound)
+- Record: 新增 tool_start、lesson_apply、generate_blocked 三個固定類別事件
+- Validation boundary: funnel_steps 12/12；四項突變失敗；grow_e01、launch_l02、measure_release_report 通過
+- Next action: 等 owner 核准合併；部署後登記 GA4 自訂維度
+- PLAN reconciliation: `not_applicable`

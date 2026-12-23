@@ -8,4 +8,4 @@
 
 - Update this file when task state changes.
 
-- 練習紙聲調修正與 PDF 驗收包 <!-- memory_record_projection:active-task-summary:4e1230e19394aedd684b848f159c395ef113a127391716ac1fcbea4b6e831121 -->
+- 手機出卷分段漏斗 <!-- memory_record_projection:active-task-summary:4898f3b4f71cd12234865b94ecd3a4abda83ee72898d467a1e410862f2275abf -->
