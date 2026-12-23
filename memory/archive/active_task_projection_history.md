@@ -60,3 +60,9 @@ projection superseded them. History only; not current state.
 - 傳到電腦接續候選 <!-- memory_record_projection:active-task-summary:18d351e5dd6fd6c07b57a0cc8907f7a0e2a77bc2871ceed70c2030cd02e0fb32 -->
 
 - 國字練習紙回訪位移修正 <!-- memory_record_projection:active-task-summary:634c89469dc392586ad5e6e501899d43036207659bf7a0b6f912a34650b3c3fd -->
+
+- READ-Q-03 第六輪候選 <!-- memory_record_projection:active-task-summary:fb88cf79215760b809743f13a06b5466f4f11b4db4a628d1fbf3a8f0a28bd4be -->
+
+- 發布量測報表與比較模板 <!-- memory_record_projection:active-task-summary:7cde30555ae3deca9e6e966a5380e3faf9725b974f181355bf1bb94b1e2174ec -->
+
+- 傳到電腦與接續上次的邊界修正 <!-- memory_record_projection:active-task-summary:f767cc11ce4fe744b3e4a24408a37a6099f3e21cafa470897898834bf0ad0e7a -->

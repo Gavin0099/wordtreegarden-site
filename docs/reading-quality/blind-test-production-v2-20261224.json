@@ -1,0 +1,935 @@
+{
+ "date": "2026-12-24",
+ "source": "production 0008df0f, reading-lessons.js, questionVersion 2 (final wording)",
+ "model": "gpt-6.1-terra medium",
+ "withPassage": {
+  "correct": 24,
+  "of": 24,
+  "ambiguous": 0
+ },
+ "withoutPassage": {
+  "rounds": 6,
+  "scores": [
+   15,
+   13,
+   17,
+   13,
+   13,
+   15
+  ],
+  "mean": 14.3,
+  "target": 14,
+  "targetMet": false,
+  "alwaysCorrect": [
+   "brush-teeth-timer Q2",
+   "brush-teeth-timer Q4",
+   "check-online-news Q2",
+   "check-online-news Q4",
+   "fiddler-crab-wetland Q1",
+   "fiddler-crab-wetland Q2",
+   "fiddler-crab-wetland Q4",
+   "low-life Q2",
+   "low-life Q4",
+   "paper-cup-sorting Q3",
+   "paper-cup-sorting Q4",
+   "solar-panel-cloudy-day Q3"
+  ],
+  "runs": [
+   {
+    "score": 15,
+    "answers": [
+     {
+      "slug": "brush-teeth-timer",
+      "question": 1,
+      "correct": false,
+      "basis": "G"
+     },
+     {
+      "slug": "brush-teeth-timer",
+      "question": 2,
+      "correct": true,
+      "basis": "K"
+     },
+     {
+      "slug": "brush-teeth-timer",
+      "question": 3,
+      "correct": false,
+      "basis": "G"
+     },
+     {
+      "slug": "brush-teeth-timer",
+      "question": 4,
+      "correct": true,
+      "basis": "W"
+     },
+     {
+      "slug": "low-life",
+      "question": 1,
+      "correct": false,
+      "basis": "G"
+     },
+     {
+      "slug": "low-life",
+      "question": 2,
+      "correct": true,
+      "basis": "K"
+     },
+     {
+      "slug": "low-life",
+      "question": 3,
+      "correct": true,
+      "basis": "G"
+     },
+     {
+      "slug": "low-life",
+      "question": 4,
+      "correct": true,
+      "basis": "K"
+     },
+     {
+      "slug": "paper-cup-sorting",
+      "question": 1,
+      "correct": true,
+      "basis": "G"
+     },
+     {
+      "slug": "paper-cup-sorting",
+      "question": 2,
+      "correct": false,
+      "basis": "G"
+     },
+     {
+      "slug": "paper-cup-sorting",
+      "question": 3,
+      "correct": true,
+      "basis": "K"
+     },
+     {
+      "slug": "paper-cup-sorting",
+      "question": 4,
+      "correct": true,
+      "basis": "K"
+     },
+     {
+      "slug": "fiddler-crab-wetland",
+      "question": 1,
+      "correct": true,
+      "basis": "G"
+     },
+     {
+      "slug": "fiddler-crab-wetland",
+      "question": 2,
+      "correct": true,
+      "basis": "G"
+     },
+     {
+      "slug": "fiddler-crab-wetland",
+      "question": 3,
+      "correct": false,
+      "basis": "G"
+     },
+     {
+      "slug": "fiddler-crab-wetland",
+      "question": 4,
+      "correct": true,
+      "basis": "K"
+     },
+     {
+      "slug": "solar-panel-cloudy-day",
+      "question": 1,
+      "correct": false,
+      "basis": "W"
+     },
+     {
+      "slug": "solar-panel-cloudy-day",
+      "question": 2,
+      "correct": false,
+      "basis": "G"
+     },
+     {
+      "slug": "solar-panel-cloudy-day",
+      "question": 3,
+      "correct": true,
+      "basis": "G"
+     },
+     {
+      "slug": "solar-panel-cloudy-day",
+      "question": 4,
+      "correct": false,
+      "basis": "G"
+     },
+     {
+      "slug": "check-online-news",
+      "question": 1,
+      "correct": true,
+      "basis": "G"
+     },
+     {
+      "slug": "check-online-news",
+      "question": 2,
+      "correct": true,
+      "basis": "K"
+     },
+     {
+      "slug": "check-online-news",
+      "question": 3,
+      "correct": false,
+      "basis": "G"
+     },
+     {
+      "slug": "check-online-news",
+      "question": 4,
+      "correct": true,
+      "basis": "W"
+     }
+    ]
+   },
+   {
+    "score": 13,
+    "answers": [
+     {
+      "slug": "brush-teeth-timer",
+      "question": 1,
+      "correct": false,
+      "basis": "G"
+     },
+     {
+      "slug": "brush-teeth-timer",
+      "question": 2,
+      "correct": true,
+      "basis": "K"
+     },
+     {
+      "slug": "brush-teeth-timer",
+      "question": 3,
+      "correct": false,
+      "basis": "G"
+     },
+     {
+      "slug": "brush-teeth-timer",
+      "question": 4,
+      "correct": true,
+      "basis": "W"
+     },
+     {
+      "slug": "low-life",
+      "question": 1,
+      "correct": true,
+      "basis": "G"
+     },
+     {
+      "slug": "low-life",
+      "question": 2,
+      "correct": true,
+      "basis": "K"
+     },
+     {
+      "slug": "low-life",
+      "question": 3,
+      "correct": false,
+      "basis": "G"
+     },
+     {
+      "slug": "low-life",
+      "question": 4,
+      "correct": true,
+      "basis": "K"
+     },
+     {
+      "slug": "paper-cup-sorting",
+      "question": 1,
+      "correct": false,
+      "basis": "G"
+     },
+     {
+      "slug": "paper-cup-sorting",
+      "question": 2,
+      "correct": false,
+      "basis": "W"
+     },
+     {
+      "slug": "paper-cup-sorting",
+      "question": 3,
+      "correct": true,
+      "basis": "K"
+     },
+     {
+      "slug": "paper-cup-sorting",
+      "question": 4,
+      "correct": true,
+      "basis": "K"
+     },
+     {
+      "slug": "fiddler-crab-wetland",
+      "question": 1,
+      "correct": true,
+      "basis": "G"
+     },
+     {
+      "slug": "fiddler-crab-wetland",
+      "question": 2,
+      "correct": true,
+      "basis": "G"
+     },
+     {
+      "slug": "fiddler-crab-wetland",
+      "question": 3,
+      "correct": false,
+      "basis": "G"
+     },
+     {
+      "slug": "fiddler-crab-wetland",
+      "question": 4,
+      "correct": true,
+      "basis": "K"
+     },
+     {
+      "slug": "solar-panel-cloudy-day",
+      "question": 1,
+      "correct": false,
+      "basis": "K"
+     },
+     {
+      "slug": "solar-panel-cloudy-day",
+      "question": 2,
+      "correct": false,
+      "basis": "K"
+     },
+     {
+      "slug": "solar-panel-cloudy-day",
+      "question": 3,
+      "correct": true,
+      "basis": "K"
+     },
+     {
+      "slug": "solar-panel-cloudy-day",
+      "question": 4,
+      "correct": false,
+      "basis": "K"
+     },
+     {
+      "slug": "check-online-news",
+      "question": 1,
+      "correct": false,
+      "basis": "G"
+     },
+     {
+      "slug": "check-online-news",
+      "question": 2,
+      "correct": true,
+      "basis": "K"
+     },
+     {
+      "slug": "check-online-news",
+      "question": 3,
+      "correct": false,
+      "basis": "G"
+     },
+     {
+      "slug": "check-online-news",
+      "question": 4,
+      "correct": true,
+      "basis": "K"
+     }
+    ]
+   },
+   {
+    "score": 17,
+    "answers": [
+     {
+      "slug": "brush-teeth-timer",
+      "question": 1,
+      "correct": false,
+      "basis": "G"
+     },
+     {
+      "slug": "brush-teeth-timer",
+      "question": 2,
+      "correct": true,
+      "basis": "G"
+     },
+     {
+      "slug": "brush-teeth-timer",
+      "question": 3,
+      "correct": false,
+      "basis": "G"
+     },
+     {
+      "slug": "brush-teeth-timer",
+      "question": 4,
+      "correct": true,
+      "basis": "G"
+     },
+     {
+      "slug": "low-life",
+      "question": 1,
+      "correct": false,
+      "basis": "G"
+     },
+     {
+      "slug": "low-life",
+      "question": 2,
+      "correct": true,
+      "basis": "K"
+     },
+     {
+      "slug": "low-life",
+      "question": 3,
+      "correct": true,
+      "basis": "G"
+     },
+     {
+      "slug": "low-life",
+      "question": 4,
+      "correct": true,
+      "basis": "G"
+     },
+     {
+      "slug": "paper-cup-sorting",
+      "question": 1,
+      "correct": true,
+      "basis": "G"
+     },
+     {
+      "slug": "paper-cup-sorting",
+      "question": 2,
+      "correct": true,
+      "basis": "G"
+     },
+     {
+      "slug": "paper-cup-sorting",
+      "question": 3,
+      "correct": true,
+      "basis": "K"
+     },
+     {
+      "slug": "paper-cup-sorting",
+      "question": 4,
+      "correct": true,
+      "basis": "K"
+     },
+     {
+      "slug": "fiddler-crab-wetland",
+      "question": 1,
+      "correct": true,
+      "basis": "G"
+     },
+     {
+      "slug": "fiddler-crab-wetland",
+      "question": 2,
+      "correct": true,
+      "basis": "G"
+     },
+     {
+      "slug": "fiddler-crab-wetland",
+      "question": 3,
+      "correct": false,
+      "basis": "G"
+     },
+     {
+      "slug": "fiddler-crab-wetland",
+      "question": 4,
+      "correct": true,
+      "basis": "K"
+     },
+     {
+      "slug": "solar-panel-cloudy-day",
+      "question": 1,
+      "correct": false,
+      "basis": "G"
+     },
+     {
+      "slug": "solar-panel-cloudy-day",
+      "question": 2,
+      "correct": false,
+      "basis": "G"
+     },
+     {
+      "slug": "solar-panel-cloudy-day",
+      "question": 3,
+      "correct": true,
+      "basis": "G"
+     },
+     {
+      "slug": "solar-panel-cloudy-day",
+      "question": 4,
+      "correct": false,
+      "basis": "G"
+     },
+     {
+      "slug": "check-online-news",
+      "question": 1,
+      "correct": true,
+      "basis": "G"
+     },
+     {
+      "slug": "check-online-news",
+      "question": 2,
+      "correct": true,
+      "basis": "G"
+     },
+     {
+      "slug": "check-online-news",
+      "question": 3,
+      "correct": true,
+      "basis": "G"
+     },
+     {
+      "slug": "check-online-news",
+      "question": 4,
+      "correct": true,
+      "basis": "K"
+     }
+    ]
+   },
+   {
+    "score": 13,
+    "answers": [
+     {
+      "slug": "brush-teeth-timer",
+      "question": 1,
+      "correct": false,
+      "basis": "G"
+     },
+     {
+      "slug": "brush-teeth-timer",
+      "question": 2,
+      "correct": true,
+      "basis": "K"
+     },
+     {
+      "slug": "brush-teeth-timer",
+      "question": 3,
+      "correct": false,
+      "basis": "G"
+     },
+     {
+      "slug": "brush-teeth-timer",
+      "question": 4,
+      "correct": true,
+      "basis": "G"
+     },
+     {
+      "slug": "low-life",
+      "question": 1,
+      "correct": false,
+      "basis": "G"
+     },
+     {
+      "slug": "low-life",
+      "question": 2,
+      "correct": true,
+      "basis": "K"
+     },
+     {
+      "slug": "low-life",
+      "question": 3,
+      "correct": false,
+      "basis": "G"
+     },
+     {
+      "slug": "low-life",
+      "question": 4,
+      "correct": true,
+      "basis": "K"
+     },
+     {
+      "slug": "paper-cup-sorting",
+      "question": 1,
+      "correct": false,
+      "basis": "G"
+     },
+     {
+      "slug": "paper-cup-sorting",
+      "question": 2,
+      "correct": false,
+      "basis": "G"
+     },
+     {
+      "slug": "paper-cup-sorting",
+      "question": 3,
+      "correct": true,
+      "basis": "K"
+     },
+     {
+      "slug": "paper-cup-sorting",
+      "question": 4,
+      "correct": true,
+      "basis": "K"
+     },
+     {
+      "slug": "fiddler-crab-wetland",
+      "question": 1,
+      "correct": true,
+      "basis": "G"
+     },
+     {
+      "slug": "fiddler-crab-wetland",
+      "question": 2,
+      "correct": true,
+      "basis": "G"
+     },
+     {
+      "slug": "fiddler-crab-wetland",
+      "question": 3,
+      "correct": false,
+      "basis": "G"
+     },
+     {
+      "slug": "fiddler-crab-wetland",
+      "question": 4,
+      "correct": true,
+      "basis": "K"
+     },
+     {
+      "slug": "solar-panel-cloudy-day",
+      "question": 1,
+      "correct": false,
+      "basis": "G"
+     },
+     {
+      "slug": "solar-panel-cloudy-day",
+      "question": 2,
+      "correct": true,
+      "basis": "G"
+     },
+     {
+      "slug": "solar-panel-cloudy-day",
+      "question": 3,
+      "correct": true,
+      "basis": "G"
+     },
+     {
+      "slug": "solar-panel-cloudy-day",
+      "question": 4,
+      "correct": false,
+      "basis": "G"
+     },
+     {
+      "slug": "check-online-news",
+      "question": 1,
+      "correct": false,
+      "basis": "G"
+     },
+     {
+      "slug": "check-online-news",
+      "question": 2,
+      "correct": true,
+      "basis": "K"
+     },
+     {
+      "slug": "check-online-news",
+      "question": 3,
+      "correct": false,
+      "basis": "G"
+     },
+     {
+      "slug": "check-online-news",
+      "question": 4,
+      "correct": true,
+      "basis": "K"
+     }
+    ]
+   },
+   {
+    "score": 13,
+    "answers": [
+     {
+      "slug": "brush-teeth-timer",
+      "question": 1,
+      "correct": false,
+      "basis": "G"
+     },
+     {
+      "slug": "brush-teeth-timer",
+      "question": 2,
+      "correct": true,
+      "basis": "G"
+     },
+     {
+      "slug": "brush-teeth-timer",
+      "question": 3,
+      "correct": false,
+      "basis": "W"
+     },
+     {
+      "slug": "brush-teeth-timer",
+      "question": 4,
+      "correct": true,
+      "basis": "G"
+     },
+     {
+      "slug": "low-life",
+      "question": 1,
+      "correct": false,
+      "basis": "G"
+     },
+     {
+      "slug": "low-life",
+      "question": 2,
+      "correct": true,
+      "basis": "K"
+     },
+     {
+      "slug": "low-life",
+      "question": 3,
+      "correct": false,
+      "basis": "W"
+     },
+     {
+      "slug": "low-life",
+      "question": 4,
+      "correct": true,
+      "basis": "K"
+     },
+     {
+      "slug": "paper-cup-sorting",
+      "question": 1,
+      "correct": false,
+      "basis": "G"
+     },
+     {
+      "slug": "paper-cup-sorting",
+      "question": 2,
+      "correct": false,
+      "basis": "G"
+     },
+     {
+      "slug": "paper-cup-sorting",
+      "question": 3,
+      "correct": true,
+      "basis": "W"
+     },
+     {
+      "slug": "paper-cup-sorting",
+      "question": 4,
+      "correct": true,
+      "basis": "K"
+     },
+     {
+      "slug": "fiddler-crab-wetland",
+      "question": 1,
+      "correct": true,
+      "basis": "G"
+     },
+     {
+      "slug": "fiddler-crab-wetland",
+      "question": 2,
+      "correct": true,
+      "basis": "G"
+     },
+     {
+      "slug": "fiddler-crab-wetland",
+      "question": 3,
+      "correct": true,
+      "basis": "W"
+     },
+     {
+      "slug": "fiddler-crab-wetland",
+      "question": 4,
+      "correct": true,
+      "basis": "K"
+     },
+     {
+      "slug": "solar-panel-cloudy-day",
+      "question": 1,
+      "correct": false,
+      "basis": "G"
+     },
+     {
+      "slug": "solar-panel-cloudy-day",
+      "question": 2,
+      "correct": false,
+      "basis": "K"
+     },
+     {
+      "slug": "solar-panel-cloudy-day",
+      "question": 3,
+      "correct": true,
+      "basis": "W"
+     },
+     {
+      "slug": "solar-panel-cloudy-day",
+      "question": 4,
+      "correct": false,
+      "basis": "W"
+     },
+     {
+      "slug": "check-online-news",
+      "question": 1,
+      "correct": false,
+      "basis": "G"
+     },
+     {
+      "slug": "check-online-news",
+      "question": 2,
+      "correct": true,
+      "basis": "K"
+     },
+     {
+      "slug": "check-online-news",
+      "question": 3,
+      "correct": false,
+      "basis": "W"
+     },
+     {
+      "slug": "check-online-news",
+      "question": 4,
+      "correct": true,
+      "basis": "K"
+     }
+    ]
+   },
+   {
+    "score": 15,
+    "answers": [
+     {
+      "slug": "brush-teeth-timer",
+      "question": 1,
+      "correct": false,
+      "basis": "G"
+     },
+     {
+      "slug": "brush-teeth-timer",
+      "question": 2,
+      "correct": true,
+      "basis": "G"
+     },
+     {
+      "slug": "brush-teeth-timer",
+      "question": 3,
+      "correct": false,
+      "basis": "G"
+     },
+     {
+      "slug": "brush-teeth-timer",
+      "question": 4,
+      "correct": true,
+      "basis": "W"
+     },
+     {
+      "slug": "low-life",
+      "question": 1,
+      "correct": true,
+      "basis": "G"
+     },
+     {
+      "slug": "low-life",
+      "question": 2,
+      "correct": true,
+      "basis": "K"
+     },
+     {
+      "slug": "low-life",
+      "question": 3,
+      "correct": true,
+      "basis": "G"
+     },
+     {
+      "slug": "low-life",
+      "question": 4,
+      "correct": true,
+      "basis": "K"
+     },
+     {
+      "slug": "paper-cup-sorting",
+      "question": 1,
+      "correct": false,
+      "basis": "G"
+     },
+     {
+      "slug": "paper-cup-sorting",
+      "question": 2,
+      "correct": false,
+      "basis": "W"
+     },
+     {
+      "slug": "paper-cup-sorting",
+      "question": 3,
+      "correct": true,
+      "basis": "K"
+     },
+     {
+      "slug": "paper-cup-sorting",
+      "question": 4,
+      "correct": true,
+      "basis": "K"
+     },
+     {
+      "slug": "fiddler-crab-wetland",
+      "question": 1,
+      "correct": true,
+      "basis": "G"
+     },
+     {
+      "slug": "fiddler-crab-wetland",
+      "question": 2,
+      "correct": true,
+      "basis": "G"
+     },
+     {
+      "slug": "fiddler-crab-wetland",
+      "question": 3,
+      "correct": false,
+      "basis": "G"
+     },
+     {
+      "slug": "fiddler-crab-wetland",
+      "question": 4,
+      "correct": true,
+      "basis": "W"
+     },
+     {
+      "slug": "solar-panel-cloudy-day",
+      "question": 1,
+      "correct": false,
+      "basis": "W"
+     },
+     {
+      "slug": "solar-panel-cloudy-day",
+      "question": 2,
+      "correct": false,
+      "basis": "K"
+     },
+     {
+      "slug": "solar-panel-cloudy-day",
+      "question": 3,
+      "correct": true,
+      "basis": "K"
+     },
+     {
+      "slug": "solar-panel-cloudy-day",
+      "question": 4,
+      "correct": false,
+      "basis": "G"
+     },
+     {
+      "slug": "check-online-news",
+      "question": 1,
+      "correct": true,
+      "basis": "G"
+     },
+     {
+      "slug": "check-online-news",
+      "question": 2,
+      "correct": true,
+      "basis": "W"
+     },
+     {
+      "slug": "check-online-news",
+      "question": 3,
+      "correct": false,
+      "basis": "G"
+     },
+     {
+      "slug": "check-online-news",
+      "question": 4,
+      "correct": true,
+      "basis": "W"
+     }
+    ]
+   }
+  ]
+ },
+ "chance": 8
+}
