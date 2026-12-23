@@ -355,3 +355,14 @@
 - Validation boundary: pdf_acceptance_pack 10 份 PDF 通過，修正前失敗；zh_mobile_p0、zh_print_p0、zh_pdf_glyph_ink、ux300_pdf 通過
 - Next action: 等 owner 核准合併與真機、紙本驗收
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:20e86bc7ef2c2b1e5183320732e91cb752e907575fe5582c860665e07bd5d51f -->
+### Canonical memory checkpoint — cli-20261224-003700
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `20e86bc7ef2c2b1e5183320732e91cb752e907575fe5582c860665e07bd5d51f`
+- Commit binding: `a9cb8c99f59feb7b062a5873ffd03309e0a6b2e6` (bound)
+- Record: 國字練習紙、國語考卷、學習資源的標題說明與常見問題補上通用搜尋字
+- Validation boundary: wavee_seo_discovery、funnel01_discovery_audit、waveb_uiux 通過
+- Next action: 等 owner 核准合併；部署後看非品牌字曝光
+- PLAN reconciliation: `not_applicable`

@@ -8,4 +8,4 @@
 
 - Update this file when task state changes.
 
-- 練習紙聲調修正與 PDF 驗收包 <!-- memory_record_projection:active-task-summary:4e1230e19394aedd684b848f159c395ef113a127391716ac1fcbea4b6e831121 -->
+- 通用搜尋字文案 <!-- memory_record_projection:active-task-summary:20e86bc7ef2c2b1e5183320732e91cb752e907575fe5582c860665e07bd5d51f -->
