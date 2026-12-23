@@ -237,7 +237,8 @@ export function mountLessonPicker(container, { onApply, applyPendingMessage, man
         el.add(missing);
       }
       if (values.some(value => String(value) === previous)) el.value = previous;
-      else if (values.length === 1 && !keepBlank) el.value = String(values[0]);
+      // Years are sorted newest first; default to the current one and leave older years selectable.
+      else if ((values.length === 1 || (key === 'year' && values.length)) && !keepBlank) el.value = String(values[0]);
       available = el.value ? available.filter(course => String(course[prop]) === el.value) : [];
     }
     const previous = restore?.editionId ?? fields.edition.value;
@@ -432,7 +433,8 @@ export function mountLessonPicker(container, { onApply, applyPendingMessage, man
   }
   for (const key of fieldOrder.slice(0, -1)) {
     fields[key].addEventListener('change', () => {
-      for (const next of fieldOrder.slice(fieldOrder.indexOf(key) + 1)) fields[next].value = '';
+      // Changing publisher keeps a year the parent already chose, when that publisher has it.
+      for (const next of fieldOrder.slice(fieldOrder.indexOf(key) + 1)) if (next !== 'year') fields[next].value = '';
       build();
       checkTermChange();
     });
