@@ -234,3 +234,14 @@
 - Validation boundary: Claude 執行 exit 0：picker_default_year（新）、check_site_build、ux300_cur_wave1/2/3、cat_ux09_prod_bring、r11p_lesson_flow、r11p_curriculum、cat300_synthetic、ux_mob01_flows、cat300_release（真實目錄 194 課、195 組）、ux300_cur01_repro、r11ux_family_production；真機未驗證
 - Next action: 等擁有者核准合併與部署
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:e0aa69d3e74e0456ec61217c90f80cc40fc5323d803047e46d01692cce0a539c -->
+### Canonical memory checkpoint — cli-20261223-191259
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `e0aa69d3e74e0456ec61217c90f80cc40fc5323d803047e46d01692cce0a539c`
+- Commit binding: `398671dac133e71734a7b4e593b23d8521e20742` (bound)
+- Record: 六篇閱讀題改用第三批修訂題並分開保存版本；無文平均 14.7/24 未達 14 題目標
+- Validation boundary: 閱讀 Node 74 項與 Chrome 版本隔離測試通過
+- Next action: 等 owner 決定是否採用
+- PLAN reconciliation: `not_applicable`
