@@ -160,6 +160,7 @@ jobs:
           python tests/picker_default_year.py "$RUNNER_TEMP/hub" chromium
           python tests/lesson_last_choice.py "$RUNNER_TEMP/hub" chromium
           python tests/lesson_handoff_link.py "$RUNNER_TEMP/hub" chromium
+          python tests/lesson_cross_device_boundaries.py "$RUNNER_TEMP/hub" chrome
       - name: Check Wave B-E UI, reading, English packs and SEO discovery
         if: github.event_name == 'pull_request' || inputs.target != 'legacy'
         env:
@@ -186,6 +187,7 @@ jobs:
           python tests/funnel07_reading_isolation.py "$RUNNER_TEMP/hub" chromium
           python tests/funnel01_discovery_audit.py "$RUNNER_TEMP/hub" chromium
           python tests/grow_e01_measure.py "$RUNNER_TEMP/hub" chromium
+          python tests/measure_release_report.py "$RUNNER_TEMP/hub" chromium
           python tests/launch_l02_ga4.py "$RUNNER_TEMP/hub" chromium
           python tests/funnel04_app_page.py "$RUNNER_TEMP/hub" chromium
           python tests/ux_cleanup_pr1.py "$RUNNER_TEMP/hub" chromium
@@ -195,6 +197,7 @@ jobs:
           python tests/wave_a_polish.py "$RUNNER_TEMP/hub" chromium
           python tests/zh_mobile_p0.py "$RUNNER_TEMP/hub" chromium
           python tests/zh_print_p0.py "$RUNNER_TEMP/hub" chromium
+          python tests/pdf_acceptance_pack.py "$RUNNER_TEMP/hub" chromium --out "$RUNNER_TEMP/pdf-pack"
           python tests/zh_pdf_glyph_ink.py "$RUNNER_TEMP/hub" chromium
           python tests/mobile_tabbar_first_tap.py "$RUNNER_TEMP/hub" chromium
           node --test tests/ctx01_05_unit.mjs
@@ -211,7 +214,7 @@ jobs:
       - name: Check reading question adoption and version isolation
         if: github.event_name == 'pull_request' || inputs.target != 'legacy'
         run: |
-          node --test tests/read_q_version_compat.test.mjs
+          node --test tests/read_q_version_compat.test.mjs tests/read_q_r6_candidates.test.mjs
           python tests/reading_question_versions_ui.py "$RUNNER_TEMP/hub" chromium
       - name: Prepare checked lesson index outside the sites before browser checks
         if: github.event_name == 'pull_request' || contains(fromJSON('["family","family-beta","family-beta-paused"]'), inputs.target)

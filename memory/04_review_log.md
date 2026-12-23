@@ -312,6 +312,50 @@
 - Next action: 等 owner 核准合併並部署
 - PLAN reconciliation: `not_applicable`
 
+<!-- memory_record_projection:review-log:fb88cf79215760b809743f13a06b5466f4f11b4db4a628d1fbf3a8f0a28bd4be -->
+### Canonical memory checkpoint — cli-20261224-001247
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `fb88cf79215760b809743f13a06b5466f4f11b4db4a628d1fbf3a8f0a28bd4be`
+- Commit binding: `085bba396d6cd638903daabcb20b6ff2e9251d81` (bound)
+- Record: READ-Q-03 線上第二版重測 14.3/24；第六輪候選 13.2/24、附文 24/24，只出候選
+- Validation boundary: read_q_r6_candidates 與 read_q_version_compat 通過；六輪無文加一輪附文盲測
+- Next action: 等 owner 決定是否採用為 questionVersion 3
+- PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:7cde30555ae3deca9e6e966a5380e3faf9725b974f181355bf1bb94b1e2174ec -->
+### Canonical memory checkpoint — cli-20261224-001740
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `7cde30555ae3deca9e6e966a5380e3faf9725b974f181355bf1bb94b1e2174ec`
+- Commit binding: `a5b220e244e50bfa3262842ee3c1f6170df0130d` (bound)
+- Record: 新增量測與 sitemap 報表、12/29 與 12/31 比較模板；三個教師頁補 noindex
+- Validation boundary: measure_release_report.py 通過；四項突變皆失敗
+- Next action: 等 owner 核准合併；12/31 後填表
+- PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:f767cc11ce4fe744b3e4a24408a37a6099f3e21cafa470897898834bf0ad0e7a -->
+### Canonical memory checkpoint — cli-20261224-002002
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `f767cc11ce4fe744b3e4a24408a37a6099f3e21cafa470897898834bf0ad0e7a`
+- Commit binding: `03de53d72127155a6fc12682798e51960ac8afc8` (bound)
+- Record: 傳到電腦確認卡綁定當時身分；接受後記為上次；忽略未來日期紀錄；新增 13 個邊界情境
+- Validation boundary: lesson_cross_device_boundaries 13/13；修正前 10/13；lesson_last_choice、lesson_handoff_link 通過
+- Next action: 等 owner 核准合併
+- PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:4e1230e19394aedd684b848f159c395ef113a127391716ac1fcbea4b6e831121 -->
+### Canonical memory checkpoint — cli-20261224-002843
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `4e1230e19394aedd684b848f159c395ef113a127391716ac1fcbea4b6e831121`
+- Commit binding: `802bf0e73e8675d7f96a88cea7031c3cbfc69d2b` (bound)
+- Record: 加寬注音欄修正聲調碰格線；新增 PDF 驗收包；更新真機清單
+- Validation boundary: pdf_acceptance_pack 10 份 PDF 通過，修正前失敗；zh_mobile_p0、zh_print_p0、zh_pdf_glyph_ink、ux300_pdf 通過
+- Next action: 等 owner 核准合併與真機、紙本驗收
+- PLAN reconciliation: `not_applicable`
+
 <!-- memory_record_projection:review-log:5ad23a5fd82e71b5eddac9a695c64178e3db168f32006781be9856904c2dab15 -->
 ### Canonical memory checkpoint — cli-20261224-003630
 
