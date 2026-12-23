@@ -6,6 +6,7 @@ import { runInNewContext } from 'node:vm';
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 const lessons = JSON.parse(read('../edu-hub/site/reading-lessons.js').split('const readingLessons = ')[1].trim().slice(0, -1));
 const originalQuestions = JSON.parse(read('./fixtures/read-q-v1-questions.json'));
+const thirdBatch = JSON.parse(read('../docs/reading-quality/read-q-candidates-03.json')).lessons.map(l => l.slug);
 const progressSource = read('../edu-hub/site/reading-progress.js');
 const localSource = read('../edu-hub/site/reading-local-progress.js');
 const owners = ['guest', 'child-a', 'child-b'];
@@ -153,38 +154,44 @@ for (const slug of adoptedSlugs) {
   }
 }
 
-for (const owner of owners) {
-  for (const operation of ['save', 'clear']) {
-    test(`adoption: revised ${operation} preserves the original record for ${owner}`, async () => {
-      for (const slug of adoptedSlugs) {
-        const harness = fixture(slug);
-        const { progress, select, useRevision, save, stored } = harness;
-        const saved = await seedOriginal(slug, harness, false);
-        const key = `${slug}-q2`;
+for (const [batch, slugs] of [
+  ['READ-Q-V03', adoptedSlugs.filter(slug => !thirdBatch.includes(slug))],
+  ['READ-Q-03', thirdBatch],
+]) {
+  for (const owner of owners) {
+    for (const operation of ['save', 'clear']) {
+      test(`${batch}: revised ${operation} preserves the original record for ${owner}`, async () => {
+        assert.equal(slugs.length, 6);
+        for (const slug of slugs) {
+          const harness = fixture(slug);
+          const { progress, select, useRevision, save, stored } = harness;
+          const saved = await seedOriginal(slug, harness, false);
+          const key = `${slug}-q2`;
 
-        useRevision(true);
-        select(owner);
-        assert.equal(progress.storageKey(slug), key);
-        assert.equal(progress.readSaved(slug), null);
-        const value = await save(1, 0);
-        const revised = progress.readSaved(slug);
-        assert.equal(revised, stored(owner, key));
-        const expected = owner === 'guest' ? value : { ...value, source: 'original-reading' };
-        assert.deepEqual(JSON.parse(revised), expected);
-        assert.deepEqual(structuredClone(progress.parse(slug, revised).value), expected);
-        for (const [other, raw] of saved) assert.equal(stored(other, slug), raw, `${slug}: save changed ${other}'s old record`);
-        if (operation === 'clear') {
-          await progress.saveStored(slug, null, progress.entry(slug).prior);
+          useRevision(true);
+          select(owner);
+          assert.equal(progress.storageKey(slug), key);
           assert.equal(progress.readSaved(slug), null);
+          const value = await save(1, 0);
+          const revised = progress.readSaved(slug);
+          assert.equal(revised, stored(owner, key));
+          const expected = owner === 'guest' ? value : { ...value, source: 'original-reading' };
+          assert.deepEqual(JSON.parse(revised), expected);
+          assert.deepEqual(structuredClone(progress.parse(slug, revised).value), expected);
+          for (const [other, raw] of saved) assert.equal(stored(other, slug), raw, `${slug}: save changed ${other}'s old record`);
+          if (operation === 'clear') {
+            await progress.saveStored(slug, null, progress.entry(slug).prior);
+            assert.equal(progress.readSaved(slug), null);
+          }
+          useRevision(false);
+          for (const [other, raw] of saved) {
+            select(other);
+            assert.equal(progress.readSaved(slug), raw, `${slug}: ${operation} changed ${other}'s old record`);
+            assert.deepEqual(structuredClone(progress.parse(slug, raw).value), JSON.parse(raw));
+            assert.equal(stored(other, key), other === owner && operation === 'save' ? revised : null);
+          }
         }
-        useRevision(false);
-        for (const [other, raw] of saved) {
-          select(other);
-          assert.equal(progress.readSaved(slug), raw, `${slug}: ${operation} changed ${other}'s old record`);
-          assert.deepEqual(structuredClone(progress.parse(slug, raw).value), JSON.parse(raw));
-          assert.equal(stored(other, key), other === owner && operation === 'save' ? revised : null);
-        }
-      }
-    });
+      });
+    }
   }
 }
