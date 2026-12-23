@@ -1,5 +1,6 @@
 """Cold mobile CLS for the exam and worksheet, using loopback-only fixtures."""
 import argparse
+import json
 import statistics
 from pathlib import Path
 
@@ -10,7 +11,11 @@ from ux300_cur_wave3 import FAMILY
 
 EXAM = '/tools/chinese-exam/'
 WORKSHEET = '/tools/chinese-worksheet/'
-EXAM_LIMIT = 0.02
+LIMIT = 0.02
+RETURNING = json.dumps({
+    'version': 1, 'publisher': '康軒', 'academicYear': 115, 'grade': 2, 'semester': 1,
+    'editionId': 'included:[115,"康軒",2,1,"test-115"]', 'catalogId': 'test-115',
+    'lessons': [1], 'contentKind': 'writing', 'savedDate': '2026-12-22'})
 
 OBSERVE_SHIFTS = """() => {
     window.layoutShifts = [];
@@ -57,6 +62,9 @@ def measure(browser, base, path, height, scenario, catalog):
                 content_type='text/javascript', body=catalog))
         if scenario == 'child':
             context.add_init_script(FAMILY + ";window.switchFamily(['synthetic', 'child']);")
+        if scenario == 'returning':
+            context.add_init_script(
+                f"localStorage.setItem('edu-lesson-last-choice-v1:guest', {json.dumps(RETURNING)})")
         page = context.new_page()
         page.add_init_script(f'({OBSERVE_SHIFTS})();')
         cdp = context.new_cdp_session(page)
@@ -77,6 +85,8 @@ def measure(browser, base, path, height, scenario, catalog):
                     return window.EduFamilyLearning.readToolScope();
                 }''')
                 assert scope['status'] == 'valid' and scope['identityKey'].startswith('child:')
+        if scenario == 'returning':
+            page.locator('[data-last-choice]').wait_for(state='visible')
         page.wait_for_timeout(1000)
         return page.evaluate('''() => ({
             shifts: readShifts(),
@@ -132,14 +142,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('directory', type=Path)
     parser.add_argument('channel', default='chromium', nargs='?')
+    parser.add_argument('--heights', type=int, nargs='+', default=[664, 844])
     args = parser.parse_args()
     catalog = fixture_catalog(args.directory)
     failures = []
     with loopback(args.directory) as base, sync_playwright() as pw:
         browser = pw.chromium.launch(**({'channel': args.channel} if args.channel != 'chromium' else {}))
-        for height in (664, 844):
+        for height in args.heights:
             for path, scenario in ((EXAM, 'included'), (WORKSHEET, 'included'),
-                                   (EXAM, 'public'), (EXAM, 'child')):
+                                   (EXAM, 'public'), (EXAM, 'child'),
+                                   (EXAM, 'returning'), (WORKSHEET, 'returning')):
                 values = []
                 for run in range(1, 4):
                     result = measure(browser, base, path, height, scenario, catalog)
@@ -149,7 +161,7 @@ def main():
                           f'picker={result["pickerHeight"]} {result["shifts"]}', flush=True)
                 median = statistics.median(values)
                 print(f'median 390x{height} {path} {scenario}: {median:.6f}', flush=True)
-                exceeds_limit = median >= EXAM_LIMIT if path == EXAM else median != 0
+                exceeds_limit = median >= LIMIT if path == EXAM or scenario == 'returning' else median != 0
                 if exceeds_limit:
                     failures.append((height, path, scenario, median))
         if not failures:

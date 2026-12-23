@@ -434,6 +434,15 @@ window.EduChinese = {
       updatePrivateLessonNote();
     }
     markSource("custom");
+    // A returning parent's textbook picker opens after its modules load. Reserve
+    // its space from the first paint; receive() releases it if it stays closed.
+    try {
+      const stored = (storage, prefix) => Object.keys(storage).some(key => key.startsWith(prefix));
+      const query = new URLSearchParams(location.search);
+      if (!location.hash.startsWith('#practice') &&
+          !['source', 'resume', 'practice', 'new', 'example', 'from'].some(key => query.has(key)) &&
+          stored(localStorage, 'edu-lesson-last-choice-v1:') && !stored(sessionStorage, 'edu-lesson-draft-v1-worksheet')) picker.hidden = false;
+    } catch { /* Storage is optional. */ }
     async function selectSource(source, {interactive = true} = {}) {
       if (sourceButtons.some(b => b.getAttribute("aria-pressed") === "true" && b.dataset.source !== source)) {
         invalidate();
@@ -1047,6 +1056,7 @@ window.EduChinese = {
         tabDraft.finishInitialization();
       } catch { sourceStatus.textContent = '無法讀取傳入教材，請重新選課。'; }
       finally {
+        picker.hidden = $('[data-source=textbook]').getAttribute('aria-pressed') !== 'true';
         restoringDraft = false;
         validateDraft();
         host.removeEventListener('input', noteInput, true);
