@@ -8,4 +8,4 @@
 
 - Update this file when task state changes.
 
-- UX-TOOL-M01/M02 與 RETENTION-01 完成並複審，草稿 PR 待擁有者核准 <!-- memory_record_projection:active-task-summary:6e62909cf73751470b9b062f63e9a220360862d6b51890b1fb1096e111550acd -->
+- cb9a08e 已上線並驗證；PR 117 → 118 → 119 與文件 PR 待擁有者核准 <!-- memory_record_projection:active-task-summary:28f7c4f39dea8716c57a843fa941d453d425c647bedfbc0c9474b7bdb270e51e -->

@@ -212,3 +212,14 @@
 - Validation boundary: Claude 重跑 exit 0：hub/legacy build、check_site_build、ux_mob01_flows（合成教材）、zh_mobile_p0、zh_print_p0、fix98_print_hints、wave3_ctx_exam_e2e、ctx05_vertical_layout、retest_exam_e2e、retest_identity_gate_e2e、unit、ux300_cur_wave1/2/3、cat_ux09_prod_bring、waveb_uiux；真實課本流程為 Codex 執行、Claude 未重跑；真機未驗證
 - Next action: 等擁有者核准合併；上線後比較手機工具頁到產生練習的比例（基線 36.9%，目標 40%）
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:28f7c4f39dea8716c57a843fa941d453d425c647bedfbc0c9474b7bdb270e51e -->
+### Canonical memory checkpoint — cli-20261223-154116
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `28f7c4f39dea8716c57a843fa941d453d425c647bedfbc0c9474b7bdb270e51e`
+- Commit binding: `df43222e670fd8267ab76c384901cbf75c400436` (bound)
+- Record: 七個核准 PR（106、110、111、112、113、114、116）合併為 cb9a08e 並部署；PLAN 更新發布狀態與 GA4 基線；READ-Q-03 六篇 24 題候選（四輪修訂）
+- Validation boundary: 部署 Run 51274254604 成功；正式站 358/358 檔案一致、60 篇插畫無破圖、第二版 24 題與 main 相同、圖書館 CLS 0；READ-Q-03 附文 24/24 無歧義，無文六輪平均 15.2/24，未達 14 目標；read_tw_quality 11 項通過
+- Next action: 等擁有者決定 PR 117、118、119 與 READ-Q-03；2026-12-29 後計算 D7
+- PLAN reconciliation: `not_applicable`
