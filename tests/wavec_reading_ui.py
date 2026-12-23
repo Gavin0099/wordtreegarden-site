@@ -63,16 +63,22 @@ try:
                 assert page.locator('img').evaluate_all('(es) => es.every(e => !e.complete || e.naturalWidth > 0)')
         page.set_viewport_size({'width': 360, 'height': 900})
         diagrams = (
-            ('rice-terrace-water', ''),
-            ('urban-heat-island-trees', ''),
-            ('moon-phase-calendar', ''),
-            ('rice-terrace-water', '?lesson=urban-heat-island-trees'),
+            ('rice-terrace-water', '', 'rice-terrace-water'),
+            ('urban-heat-island-trees', '', None),
+            ('moon-phase-calendar', '', 'moon-phase-calendar'),
+            ('rice-terrace-water', '?lesson=urban-heat-island-trees', None),
         )
-        for slug, query in diagrams:
+        for slug, query, cover_slug in diagrams:
             page.goto(base + f'/reading/{slug}/{query}')
             diagram = page.locator('#reading-diagram')
             expect(diagram).to_be_hidden()
-            expect(page.locator('.lesson-cover.hero-art')).to_be_visible()
+            if cover_slug:
+                cover = page.locator('img.hero-art')
+                expect(cover).to_be_visible()
+                expect(cover).to_have_attribute('src', f'/assets/reading-{cover_slug}.webp')
+                cover.evaluate('(img) => img.decode()')
+            else:
+                expect(page.locator('.lesson-cover.hero-art')).to_be_visible()
             while page.locator('#story-next').is_visible():
                 page.locator('#story-next').click()
             page.locator('#story-questions').click()

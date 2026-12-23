@@ -10,3 +10,15 @@ projection superseded them. History only; not current state.
 - 安裝提示印進英文情境短文考卷：Claude 複審通過，PR 103 草稿等待 CI 與 owner 核准 <!-- memory_record_projection:active-task-summary:6f62a4627b58b9c648886db4041dedaaebbf0d08e525b7408e667db7241adb13 -->
 
 - 登入較慢時誤報家庭帳號載入失敗：Claude 複審通過，PR 104 草稿等待 CI 與 owner 核准 <!-- memory_record_projection:active-task-summary:9fba37c9cb3d983d8ac1d9f7290987a38da9e7fff6b93c8ff60d1423a2e8fd7a -->
+
+- READ-ART-07 第一批六張插畫：Claude 複審通過，等待 CI 與 owner 美術核准 <!-- memory_record_projection:active-task-summary:f1e99138c2b6fbed56a8d465f0f28a0037d916a16dd3af9ee5826320c060007d -->
+
+- READ-ART-07 第二批六張插畫：Claude 複審通過，等待 PR 105 與 owner 美術核准 <!-- memory_record_projection:active-task-summary:053e701487ffa665753ca0e77d1dd06d63d58ef30edcf15e10e38a95306039ae -->
+
+- ART-EN-01 兩張英文考卷插畫：Claude 複審通過，等待 CI 與 owner 美術核准 <!-- memory_record_projection:active-task-summary:eb0ffb7da6bfb8ac27aa7475a3c07b20520785121dd1b3643da17be3b437e183 -->
+
+- READ-ART-08 六張插畫：Claude 複審通過，等待 PR 105、108 與 owner 美術核准 <!-- memory_record_projection:active-task-summary:608d53e9333a68beb5d494923aded12550a218e1ad5f231b70ecfc461c145934 -->
+
+- 英文情境短文六張插畫完成；等待 owner 美術核准 <!-- memory_record_projection:active-task-summary:e35d206bf6011144470cd6bdfd8ec335827d27cc1cf7ca29802930e9f1f1e825 -->
+
+- 24 張插畫已獲 Owner 核准；PR 105、108、109 已合併，PR 107 修正列印換頁後等 CI <!-- memory_record_projection:active-task-summary:5dc3e6556869df6008f34e4af147bf38b8538ada8a72b11ed755be05c02038f9 -->
