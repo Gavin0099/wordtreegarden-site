@@ -92,6 +92,11 @@ def file_route(relative):
     return route.removesuffix("index.html") if route.endswith("/index.html") else route
 
 
+# The English trial is packaged from another repository in release builds only. It is
+# reached from the app page and intentionally has no canonical or sitemap entry.
+UNLISTED = {ORIGIN + "/english-trial/try-one.html"}
+
+
 def route_key(path):
     return unquote(path).removesuffix("/index.html").rstrip("/")
 
@@ -119,7 +124,7 @@ def discovery(build, report):
     result(checks, "sitemap_inventory", [
         message for failed, message in (
             (not public, "no indexable HTML pages found"),
-            (public != sitemap, "indexable HTML and sitemap differ"),
+            (public - UNLISTED != sitemap, "indexable HTML and sitemap differ"),
             (len(entries) != len(sitemap), "sitemap contains duplicate URLs"),
         ) if failed
     ])
