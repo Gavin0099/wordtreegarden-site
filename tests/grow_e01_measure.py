@@ -362,7 +362,12 @@ try:
         page.goto(base + '/reading/')
         start_questions(page)
         page.locator('#question-1 input').first.check()
-        assert actions(page) == [('reading_start', {})], events(page)
+        assert actions(page) == [start], events(page)
+        # Articles written before gradeBand existed must still report a level.
+        page.goto(base + '/reading/plant-care/')
+        start_questions(page)
+        page.locator('#question-1 input').first.check()
+        assert actions(page) == [start], events(page)
 
         # Printed QR short paths land on the tool with print attribution.
         for code, (target, content) in redirects.items():
