@@ -42,7 +42,7 @@ function readOwnLessons() {
   return value;
 }
 
-export function mountLessonPicker(container, { onApply, management = false, editMaterials = false, initialSelection, initialScope } = {}) {
+export function mountLessonPicker(container, { onApply, applyPendingMessage, management = false, editMaterials = false, initialSelection, initialScope } = {}) {
   const workbook = `<div class="lp-workbook"><p><strong>使用自己取得的中研院 114 下、115 上 Excel（2026-07-23）</strong></p>
     <p><a href="https://ball.ling.sinica.edu.tw/brain/edu/radical.html" target="_blank" rel="noreferrer noopener">中研院原始下載頁（另開新頁）</a></p>
     <p>請確認有權使用此檔案。字表只保留在這個瀏覽器，這個瀏覽器的所有帳號與孩子都可使用；不會自動上傳或放入網址。</p>
@@ -545,6 +545,7 @@ export function mountLessonPicker(container, { onApply, management = false, edit
     const token = scopeToken, revision = selectionRevision, scope = checkedLessonScope().value;
     const current = () => token === scopeToken && revision === selectionRevision && scope === checkedLessonScope()?.value;
     for (const action of applyButtons) action.disabled = true;
+    if (applyPendingMessage) result.textContent = applyPendingMessage;
     try {
       if (management) {
         sending = true;
