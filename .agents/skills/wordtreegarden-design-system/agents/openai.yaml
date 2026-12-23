@@ -1,4 +1,4 @@
 interface:
   display_name: "字樹花園設計系統"
-  short_description: "一致設計字樹花園的首頁、家長工具及兒童閱讀"
-  default_prompt: "Use $wordtreegarden-design-system to design and verify a Wordtree Garden page using the shared brand and existing interactions."
+  short_description: "一致設計字樹花園的首頁、家長工具、兒童閱讀與社群推廣圖卡"
+  default_prompt: "Use $wordtreegarden-design-system to design and verify Wordtree Garden pages or Chinese, English and reading-literacy promotional social cards using the shared brand, original illustrations, actual learning materials and appropriate QA."
