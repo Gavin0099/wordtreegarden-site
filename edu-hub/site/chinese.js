@@ -529,7 +529,7 @@ window.EduChinese = {
     import('/photo-source.js').then(({photoAvailable}) => {
       if (!photoAvailable) return;
       const button = document.createElement('button'); button.type = 'button'; button.dataset.source = 'photo'; button.innerHTML = '<svg aria-hidden="true" class="source-icon" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 6h3l1-2h6l1 2h3v10H3z"/><circle cx="10" cy="11" r="3"/></svg><span>拍照辨識</span>';
-      host.querySelector('.zh-sources [data-source=textbook]').after(button); sourceButtons.push(button); window.dispatchEvent(new Event('edu-photo-source-ready'));
+      host.querySelector('.zh-sources').append(button); sourceButtons.push(button); window.dispatchEvent(new Event('edu-photo-source-ready'));
       button.addEventListener('click', () => selectSource('photo'));
     }).catch(() => {});
     host.querySelectorAll("[data-source]").forEach(button => button.addEventListener("click", () => selectSource(button.dataset.source)));
