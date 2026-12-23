@@ -64,8 +64,10 @@ function gardenHome() {
       <h1 id="home-title">每天一小步，<span>陪孩子慢慢學習<span class="home-stop">。</span></span></h1>
       <p>國小國語、英文與閱讀的免費學習資源。製作練習單、讀故事和作答都免登入。</p>
       <div class="garden-actions">
-        <a class="wtg-action wtg-primary" href="#tools">開始製作練習單 <span aria-hidden="true">→</span></a>
-        <a class="wtg-action" href="/app/">字樹花園英文學習</a>
+        <a class="wtg-action wtg-primary" href="/tools/chinese-exam/"><strong>國語考卷</strong><small>選課出題，含注音與生字</small></a>
+        <a class="wtg-action wtg-primary" href="/tools/chinese-worksheet/"><strong>國字練習紙</strong><small>筆順、注音、田字格</small></a>
+        <a class="wtg-action" href="/resources/#english"><strong>英文練習</strong><small>單字、句型、聽寫、短文</small></a>
+        <a class="wtg-action" href="/reading/library/"><strong>閱讀故事</strong><small>60 篇短文與題目</small></a>
         <!-- english-trial-home -->
       </div>
     </section>
@@ -81,7 +83,8 @@ function gardenHome() {
           <h3 id="home-english-title">英文練習</h3>
           <ul><li><a class="wtg-text" href="/tools/english-dictation/">英文聽寫卷</a></li>
             <li><a class="wtg-text" href="/tools/english-spelling/">英文拼字練習單</a></li>
-            <li><a class="wtg-text" href="/tools/english-flashcards/">英文單字卡</a></li></ul>
+            <li><a class="wtg-text" href="/tools/english-flashcards/">英文單字卡</a></li>
+            <li><a class="wtg-text" href="/tools/english-story-exam/">英文情境短文考卷</a></li></ul>
         </section>
         <section class="wtg-card home-task home-task-reading" aria-labelledby="home-reading-title">
           <h3 id="home-reading-title">閱讀故事</h3>
