@@ -186,6 +186,7 @@ jobs:
           python tests/funnel07_reading_isolation.py "$RUNNER_TEMP/hub" chromium
           python tests/funnel01_discovery_audit.py "$RUNNER_TEMP/hub" chromium
           python tests/grow_e01_measure.py "$RUNNER_TEMP/hub" chromium
+          python tests/measure_release_report.py "$RUNNER_TEMP/hub" chromium
           python tests/launch_l02_ga4.py "$RUNNER_TEMP/hub" chromium
           python tests/funnel04_app_page.py "$RUNNER_TEMP/hub" chromium
           python tests/ux_cleanup_pr1.py "$RUNNER_TEMP/hub" chromium
