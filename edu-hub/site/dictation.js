@@ -1,6 +1,28 @@
 (function () {
   'use strict';
   const PAGE_SIZE = 8, SPELLING_PAGE_SIZE = 6, MAX_WORDS = 120, MAX_WORD = 100, MAX_HINT = 60;
+  const WORD_ART = new Map(Object.entries({
+    apple: '蘋果', banana: '香蕉', cat: '貓', dog: '狗', fish: '魚', bird: '鳥',
+    book: '書', pencil: '鉛筆', chair: '椅子', bus: '公車', sun: '太陽', umbrella: '雨傘',
+  }));
+  const artKey = word => word.toLowerCase();
+
+  async function loadWordImage(word, alt) {
+    const image = new Image(480, 480);
+    image.className = 'english-word-art';
+    image.alt = alt;
+    image.src = `/assets/word-${word}.webp`;
+    const timeout = setTimeout(() => image.removeAttribute('src'), 8000);
+    try {
+      await image.decode();
+      return image;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
   function mount(host, options = {}) {
     const spelling = options.mode === "spelling", cards = options.mode === "cards";
     const TRACK_TOOL = spelling ? "en_spelling" : cards ? "en_cards" : "en_dictation";
@@ -10,6 +32,7 @@
       <div class="dictation-editor">
       <label for="english-material-type">教材種類</label><select id="english-material-type"><option value="words">單字教材（300字）</option><option value="sentences">基礎句型（60句）</option></select>
       <div class="english-pack-picker" id="english-word-picker"><button type="button" id="english-example">一鍵使用範例</button><label for="english-topic">主題</label><select id="english-topic"><option value="">全部主題</option></select><label for="english-grade">年段</label><select id="english-grade"><option value="">全部年段</option></select><label for="english-pack">選擇現成字包</label><select id="english-pack"><option value="">請選擇教材包</option></select><p id="english-pack-meta" aria-live="polite"></p></div>
+      ${cards || spelling ? `<div class="english-pack-picker"><button type="button" id="english-picture-words">${cards ? '看圖認單字' : '看圖拼字範例'}（${WORD_ART.size} 字）</button></div>` : ''}
       <div class="english-pack-picker" id="english-sentence-picker" hidden><label for="sentence-topic">主題</label><select id="sentence-topic"><option value="">全部主題</option></select><label for="sentence-grade">年段</label><select id="sentence-grade"><option value="">全部年段</option></select><button type="button" id="sentence-apply">帶入句型並產生預覽</button><p id="sentence-meta" aria-live="polite"></p></div>
       <label for="dictation-input">輸入英文單字</label>
       <p id="dictation-help">每行一個單字或片語。中文提示選填，例如 <strong>cat | 貓</strong>。</p>
@@ -17,6 +40,8 @@
       </textarea>
       <div class="dictation-actions">
       <label><input type="checkbox" id="dictation-random"> 隨機排序</label>
+      ${cards ? `<label><input type="checkbox" id="dictation-word-art"> 加上圖片（目前 ${WORD_ART.size} 個單字有圖）</label>` : ''}
+      ${spelling ? '<label><input type="checkbox" id="dictation-word-art"> 看圖拼字</label><label id="dictation-initial-label" hidden><input type="checkbox" id="dictation-initial"> 顯示首字母提示</label>' : ''}
       <details class="dictation-advanced">
         <summary>進階設定</summary>
         <label>重現出題順序的號碼 <input id="dictation-seed" type="number" min="0" max="4294967295" value="1"></label>
@@ -26,7 +51,7 @@
       <label>${cards ? '卡片張數' : '出題數'}（留白為全部） <input id="dictation-question-count" type="number" min="1" max="120" placeholder="全部"></label>
       <span id="dictation-count" aria-live="polite">0 項</span>
       <button type="button" id="dictation-generate">產生預覽</button>
-      <span id="dictation-status" role="status" aria-live="polite">請先輸入單字，產生預覽。</span>
+      <span id="dictation-status" role="status" aria-live="polite">請先輸入單字，產生預覽。</span>${cards || spelling ? '<span id="dictation-art-status" role="status"></span>' : ''}
       </div>
       </div>
       <div class="dictation-results" hidden>
@@ -36,7 +61,7 @@
       <label>
       <input type="radio" name="dictation-role" data-dictation-role="child" value="child" checked> 孩子卷</label>
       <label>
-      <input type="radio" name="dictation-role" data-dictation-role="parent" value="parent"> 家長朗讀表</label>
+      <input type="radio" name="dictation-role" data-dictation-role="parent" value="parent"> ${spelling ? '家長解答' : '家長朗讀表'}</label>
       <label>
       <input type="radio" name="dictation-role" data-dictation-role="both" value="both"> 兩份一起</label>
       </fieldset>
@@ -88,9 +113,26 @@
     });
     const results = host.querySelector('.dictation-results');
     const preview = host.querySelector('[data-dictation-preview]');
+    const artOption = host.querySelector('#dictation-word-art');
+    const initialOption = host.querySelector('#dictation-initial');
+    const rolePicker = host.querySelector('.dictation-toolbar fieldset');
+    const printButton = host.querySelector('#dictation-print');
+    const artStatus = host.querySelector('#dictation-art-status');
     let items=[], materials=[], order=[], shuffled=false, dirty=true;
+    let renderId = 0, spellingArtItems, spellingArtReady;
     let previousMaterialCount = 0, countEdited = false;
     const questionCount = host.querySelector('#dictation-question-count');
+    host.querySelector('#english-picture-words')?.addEventListener('click', () => {
+      const entries = [...WORD_ART].map(([word, zh]) => ({word, zh}));
+      if (!applyPack({gradeBand: '看圖', topic: cards ? '認單字' : '拼字', entries})) return;
+      picker.value = '';
+      const materialType = host.querySelector('#english-material-type');
+      materialType.value = 'words';
+      materialType.dispatchEvent(new Event('change'));
+      questionCount.value = '';
+      artOption.checked = true;
+      host.querySelector('#dictation-generate').click();
+    });
     const sentencePacks = window.EnglishSentencePacks;
     const sentenceTopic = host.querySelector('#sentence-topic');
     const sentenceGrade = host.querySelector('#sentence-grade');
@@ -199,24 +241,32 @@
       <div class="cards-grid">${slice.map(item => `<div class="word-card"><strong>${escape(item.word)}</strong>${item.hint ? '<span>' + escape(item.hint) + '</span>' : ''}</div>`).join('')}</div>
       <div class="print-brand-footer"><img src="/assets/qr-print-${QR_CODE}.svg" alt=""><span>字樹花園 wordtreegarden.com · 免費國小國語、英文與閱讀練習單</span></div></article></div>`;
     }
-    function page(role, slice, pageIndex, totalPages, offset = pageIndex * (spelling ? SPELLING_PAGE_SIZE : PAGE_SIZE), columns = false) {
+    function pictureSpellingRow(item, child) {
+      if (!child) return `<strong class="dictation-answer">${escape(item.word)}</strong>`;
+      const cells = Array.from(item.word, (letter, index) =>
+        `<span class="picture-letter-box">${index === 0 && initialOption.checked ? escape(letter) : ''}</span>`).join('');
+      return `<div class="picture-spelling-art"></div><div class="picture-letter-grid" aria-label="${item.word.length} 格">${cells}</div>`;
+    }
+    function page(role, slice, pageIndex, totalPages, offset = pageIndex * (spelling ? SPELLING_PAGE_SIZE : PAGE_SIZE), columns = false, pictureSpelling = false) {
       const child=role==='child';
-      const pageSize = spelling ? SPELLING_PAGE_SIZE : PAGE_SIZE;
+      const roleLabel = child ? '孩子卷' : pictureSpelling ? '家長解答' : '家長朗讀表';
+      const heading = pictureSpelling ? (child ? '看圖拼字' : '看圖拼字・家長解答') : spelling ? '英文拼字練習' : child ? '英文單字聽寫卷' : '家長朗讀表';
+      const intro = pictureSpelling ? (child ? '看圖片，每格寫一個英文字母。' : '依題號核對孩子寫的單字。') : spelling ? '看範例抄寫一次，再遮住範例，憑記憶寫一次。' : child ? '請聽家長朗讀，在橫線上寫下英文。' : '依題號朗讀英文；提示僅供家長參考。';
       return `<div class="dictation-page-frame">
-      <article class="dictation-page ${!spelling && columns ? 'dictation-two-column' : ''} ${!spelling && !child ? 'dictation-parent' : ''} ${!spelling && !child && slice.some(item => item.word.length > 25 || item.hint.length > 30) ? 'dictation-parent-long' : ''}" data-sheet="${role}" aria-label="${child?'孩子卷':'家長朗讀表'} 第 ${pageIndex+1} 頁">
+      <article class="dictation-page ${!spelling && columns ? 'dictation-two-column' : ''} ${!spelling && !child ? 'dictation-parent' : ''} ${!spelling && !child && slice.some(item => item.word.length > 25 || item.hint.length > 30) ? 'dictation-parent-long' : ''}" data-sheet="${role}" aria-label="${roleLabel} 第 ${pageIndex+1} 頁">
       <div class="print-brand">字樹花園 · 字樹學習園地 · wordtreegarden.com</div>
       <header class="dictation-page-head">
       <div>
       <small>${spelling?'ENGLISH SPELLING':'ENGLISH DICTATION'}</small>
-      <h2>${spelling?'英文拼字練習':(child?'英文單字聽寫卷':'家長朗讀表')}</h2>
+      <h2>${heading}</h2>
       </div>
       <div class="dictation-page-meta">姓名：________________<br>日期：________________</div>
       </header>
-      <p class="dictation-page-intro">${spelling?'看範例抄寫一次，再遮住範例，憑記憶寫一次。':(child?'請聽家長朗讀，在橫線上寫下英文。':'依題號朗讀英文；提示僅供家長參考。')}</p>
-      <ol class="dictation-rows ${spelling?'spelling-rows':''}" start="${offset+1}">${slice.map((item,i)=>`<li value="${offset+i+1}">
-      <span class="dictation-number">${offset+i+1}.</span>${spelling?`<div class="spelling-exercise"><span class="spelling-model">${escape(item.word)}</span><span class="spelling-line">抄寫</span><span class="spelling-line">遮住後默寫</span></div>`:child?'<span class="dictation-line"></span>':`<span class="dictation-answer">${escape(item.word)}</span>
+      <p class="dictation-page-intro">${intro}</p>
+      <ol class="dictation-rows ${spelling?'spelling-rows':''}${pictureSpelling ? ' picture-spelling-rows' : ''}" start="${offset+1}">${slice.map((item,i)=>`<li value="${offset+i+1}">
+      <span class="dictation-number">${offset+i+1}.</span>${pictureSpelling ? pictureSpellingRow(item, child) : spelling?`<div class="spelling-exercise"><span class="spelling-model">${escape(item.word)}</span><span class="spelling-line">抄寫</span><span class="spelling-line">遮住後默寫</span></div>`:child?'<span class="dictation-line"></span>':`<span class="dictation-answer">${escape(item.word)}</span>
       <span class="dictation-hint">${escape(item.hint)}</span>`}</li>`).join('')}</ol>
-      <footer class="dictation-page-foot">${spelling?'拼字練習':(child?'孩子卷':'家長朗讀表')} · 第 ${pageIndex+1} 頁，共 ${totalPages} 頁</footer>
+      <footer class="dictation-page-foot">${pictureSpelling ? roleLabel : spelling ? '拼字練習' : roleLabel} · 第 ${pageIndex+1} 頁，共 ${totalPages} 頁</footer>
       <div class="print-brand-footer"><img src="/assets/qr-print-${QR_CODE}.svg" alt=""><span>字樹花園 wordtreegarden.com · 免費國小國語、英文與閱讀練習單</span></div>
       </article>
       </div>`;
@@ -227,21 +277,76 @@
       preview.style.setProperty('--dictation-scale', String(scale));
     }
     new ResizeObserver(sizePreview).observe(preview);
-    function render() {
-      const role = (spelling || cards) ? 'child' : host.querySelector('input[name="dictation-role"]:checked').value;
+    function clearPreview() {
+      items = [];
+      dirty = true;
+      results.hidden = true;
+      preview.replaceChildren();
+      if (artStatus) artStatus.textContent = '';
+    }
+    function renderPages(rows, pictureSpelling) {
+      const role = rolePicker.hidden ? 'child' : host.querySelector('input[name="dictation-role"]:checked').value;
       const roles = role === 'both' ? ['child', 'parent'] : [role];
       preview.innerHTML = roles.flatMap(roleName => {
         // Keep a full-length phrase on a single line; paginate each role independently.
-        const compactChild = items.length > PAGE_SIZE &&
-          items.every(item => item.word.length <= 16 && !/\s/.test(item.word));
-        const pageSize = cards ? 6 : spelling ? SPELLING_PAGE_SIZE : roleName === 'child' ? (compactChild ? 10 : PAGE_SIZE) : (items.some(item => item.word.length > 25 || item.hint.length > 30) ? 8 : 16);
-        const pages = Math.ceil(items.length / pageSize);
+        const compactChild = rows.length > PAGE_SIZE &&
+          rows.every(item => item.word.length <= 16 && !/\s/.test(item.word));
+        const pageSize = cards ? 6 : spelling ? SPELLING_PAGE_SIZE : roleName === 'child' ? (compactChild ? 10 : PAGE_SIZE) : (rows.some(item => item.word.length > 25 || item.hint.length > 30) ? 8 : 16);
+        const pages = Math.ceil(rows.length / pageSize);
         return Array.from({ length: pages }, (_, index) => {
-          const offset = index * pageSize, slice = items.slice(offset, offset + pageSize);
-          return cards ? cardPage(slice, index, pages) : page(roleName, slice, index, pages, offset, !spelling && roleName === 'child' && compactChild);
+          const offset = index * pageSize, slice = rows.slice(offset, offset + pageSize);
+          return cards ? cardPage(slice, index, pages) : page(roleName, slice, index, pages, offset, !spelling && roleName === 'child' && compactChild, pictureSpelling);
         });
       }).join('');
       sizePreview();
+    }
+    async function render() {
+      const id = ++renderId;
+      const pictureSpelling = spelling && artOption.checked;
+      if (spelling) {
+        rolePicker.hidden = !pictureSpelling;
+        host.querySelector('#dictation-initial-label').hidden = !pictureSpelling;
+      }
+      if (artStatus) artStatus.textContent = '';
+      printButton.disabled = false;
+      if (!items.length) return;
+      if (!pictureSpelling) renderPages(items, false);
+      if (!artOption?.checked) return;
+
+      const rows = items;
+      printButton.disabled = true;
+      artStatus.textContent = '正在載入圖片…';
+      if (pictureSpelling) {
+        preview.replaceChildren();
+        if (spellingArtItems !== rows) {
+          spellingArtItems = rows;
+          spellingArtReady = Promise.all(rows.map(async item => {
+            const key = artKey(item.word);
+            const image = WORD_ART.has(key) ? await loadWordImage(key, '題目圖片') : null;
+            return {item, image};
+          }));
+        }
+        const ready = (await spellingArtReady).filter(row => row.image);
+        if (id !== renderId || rows !== items) return;
+        renderPages(ready.map(row => row.item), true);
+        preview.querySelectorAll('.picture-spelling-art').forEach((slot, index) => slot.append(ready[index].image));
+        printButton.disabled = !ready.length;
+        artStatus.textContent = !ready.length ? '沒有可用圖片，請使用看圖拼字範例或關閉看圖拼字。' :
+          ready.length < rows.length ? `已產生 ${ready.length} 題，略過 ${rows.length - ready.length} 個沒有可用圖片的單字。` : '';
+        return;
+      }
+
+      const tiles = [...preview.querySelectorAll('.word-card')];
+      const outcomes = await Promise.all(rows.map(async (item, index) => {
+        const key = artKey(item.word);
+        if (!WORD_ART.has(key)) return true;
+        const image = await loadWordImage(key, WORD_ART.get(key));
+        if (image && id === renderId && rows === items) tiles[index].prepend(image);
+        return Boolean(image);
+      }));
+      if (id !== renderId || rows !== items) return;
+      printButton.disabled = false;
+      artStatus.textContent = outcomes.includes(false) ? '部分圖片載入失敗，已保留文字卡。' : '';
     }
     host.querySelector('#dictation-generate').addEventListener('click', () => {
       try {
@@ -251,20 +356,16 @@
         results.hidden = false;
         render();
         window.wtgTrack?.('tool_generate', {tool: TRACK_TOOL});
-        status.textContent = `${adjustment}已產生 ${items.length} ${cards ? '張單字卡' : '題'}，請先核對預覽。`;
+        status.textContent = adjustment + (spelling && artOption.checked ? '請核對看圖拼字預覽。' : `已產生 ${items.length} ${cards ? '張單字卡' : '題'}，請先核對預覽。`);
       } catch (error) {
-        items = []; dirty=true;
-        results.hidden = true;
-        preview.replaceChildren();
+        clearPreview();
         status.textContent = error.message;
       }
     });
     input.addEventListener('input', () => {
       updateCount(); dirty=true;
       if (items.length) {
-        items = []; dirty=true;
-        results.hidden = true;
-        preview.replaceChildren();
+        clearPreview();
         status.textContent = '內容已變更，請重新產生預覽。';
       }
     });
@@ -272,14 +373,16 @@
       radio.addEventListener('change', render);
     });
     host.querySelector('#dictation-shuffle').addEventListener('click', () => {
-      try { materials=parse(); const adjustment=adjustInheritedCount(); const next=(seedValue()+1)>>>0; seedInput.value=next; shuffled=true; host.querySelector('#dictation-random').checked=true; order=ordered(next); applyOrder(); acceptSettings(); results.hidden=false; render(); status.textContent=`${adjustment}已${cards ? '重新排序' : '重新抽題'}。`; } catch(e){ dirty=true; items=[]; results.hidden=true; preview.replaceChildren(); status.textContent=e.message; }
+      try { materials=parse(); const adjustment=adjustInheritedCount(); const next=(seedValue()+1)>>>0; seedInput.value=next; shuffled=true; host.querySelector('#dictation-random').checked=true; order=ordered(next); applyOrder(); acceptSettings(); results.hidden=false; render(); status.textContent=`${adjustment}已${cards ? '重新排序' : '重新抽題'}。`; } catch(e){ clearPreview(); status.textContent=e.message; }
     });
-    questionCount.addEventListener('input',()=>{countEdited=true; dirty=true; if(items.length){items=[];results.hidden=true;preview.replaceChildren();status.textContent=(cards ? '卡片張數' : '出題數') + '已變更，請重新產生預覽。';}});
-    host.querySelector('#dictation-random').addEventListener('change',()=>{dirty=true; if(items.length){items=[];results.hidden=true;preview.replaceChildren();status.textContent='排序設定已變更，請重新產生預覽。';}});
-    seedInput.addEventListener('input',()=>{ dirty=true; if(items.length){items=[];results.hidden=true;preview.replaceChildren();status.textContent='設定已變更，請重新產生預覽。';} });
-    if(spelling || cards){host.querySelector('.dictation-toolbar fieldset').hidden=true; host.querySelector('label[for="dictation-input"]').textContent=cards?'輸入單字卡內容':'輸入拼字練習單字';}
+    questionCount.addEventListener('input',()=>{countEdited=true; dirty=true; if(items.length){clearPreview();status.textContent=(cards ? '卡片張數' : '出題數') + '已變更，請重新產生預覽。';}});
+    host.querySelector('#dictation-random').addEventListener('change',()=>{dirty=true; if(items.length){clearPreview();status.textContent='排序設定已變更，請重新產生預覽。';}});
+    seedInput.addEventListener('input',()=>{ dirty=true; if(items.length){clearPreview();status.textContent='設定已變更，請重新產生預覽。';} });
+    if(spelling || cards){rolePicker.hidden=true; host.querySelector('label[for="dictation-input"]').textContent=cards?'輸入單字卡內容':'輸入拼字練習單字';}
     if(cards){host.querySelector('#dictation-help').textContent='每行一個英文單字或詞組，可用 | 加上中文提示。最多選 30 張；英文最多 100 字、提示最多 60 字。'; questionCount.max='30'; host.querySelector('.dictation-toolbar p').textContent='單面列印，沿線剪下；英文與提示在同一面。選 A4、實際大小，關閉頁首與頁尾。';}
-    host.querySelector('#dictation-print').addEventListener('click', () => { window.wtgTrack?.('print_request', {tool: TRACK_TOOL, method: 'print_dialog'}); window.print(); });
+    artOption?.addEventListener('change', render);
+    initialOption?.addEventListener('change', render);
+    printButton.addEventListener('click', () => { window.wtgTrack?.('print_request', {tool: TRACK_TOOL, method: 'print_dialog'}); window.print(); });
     return {getRecipe,loadRecipe};
   }
   window.EduDictation={mount};

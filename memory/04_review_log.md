@@ -234,3 +234,47 @@
 - Validation boundary: Claude 執行 exit 0：picker_default_year（新）、check_site_build、ux300_cur_wave1/2/3、cat_ux09_prod_bring、r11p_lesson_flow、r11p_curriculum、cat300_synthetic、ux_mob01_flows、cat300_release（真實目錄 194 課、195 組）、ux300_cur01_repro、r11ux_family_production；真機未驗證
 - Next action: 等擁有者核准合併與部署
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:2e3c89bfd02d50671728dbac87c5631fcc23b97a414b21e811ab08a52bf0aa76 -->
+### Canonical memory checkpoint — cli-20261223-183513
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `2e3c89bfd02d50671728dbac87c5631fcc23b97a414b21e811ab08a52bf0aa76`
+- Commit binding: `38ea2adb9af41aa93575327bc13660e4875ecbbe` (bound)
+- Record: 最早的閱讀文章在 reading_start／reading_complete 補上低年級 band；根因是 reading.js 直接讀 gradeBand，沒有沿用全站的低年級預設
+- Validation boundary: grow_e01_measure.py 5 項全過；正式站 GA4 即時報表已收到 reading_start
+- Next action: GA4 需由 owner 登記 band 自訂維度
+- PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:883415dae98a0dd0a0102b3c6935e0da03324db6069ed10584fe2417bbbd1c41 -->
+### Canonical memory checkpoint — cli-20261223-184349
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `883415dae98a0dd0a0102b3c6935e0da03324db6069ed10584fe2417bbbd1c41`
+- Commit binding: `abfd506a3008a3bded901ea0a514dff078491ac4` (bound)
+- Record: 12 張原創英文名詞圖示接入單字卡，並新增看圖拼字學生卷與家長解答
+- Validation boundary: english_word_art.py 通過；A4 PDF 與灰階由 Claude 目視複審
+- Next action: 等 owner 核准圖片上線
+- PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:aa99cf6347508e7f73ebca5d2d4bce2d7b216a6d92cdf71333e9183f3ae9781e -->
+### Canonical memory checkpoint — cli-20261223-185845
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `aa99cf6347508e7f73ebca5d2d4bce2d7b216a6d92cdf71333e9183f3ae9781e`
+- Commit binding: `423a38999b757f7e1483af14e38d02bbf5a2e3fd` (bound)
+- Record: 國語考卷與國字練習紙可跨日接續上次的內建教材課次，並提供下一課；只存教材識別，依身分隔離
+- Validation boundary: lesson_last_choice.py 通過；正式教材清單 390px 實走兩個工具
+- Next action: 等 owner 核准合併；RET-03 手機傳到電腦接續
+- PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:e0aa69d3e74e0456ec61217c90f80cc40fc5323d803047e46d01692cce0a539c -->
+### Canonical memory checkpoint — cli-20261223-191259
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `e0aa69d3e74e0456ec61217c90f80cc40fc5323d803047e46d01692cce0a539c`
+- Commit binding: `398671dac133e71734a7b4e593b23d8521e20742` (bound)
+- Record: 六篇閱讀題改用第三批修訂題並分開保存版本；無文平均 14.7/24 未達 14 題目標
+- Validation boundary: 閱讀 Node 74 項與 Chrome 版本隔離測試通過
+- Next action: 等 owner 決定是否採用
+- PLAN reconciliation: `not_applicable`

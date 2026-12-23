@@ -189,7 +189,12 @@ export function checkedLessonScope() {
       }
       if (bridge?.active() || state?.enabled || state?.authenticated ||
           (bridge && state?.authenticated !== false) || (state?.configured && state.phase !== 'guest')) return null;
-      if (hasAuthStorage()) return null;
+      try {
+        if (hasAuthStorage()) return null;
+      } catch {
+        // Public tools without a Family bridge can still use built-in lessons.
+        if (bridge || window.EduFamilySync) return null;
+      }
     }
     return scope;
   } catch { return null; }
