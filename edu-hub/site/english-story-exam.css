@@ -106,9 +106,14 @@
     background: white;
     color: black;
     font-size: 12pt;
-    line-height: 1.4;
+    line-height: 1.32;
   }
+  /* Keep the student sheet on one page when a device substitutes a wider font. */
   .story-sheet-header h2 { font-size: 20pt; }
+  .story-exam-identity { margin-block: .5em; }
+  .story-exam-passage { margin-top: .5em; }
+  .story-exam-part { margin-top: .6em; }
+  .story-sheet-footer { margin-top: .7em; }
   .story-exam-art { width: 50mm; }
   .story-exam-options {
     display: grid;

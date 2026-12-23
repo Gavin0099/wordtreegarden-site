@@ -54,6 +54,16 @@ def wait_until(page, expression):
     raise AssertionError(f'Timed out: {expression}')
 
 
+def check_print_headroom(page, story_id):
+    # A4 leaves 273mm inside the margins. Fonts differ by device, so keep spare room for extra lines.
+    page.set_viewport_size({'width': 703, 'height': 900})  # 186mm, the printable width
+    try:
+        height = page.locator('.student-sheet').bounding_box()['height'] * 25.4 / 96
+        assert height <= 263, (story_id, f'{height:.1f}mm of 273mm')
+    finally:
+        page.set_viewport_size({'width': 1440, 'height': 900})
+
+
 def check_art(page, story_id, width):
     image = page.locator('.student-sheet .story-exam-art')
     slug = STORY_ART[story_id]
@@ -76,6 +86,8 @@ def check_art(page, story_id, width):
     page.emulate_media(media='print')
     try:
         assert 45 <= image.bounding_box()['width'] * 25.4 / 96 <= 55, story_id
+        if width == 1440:
+            check_print_headroom(page, story_id)
     finally:
         page.emulate_media(media='null')
 
