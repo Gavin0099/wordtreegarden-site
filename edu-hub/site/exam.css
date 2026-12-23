@@ -52,7 +52,7 @@
   #exam-picker h3 + p { display: none; }
   .lesson-picker label { margin: 0; }
   #exam-picker[aria-busy=true] > .lesson-picker { display: none; }
-  .exam-picker-disclosure:has(> #exam-picker[aria-busy=true]) > .exam-picker-placeholder {
+  .exam-picker-disclosure:has(> #exam-picker[aria-busy=true]:not([hidden])) > .exam-picker-placeholder {
     display: block;
     min-block-size: var(--exam-picker-start-height);
     margin: 0;

@@ -105,6 +105,26 @@ def check_failure(browser, base):
             print(f'PASS {script} failure removes the placeholder', flush=True)
 
 
+def check_source_switch(browser, base):
+    """Leaving the textbook source while it loads must not strand the placeholder."""
+    with browser.new_context(viewport={'width': 390, 'height': 844}, service_workers='block') as context:
+        restrict_to_loopback(context, base)
+        page = context.new_page()
+        held = []
+        page.route('**/lesson-picker.js', lambda route: held.append(route))
+        with page.expect_request('**/lesson-picker.js'):
+            page.goto(base + EXAM, wait_until='domcontentloaded')
+        placeholder = page.locator('.exam-picker-placeholder')
+        expect(placeholder).to_be_visible()
+        page.locator('[data-source=custom]').click()
+        expect(placeholder).to_be_hidden()
+        held[0].continue_()
+        page.locator('[data-source=textbook]').click()
+        expect(page.locator('#exam-picker .lesson-picker')).to_be_visible()
+        expect(placeholder).to_be_hidden()
+        print('PASS switching source while loading hides the placeholder', flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('directory', type=Path)
@@ -131,6 +151,7 @@ def main():
                     failures.append((height, path, scenario, median))
         if not failures:
             check_failure(browser, base)
+            check_source_switch(browser, base)
         browser.close()
     if failures:
         raise AssertionError(f'CLS threshold exceeded: {failures}')
