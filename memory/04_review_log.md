@@ -235,6 +235,17 @@
 - Next action: 等擁有者核准合併與部署
 - PLAN reconciliation: `not_applicable`
 
+<!-- memory_record_projection:review-log:2e3c89bfd02d50671728dbac87c5631fcc23b97a414b21e811ab08a52bf0aa76 -->
+### Canonical memory checkpoint — cli-20261223-183513
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `2e3c89bfd02d50671728dbac87c5631fcc23b97a414b21e811ab08a52bf0aa76`
+- Commit binding: `38ea2adb9af41aa93575327bc13660e4875ecbbe` (bound)
+- Record: 最早的閱讀文章在 reading_start／reading_complete 補上低年級 band；根因是 reading.js 直接讀 gradeBand，沒有沿用全站的低年級預設
+- Validation boundary: grow_e01_measure.py 5 項全過；正式站 GA4 即時報表已收到 reading_start
+- Next action: GA4 需由 owner 登記 band 自訂維度
+- PLAN reconciliation: `not_applicable`
+
 <!-- memory_record_projection:review-log:883415dae98a0dd0a0102b3c6935e0da03324db6069ed10584fe2417bbbd1c41 -->
 ### Canonical memory checkpoint — cli-20261223-184349
 
