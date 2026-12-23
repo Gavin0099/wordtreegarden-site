@@ -61,3 +61,19 @@ test('new articles cover bands, genres, PIRLS and length targets', () => {
     assert.ok(count >= min && count <= max, `${l.slug}: ${count}`);
   }
 });
+
+test('all 60 lessons have unique dedicated available art and alt text', () => {
+  const art = runInNewContext(readFileSync('edu-hub/site/reading-art.js', 'utf8') + '\nReadingArt');
+  const all = [bookshelf, ...lessons];
+  assert.equal(all.length, 60);
+  const hashes = new Set();
+  for (const lesson of all) {
+    const entry = art.assets[lesson.slug];
+    assert.ok(entry && text(entry.alt), lesson.slug);
+    assert.ok(entry.src.endsWith('/' + (lesson.slug === 'bookshelf' ? 'story-bookshelf' : 'reading-' + lesson.slug) + '.webp'), lesson.slug);
+    const bytes = readFileSync('edu-hub/site' + entry.src);
+    const hash = createHash('sha256').update(bytes).digest('hex');
+    assert.ok(!hashes.has(hash), lesson.slug);
+    hashes.add(hash);
+  }
+});
