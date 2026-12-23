@@ -17,6 +17,9 @@
 @media screen and (max-width:768px) {
   body:has(#generate:focus) .mobile-tabbar { visibility:hidden; transition-delay:0s; }
 }
+@media screen and (max-width:800px) {
+  #status { scroll-margin-bottom: calc(var(--mobile-tabbar-height, 56px) + 12px); }
+}
 .word { gap:0; }
 .cell { width:13.5mm; min-width:13.5mm; }
 .reading { font-size:10pt; min-height:7mm; }

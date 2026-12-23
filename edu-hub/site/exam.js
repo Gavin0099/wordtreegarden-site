@@ -7,6 +7,7 @@ import { createPrivateSurface } from '/private-surface.js';
 import { retestId, recordWrongItems, markMasteredItems, readRetestBankResult, toExamLines } from '/retest-store.js';
 
 const $ = id => document.getElementById(id);
+const mobileLayout = matchMedia('(max-width: 800px)');
 let exam = null, part = 'child', editRevision = 0, sourceRevision = 0, photoControl = null, photoEntries = null, photoScope = null;
 let activeSource = 'textbook';
 let previousBeforeConvert = null, convertRevision = 0;
@@ -598,20 +599,26 @@ async function selectSource(button) {
     const {mountLessonPicker} = await import('/lesson-picker.js');
     if (request !== sourceRevision || !unchangedScope(scope, getScope())) return;
     if (pickerApi) return pickerApi;
-    pickerApi = mountLessonPicker(picker, {async onApply(text, meta) {
-      if (context.active()) { if (!meta.current() || !checkedLessonScope()?.ok) return false; context.applyLesson(meta, meta.kind === 'extension' ? text.split('\n') : Array.from(text)); return true; }
-      const token = captureToolScope();
-      const ok = await applyLesson(text, meta);
-      if (ok && meta.current() && checkToolScope(token).status === 'valid') {
-        context.applyLesson(meta, meta.kind === 'extension' ? text.split('\n') : Array.from(text));
-        appliedLesson = $('words').value;
-        tabDraft?.accepted(meta);
-        if (meta.localPracticeNote) $('status').textContent += ' ' + meta.localPracticeNote;
-      }
-      return ok;
-    }});
-
-
+    pickerApi = mountLessonPicker(picker, {
+      applyPendingMessage: '正在準備教材與注音，請稍候。',
+      async onApply(text, meta) {
+        if (context.active()) {
+          if (!meta.current() || !checkedLessonScope()?.ok) return false;
+          context.applyLesson(meta, meta.kind === 'extension' ? text.split('\n') : Array.from(text));
+          return true;
+        }
+        const token = captureToolScope();
+        const ok = await applyLesson(text, meta);
+        if (ok && meta.current() && checkToolScope(token).status === 'valid') {
+          context.applyLesson(meta, meta.kind === 'extension' ? text.split('\n') : Array.from(text));
+          appliedLesson = $('words').value;
+          tabDraft?.accepted(meta);
+          if (meta.localPracticeNote) $('status').textContent += ' ' + meta.localPracticeNote;
+          if (mobileLayout.matches) $('status').scrollIntoView({block:'end'});
+        }
+        return ok;
+      },
+    });
   } catch (_) { $('status').textContent = '教材選擇器無法載入，仍可直接輸入詞語。'; }
   return pickerApi;
 }
@@ -823,6 +830,7 @@ $('generate').addEventListener('click', () => {
     $('status').dataset.tone = 'success';
     window.wtgTrack?.('tool_generate', {tool: 'zh_exam', source: activeSource});
     $('status').textContent = `已產生 ${exam.count} 題。${words.length !== unique.length ? `已合併 ${words.length - unique.length} 筆相同詞語與注音。` : ''}請核對注音後列印。`;
+    if (mobileLayout.matches && !isRetest) $('pages').closest('.result').scrollIntoView({block:'start'});
   } catch (error) { $('status').dataset.tone = 'error'; $('status').textContent = error.message; }
 });
 for (const id of ['child', 'answers']) $(id).addEventListener('click', () => {

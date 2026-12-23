@@ -485,7 +485,8 @@ window.EduChinese = {
             tabDraft?.accepted(metadata);
             sourceStatus.textContent = metadata.kind === "extension" ? "已帶入所選詞語，請核對每個字的讀音。僅限本機使用。" : metadata.original ? "已帶入字樹主題練習字，請核對字音。" : "已帶入課本生字，這份內容僅限本機使用。";
             if (metadata.localPracticeNote) sourceStatus.textContent += ' ' + metadata.localPracticeNote;
-            input.focus({preventScroll:true}); input.scrollIntoView({block:"nearest"});
+            if (!mobile.matches) input.focus({preventScroll:true});
+            input.scrollIntoView({block:"nearest"});
             return true;
           }});
 
@@ -605,7 +606,7 @@ window.EduChinese = {
         renderReadings();
         validateDraft();
         updateLargeOption();
-        status.textContent = "工具已準備好。";
+        status.textContent = input.value ? "工具已準備好。" : "先選課本教材，或輸入生字。";
         if (pendingGenerate) {
           pendingGenerate = false;
           if (!busy && validateDraft()) generate.click();

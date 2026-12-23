@@ -5,6 +5,30 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
 
+def install_synthetic_family(context):
+    context.route('**/account/family-bootstrap.js', lambda route: route.fulfill(content_type='text/javascript', body=''))
+    context.add_init_script("""(() => {
+      if (location.origin === 'null') return;
+      const selection = () => { try { return JSON.parse(sessionStorage.getItem('edu-family-scope-v1')); } catch { return null; } };
+      const bridge = window.EduFamilyLearning = {selection, active:() => !!selection(),
+        store:{subjects:() => ({zh:null, en:null}), curriculumPreference:() => { if (!selection() || sessionStorage.getItem('test-verified') !== 'yes') throw Error('unverified'); return null; }, saveCurriculumPreference:async()=>{}}};
+      window.EduFamilySync = {getState:() => ({authenticated: sessionStorage.getItem('test-verified') === 'yes', enabled:!!selection(), activeChild:selection()?.child})};
+      bridge.ready = import('/lesson-transfer.js').then(({readToolScope}) => { bridge.readToolScope = readToolScope; });
+    })()""")
+
+
+SET_SYNTHETIC_CHILD = """child => {
+  if (child) {
+    sessionStorage.setItem('test-verified', 'yes');
+    sessionStorage.setItem('edu-family-scope-v1', JSON.stringify({owner:'owner',session:'session',family:'family',child,expires:Date.now()/1000+3600}));
+  } else {
+    sessionStorage.removeItem('test-verified');
+    sessionStorage.removeItem('edu-family-scope-v1');
+  }
+  window.dispatchEvent(new Event('edu-family-sync-changed'));
+}"""
+
+
 def main():
     root = Path(sys.argv[1]).resolve()
     channel = sys.argv[2] if len(sys.argv) > 2 else 'chromium'
@@ -89,19 +113,11 @@ def main():
 
             # 4. Multi-child / logout / expiry isolation with a verified family scope record
             iso = browser.new_context(service_workers='block', viewport={'width': 1280, 'height': 900}, locale='zh-TW')
-            iso.route('**/account/family-bootstrap.js', lambda route: route.fulfill(content_type='text/javascript', body=''))
-            iso.add_init_script("""(() => {
-              if (location.origin === 'null') return;
-              const selection = () => { try { return JSON.parse(sessionStorage.getItem('edu-family-scope-v1')); } catch { return null; } };
-              const bridge = window.EduFamilyLearning = {selection, active:() => !!selection(),
-                store:{subjects:() => ({zh:null, en:null}), curriculumPreference:() => { if (!selection() || sessionStorage.getItem('test-verified') !== 'yes') throw Error('unverified'); return null; }, saveCurriculumPreference:async()=>{}}};
-              window.EduFamilySync = {getState:() => ({authenticated: sessionStorage.getItem('test-verified') === 'yes', enabled:!!selection(), activeChild:selection()?.child})};
-              bridge.ready = import('/lesson-transfer.js').then(({readToolScope}) => { bridge.readToolScope = readToolScope; });
-            })()""")
+            install_synthetic_family(iso)
             ip = iso.new_page()
             ip.on('pageerror', lambda e: errors.append(str(e)))
             ip.goto(base + '/tools/chinese-exam/')
-            set_child = """child => { sessionStorage.setItem('test-verified','yes'); sessionStorage.setItem('edu-family-scope-v1', JSON.stringify({owner:'owner',session:'session',family:'family',child,expires:Date.now()/1000+3600})); window.dispatchEvent(new Event('edu-family-sync-changed')); }"""
+            set_child = SET_SYNTHETIC_CHILD
             ip.evaluate(set_child, 'child-a')
             ip.locator('.exam-sources [data-source="custom"]').click()
             ip.locator('#words').fill('太陽 ㄊㄞˋ ㄧㄤˊ')
