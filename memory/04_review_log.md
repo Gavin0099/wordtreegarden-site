@@ -114,6 +114,39 @@
 - Next action: CI 通過後合併 PR 107；部署另需 Owner 核准
 - PLAN reconciliation: `not_applicable`
 
+<!-- memory_record_projection:review-log:30f05f3ca389cc8e60d627dac789937b3f395e2640e1b2d2f98299c3728d1b98 -->
+### Canonical memory checkpoint — cli-20261223-011612
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `30f05f3ca389cc8e60d627dac789937b3f395e2640e1b2d2f98299c3728d1b98`
+- Commit binding: `971d4d3` (bound)
+- Record: PERF-08：閱讀圖書館控制項先保留版面。複審修正選擇器中文變成問號、id 選擇器蓋過 flex 兩項缺陷。
+- Validation boundary: 本機 Chrome 慢速網路：CLS 390px 0.2957 降為 0，1280px 0.0065；建置、check_site_build、filters、reading_ui、uiux、perf03、pwa、Node exit 0
+- Next action: CI 通過後由 owner 決定合併；國語考卷位移另案
+- PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:cb44c7dd570f452d8e56486a1c0f688ac11a0c5f7c7c5161f968964034f5f32d -->
+### Canonical memory checkpoint — cli-20261223-140032
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `cb44c7dd570f452d8e56486a1c0f688ac11a0c5f7c7c5161f968964034f5f32d`
+- Commit binding: `1dbf638` (bound)
+- Record: READ-Q-V01/V02：文章可設 questionVersion，版本 2 起進度存於 <slug>-q<n>，版本 1 鍵與位元組不變；舊紀錄保留、不轉換；家庭備份還原可保留舊版紀錄；沒有任何文章切到版本 2，也沒有 SQL 變更。Claude 複審 PASS
+- Validation boundary: 本機 Chrome：reading_question_versions（Node 50 項中含新測試、換回舊程式時 14 項失敗）、reading_question_versions_ui、wavec_reading_ui、funnel07、sync06、family_production、family_browser、family_legacy、resend、lifecycle、load_timeout、learning、recovery、transfer、d3b_site_pwa、check_site_build exit 0
+- Next action: 開 PR 等 CI；採用新版題目另需 Owner 決定
+- PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:9707b1a13706ac02a960eaa60cc4fe269aa85c37ba2af0e385e7010de10f29a6 -->
+### Canonical memory checkpoint — cli-20261223-011214
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `9707b1a13706ac02a960eaa60cc4fe269aa85c37ba2af0e385e7010de10f29a6`
+- Commit binding: `b273abc` (bound)
+- Record: READ-Q-02：24 題第二版候選。無文兩輪都答對由 22 降為 12；發現同一 slug 只有一個進度位置，換題會覆寫舊紀錄。
+- Validation boundary: gpt-6.1-terra 無文 15/24、16/24，附文 24/24；相容性測試 12 項通過，6 項 todo 仍失敗。NOT CLAIMED：學童難度
+- Next action: 採用前先做版本化進度保存
+- PLAN reconciliation: `not_applicable`
+
 <!-- memory_record_projection:review-log:0116702cf791d741f7583d537989927e3132787b885a022d6ce1b5161fad8858 -->
 ### Canonical memory checkpoint — cli-20261223-140314
 

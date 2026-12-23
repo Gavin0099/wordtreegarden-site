@@ -286,7 +286,6 @@
   }
   let readingHelpers;
   function loadReadingHelpers() {
-    if (typeof ReadingProgress !== "undefined") return Promise.resolve();
     if (!readingHelpers) {
       const load = name => new Promise((resolve, reject) => {
         const script = document.createElement("script");
@@ -295,7 +294,9 @@
         script.onerror = reject;
         document.head.append(script);
       });
-      readingHelpers = load("/reading-lessons.js").then(() => load("/reading-progress.js"));
+      const progress = typeof ReadingProgress !== "undefined" ? Promise.resolve()
+        : load("/reading-lessons.js").then(() => load("/reading-progress.js"));
+      readingHelpers = progress.then(() => window.ReadingLocalProgress || load("/reading-local-progress.js"));
     }
     return readingHelpers;
   }
@@ -444,10 +445,12 @@
         reading.append(heading);
         try {
           let count = 0;
-          for (const [slug, raw] of Object.entries(ReadingProgress.savedEntries())) {
+          for (const [key, raw] of Object.entries(ReadingProgress.savedEntries())) {
+            const {lesson} = ReadingProgress.resolveKey(key);
+            const {slug} = lesson;
             count++;
             try {
-              const {lesson, value} = ReadingProgress.parse(slug, raw);
+              const {value} = ReadingProgress.parse(slug, raw);
               const link = document.createElement("a"); link.className = "week-return";
               link.href = (slug === "bookshelf" ? "/reading/" : `/reading/${encodeURIComponent(slug)}/`) + "#reading-progress-controls";
               link.textContent = `已保留：${lesson.title}・${value.stage === "reading" ? "讀文章" : "作答"}（開啟後可選擇接續）`;
@@ -459,10 +462,11 @@
               remove.onclick = async () => {
                 if (!confirm("確定清除這筆無法接續的閱讀進度？")) return;
                 try {
-                  if (ReadingProgress.readSaved(slug) !== raw) throw Error("changed");
-                  await ReadingProgress.saveStored(slug, null, raw);
+                  const {raw: current, prior} = ReadingProgress.entry(slug);
+                  if (current !== raw) throw Error("changed");
+                  const synced = await ReadingProgress.saveStored(slug, null, prior);
                   refreshReading();
-                  status.textContent = "已清除這筆閱讀進度。";
+                  status.textContent = synced === false ? "等待同步；同步成功後才會清除進度。" : "已清除這筆閱讀進度。";
                 } catch (_) { status.textContent = "無法清除，資料可能已在其他分頁變更或儲存受限。"; refreshReading(); }
               };
               row.append(remove); reading.append(row);
@@ -474,12 +478,12 @@
         } catch (_) { reading.append(document.createTextNode("無法讀取本機閱讀進度；仍可開啟文章。")); }
       };
       loadReadingHelpers().then(() => {
+        window.ReadingLocalProgress.onChange(refreshReading);
         refreshReading();
         window.dispatchEvent(new Event("edu-reading-changed"));
       }, () => {
         reading.textContent = "無法載入閱讀進度，請重新整理後再試。";
       });
-      window.addEventListener("storage", event => { if (event.key === null || event.key?.startsWith("edu-reading-progress-v1-")) refreshReading(); });
       window.addEventListener("edu-reading-changed", refreshReading);
     }
     window.addEventListener("storage", event => {
@@ -509,11 +513,8 @@
           delete item.source;
           delete item.previousSource;
         }
-        for (let i = 0; i < localStorage.length; i++) {
-          const name = localStorage.key(i);
-          if (!name?.startsWith(ReadingProgress.prefix)) continue;
-          const slug = name.slice(ReadingProgress.prefix.length);
-          reading[slug] = ReadingProgress.exportValue(slug, localStorage.getItem(name));
+        for (const [key, raw] of Object.entries(ReadingProgress.guestBackupEntries())) {
+          reading[key] = ReadingProgress.exportStoredValue(key, raw);
         }
         if (!families.some(f => subjects[f]) && !Object.keys(reading).length) throw Error("尚無可備份的本機學習資料");
         const content = JSON.stringify({format:"edu-family-local-backup", version:1, subjects, reading}, null, 2);
@@ -549,19 +550,22 @@
           }
           const subjects = parseBundle({version:2, subjects:data.subjects});
           const reading = {};
-          for (const [slug, value] of Object.entries(data.reading)) {
+          for (const [key, value] of Object.entries(data.reading)) {
             if (!only(value, ["version", "contentId", "stage", "page", "active", "answers", "completed"])) throw Error("閱讀進度包含不支援的資料");
-            reading[slug] = ReadingProgress.exportValue(slug, JSON.stringify(value));
+            const resolved = ReadingProgress.resolveKey(key);
+            if (resolved && !resolved.current) continue;
+            reading[key] = ReadingProgress.exportStoredValue(key, JSON.stringify(value));
           }
           const names = families.filter(f => subjects[f]);
           const slugs = Object.keys(reading);
           if (!names.length && !slugs.length) throw Error("家庭備份沒有資料");
           const existing = state();
-          const keys = [bundleKey, ...families.map(key), ...slugs.map(slug => ReadingProgress.prefix + slug)];
+          const keys = [bundleKey, ...families.map(key), ...slugs.flatMap(ReadingProgress.guestBackupKeys)];
           baseline = Object.fromEntries(keys.map(k => [k, localStorage.getItem(k)]));
           pending = {familyBackup:true, subjects, reading};
           const conflicts = names.filter(f => existing[f]).map(f => f === "zh" ? "國語教材" : "英文教材");
-          conflicts.push(...slugs.filter(slug => localStorage.getItem(ReadingProgress.prefix + slug) !== null).map(slug => `閱讀：${ReadingProgress.lessonFor(slug).title}`));
+          conflicts.push(...slugs.filter(key => ReadingProgress.guestBackupKeys(key).some(name => baseline[name] !== null))
+            .map(key => `閱讀：${ReadingProgress.resolveKey(key).lesson.title}`));
           el.querySelector("[data-summary]").textContent = `家庭備份包含：${names.map(f => (f === "zh" ? "國語" : "英文") + "本週、上一份與重練標記（若有）").join("、") || "無教材"}；閱讀進度 ${slugs.length} 篇。衝突：${conflicts.join("、") || "無"}。確認後會取代列出的同科教材及同篇閱讀進度，其餘保留；取消不會變更。`;
           preview.hidden = false; status.textContent = "請核對範圍及衝突，再決定是否還原。";
           return;
@@ -591,7 +595,10 @@
             const current = state();
             for (const f of families) if (incoming.subjects[f]) current[f] = incoming.subjects[f];
             const writes = {[bundleKey]:JSON.stringify({version:2, subjects:current})};
-            for (const [slug, value] of Object.entries(incoming.reading)) writes[ReadingProgress.prefix + slug] = JSON.stringify(value);
+            for (const [key, value] of Object.entries(incoming.reading)) {
+              const [name] = ReadingProgress.guestBackupKeys(key);
+              writes[name] = JSON.stringify(value);
+            }
             const old = Object.fromEntries(Object.keys(writes).map(k => [k, localStorage.getItem(k)]));
             try {
               for (const [k, value] of Object.entries(writes)) localStorage.setItem(k, value);
