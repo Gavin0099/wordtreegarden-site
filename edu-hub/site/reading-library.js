@@ -82,6 +82,6 @@ for (const card of items) {
   };
   refresh();
   window.addEventListener('edu-reading-changed', refresh);
-  if (lesson.contentVersion) ReadingLocalProgress.onChange(refresh);
+  if (ReadingProgress.usesScopedIdentity(lesson)) ReadingLocalProgress.onChange(refresh);
   card.querySelector('div:last-child').append(details);
 }
