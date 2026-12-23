@@ -224,6 +224,13 @@
 .word-card { box-sizing: border-box; border: 1px dashed #59645d; padding: 8mm; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; overflow-wrap: anywhere; word-break: break-word; }
 .word-card strong { font-size: 20pt; line-height: 1.2; }
 .word-card span { font-size: 11pt; line-height: 1.3; margin-top: 5mm; }
+.english-word-art { display:block; object-fit:contain; flex:none; }
+.word-card .english-word-art { width:30mm; height:30mm; }
+.word-card:has(.english-word-art) span { margin-top:2mm; }
+.picture-spelling-rows li { align-items:center; padding-top:0; }
+.picture-spelling-art, .picture-spelling-art .english-word-art { width:26mm; height:26mm; }
+.picture-letter-grid { display:grid; grid-auto-flow:column; grid-auto-columns:10mm; gap:1mm; }
+.picture-letter-box { box-sizing:border-box; height:10mm; border:1px solid #68726b; display:grid; place-items:center; }
 
 /* Dictation uses the same restrained paper header while preserving spelling and cards. */
 .dictation-page:not(.cards-page):has(.print-brand) { padding:12mm 14mm; }
