@@ -24,7 +24,9 @@ function wireFamilyPreview(hub, target, read, project, production) {
     const path = join(hub, name);
     if (!existsSync(path)) continue;
     let html = readFileSync(path, "utf8");
-    const helpers = ["reading-lessons.js", "reading-progress.js"]
+    // These pages present reading counts, guest transfer and restore controls.
+    // Reading pages already load their own helpers; teachers have no family bridge.
+    const helpers = (["account/index.html", "workbench/index.html"].includes(name) ? ["reading-lessons.js", "reading-progress.js"] : [])
       .filter(file => !html.includes(`src="/${file}"`))
       .map(file => `<script defer src="/${file}"></script>`).join("");
     const deferredBootstrap = ["index.html", "reading/library/index.html", "tools/chinese-exam/index.html"].includes(name);

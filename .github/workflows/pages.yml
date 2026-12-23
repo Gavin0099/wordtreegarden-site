@@ -303,6 +303,9 @@ jobs:
           python tests/sync06_reading_cloud.py --directory "$RUNNER_TEMP/family" --channel chromium
           python tests/r12b_lifecycle_e2e.py --directory "$RUNNER_TEMP/family" --channel chromium
           python tests/r11ux_family_load_timeout.py --directory "$RUNNER_TEMP/family" --channel chromium
+      - name: Check on-demand reading and exam data
+        if: github.event_name == 'pull_request' || contains(fromJSON('["family","family-beta","family-beta-paused"]'), inputs.target)
+        run: python tests/perf09_on_demand_data.py "$RUNNER_TEMP/hub" chromium --family "$RUNNER_TEMP/family"
       - name: Preserve family production receipt
         if: github.event_name == 'pull_request' || contains(fromJSON('["family","family-beta","family-beta-paused"]'), inputs.target)
         uses: actions/upload-artifact@v4
