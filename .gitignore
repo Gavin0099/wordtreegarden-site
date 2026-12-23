@@ -1,5 +1,6 @@
 artifacts/
 /dist/
+/.tmp_art/
 __pycache__/
 *.zip
 .env
