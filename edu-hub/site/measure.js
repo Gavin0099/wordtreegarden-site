@@ -10,7 +10,7 @@
   noop.buffer = Object.freeze([]);
   noop.enabled = false;
   const path = location.pathname;
-  const PUBLIC = /^\/(?:|resources\/|app\/|privacy\/|reading\/|reading\/[a-z0-9-]+\/|tools\/(?:chinese-worksheet|chinese-exam|english-dictation|english-spelling|english-flashcards)\/)$/;
+  const PUBLIC = /^\/(?:|resources\/|app\/|privacy\/|reading\/|reading\/[a-z0-9-]+\/|tools\/(?:chinese-worksheet|chinese-exam|english-dictation|english-spelling|english-flashcards|english-story-exam)\/)$/;
   const PRIVATE = /^\/(?:account|workbench|teacher|photo|sync|english-trial|beta|api|zh-worksheet|q)(?:[/.]|$)/i;
   const optedOut = () => {
     try {
@@ -30,8 +30,9 @@
     return pathname.replace(/^\/(?:tools\/)?|\/$/g, '').replace(/-/g, '_');
   };
   const ROUTES = ['home', 'resources', 'app', 'privacy', 'reading', 'reading_library', 'reading_article',
-    'chinese_worksheet', 'chinese_exam', 'english_dictation', 'english_spelling', 'english_flashcards'];
-  const TOOLS = ['zh_worksheet', 'zh_exam', 'en_dictation', 'en_spelling', 'en_cards', 'reading'];
+    'chinese_worksheet', 'chinese_exam', 'english_dictation', 'english_spelling', 'english_flashcards', 'english_story_exam'];
+  const TOOLS = ['zh_worksheet', 'zh_exam', 'en_dictation', 'en_spelling', 'en_cards', 'en_story_exam', 'reading'];
+  const BANDS = ['low', 'middle', 'high'];
   const UTM = {
     utm_source: ['site_share', 'line', 'line_openchat', 'facebook', 'teacher', 'print', 'ios_app'],
     utm_medium: ['share_button', 'social', 'community', 'group', 'referral', 'qr', 'app'],
@@ -44,8 +45,10 @@
     tool_generate: {tool: TOOLS, source: ['textbook', 'custom', 'example', 'photo', 'review', 'context']},
     print_request: {tool: TOOLS, method: ['print_dialog', 'mobile_pdf']},
     pdf_saved: {tool: TOOLS},
+    reading_start: {band: BANDS},
+    reading_complete: {band: BANDS},
     share_click: {route: ROUTES, outcome: ['native', 'copied', 'manual', 'cancelled']},
-    app_click: {target: ['ios_app', 'english_trial', 'english_app'], from: ROUTES},
+    app_click: {target: ['ios_app', 'english_trial', 'english_app', 'app_page'], from: ROUTES},
     family_cta_click: {from: ROUTES},
     pwa_install: {outcome: ['accepted', 'dismissed', 'installed']},
   };
@@ -88,7 +91,7 @@
   }
   track('pageview', view);
 
-  // Outbound App and Family entry points are tracked by a delegated listener so
+  // App and Family entry points are tracked by a delegated listener so
   // no page markup changes are needed. The listener exists only on public routes.
   document.addEventListener('click', (event) => {
     const link = event.target?.closest?.('a[href]');
@@ -99,6 +102,7 @@
     else if (url.origin === location.origin && url.pathname.startsWith('/english-trial/')) track('app_click', {target: 'english_trial', from: track.route});
     else if (url.hostname === 'gavin0099.github.io' && url.pathname.startsWith('/english-vocab-trainer/') &&
              !/\/(?:privacy|support)\.html$/.test(url.pathname)) track('app_click', {target: 'english_app', from: track.route});
+    else if (track.route === 'english_story_exam' && url.origin === location.origin && url.pathname === '/app/') track('app_click', {target: 'app_page', from: track.route});
     else if (url.origin === location.origin && url.pathname.startsWith('/account/')) track('family_cta_click', {from: track.route});
   }, true);
 })();
