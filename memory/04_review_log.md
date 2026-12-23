@@ -48,6 +48,39 @@
 - Next action: CI 通過且 owner 核准後合併部署
 - PLAN reconciliation: `not_applicable`
 
+<!-- memory_record_projection:review-log:f1e99138c2b6fbed56a8d465f0f28a0037d916a16dd3af9ee5826320c060007d -->
+### Canonical memory checkpoint — cli-20261222-185119
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `f1e99138c2b6fbed56a8d465f0f28a0037d916a16dd3af9ee5826320c060007d`
+- Commit binding: `7c480e3` (bound)
+- Record: READ-ART-07 第一批：六張實體閱讀插畫接入，覆蓋 27/60。Codex 製圖與實作，Claude 複審。
+- Validation boundary: 本機 Chrome：hub 與 legacy 建置、check_site_build、wavec_reading_ui、library_filters、funnel07、waveb_uiux、seo、d3b_site_pwa、perf03 與 Node 測試 exit 0；六張原圖與成品 SHA-256 核對一致。NOT CLAIMED：owner 美術核准、正式站
+- Next action: owner 看圖核准後合併；接著第二批六張
+- PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:053e701487ffa665753ca0e77d1dd06d63d58ef30edcf15e10e38a95306039ae -->
+### Canonical memory checkpoint — cli-20261222-191151
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `053e701487ffa665753ca0e77d1dd06d63d58ef30edcf15e10e38a95306039ae`
+- Commit binding: `53d24a3` (bound)
+- Record: READ-ART-07 第二批：六張閱讀插畫接入，覆蓋 33/60。燈籠夜街初版缺阿嬤且露出廟（第 1 題答案），退回重畫。
+- Validation boundary: 本機 Chrome：建置、check_site_build、wavec_reading_ui、library_filters、funnel07、waveb_uiux、seo、d3b_site_pwa、perf03 與 Node 測試 exit 0；六張雜湊核對一致。NOT CLAIMED：owner 美術核准、正式站
+- Next action: PR 105 合併後，owner 看圖核准再合併第二批
+- PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:608d53e9333a68beb5d494923aded12550a218e1ad5f231b70ecfc461c145934 -->
+### Canonical memory checkpoint — cli-20261223-010544
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `608d53e9333a68beb5d494923aded12550a218e1ad5f231b70ecfc461c145934`
+- Commit binding: `5fbfa20` (bound)
+- Record: READ-ART-08：六張閱讀插畫接入，覆蓋 39/60。分工表與夜市初版人物數與文章不符，重畫後通過。
+- Validation boundary: 本機 Chrome：建置、check_site_build、wavec_reading_ui、library_filters、funnel07、waveb_uiux、seo、d3b_site_pwa、perf03 與 Node 測試 exit 0；六張雜湊一致。NOT CLAIMED：owner 美術核准、正式站
+- Next action: PR 105、108 合併後，owner 看圖核准再合併
+- PLAN reconciliation: `not_applicable`
+
 <!-- memory_record_projection:review-log:eb0ffb7da6bfb8ac27aa7475a3c07b20520785121dd1b3643da17be3b437e183 -->
 ### Canonical memory checkpoint — cli-20261222-190159
 

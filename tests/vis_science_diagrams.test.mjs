@@ -134,7 +134,16 @@ for (const [slug, name] of Object.entries(readingPages)) {
     assert.equal(figure?.id, 'reading-diagram');
     assert.equal(figure['data-lesson'], slug);
     assert.ok(Object.hasOwn(figure, 'hidden'));
-    assert.match(cover[0]?.class, /\blesson-cover\b/);
+    assert.equal(cover.length, 1);
+    if (slug === 'urban-heat-island-trees') {
+      assert.match(cover[0].class, /\blesson-cover\b/);
+    } else {
+      assert.equal(cover[0].src, `/assets/reading-${slug}.webp`);
+      assert.equal(cover[0].width, '960');
+      assert.equal(cover[0].height, '640');
+      assert.equal(cover[0].fetchpriority, 'high');
+      assert.notEqual(cover[0].loading, 'lazy');
+    }
   });
 }
 
