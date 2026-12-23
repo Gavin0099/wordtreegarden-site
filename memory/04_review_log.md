@@ -124,3 +124,14 @@
 - Validation boundary: 本機 Chrome：check_site_build、Node、read_tw07_library_filters、wavec_reading_ui、wavee_seo_discovery、d3b_site_pwa exit 0；七張雜湊與 alt 一致
 - Next action: Owner 看圖核准
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:cf6444e09bdf21d18800a041d38c71a79ec37d6026e4db19d2cbb863604bdeb4 -->
+### Canonical memory checkpoint — cli-20261223-142240
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `cf6444e09bdf21d18800a041d38c71a79ec37d6026e4db19d2cbb863604bdeb4`
+- Commit binding: `10ec783` (bound)
+- Record: ART-W11/W12：十四張中文閱讀插畫，60/60。Claude 逐張審查：書籤、轉傳、班會三張因寫實畫風與全站不一致退回重畫後通過；城市夜晚與錄音兩張裁去過寬白邊。新增 60 篇皆有專屬插畫的測試
+- Validation boundary: 本機 Chrome：check_site_build、Node、read_tw07_library_filters、wavec_reading_ui（60 張縮圖 390/1280px）、wavee_seo_discovery、d3b_site_pwa exit 0；清冊雜湊一致
+- Next action: Owner 看圖核准
+- PLAN reconciliation: `not_applicable`
