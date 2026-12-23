@@ -46,3 +46,5 @@ projection superseded them. History only; not current state.
 - cb9a08e 已上線並驗證；PR 117 → 118 → 119 與文件 PR 待擁有者核准 <!-- memory_record_projection:active-task-summary:28f7c4f39dea8716c57a843fa941d453d425c647bedfbc0c9474b7bdb270e51e -->
 
 - 601c446 已上線；選課預設學年 PR 待擁有者核准 <!-- memory_record_projection:active-task-summary:175e7861e8214ea9052c8567435e20aa86b0098c2e4ecc74a007daad25b5eff2 -->
+
+- 閱讀事件補年段 band，等待合併 <!-- memory_record_projection:active-task-summary:2e3c89bfd02d50671728dbac87c5631fcc23b97a414b21e811ab08a52bf0aa76 -->

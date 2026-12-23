@@ -245,3 +245,14 @@
 - Validation boundary: grow_e01_measure.py 5 項全過；正式站 GA4 即時報表已收到 reading_start
 - Next action: GA4 需由 owner 登記 band 自訂維度
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:883415dae98a0dd0a0102b3c6935e0da03324db6069ed10584fe2417bbbd1c41 -->
+### Canonical memory checkpoint — cli-20261223-184349
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `883415dae98a0dd0a0102b3c6935e0da03324db6069ed10584fe2417bbbd1c41`
+- Commit binding: `abfd506a3008a3bded901ea0a514dff078491ac4` (bound)
+- Record: 12 張原創英文名詞圖示接入單字卡，並新增看圖拼字學生卷與家長解答
+- Validation boundary: english_word_art.py 通過；A4 PDF 與灰階由 Claude 目視複審
+- Next action: 等 owner 核准圖片上線
+- PLAN reconciliation: `not_applicable`
