@@ -92,7 +92,7 @@ before(() => {
     hub = join(scratch, 'hub');
     python(['tools/build_site.py', '--mode', 'hub', '--out', hub]);
   }
-  const routes = [...Object.keys(readingPages), 'low-story', 'moon-changing-face'];
+  const routes = [...Object.keys(readingPages), 'low-story', 'check-online-news'];
   html = JSON.parse(python(['-c', parseReadingPage, ...routes.map(slug => pagePath(hub, slug))]));
 });
 
@@ -151,7 +151,7 @@ test('existing illustrated and fallback readings keep their covers', () => {
   const illustrated = html[pagePath(hub, 'low-story')];
   assert.equal(illustrated.cover[0]?.src, '/assets/reading-low-story.webp');
   assert.deepEqual(illustrated.images, []);
-  const fallback = html[pagePath(hub, 'moon-changing-face')];
+  const fallback = html[pagePath(hub, 'check-online-news')];
   assert.match(fallback.cover[0]?.class, /\blesson-cover\b/);
   assert.deepEqual(fallback.images, []);
 });
