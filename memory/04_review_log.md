@@ -179,3 +179,14 @@
 - Validation boundary: 有文章盲測 24/24、無歧義；Node 47/47；本機 Chrome：題目版本升級、閱讀、圖書館、funnel07、PWA、SEO、家庭正式版、SYNC-06、lifecycle、recovery、learning exit 0
 - Next action: Owner 決定是否採用；先合併 PR 112 與 106
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:d8e936b1de8e74b5ef49c2a6d368eef88b8a3ce95895e36ce04e19f3b520cbb3 -->
+### Canonical memory checkpoint — cli-20261223-151924
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `d8e936b1de8e74b5ef49c2a6d368eef88b8a3ce95895e36ce04e19f3b520cbb3`
+- Commit binding: `526e6a0eab07935a8861ef1ef827b9ae767fdf49` (bound)
+- Record: 首頁首屏改為四個直達入口（國語考卷、國字練習紙、英文練習、閱讀故事），手機與電腦皆 2x2；英文卡加入情境短文考卷；手機清單連結高度至少 44px
+- Validation boundary: Claude 重跑 exit 0：hub/legacy build、check_site_build、home_mobile_entry（390x664、360x640、1280x720）、ux_cleanup_pr1、waveb_uiux、funnel01、funnel04、mobile_tabbar_first_tap、wavee_seo_discovery、grow_e01_measure、test_english_trial_packaging；真實手機未驗證
+- Next action: 等擁有者核准合併；上線後比較手機首次造訪到工具頁的比例（基線 40.9%，目標 50%）
+- PLAN reconciliation: `not_applicable`
