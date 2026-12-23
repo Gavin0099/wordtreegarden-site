@@ -311,3 +311,14 @@
 - Validation boundary: perf_exam_cls.py 新增回訪情境通過；6 項相關瀏覽器檢查通過
 - Next action: 等 owner 核准合併並部署
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:f767cc11ce4fe744b3e4a24408a37a6099f3e21cafa470897898834bf0ad0e7a -->
+### Canonical memory checkpoint — cli-20261224-002002
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `f767cc11ce4fe744b3e4a24408a37a6099f3e21cafa470897898834bf0ad0e7a`
+- Commit binding: `03de53d72127155a6fc12682798e51960ac8afc8` (bound)
+- Record: 傳到電腦確認卡綁定當時身分；接受後記為上次；忽略未來日期紀錄；新增 13 個邊界情境
+- Validation boundary: lesson_cross_device_boundaries 13/13；修正前 10/13；lesson_last_choice、lesson_handoff_link 通過
+- Next action: 等 owner 核准合併
+- PLAN reconciliation: `not_applicable`
