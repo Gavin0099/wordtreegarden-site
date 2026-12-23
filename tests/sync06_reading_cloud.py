@@ -71,7 +71,8 @@ def exercise(browser, base):
     page = context.new_page()
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.on("dialog", dialog)
-    slug, guest_slug, unscoped_slug, private_slug = "low-story", "middle-science", "high-life", "rice-terrace-water"
+    # An untouched question-version-1 lesson exercises the legacy unscoped slot.
+    slug, guest_slug, unscoped_slug, private_slug = "low-story", "middle-science", "middle-life", "rice-terrace-water"
     url = base + f"/reading/{slug}/"
     controls = page.locator("#reading-progress-controls")
     resume = controls.locator("[data-resume]")

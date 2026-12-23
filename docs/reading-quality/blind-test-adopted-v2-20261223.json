@@ -1,0 +1,185 @@
+{
+ "date": "2026-12-23",
+ "model": "gpt-6.1-terra medium",
+ "source": "edu-hub/site/reading-lessons.js questionVersion 2",
+ "questions": 24,
+ "withPassage": {
+  "correct": 24,
+  "ambiguous": 0
+ },
+ "withoutPassage": {
+  "round1Correct": 16,
+  "round2Correct": 14,
+  "bothCorrect": 14
+ },
+ "items": [
+  {
+   "slug": "high-story",
+   "question": 1,
+   "withPassage": true,
+   "withoutPassageRound1": true,
+   "withoutPassageRound2": false
+  },
+  {
+   "slug": "high-story",
+   "question": 2,
+   "withPassage": true,
+   "withoutPassageRound1": false,
+   "withoutPassageRound2": false
+  },
+  {
+   "slug": "high-story",
+   "question": 3,
+   "withPassage": true,
+   "withoutPassageRound1": true,
+   "withoutPassageRound2": true
+  },
+  {
+   "slug": "high-story",
+   "question": 4,
+   "withPassage": true,
+   "withoutPassageRound1": true,
+   "withoutPassageRound2": true
+  },
+  {
+   "slug": "high-life",
+   "question": 1,
+   "withPassage": true,
+   "withoutPassageRound1": true,
+   "withoutPassageRound2": true
+  },
+  {
+   "slug": "high-life",
+   "question": 2,
+   "withPassage": true,
+   "withoutPassageRound1": true,
+   "withoutPassageRound2": true
+  },
+  {
+   "slug": "high-life",
+   "question": 3,
+   "withPassage": true,
+   "withoutPassageRound1": true,
+   "withoutPassageRound2": true
+  },
+  {
+   "slug": "high-life",
+   "question": 4,
+   "withPassage": true,
+   "withoutPassageRound1": true,
+   "withoutPassageRound2": true
+  },
+  {
+   "slug": "market-morning-note",
+   "question": 1,
+   "withPassage": true,
+   "withoutPassageRound1": false,
+   "withoutPassageRound2": false
+  },
+  {
+   "slug": "market-morning-note",
+   "question": 2,
+   "withPassage": true,
+   "withoutPassageRound1": false,
+   "withoutPassageRound2": false
+  },
+  {
+   "slug": "market-morning-note",
+   "question": 3,
+   "withPassage": true,
+   "withoutPassageRound1": false,
+   "withoutPassageRound2": false
+  },
+  {
+   "slug": "market-morning-note",
+   "question": 4,
+   "withPassage": true,
+   "withoutPassageRound1": true,
+   "withoutPassageRound2": true
+  },
+  {
+   "slug": "school-lunch-containers",
+   "question": 1,
+   "withPassage": true,
+   "withoutPassageRound1": true,
+   "withoutPassageRound2": true
+  },
+  {
+   "slug": "school-lunch-containers",
+   "question": 2,
+   "withPassage": true,
+   "withoutPassageRound1": false,
+   "withoutPassageRound2": false
+  },
+  {
+   "slug": "school-lunch-containers",
+   "question": 3,
+   "withPassage": true,
+   "withoutPassageRound1": true,
+   "withoutPassageRound2": true
+  },
+  {
+   "slug": "school-lunch-containers",
+   "question": 4,
+   "withPassage": true,
+   "withoutPassageRound1": true,
+   "withoutPassageRound2": true
+  },
+  {
+   "slug": "library-bookmark-code",
+   "question": 1,
+   "withPassage": true,
+   "withoutPassageRound1": false,
+   "withoutPassageRound2": false
+  },
+  {
+   "slug": "library-bookmark-code",
+   "question": 2,
+   "withPassage": true,
+   "withoutPassageRound1": true,
+   "withoutPassageRound2": true
+  },
+  {
+   "slug": "library-bookmark-code",
+   "question": 3,
+   "withPassage": true,
+   "withoutPassageRound1": false,
+   "withoutPassageRound2": false
+  },
+  {
+   "slug": "library-bookmark-code",
+   "question": 4,
+   "withPassage": true,
+   "withoutPassageRound1": true,
+   "withoutPassageRound2": true
+  },
+  {
+   "slug": "class-debate-homework",
+   "question": 1,
+   "withPassage": true,
+   "withoutPassageRound1": true,
+   "withoutPassageRound2": true
+  },
+  {
+   "slug": "class-debate-homework",
+   "question": 2,
+   "withPassage": true,
+   "withoutPassageRound1": false,
+   "withoutPassageRound2": false
+  },
+  {
+   "slug": "class-debate-homework",
+   "question": 3,
+   "withPassage": true,
+   "withoutPassageRound1": true,
+   "withoutPassageRound2": false
+  },
+  {
+   "slug": "class-debate-homework",
+   "question": 4,
+   "withPassage": true,
+   "withoutPassageRound1": true,
+   "withoutPassageRound2": true
+  }
+ ]
+}

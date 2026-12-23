@@ -22,3 +22,15 @@ projection superseded them. History only; not current state.
 - 英文情境短文六張插畫完成；等待 owner 美術核准 <!-- memory_record_projection:active-task-summary:e35d206bf6011144470cd6bdfd8ec335827d27cc1cf7ca29802930e9f1f1e825 -->
 
 - 24 張插畫已獲 Owner 核准；PR 105、108、109 已合併，PR 107 修正列印換頁後等 CI <!-- memory_record_projection:active-task-summary:5dc3e6556869df6008f34e4af147bf38b8538ada8a72b11ed755be05c02038f9 -->
+
+- PERF-08 圖書館版面位移修正待合併；國語考卷位移尚未處理 <!-- memory_record_projection:active-task-summary:30f05f3ca389cc8e60d627dac789937b3f395e2640e1b2d2f98299c3728d1b98 -->
+
+- READ-Q-V01/V02 閱讀題目版本化完成複審，等 CI 與合併核准 <!-- memory_record_projection:active-task-summary:cb44c7dd570f452d8e56486a1c0f688ac11a0c5f7c7c5161f968964034f5f32d -->
+
+- READ-Q-02 候選完成；正式題目未改，採用前必須分開保存新舊進度 <!-- memory_record_projection:active-task-summary:9707b1a13706ac02a960eaa60cc4fe269aa85c37ba2af0e385e7010de10f29a6 -->
+
+- ART-W10 七張插畫完成複審（46/60），待 Owner 看圖核准 <!-- memory_record_projection:active-task-summary:0116702cf791d741f7583d537989927e3132787b885a022d6ce1b5161fad8858 -->
+
+- 中文閱讀插畫 21 張完成複審（60/60），待 Owner 看圖核准 <!-- memory_record_projection:active-task-summary:cf6444e09bdf21d18800a041d38c71a79ec37d6026e4db19d2cbb863604bdeb4 -->
+
+- READ-Q-V03 24 題第二版完成複審，待 Owner 決定採用 <!-- memory_record_projection:active-task-summary:9a8245c30f125058995c0ab6558910e2e0a5f3fb1c97eb34374319c83eb50d02 -->
