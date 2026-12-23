@@ -41,15 +41,17 @@ window.ReadingLocalProgress = (() => {
   function read(slug) {
     const owner = scope();
     if (owner === null) return null;
-    return owner === 'guest' ? ReadingProgress.readGuestVersioned(slug) :
-      localStorage.getItem(ReadingProgress.localKey(slug, owner));
+    const key = ReadingProgress.storageKey(slug);
+    return owner === 'guest' ? ReadingProgress.readGuestVersioned(key) :
+      localStorage.getItem(ReadingProgress.localKey(key, owner));
   }
   function write(slug, value) {
     const owner = scope();
     if (owner !== 'guest') throw Error('Guest reading scope unavailable');
-    const key = ReadingProgress.localKey(slug, owner);
+    const storageKey = ReadingProgress.storageKey(slug);
+    const key = ReadingProgress.localKey(storageKey, owner);
     if (value === null) localStorage.removeItem(key); else localStorage.setItem(key, value);
-    localStorage.removeItem(ReadingProgress.localKey(slug));
+    localStorage.removeItem(ReadingProgress.localKey(storageKey));
   }
   for (const event of ['edu-family-sync-changed', 'edu-family-scope-change', 'storage', 'pageshow']) window.addEventListener(event, notify);
   return {binding, scope, read, write, onChange: fn => listeners.add(fn)};

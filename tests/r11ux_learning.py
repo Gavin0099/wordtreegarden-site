@@ -85,8 +85,10 @@ def check_reading(page, base):
     page.locator('[data-reading] button').click()
     page.evaluate("() => localStorage.setItem('edu-reading-progress-v1-removed-lesson', '{}')")
     page.reload()
+    expect(page.locator('[data-reading]')).to_contain_text('尚未保留閱讀進度')
     expect(page.locator('[data-reading] a')).to_have_count(0)
-    page.locator('[data-reading] button').click()
+    expect(page.locator('[data-reading] button')).to_have_count(0)
+    assert page.evaluate("localStorage.getItem('edu-reading-progress-v1-removed-lesson')") == '{}'
 
 def check_storage_boundaries(browser, base):
     independent = browser.new_context()

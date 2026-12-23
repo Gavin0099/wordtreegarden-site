@@ -108,6 +108,23 @@ function validateSnapshot(snapshot) {
   return snapshot;
 }
 
+function archivedReading(key, item) {
+  const resolved = ReadingProgress.resolveKey(key);
+  if (!resolved) throw storeError();
+  const {source, version, contentId, stage, page, active, answers, completed} = item;
+  const index = n => Number.isInteger(n) && n >= 0 && n <= 99;
+  // Historical answers have no installed question set to check against.
+  if (Object.keys(item).length !== 8 || source !== "original-reading" || version !== 1 ||
+      typeof contentId !== "string" || !/^[0-9a-f]{8}$/.test(contentId) || !["reading", "questions"].includes(stage) ||
+      !index(page) || !index(active) || !Array.isArray(answers) || answers.length > 20 || active >= answers.length ||
+      answers.some(answer => answer !== null && !index(answer)) || !Array.isArray(completed) || completed.length > 20 ||
+      new Set(completed).size !== completed.length || completed.some(i => !index(i) || i >= answers.length || answers[i] === null)) {
+    throw storeError();
+  }
+  if (resolved.current) ReadingProgress.exportStoredValue(key, JSON.stringify(item));
+  return item;
+}
+
 export async function initialize(bridge) {
   const configured = Boolean(project && deploymentCloud.key);
   const queue = canStore() && createIndexedDbQueueStorage({indexedDB, dbName:queueName});
@@ -356,8 +373,9 @@ export async function initialize(bridge) {
             // captured from this exact browser scope, after the provider acknowledges the write.
             if (state.draft.legacyReading?.session === scope.session) {
               check();
-              for (const [slug, raw] of Object.entries(state.draft.legacyReading.entries)) {
-                const key = ReadingProgress.localKey(slug, readingLocalScope(scope));
+              for (const [readingKey, raw] of Object.entries(state.draft.legacyReading.entries)) {
+                if (!ReadingProgress.resolveKey(readingKey)?.current) continue;
+                const key = ReadingProgress.localKey(readingKey, readingLocalScope(scope));
                 if (localStorage.getItem(key) === raw) localStorage.removeItem(key);
               }
             }
@@ -413,7 +431,7 @@ export async function initialize(bridge) {
     }
     if (notify) emit();
   }
-  async function capture(edit, readingSlug) {
+  async function capture(edit, readingKey) {
     const before = generation;
     const reading = await withRecord(async (state, scope, persist) => {
       if (!state.cloud && !state.draft) throw storeError();
@@ -422,14 +440,14 @@ export async function initialize(bridge) {
       validateSnapshot(snapshot);
       if (new TextEncoder().encode(JSON.stringify(snapshot)).byteLength > 950000) throw Error("教材已超過同步儲存容量。");
       const draft = {...state.draft, base:state.draft?.base ?? state.cloud.revision, id:crypto.randomUUID(), snapshot};
-      const raw = readingSlug ? localStorage.getItem(ReadingProgress.localKey(readingSlug, readingLocalScope(scope))) : null;
+      const raw = readingKey ? localStorage.getItem(ReadingProgress.localKey(readingKey, readingLocalScope(scope))) : null;
       if (raw !== null) {
         const entries = draft.legacyReading?.session === scope.session ? draft.legacyReading.entries : {};
-        draft.legacyReading = {session:scope.session, entries:{...entries, [readingSlug]:raw}};
+        draft.legacyReading = {session:scope.session, entries:{...entries, [readingKey]:raw}};
       }
       await persist({...state, draft});
       bus?.postMessage({topic:"saved", key:outboxKey(scope)});
-      if (readingSlug) return {scope, hadLegacy:raw !== null};
+      if (readingKey) return {scope, hadLegacy:raw !== null};
     });
     if (reading) confirmScope(reading.scope, before);
     emit();
@@ -437,7 +455,7 @@ export async function initialize(bridge) {
     if (reading?.hadLegacy) {
       await syncing;
       confirmScope(reading.scope, before);
-      return !Object.hasOwn(record?.draft?.legacyReading?.entries ?? {}, readingSlug);
+      return !Object.hasOwn(record?.draft?.legacyReading?.entries ?? {}, readingKey);
     }
   }
   async function enable(handle = null) {
@@ -558,8 +576,8 @@ export async function initialize(bridge) {
         clean.subjects[subject] = item;
       }
     }
-    for (const [slug,item] of Object.entries(snapshot.reading)) {
-      clean.reading[slug] = {...ReadingProgress.exportValue(slug, JSON.stringify(item)),source:"original-reading"};
+    for (const [key,item] of Object.entries(snapshot.reading)) {
+      clean.reading[key] = archivedReading(key, item);
     }
     if (snapshot.curriculumPreference) clean.curriculumPreference = validatePreference(snapshot.curriculumPreference);
     return clean;
@@ -617,7 +635,7 @@ export async function initialize(bridge) {
     const reading = {};
     for (const [slug, raw] of Object.entries(ReadingProgress.guestTransferEntries())) {
       try {
-        const value = ReadingProgress.exportValue(slug, raw);
+        const value = ReadingProgress.exportStoredValue(slug, raw);
         reading[slug] = {...value, source:"original-reading"};
       } catch { /* A malformed or outdated public lesson is ineligible. */ }
     }
@@ -691,17 +709,18 @@ export async function initialize(bridge) {
         return true;
       });
     },
-    saveReading(slug, value, prior) {
-      const versioned = ReadingProgress.lessonFor(slug)?.contentVersion;
+    saveReading(key, value, prior) {
+      const resolved = ReadingProgress.resolveKey(key);
+      if (!resolved?.current) throw storeError();
       return capture(snapshot => {
-        const existing = snapshot.reading[slug];
+        const existing = snapshot.reading[key];
         if (prior !== undefined && (existing ? JSON.stringify(existing) : null) !== prior) {
           throw Error("這篇閱讀進度已在其他分頁變更，請重新確認。");
         }
-        if (value === null) delete snapshot.reading[slug];
-        else snapshot.reading[slug] = {...ReadingProgress.exportValue(slug, value),source:"original-reading"};
+        if (value === null) delete snapshot.reading[key];
+        else snapshot.reading[key] = {...ReadingProgress.exportStoredValue(key, value),source:"original-reading"};
         return true;
-      }, versioned ? slug : undefined);
+      }, resolved.lesson.contentVersion ? key : undefined);
     },
   };
   const accountGoogle = async (link = false) => {
