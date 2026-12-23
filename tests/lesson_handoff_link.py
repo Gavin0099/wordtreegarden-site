@@ -70,7 +70,7 @@ def exam_round_trip(browser, base, source):
         page.emulate_media(media='screen')
         page.locator('#answers').click()
         share_button(page).click()
-        expect(page.get_by_text('已複製連結，可貼到 LINE 分享')).to_be_visible()
+        expect(page.get_by_text('已複製連結，請在電腦上開啟。')).to_be_visible()
         link, = page.evaluate('shared')
         assert parse_qs(urlsplit(link).fragment) == {
             'practice': ['1'], 'tool': ['exam'], 'pub': ['kang-xuan'], 'year': ['115'],
@@ -122,7 +122,7 @@ def worksheet_round_trip(browser, base, source):
         page.locator('#zh-paper').select_option('b5')
         page.locator('#zh-show-zhuyin').uncheck()
         share_button(page).click()
-        manual = page.locator('.lesson-summary input[aria-label="LINE 分享連結"]')
+        manual = page.locator('.lesson-summary input[aria-label="練習連結"]')
         expect(manual).to_be_visible()
         link = manual.input_value()
         code = urlsafe_b64encode(bytes.fromhex(WORKSHEET_VERSION)).decode('ascii').rstrip('=')

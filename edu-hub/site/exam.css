@@ -33,7 +33,9 @@
 #status[data-tone=error] { color:var(--wtg-error,#913a1b); }
 #status[data-tone=success], #ctx-status[data-tone=success] { color:#275f42; }
 .exam-sources .source-icon { font-size:1.05em; line-height:1; }
+.exam-picker-placeholder { display: none; }
 @media screen and (max-width:700px) {
+  .exam-picker-disclosure { --exam-picker-start-height: 16.25rem; }
   header { padding: 10px 16px; }
   main { padding: 8px 12px; }
   .intro > span { display: none; }
@@ -49,6 +51,35 @@
   .exam-sources button { padding: 8px; }
   #exam-picker h3 + p { display: none; }
   .lesson-picker label { margin: 0; }
+  #exam-picker[aria-busy=true] > .lesson-picker { display: none; }
+  .exam-picker-disclosure:has(> #exam-picker[aria-busy=true]:not([hidden])) > .exam-picker-placeholder {
+    display: block;
+    min-block-size: var(--exam-picker-start-height);
+    margin: 0;
+  }
+  .exam-picker-placeholder::after {
+    content: "";
+    display: block;
+    block-size: 2.75rem;
+    margin-block: 1rem;
+    border-radius: var(--wtg-control-radius);
+    background: var(--wtg-support);
+    box-shadow: 0 3.5rem var(--wtg-support);
+  }
+  #exam-picker .lesson-picker:not(:has([data-catalog-retry]:not([hidden]))) {
+    min-block-size: var(--exam-picker-start-height);
+  }
+  #exam-picker:not([aria-busy]) .lesson-picker:has(> [data-empty-actions]:not([hidden])) {
+    display: grid;
+    align-content: space-between;
+  }
+  #exam-picker .lesson-picker:has([data-lessons][hidden]) :is(.lp-actions, p:empty) {
+    display: none;
+  }
+  #exam-picker .lesson-picker:has([data-lessons][hidden]) :is([data-term-note], [data-status]) {
+    font-size: .875rem;
+    line-height: 1.35;
+  }
 }
 @media screen and (max-width: 800px) {
   .sheet { min-width: 0; width: 100%; }

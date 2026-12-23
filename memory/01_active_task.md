@@ -8,4 +8,4 @@
 
 - Update this file when task state changes.
 
-- 跨日接續選課候選 <!-- memory_record_projection:active-task-summary:aa99cf6347508e7f73ebca5d2d4bce2d7b216a6d92cdf71333e9183f3ae9781e -->
+- 考卷版面跳動修正候選 <!-- memory_record_projection:active-task-summary:373671a4f395688bf406e2ad455b7704702b2a0f287cdc3b500c7438e66a6881 -->
