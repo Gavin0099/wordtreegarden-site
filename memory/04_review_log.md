@@ -223,3 +223,14 @@
 - Validation boundary: 部署 Run 51274254604 成功；正式站 358/358 檔案一致、60 篇插畫無破圖、第二版 24 題與 main 相同、圖書館 CLS 0；READ-Q-03 附文 24/24 無歧義，無文六輪平均 15.2/24，未達 14 目標；read_tw_quality 11 項通過
 - Next action: 等擁有者決定 PR 117、118、119 與 READ-Q-03；2026-12-29 後計算 D7
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:175e7861e8214ea9052c8567435e20aa86b0098c2e4ecc74a007daad25b5eff2 -->
+### Canonical memory checkpoint — cli-20261223-165733
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `175e7861e8214ea9052c8567435e20aa86b0098c2e4ecc74a007daad25b5eff2`
+- Commit binding: `106314e1b3b9df628a6a8080eee9281dc9242a2e` (bound)
+- Record: 選課元件預設最新學年度（115），學期隨之帶出；換出版社時保留已選學年；PLAN 記錄 601c446 上線
+- Validation boundary: Claude 執行 exit 0：picker_default_year（新）、check_site_build、ux300_cur_wave1/2/3、cat_ux09_prod_bring、r11p_lesson_flow、r11p_curriculum、cat300_synthetic、ux_mob01_flows、cat300_release（真實目錄 194 課、195 組）、ux300_cur01_repro、r11ux_family_production；真機未驗證
+- Next action: 等擁有者核准合併與部署
+- PLAN reconciliation: `not_applicable`
