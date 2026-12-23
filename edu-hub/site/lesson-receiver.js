@@ -45,7 +45,8 @@ function showSummary(card, picker, s, edited) {
 }
 
 export function lessonDraft(target, {picker, card, status, editor, openPicker, transferReason, getSource, setCustom,
-    clearPicker, clearFamilyEditor, snapshot, load, legacyEdited, sourceRevision, editRevision, allowInitialSave = true, draftEntry}) {
+    clearPicker, clearFamilyEditor, snapshot, load, legacyEdited, sourceRevision, editRevision, allowInitialSave = true, draftEntry,
+    onSummary = () => {}}) {
   const key = draftKey(target);
   let owner = checkedLessonScope()?.value, selection = null, baseline = '';
   let ownerIdentity = readToolScope().identityKey;
@@ -89,12 +90,18 @@ export function lessonDraft(target, {picker, card, status, editor, openPicker, t
     baseline = editor.value;
     edited = false;
     if (selection) {
-      if (!keepPicker) showSummary(card, picker, selection, false);
+      if (!keepPicker) renderSummary();
     } else {
       clearPicker();
       picker.hidden = getSource() !== 'textbook';
     }
     persist();
+  }
+  function renderSummary() {
+    showSummary(card, picker, selection, edited);
+    const shown = selection, original = baseline;
+    onSummary(shown, () => selection === shown && shown === currentSelection() &&
+      editor.value === original && getSource() === 'textbook');
   }
   function hasEdits(saved) {
     return saved.edited ?? (!saved.selection || saved.source === 'custom' || legacyEdited(saved.content, saved.baseline));
@@ -141,7 +148,7 @@ export function lessonDraft(target, {picker, card, status, editor, openPicker, t
       baseline = saved.baseline;
       if (result?.ok) {
         selection = saved.selection;
-        showSummary(card, picker, selection, edited);
+        renderSummary();
       }
       if (saved.source === 'custom' && getSource() !== 'custom' && (!saved.selection || result?.ok)) setCustom();
       status.textContent = saved.selection && !result?.ok ?
