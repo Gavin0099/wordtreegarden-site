@@ -71,8 +71,43 @@ const bookshelfLesson = {
 
 const ReadingProgress = (() => {
   const prefix = "edu-reading-progress-v1-";
+  const localPrefix = "edu-reading-local-v1:";
+  const storageSlug = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+  const versionSuffix = /^(.+)-q([1-9][0-9]*)$/;
+  const questionVersion = (lesson) => lesson.questionVersion === undefined ? 1 : lesson.questionVersion;
   const lessonFor = (slug) =>
     slug === "bookshelf" ? bookshelfLesson : readingLessons.find((item) => item.slug === slug);
+  function storageKey(slug) {
+    const lesson = lessonFor(slug);
+    if (!lesson) throw Error("unknown lesson");
+    const version = questionVersion(lesson);
+    if (!Number.isSafeInteger(version) || version < 1) throw Error(`invalid question version: ${slug}`);
+    const key = version === 1 ? slug : `${slug}-q${version}`;
+    if (key.length > 80 || !storageSlug.test(key)) throw Error(`invalid reading storage key: ${key}`);
+    return key;
+  }
+  function resolveKey(key) {
+    if (key.length > 80 || !storageSlug.test(key)) return null;
+    const exact = lessonFor(key);
+    if (exact) return {lesson:exact, version:1, current:questionVersion(exact) === 1};
+    const match = key.match(versionSuffix);
+    if (!match) return null;
+    const lesson = lessonFor(match[1]), version = Number(match[2]);
+    if (!lesson || !Number.isSafeInteger(version) || version < 2) return null;
+    return {lesson, version, current:version === questionVersion(lesson)};
+  }
+  const lessons = [bookshelfLesson, ...readingLessons];
+  const slugs = new Set();
+  for (const {slug} of lessons) {
+    if (slugs.has(slug)) throw Error(`duplicate reading slug: ${slug}`);
+    slugs.add(slug);
+  }
+  for (const {slug} of lessons) {
+    storageKey(slug);
+    // Reserve suffixes used by earlier versions and by clients with a newer catalog.
+    const match = slug.match(versionSuffix);
+    if (match && Number(match[2]) >= 2 && slugs.has(match[1])) throw Error(`reading storage key collision: ${slug}`);
+  }
   const content = (lesson) =>
     JSON.stringify([
       lesson.title,
@@ -131,14 +166,20 @@ const ReadingProgress = (() => {
     return {version:1, contentId:identity(lesson), stage:value.stage, page:value.page,
       active:value.active, answers:[...value.answers], completed:[...value.completed]};
   }
+  function exportStoredValue(key, raw) {
+    const resolved = resolveKey(key);
+    if (!resolved?.current) throw Error("unknown or inactive reading key");
+    return exportValue(resolved.lesson.slug, raw);
+  }
+  const usesScopedIdentity = (lesson) => Boolean(lesson.contentVersion || questionVersion(lesson) > 1);
   const familyStore = () => {
     const access = window.EduFamilyLearning;
     if (!access?.active()) return null;
     if (!access.store) throw Error("family storage unavailable");
     return access.store;
   };
-  const localKey = (slug, scope) => "edu-reading-local-v1:" + (scope ? scope + ":" : "") + slug;
-  const readGuestVersioned = slug => localStorage.getItem(localKey(slug, "guest")) ?? localStorage.getItem(localKey(slug));
+  const localKey = (key, scope) => localPrefix + (scope ? scope + ":" : "") + key;
+  const readGuestVersioned = key => localStorage.getItem(localKey(key, "guest")) ?? localStorage.getItem(localKey(key));
   function guestEntries() {
     const reading = {};
     for (let i = 0; i < localStorage.length; i++) {
@@ -149,24 +190,57 @@ const ReadingProgress = (() => {
   }
   function guestTransferEntries() {
     const reading = guestEntries();
-    for (const lesson of readingLessons) {
+    for (const lesson of lessons) {
       if (!lesson.contentVersion) continue;
-      const raw = readGuestVersioned(lesson.slug);
-      if (raw !== null) reading[lesson.slug] = raw;
+      const key = storageKey(lesson.slug);
+      const raw = readGuestVersioned(key);
+      if (raw !== null) reading[key] = raw;
+      else if (questionVersion(lesson) > 1) delete reading[key];
     }
-    return reading;
+    return currentEntries(reading);
+  }
+  const currentEntries = reading => Object.fromEntries(Object.entries(reading)
+    .filter(([key]) => resolveKey(key)?.current));
+  function guestBackupKeys(key) {
+    const resolved = resolveKey(key);
+    if (!resolved?.current) throw Error("unknown or inactive reading key");
+    if (resolved.version === 1) return [prefix + key];
+    if (window.ReadingLocalProgress?.scope() !== "guest") throw Error("Guest reading scope unavailable");
+    return resolved.lesson.contentVersion ? [localKey(key, "guest"), localKey(key)] : [prefix + key];
+  }
+  function guestBackupEntries() {
+    const entries = currentEntries(guestEntries());
+    for (const lesson of lessons) {
+      if (questionVersion(lesson) === 1) continue;
+      const key = storageKey(lesson.slug);
+      delete entries[key];
+      if (window.ReadingLocalProgress?.scope() !== "guest") continue;
+      const raw = guestBackupKeys(key).map(name => localStorage.getItem(name)).find(value => value !== null);
+      if (raw !== undefined) entries[key] = raw;
+    }
+    return entries;
   }
   function savedEntries() {
     if (familyLoadBlocked()) return {};
     const scoped = familyStore();
-    return scoped ? Object.fromEntries(Object.entries(scoped.readings()).map(([slug, value]) => [slug, JSON.stringify(value)])) : guestEntries();
+    const entries = currentEntries(scoped
+      ? Object.fromEntries(Object.entries(scoped.readings()).map(([key, value]) => [key, JSON.stringify(value)]))
+      : guestEntries());
+    for (const lesson of lessons) {
+      if (questionVersion(lesson) === 1) continue;
+      const key = storageKey(lesson.slug), raw = entry(lesson.slug).raw;
+      if (raw === null) delete entries[key];
+      else entries[key] = raw;
+    }
+    return entries;
   }
   function familyLoadBlocked() {
     const bridge = window.EduFamilyLearning;
     return (bridge?.loadPending || bridge?.loadFailed) && bridge.readToolScope?.().identityKey !== 'guest';
   }
   function storageFor(slug) {
-    if (!lessonFor(slug)?.contentVersion) {
+    const lesson = lessonFor(slug);
+    if (!usesScopedIdentity(lesson)) {
       if (familyLoadBlocked()) throw Error("Reading scope unavailable");
       return {scope:null, store:familyStore()};
     }
@@ -174,27 +248,47 @@ const ReadingProgress = (() => {
     return {scope, blocked:scope === null, store:scope && scope !== "guest" ? familyStore() : null};
   }
   function entry(slug) {
+    const key = storageKey(slug), localVersioned = lessonFor(slug).contentVersion;
     const {scope, blocked, store} = storageFor(slug);
     if (blocked) return {raw:null, prior:null};
     if (store) {
-      const saved = store.readings()[slug];
+      const saved = store.readings()[key];
       const prior = saved ? JSON.stringify(saved) : null;
-      return {raw:prior ?? (scope ? localStorage.getItem(localKey(slug, scope)) : null), prior};
+      return {raw:prior ?? (localVersioned && scope ? localStorage.getItem(localKey(key, scope)) : null), prior};
     }
-    const raw = scope === "guest" ? readGuestVersioned(slug) : localStorage.getItem(prefix + slug);
+    const raw = localVersioned ? readGuestVersioned(key) : localStorage.getItem(prefix + key);
     return {raw, prior:raw};
   }
+  function hasOlderEntry(slug) {
+    const lesson = lessonFor(slug), version = questionVersion(lesson);
+    if (version === 1) return false;
+    const {scope, blocked, store} = storageFor(slug);
+    if (blocked) return false;
+    const older = key => {
+      const resolved = resolveKey(key);
+      return resolved?.lesson === lesson && resolved.version < version;
+    };
+    if (store && Object.keys(store.readings()).some(older)) return true;
+    const prefixes = store ? [localKey("", scope)] : [prefix, localKey("", "guest"), localPrefix];
+    for (let i = 0; i < localStorage.length; i++) {
+      const name = localStorage.key(i);
+      if (prefixes.some(start => name?.startsWith(start) && older(name.slice(start.length)))) return true;
+    }
+    return false;
+  }
   async function saveStored(slug, value, prior) {
+    const key = storageKey(slug);
     const {scope, blocked, store} = storageFor(slug);
     if (blocked) throw Error("Reading scope unavailable");
     let saved;
-    if (store) saved = await store.saveReading(slug, value, prior);
-    else if (scope === "guest") window.ReadingLocalProgress.write(slug, value);
-    else if (value === null) localStorage.removeItem(prefix + slug);
-    else localStorage.setItem(prefix + slug, value);
+    if (store) saved = await store.saveReading(key, value, prior);
+    else if (scope === "guest" && lessonFor(slug).contentVersion) window.ReadingLocalProgress.write(slug, value);
+    else if (value === null) localStorage.removeItem(prefix + key);
+    else localStorage.setItem(prefix + key, value);
     window.dispatchEvent(new Event("edu-reading-changed"));
     return saved;
   }
-  return { prefix, lessonFor, identity, parse, exportValue, localKey, readGuestVersioned, guestTransferEntries,
+  return { prefix, lessonFor, storageKey, resolveKey, identity, parse, exportValue, exportStoredValue, localKey,
+    readGuestVersioned, guestTransferEntries, guestBackupKeys, guestBackupEntries, usesScopedIdentity, hasOlderEntry,
     savedEntries, entry, readSaved:slug => entry(slug).raw, saveStored, storageFor };
 })();

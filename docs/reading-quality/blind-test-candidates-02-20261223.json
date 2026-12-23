@@ -1,0 +1,234 @@
+{
+ "date": "2026-12-23",
+ "model": "gpt-6.1-terra medium",
+ "candidate": "read-q-candidates-02.json",
+ "questions": 24,
+ "withoutPassage": {
+  "round1Correct": 15,
+  "round2Correct": 16,
+  "bothCorrect": 12
+ },
+ "withPassage": {
+  "rounds": 1,
+  "correct": 24,
+  "secondDefensibleOptionReported": 0
+ },
+ "items": [
+  {
+   "slug": "class-debate-homework",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "G",
+   "round2": true,
+   "round2Basis": "G",
+   "withPassage": true
+  },
+  {
+   "slug": "class-debate-homework",
+   "question": 2,
+   "round1": false,
+   "round1Basis": "G",
+   "round2": false,
+   "round2Basis": "G",
+   "withPassage": true
+  },
+  {
+   "slug": "class-debate-homework",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "G",
+   "round2": false,
+   "round2Basis": "G",
+   "withPassage": true
+  },
+  {
+   "slug": "class-debate-homework",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "withPassage": true
+  },
+  {
+   "slug": "high-story",
+   "question": 1,
+   "round1": false,
+   "round1Basis": "G",
+   "round2": true,
+   "round2Basis": "G",
+   "withPassage": true
+  },
+  {
+   "slug": "high-story",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "G",
+   "round2": false,
+   "round2Basis": "G",
+   "withPassage": true
+  },
+  {
+   "slug": "high-story",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "withPassage": true
+  },
+  {
+   "slug": "high-story",
+   "question": 4,
+   "round1": false,
+   "round1Basis": "G",
+   "round2": false,
+   "round2Basis": "G",
+   "withPassage": true
+  },
+  {
+   "slug": "high-life",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "G",
+   "round2": true,
+   "round2Basis": "G",
+   "withPassage": true
+  },
+  {
+   "slug": "high-life",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "G",
+   "round2": true,
+   "round2Basis": "W",
+   "withPassage": true
+  },
+  {
+   "slug": "high-life",
+   "question": 3,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "G",
+   "withPassage": true
+  },
+  {
+   "slug": "high-life",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "G",
+   "round2": false,
+   "round2Basis": "W",
+   "withPassage": true
+  },
+  {
+   "slug": "school-lunch-containers",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "G",
+   "round2": true,
+   "round2Basis": "W",
+   "withPassage": true
+  },
+  {
+   "slug": "school-lunch-containers",
+   "question": 2,
+   "round1": false,
+   "round1Basis": "G",
+   "round2": false,
+   "round2Basis": "W",
+   "withPassage": true
+  },
+  {
+   "slug": "school-lunch-containers",
+   "question": 3,
+   "round1": false,
+   "round1Basis": "G",
+   "round2": true,
+   "round2Basis": "G",
+   "withPassage": true
+  },
+  {
+   "slug": "school-lunch-containers",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "G",
+   "round2": true,
+   "round2Basis": "W",
+   "withPassage": true
+  },
+  {
+   "slug": "library-bookmark-code",
+   "question": 1,
+   "round1": false,
+   "round1Basis": "G",
+   "round2": true,
+   "round2Basis": "G",
+   "withPassage": true
+  },
+  {
+   "slug": "library-bookmark-code",
+   "question": 2,
+   "round1": true,
+   "round1Basis": "G",
+   "round2": true,
+   "round2Basis": "W",
+   "withPassage": true
+  },
+  {
+   "slug": "library-bookmark-code",
+   "question": 3,
+   "round1": false,
+   "round1Basis": "G",
+   "round2": false,
+   "round2Basis": "G",
+   "withPassage": true
+  },
+  {
+   "slug": "library-bookmark-code",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "withPassage": true
+  },
+  {
+   "slug": "market-morning-note",
+   "question": 1,
+   "round1": true,
+   "round1Basis": "G",
+   "round2": true,
+   "round2Basis": "G",
+   "withPassage": true
+  },
+  {
+   "slug": "market-morning-note",
+   "question": 2,
+   "round1": false,
+   "round1Basis": "G",
+   "round2": false,
+   "round2Basis": "G",
+   "withPassage": true
+  },
+  {
+   "slug": "market-morning-note",
+   "question": 3,
+   "round1": false,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "W",
+   "withPassage": true
+  },
+  {
+   "slug": "market-morning-note",
+   "question": 4,
+   "round1": true,
+   "round1Basis": "W",
+   "round2": true,
+   "round2Basis": "G",
+   "withPassage": true
+  }
+ ]
+}
