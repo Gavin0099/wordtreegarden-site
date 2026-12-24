@@ -70,7 +70,7 @@
 - 中文閱讀：文章數維持 60 篇，不再擴充。
 - 首頁：版面不再更動，先用分段漏斗確認 2026-12-23 改版的效果（owner，2026-12-24）。閱讀題擴充、PWA 新功能與第二波大規模社團推廣暫緩。
 - 閱讀題：採用後收集真實作答情形；兩輪盲測仍都答對的 14 題列為後續修訂候選。
-- 英文 PWA（#560）：M4-2「找開頭音」候選為 `english-vocab-trainer` PR #611，其餘三項 Oral PA 未移植；Hosting 缺 `VITE_FIREBASE_STORAGE_BUCKET` 與 `FIREBASE_SERVICE_ACCOUNT`（owner）；M2-B1-R Firebase 外部環境確認與隔離 Preview、實體裝置驗收；不加遊戲。
+- 英文 PWA（#560）：M4-2「找開頭音」候選為 `english-vocab-trainer` PR #611，其餘三項 Oral PA 未移植；Hosting 仍缺 `FIREBASE_SERVICE_ACCOUNT` 與 `app-production` 的 required reviewer（owner；2026-12-24 只查名稱）；M2-B1-R Firebase 外部環境確認與隔離 Preview、實體裝置驗收；不加遊戲。
 
 ### 成長基線（GA4，同一使用者依序）
 
