@@ -432,3 +432,14 @@
 - Validation boundary: 105 項單元測試通過；公開差量掃描未見個資、金鑰、私人路徑或實際人數
 - Next action: CI 與差量複審通過後由 owner 決定合併
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:dc70535607524dbccc3bd43ed9607cd69b1836ab39b789087f971855ddc9a6c9 -->
+### Canonical memory checkpoint — cli-20261224-132914
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `dc70535607524dbccc3bd43ed9607cd69b1836ab39b789087f971855ddc9a6c9`
+- Commit binding: `cbe0390dcfd142ec0c04ee6236980b152b2ea024` (bound)
+- Record: PR 139 差量複審 N10：補 GA4 分臂取數步驟、Search Console 舊段落標為歷史、D7 可讀日與 Firebase 缺口更正
+- Validation boundary: 105 項單元測試通過；公開差量數字掃描只見門檻與合成值
+- Next action: CI 與最後一次差量確認
+- PLAN reconciliation: `not_applicable`
