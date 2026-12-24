@@ -934,7 +934,8 @@ const initializeDraft = (async () => {
     const transfer = await consumeLessonForTool('exam', {defer:true});
     const interrupted = () => reportInterruptedLesson(transfer, $('status'));
     await window.EduFamilyLearning?.ready;
-    if (initial !== sourceRevision || (scopeTransitioned() && !editorScopeValid())) return interrupted();
+    // A source tapped before this point must still get its draft and lesson summary.
+    if (scopeTransitioned() && !editorScopeValid()) return interrupted();
     const initialScope = checkedLessonScope() ?? {ok:false};
     const openSource = source => selectSource(sourceButtons.find(b => b.dataset.source === source));
     const openPicker = () => openSource('textbook');
@@ -965,7 +966,7 @@ const initializeDraft = (async () => {
         editRevision++; invalidate();
         return true;
       }});
-    const worksheetApplied = await receiveWorksheetTransfer(initialScope, () => editing, openPicker, initial);
+    const worksheetApplied = initial === sourceRevision && await receiveWorksheetTransfer(initialScope, () => editing, openPicker, initial);
     const afterTransfer = checkedLessonScope() ?? {ok:false};
     if ((initialScope.ok || afterTransfer.ok) && !sameScope(initialScope, afterTransfer)) return interrupted();
     if (scopeTransitioned() && !editorScopeValid()) return interrupted();

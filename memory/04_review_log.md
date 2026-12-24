@@ -399,3 +399,14 @@
 - Validation boundary: funnel_steps 12/12；四項突變失敗；grow_e01、launch_l02、measure_release_report 通過
 - Next action: 等 owner 核准合併；部署後登記 GA4 自訂維度
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:765f9d6cfd4fc7f23de566a9a3bf9abf1b62ed7d1eb7e90c6706c6b1122b8f94 -->
+### Canonical memory checkpoint — cli-20261224-102813
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `765f9d6cfd4fc7f23de566a9a3bf9abf1b62ed7d1eb7e90c6706c6b1122b8f94`
+- Commit binding: `b3e39a9b931c99668ff8930ce320393b0fec556f` (bound)
+- Record: 國語考卷初始化期間選擇出題方式時，仍建立草稿、課次摘要與傳到電腦。
+- Validation boundary: lesson_transfer_race 新增 early_source 修正前 0/4、修正後 4/4；完整矩陣 48/48；相關九項測試通過
+- Next action: 等 CI 與 owner 核准合併及部署；真機驗收
+- PLAN reconciliation: `not_applicable`

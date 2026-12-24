@@ -200,6 +200,34 @@ def child_with_pending_draft(page, base, target):
     assert TRANSFER not in page.evaluate('Object.keys(sessionStorage)')
 
 
+def early_source(page, base, target, source):
+    """A source tapped before the page finishes starting must keep its draft and summary."""
+    held = []
+    pattern = '**/lesson-receiver.js'
+    page.route(pattern, lambda route: held.append(route))
+    with page.expect_request(pattern):
+        page.goto(base + target_path(target), wait_until='commit')
+    expect(page.locator('#exam-picker [data-field=publisher]')).to_be_visible()
+    page.locator(f'[data-source={source}]').click()
+    for route in held:
+        route.continue_()
+    page.unroute(pattern)
+    page.evaluate("import('/lesson-receiver.js').then(() => new Promise(done => setTimeout(done, 300)))")
+    editor = page.locator(EDITOR[target])
+    if source == 'textbook':
+        picker = page.locator('#exam-picker')
+        picker.locator('[data-field=publisher]').select_option('康軒')
+        picker.locator('[data-list] input[value="9"]').check()
+        picker.locator('[data-apply]').click()
+        applied(page, target)
+        expect(page.get_by_role('button', name='傳到電腦')).to_be_visible()
+    else:
+        editor.fill('山 ㄕㄢ')
+    kept = editor.input_value()
+    page.reload()
+    expect(editor).to_have_value(kept)
+
+
 def run(browser, base):
     results = Counter()
 
@@ -235,6 +263,8 @@ def run(browser, base):
         if target == 'exam':
             for check in (child_during_picker_load, child_during_receiver_load):
                 case(check.__name__, check.__name__, target, lambda page, _: check(page, base, target))
+            for source in ('textbook', 'custom'):
+                case('early_source', f'early {source}', target, lambda page, _: early_source(page, base, target, source))
         scripts = ('exam.js', 'week.js') if target == 'exam' else ('site.js', 'private-surface.js', 'week.js')
         for script in scripts:
             case(script, 'drop ' + script, target,
