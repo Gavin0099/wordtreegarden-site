@@ -534,7 +534,8 @@ select {
 /* INNER STYLING */
 /* INNER STYLING */
 .zhuyin-box {
-    width: 23%;
+    width: 30%;
+    min-width: max-content;
     border-left: 1px solid var(--grid-blue);
     display: flex;
     flex-direction: row;
@@ -561,7 +562,6 @@ select {
     font-size: 14px;
     line-height: 1;
     flex: none;
-    width: 7px;
 }
 
 .tone-neutral {
@@ -572,7 +572,7 @@ select {
 }
 
 .big-char-box {
-    width: 77%;
+    width: 70%;
     position: relative;
 }
 

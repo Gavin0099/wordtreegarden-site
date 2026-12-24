@@ -344,3 +344,14 @@
 - Validation boundary: lesson_cross_device_boundaries 13/13；修正前 10/13；lesson_last_choice、lesson_handoff_link 通過
 - Next action: 等 owner 核准合併
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:4e1230e19394aedd684b848f159c395ef113a127391716ac1fcbea4b6e831121 -->
+### Canonical memory checkpoint — cli-20261224-002843
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `4e1230e19394aedd684b848f159c395ef113a127391716ac1fcbea4b6e831121`
+- Commit binding: `802bf0e73e8675d7f96a88cea7031c3cbfc69d2b` (bound)
+- Record: 加寬注音欄修正聲調碰格線；新增 PDF 驗收包；更新真機清單
+- Validation boundary: pdf_acceptance_pack 10 份 PDF 通過，修正前失敗；zh_mobile_p0、zh_print_p0、zh_pdf_glyph_ink、ux300_pdf 通過
+- Next action: 等 owner 核准合併與真機、紙本驗收
+- PLAN reconciliation: `not_applicable`

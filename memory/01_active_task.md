@@ -8,4 +8,4 @@
 
 - Update this file when task state changes.
 
-- 傳到電腦與接續上次的邊界修正 <!-- memory_record_projection:active-task-summary:f767cc11ce4fe744b3e4a24408a37a6099f3e21cafa470897898834bf0ad0e7a -->
+- 練習紙聲調修正與 PDF 驗收包 <!-- memory_record_projection:active-task-summary:4e1230e19394aedd684b848f159c395ef113a127391716ac1fcbea4b6e831121 -->
