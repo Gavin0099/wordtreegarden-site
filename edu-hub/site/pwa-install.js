@@ -87,18 +87,16 @@
         window.wtgPdfShare = {guide: showPrintGuide};
       }
     } catch (_) {}
-    if (inApp !== 'LINE' || ios) {
-      // Handle both export actions before invoking APIs that in-app browsers block or silently ignore.
-      document.addEventListener('click', event => {
-        const button = event.target.closest?.('button[data-line-output]:enabled');
-        const actions = button?.closest('[data-line-output-actions]');
-        if (!actions) return;
-        if (window.wtgPdfShare && (button.id === 'zh-print' || button.id === 'zh-download')) return;
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        showPrintGuide(button);
-      }, true);
-    }
+    // Handle both export actions before invoking APIs that in-app browsers block or silently ignore.
+    document.addEventListener('click', event => {
+      const button = event.target.closest?.('button[data-line-output]:enabled');
+      const actions = button?.closest('[data-line-output-actions]');
+      if (!actions) return;
+      if (window.wtgPdfShare && (button.id === 'zh-print' || button.id === 'zh-download')) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      showPrintGuide(button);
+    }, true);
     return;
   }
   const dismissed = () => { try { return localStorage.getItem('pwa-install-dismissed') === '1'; } catch { return false; } };

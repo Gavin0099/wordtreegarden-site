@@ -68,6 +68,7 @@ with loopback(Path(sys.argv[1]).resolve()) as base, sync_playwright() as pw:
 
     for app, user_agent in (
         ('LINE', IPHONE_UA + ' Line/15.20.0'),
+        ('LINE', ANDROID_UA + ' Line/15.20.0'),
         ('Facebook', IPHONE_UA + ' [FBAN/FBIOS;FBAV/400.0]'),
         ('Facebook', ANDROID_UA + ' [FB_IAB/FB4A;FBAV/400.0]'),
         ('Instagram', IPHONE_UA + ' Instagram 300.0'),

@@ -64,7 +64,7 @@ with loopback(Path(sys.argv[1]).resolve()) as base, sync_playwright() as pw:
         page.close()
 
     # Without file sharing, and on Android whatever it reports, the switch-browser guide stays.
-    for ua, can_share in ((LINE, 'false'), (FB, 'null'), (ANDROID + ' [FB_IAB/FB4A;FBAV/400.0]', 'true')):
+    for ua, can_share in ((LINE, 'false'), (FB, 'null'), (ANDROID + ' [FB_IAB/FB4A;FBAV/400.0]', 'true'), (ANDROID + ' Line/15.20.0', 'true')):
         page = worksheet(browser, base, ua, can_share)
         page.locator('#zh-print').click()
         expect(page.locator('[data-inapp-print-hint]')).to_have_count(1)
