@@ -19,6 +19,7 @@ else:
 AUTHORITY_STEPS = ("approve", "external_publish_ready", "receipt")
 MEASUREMENTS = ("D1", "D7", "D28")
 TIMED_STEPS = ("receipt", *MEASUREMENTS, "decision")
+EVIDENCE_REQUIRED_STEPS = (*MEASUREMENTS, "decision")
 RESEARCH_EVIDENCE = {"parent_need": True, "product_capability": True, "rights": True}
 STATE_FIELDS = {
     "version", "item_id", "revision_sha256", "artifact", "completed",
@@ -178,7 +179,7 @@ def snapshot(state, as_of, artifact=None, *, comparison=None):
         if readiness["status"] == "blocked" and readiness["code"] != "MEASUREMENT_MISSING":
             stop_reason = readiness["code"]
 
-    return {
+    result = {
         "item_id": state["item_id"],
         "revision_sha256": state["revision_sha256"],
         "action": completed[-1] if completed else None,
@@ -194,6 +195,11 @@ def snapshot(state, as_of, artifact=None, *, comparison=None):
         "pending_step": pending,
         "next_ready": pending if stop_reason is None else None,
     }
+    missing_evidence = [step for step in EVIDENCE_REQUIRED_STEPS
+                        if step in completed and step not in state["source_evidence"]]
+    if missing_evidence:
+        result["evidence_reconciliation_required"] = missing_evidence
+    return result
 
 
 def init_state(path, item, artifact, now):
@@ -219,7 +225,9 @@ def init_state(path, item, artifact, now):
 
 
 def read_advance_inputs(args, now):
-    if args.evidence_ref is not None and not safe_id(args.evidence_ref):
+    blank_required_ref = (args.action in EVIDENCE_REQUIRED_STEPS
+                          and args.evidence_ref is not None and not args.evidence_ref.strip())
+    if args.evidence_ref is not None and not blank_required_ref and not safe_id(args.evidence_ref):
         raise HandoffError("UNTRUSTED_OR_PII")
     as_of = time_value(args.now) if args.now is not None else now
     if as_of is None or as_of > now:
@@ -283,6 +291,9 @@ def advance_state(path, args, inputs, now, verify):
         raise HandoffError("RECEIPT_ALREADY_EXISTS")
     if action in flow.completed and (ref is not None or value is not None or args.now is not None):
         raise HandoffError("REPLAY_INPUT_REJECTED")
+
+    if action not in flow.completed and action in EVIDENCE_REQUIRED_STEPS and (ref is None or not ref.strip()):
+        raise HandoffError("EVIDENCE_REQUIRED")
 
     options = {}
     if action not in flow.completed:

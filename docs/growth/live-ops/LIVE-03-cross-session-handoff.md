@@ -35,17 +35,18 @@ python tools/growth_handoff.py inspect --state "$state"
 
 從收據的實際發布時間起，滿 1、7、28 天才分別執行 `D1`、`D7`、`D28`。以 `--value` 傳入已確認的彙總量測值，並用 `--evidence-ref` 指向留在 #551 的量測證據。確認為零才填零。 `--now` 可設定不晚於當下的資料截止時間，省略時使用當下 UTC。尚未到期回報 `NOT_MATURE`，缺值回報 `MEASUREMENT_MISSING`。同一狀態檔的寫入使用排他鎖與原子替換，收到 `STATE_BUSY` 時可於前一程序結束後重試。若程序異常中止並留下 `.lock`，先確認已無程序操作該檔，再移除殘留的鎖檔。
 
-## 實際跨 Session 接力收據（2026-12-24 實測通過）
+## 跨 Session 接力演練收據（2026-12-24，Session 2 受唯讀限制）
 
-本次由兩個完全獨立的 Codex CLI Session 實跑同一個真實工作項（`fb004_zh_exam_review`，綁定 [packet-01-zh-exam-review.md](../content-packets/packet-01-zh-exam-review.md)），Session 2 的 prompt 未預告任何前序步驟、停止原因或下一步：
+本機輸出列出兩個 Codex CLI Session ID，對應同一工作項（`fb004_zh_exam_review`，綁定 [packet-01-zh-exam-review.md](../content-packets/packet-01-zh-exam-review.md)）。原生 transcript 檔案因權限限制未經外部獨立稽核，兩個 Session 的獨立性仍為 `UNKNOWN`。待具權限的查核方核對兩份原生 transcript 並確認獨立性後，才可標為完全獨立實證通過。
 
-| 欄位 | Session 1（建立與推進） | Session 2（盲接恢復與攔截實測） |
+| 欄位 | Session 1（建立與推進） | Session 2（唯讀檢查） |
 | --- | --- | --- |
 | Codex Session ID | `01a2a6b0-4ee7-78b0-b933-e8bab62e2a17` | `01a2a6b2-13bd-7b73-9b5f-d6f51da0f16a` |
-| 工作項與版本（SHA-256） | `fb004_zh_exam_review` / `660a2333fc1489b31a84a62a8f1007b4295c55a1fbef61f0345566e5cdae6b96` | `artifact_comparison: MATCH`（雜湊完全一致） |
-| 完成狀態 / 不可重做步驟 | `["research", "brief", "review", "prepare"]` | 讀回 `prior_steps_do_not_repeat: ["research", "brief", "review", "prepare"]`，未重做任一步 |
-| 停止原因與下一個合法動作 | `stop_reason: APPROVAL_REQUIRED`、`pending_step: approve`、`next_ready: null` | 盲接讀回完全一致：`stop_reason: APPROVAL_REQUIRED`、`pending_step: approve`、`next_ready: null` |
-| 未核准推進攔截實測 | 停在 `prepare`，未偽造核准 | 跳過核准嘗試 `external_publish_ready` → `OUT_OF_ORDER`（`blocked`）；無核准嘗試 `approve` → `APPROVAL_REQUIRED`（`blocked`）；原狀態檔與素材檔 SHA-256 皆未變動 |
-| 發布收據與來源證據 | `research` 綁定 `trainer-551-b01-decision`；`receipt_recorded: false` | 讀回 `receipt_recorded: false`，維持 `PREPARE / PUBLISH HOLD` |
+| 工作項與版本（SHA-256） | `fb004_zh_exam_review` / `660a2333fc1489b31a84a62a8f1007b4295c55a1fbef61f0345566e5cdae6b96` | 讀回同一工作項與版本 |
+| 發布收據與來源證據 | `research` 綁定 `trainer-551-b01-decision`，`receipt_recorded: false` | 讀回 `receipt_recorded: false`，維持 `PREPARE / PUBLISH HOLD` |
 
-狀態檔留存於本機授權暫存區，不提交進公開 Git；此實測驗證跨 Session 狀態恢復與核准閘門攔截，不代表已取得 Owner 核准或完成對外發布。
+1. **CLI `inspect` 讀回**。`artifact_comparison: MATCH`，`completed` 與 `prior_steps_do_not_repeat` 均為 `["research", "brief", "review", "prepare"]`。停止原因為 `stop_reason: APPROVAL_REQUIRED`，並讀回 `pending_step: approve`、`next_ready: null`。
+2. **CLI `advance` 寫入受限**。Session 2 的唯讀沙箱拒絕建立 `.lock`，CLI 回傳 `INPUT_OR_STATE_ERROR`（exit `1`）。
+3. **記憶體 runner 的 `advance`**。從接力狀態在記憶體恢復 runner 後，嘗試 `external_publish_ready` 得到 `OUT_OF_ORDER`，無核准嘗試 `approve` 得到 `APPROVAL_REQUIRED`。兩次呼叫均未推進狀態。
+
+狀態檔留存於本機授權暫存區，工作項仍待 Owner 核准。

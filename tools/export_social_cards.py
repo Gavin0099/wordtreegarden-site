@@ -6,6 +6,7 @@ import argparse
 import base64
 import hashlib
 import json
+import os
 import struct
 from html.parser import HTMLParser
 from pathlib import Path
@@ -111,6 +112,18 @@ def launch_browser(playwright):
 
 
 def export(out: Path) -> dict:
+    out = out.resolve()
+    out.parent.mkdir(parents=True, exist_ok=True)
+    lock = out.parent / ('.' + out.name + '.export.lock')
+    fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    try:
+        return _export_locked(out)
+    finally:
+        os.close(fd)
+        lock.unlink()
+
+
+def _export_locked(out: Path) -> dict:
     cards = html_cards()
     validate_cards(cards)
     targets = [out / (n + ext) for n in NAMES for ext in (".html", ".png")] + [out / "manifest.json"]
@@ -156,10 +169,19 @@ def export(out: Path) -> dict:
         finally:
             browser.close()
     out.mkdir(parents=True, exist_ok=True)
-    for name, html, png in rendered:
-        (out / (name + '.html')).write_text(html, encoding='utf-8', newline='\n')
-        (out / (name + '.png')).write_bytes(png)
-    (out / 'manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2)+'\n', encoding='utf-8', newline='\n')
+    outputs = [(out / (name + ext), data) for name, html, png in rendered
+               for ext, data in (('.html', html.encode('utf-8')), ('.png', png))]
+    outputs.append((out / 'manifest.json', (json.dumps(manifest, ensure_ascii=False, indent=2)+'\n').encode('utf-8')))
+    created = []
+    try:
+        for path, data in outputs:
+            with path.open('xb') as stream:
+                created.append(path)
+                stream.write(data)
+    except BaseException:
+        for path in reversed(created):
+            path.unlink(missing_ok=True)
+        raise
     return manifest
 
 

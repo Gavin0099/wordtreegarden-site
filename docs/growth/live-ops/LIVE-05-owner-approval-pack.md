@@ -4,9 +4,19 @@
 
 ## 共同條件與素材
 
-唯一測試變因是連結放主文或首則留言。兩臂使用同一粉專、素材、內文、CTA、落地頁與等長觀察窗。沿用週三／週日 20:30 的節奏，這一組建議選相鄰兩週同為週三，讓相近內容間隔一週，降低互相干擾。**提議時段**為 2027-01-06（三）20:30 `fb004_body`、2027-01-13（三）20:30 `fb004_comment`，皆為 Asia/Taipei，實際排程待核准。沿用直達國字練習紙的落地設定。2026-12-31（含）以前大型社團曝光維持 HOLD。 [配對 run sheet](../social-experiments/paired-run-sheets.md)
+這組比較主文連結與首則留言連結。兩臂使用同一粉專、素材、內文、CTA、落地頁與等長觀察窗。沿用週三／週日 20:30 的節奏，這一組建議選相鄰兩週同為週三，讓相近內容間隔一週。**提議時段**為 2027-01-06（三）20:30 `fb004_body`、2027-01-13（三）20:30 `fb004_comment`，皆為 Asia/Taipei，實際排程待核准。沿用直達國字練習紙的落地設定。2026-12-31（含）以前大型社團曝光維持 HOLD。 [配對 run sheet](../social-experiments/paired-run-sheets.md)
 
-兩臂沿用 packet §3 的 LIVE-04 國語圖卡，固定順序為 A「挑出要練的字」、B「把讀與寫拆開」、C「隔天再自測」，同版也使用同一組對應替代文字。請依 [#24 R5 LIVE-04](https://github.com/Gavin0099/wordtreegarden-site/issues/24#issuecomment-8022410696) 與[社群圖卡規範](../../../.agents/skills/wordtreegarden-design-system/references/social-cards.md)回查成品。實際匯出檔、順序、替代文字、素材 SHA-256、授權及手機與文字 QA 目前均 **UNKNOWN／HOLD**。Owner 審閱時將正文、候選 URL、首則留言、FAQ 與每張成品的雜湊、素材版本、權利和 QA 收據繫結到同一審閱版次。上述 packet SHA-256 只識別文案來源。
+兩臂相隔一週，觸及與使用量可能受不同週次的時間效應及同一受眾的重複曝光影響。配對結果定位為**探索性方向比較（非隨機 A/B 因果推論）**。
+
+兩臂使用 LIVE-04 已交付的同一組 1080 × 1350 PNG，固定 A → B → C 順序及下列替代文字。成品版本、素材權利與檢查結果可回查 LIVE-04 收據。[成品清冊](LIVE-04-ready-assets-qa.md#成品清冊) · [逐張 QA](LIVE-04-ready-assets-qa.md#逐張-qa) · [發布交接](LIVE-04-ready-assets-qa.md#發布交接) · [社群圖卡規範](../../../.agents/skills/wordtreegarden-design-system/references/social-cards.md) · [Issue #24 R5 收據](https://github.com/Gavin0099/wordtreegarden-site/issues/24#issuecomment-8022410696) · [#551 交接紀錄](https://github.com/Gavin0099/english-vocab-trainer/issues/551#issuecomment-8022442376)
+
+| 順序 | PNG 檔名 | SHA-256 | 替代文字 |
+| --- | --- | --- | --- |
+| A | `01-pick-a-small-group.png` | `aa54d56b91d7fccf205bb21b167125e55001ace8aad94d15498cd287ab09e28b` | 期末先挑一小組生字。請孩子先念一次、再寫一次。念不準的做記號，寫不出的留下來練習。 |
+| B | `02-stroke-order.png` | `552aea8b06e971bb4d96bae5c9b5fe68fb2863f7b7dd52d095c91c88fa64f094` | 同一組字分開練讀音和字形。看「火山」，念出「火」並對照 ㄏㄨㄛˇ。聽到「山林」的「林」，先寫，再看筆順。 |
+| C | `03-review-tomorrow.png` | `eabbb15a288ef00c9dd4d42ae7661d5e3e8e6a11c2fa1b0eb9c09736f81b310c` | 隔天再測昨天卡住的字。孩子卷依序是「火山、山林」兩題注音填空，完成後用家長答案核對。 |
+
+同一 Owner 審閱版次包含上列三張成品、順序、替代文字、權利與 QA 收據，以及本包正文、候選 URL、首則留言及 FAQ。packet SHA-256 用於核對文案來源，PNG 則以上表逐檔雜湊為準。LIVE-04 的 390px QA 採 Chromium 驗證，真機、LINE 與實體紙本仍待驗證。
 
 兩條候選網址已在 [LIVE-02](LIVE-02-utm-attribution-closure.md) 以 registry 和原始 `measure.js` 對帳；這只證明離線參數保留，不證明發布或 GA4 入帳。
 

@@ -187,6 +187,16 @@ def convert(text, metadata, fmt):
     return result, digest
 
 
+def write_output(path, encoded):
+    stream = path.open('xb')
+    try:
+        with stream:
+            stream.write(encoded)
+    except BaseException:
+        path.unlink(missing_ok=True)
+        raise
+
+
 def main():
     parser = SafeParser(description=__doc__)
     parser.add_argument('--input', required=True)
@@ -197,6 +207,13 @@ def main():
     parser.add_argument('--output', help='私人 UTF-8 輸出路徑')
     try:
         args = parser.parse_args()
+        output_path = Path(args.output) if args.output else None
+        if output_path is not None:
+            output_resolved = output_path.resolve()
+            sources = (args.input, args.metadata, args.cross_check)
+            if any(output_resolved == Path(source).resolve() for source in sources if source is not None):
+                sys.stderr.write('OUTPUT_MATCHES_INPUT\n')
+                return 1
         meta = unique_json(Path(args.metadata).read_text(encoding='utf-8-sig'))
         data, digest = convert(Path(args.input).read_text(encoding='utf-8-sig'), meta, args.format)
         intake_status = data.pop('_intake_status')
@@ -222,8 +239,12 @@ def main():
         else:
             out = dict(data, intake={'query_sha256': digest, 'cross_check': fields, 'unknown': unknown})
         encoded = json.dumps(out, ensure_ascii=False, sort_keys=True, indent=2).encode('utf-8') + b'\n'
-        if args.output:
-            Path(args.output).write_bytes(encoded)
+        if output_path is not None:
+            try:
+                write_output(output_path, encoded)
+            except FileExistsError:
+                sys.stderr.write('OUTPUT_EXISTS\n')
+                return 1
         else:
             sys.stdout.buffer.write(encoded)
         return 0

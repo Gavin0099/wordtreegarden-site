@@ -270,6 +270,16 @@ class RegistryTests(unittest.TestCase):
         return subprocess.run([sys.executable, '-B', str(ROOT / 'tools/utm_registry.py'), *args],
                               text=True, capture_output=True)
 
+    def test_cli_parser_errors_do_not_echo_sensitive_arguments(self):
+        secret = 'https://private.invalid/?email=secret@example.com'
+        for args in ((secret,), ('audit-url', '--url', secret, '--unexpected', secret),
+                     ('audit-url', '--url')):
+            result = self.cli(*args)
+            self.assertEqual(result.returncode, 2)
+            self.assertEqual(result.stdout, '')
+            self.assertEqual(json.loads(result.stderr), {'status': 'ERROR', 'error': 'INVALID_INPUT', 'field': 'arguments'})
+            self.assertNotIn(secret, result.stderr)
+
     def vm(self, url):
         script = r"""
 const fs = require('fs'), vm = require('vm');

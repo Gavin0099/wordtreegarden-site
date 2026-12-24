@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
@@ -151,6 +152,60 @@ class AdapterTests(unittest.TestCase):
             p=self.cli(check={'entry':200,'tool':99,'generate':50},extra=['--output',str(target)])
             self.assertEqual(p.returncode,1); self.assertEqual(target.read_text(),'untouched')
             self.assertNotIn(b'ratio',p.stdout); self.assertNotIn(b'synthetic',p.stdout)
+
+    def test_output_exclusive_and_input_preserved(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            source, metadata, target = root / 'export', root / 'meta', root / 'out'
+            source.write_text(CSV, encoding='utf-8')
+            metadata.write_text(json.dumps(meta()), encoding='utf-8')
+            cmd = [sys.executable, '-B', str(ROOT / 'tools/ga4_export_adapter.py'),
+                   '--input', str(source), '--metadata', str(metadata), '--format', 'csv', '--output']
+            original = source.read_bytes()
+            for output in (str(source), 'export'):
+                result = subprocess.run(cmd + [output], cwd=root, capture_output=True)
+                self.assertEqual(result.returncode, 1)
+                self.assertEqual(result.stdout, b'')
+                self.assertEqual(result.stderr.splitlines(), [b'OUTPUT_MATCHES_INPUT'])
+                self.assertEqual(source.read_bytes(), original)
+            target.write_bytes(b'keep')
+            result = subprocess.run(cmd + [str(target)], capture_output=True)
+            self.assertEqual(result.returncode, 1)
+            self.assertEqual(result.stdout, b'')
+            self.assertEqual(result.stderr.splitlines(), [b'OUTPUT_EXISTS'])
+            self.assertEqual(target.read_bytes(), b'keep')
+            target.unlink()
+            result = subprocess.run(cmd + [str(target)], capture_output=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn('records', json.loads(target.read_text(encoding='utf-8')))
+
+    def test_partial_output_removed_on_write_or_close_failure(self):
+        with tempfile.TemporaryDirectory() as d:
+            target = Path(d) / 'out'
+            original_open = Path.open
+            for failure in ('write', 'close'):
+                class FailingStream:
+                    def __init__(self, stream):
+                        self.stream = stream
+                    def __enter__(self):
+                        return self
+                    def write(self, data):
+                        self.stream.write(data[:3])
+                        if failure == 'write':
+                            raise OSError('write failure')
+                    def __exit__(self, *args):
+                        self.stream.close()
+                        if failure == 'close':
+                            raise OSError('close failure')
+                def failing_open(path, mode):
+                    return FailingStream(original_open(path, mode))
+                with self.subTest(failure=failure), mock.patch.object(Path, 'open', failing_open):
+                    with self.assertRaises(OSError):
+                        adapter.write_output(target, b'content')
+                self.assertFalse(target.exists())
+                adapter.write_output(target, b'retry')
+                self.assertEqual(target.read_bytes(), b'retry')
+                target.unlink()
 
     def test_schema_duplicate_step_rejected(self):
         with self.assertRaises(ValueError): self.convert(CSV.replace('2. tool', '1. entry'))

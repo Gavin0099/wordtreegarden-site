@@ -314,8 +314,13 @@ def audit_url(url):
     return {'kept': kept, 'dropped': dropped, 'missing': missing}
 
 
+class SafeParser(argparse.ArgumentParser):
+    def error(self, message):
+        self.exit(2, json.dumps({'status': 'ERROR', 'error': 'INVALID_INPUT', 'field': 'arguments'}) + '\n')
+
+
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = SafeParser(description=__doc__)
     sub = parser.add_subparsers(dest='action', required=True)
     for name in ('validate', 'build', 'lint-surfaces'):
         p = sub.add_parser(name)

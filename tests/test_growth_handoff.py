@@ -170,15 +170,57 @@ class GrowthHandoffTests(unittest.TestCase):
         ):
             with self.subTest(action=action):
                 before = self.state.read_bytes()
-                self.assert_blocked(self.advance(action, "--now", early, "--value", "0"), "NOT_MATURE")
-                self.assert_blocked(self.advance(action, "--now", due), "MEASUREMENT_MISSING")
+                self.assert_blocked(self.advance(action, "--now", early, "--value", "0", "--evidence-ref", "proof"), "NOT_MATURE")
+                self.assert_blocked(self.advance(action, "--now", due, "--evidence-ref", "proof"), "MEASUREMENT_MISSING")
                 self.assertEqual(self.state.read_bytes(), before)
-                self.assertEqual(self.advance(action, "--now", due, "--value", "0")[0], 0)
+                self.assertEqual(self.advance(action, "--now", due, "--value", "0", "--evidence-ref", "proof")[0], 0)
+
+    def test_blank_research_evidence_remains_invalid(self):
+        self.assertEqual(self.invoke("init", *self.init_args)[0], 0)
+        before = self.state.read_bytes()
+        for ref in ("", "   "):
+            self.assert_blocked(self.advance("research", "--evidence-ref", ref), "UNTRUSTED_OR_PII")
+            self.assertEqual(self.state.read_bytes(), before)
+
+    def test_measurements_and_decision_require_saved_evidence(self):
+        self.publish()
+        for action, due in (("D1", "2026-01-02T00:00:00Z"),
+                            ("D7", "2026-01-08T00:00:00Z"),
+                            ("D28", "2026-01-29T00:00:00Z"),
+                            ("decision", "2026-01-29T00:00:00Z")):
+            args = ["--now", due] + (["--value", "1"] if action != "decision" else [])
+            before = self.state.read_bytes()
+            for ref in ([], ["--evidence-ref", ""], ["--evidence-ref", "   "]):
+                self.assert_blocked(self.advance(action, *args, *ref), "EVIDENCE_REQUIRED")
+                self.assertEqual(self.state.read_bytes(), before)
+            code, result = self.advance(action, *args, "--evidence-ref", "proof-" + action)
+            self.assertEqual(code, 0, result)
+            self.assertEqual(json.loads(self.state.read_text(encoding="utf-8"))["source_evidence"][action], "proof-" + action)
+
+    def test_legacy_completed_missing_evidence_needs_reconciliation(self):
+        self.publish()
+        for action, due in (("D1", "2026-01-02T00:00:00Z"),
+                            ("D7", "2026-01-08T00:00:00Z"),
+                            ("D28", "2026-01-29T00:00:00Z"),
+                            ("decision", "2026-01-29T00:00:00Z")):
+            args = ["--now", due] + (["--value", "1"] if action != "decision" else [])
+            self.assertEqual(self.advance(action, *args, "--evidence-ref", "proof-" + action)[0], 0)
+        self.assertNotIn("evidence_reconciliation_required", self.invoke("inspect")[1])
+        legacy = json.loads(self.state.read_text(encoding="utf-8"))
+        del legacy["source_evidence"]["D1"]
+        del legacy["source_evidence"]["decision"]
+        self.state.write_text(json.dumps(legacy), encoding="utf-8")
+        before = self.state.read_bytes()
+        code, view = self.invoke("inspect")
+        self.assertEqual(code, 0)
+        self.assertEqual(view["evidence_reconciliation_required"], ["D1", "decision"])
+        self.assertEqual(view["completed"], legacy["completed"])
+        self.assertEqual(self.state.read_bytes(), before)
 
     def test_inspect_reports_immature_d7_no_ready(self):
         self.publish()
         due = "2026-01-02T00:00:00Z"
-        self.assertEqual(self.advance("D1", "--now", due, "--value", "1")[0], 0)
+        self.assertEqual(self.advance("D1", "--now", due, "--value", "1", "--evidence-ref", "proof")[0], 0)
         before = self.state.read_bytes()
         with patch.object(handoff, "datetime") as clock:
             clock.now.return_value = datetime(2026, 1, 7, 23, 59, 59, tzinfo=timezone.utc)

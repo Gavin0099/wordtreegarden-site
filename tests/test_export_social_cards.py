@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / 'tools/export_social_cards.py'
@@ -91,6 +92,44 @@ class SocialCardsTest(unittest.TestCase):
             with self.assertRaises(FileExistsError):
                 cards.export(Path(tmp))
             self.assertEqual(original.read_bytes(), b'keep')
+
+    def test_competing_export_locked_during_render_and_retry(self):
+        from types import ModuleType
+        import struct
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / 'cards'
+            out.mkdir()
+            page = mock.MagicMock()
+            browser = mock.MagicMock()
+            browser.version = 'fixture'
+            browser.new_page.return_value = page
+            png = b'\x89PNG\r\n\x1a\n' + b'\x00' * 4 + b'IHDR' + struct.pack('>II', 1080, 1350)
+            page.locator.return_value.screenshot.return_value = png
+            page.evaluate.return_value = {}
+            cdp = page.context.new_cdp_session.return_value
+            cdp.send.side_effect = lambda op, *args: {'root': {'nodeId': 1}} if op == 'DOM.getDocument' else ({'nodeId': 2} if op == 'DOM.querySelector' else {'fonts': []})
+            module = ModuleType('playwright.sync_api')
+            module.sync_playwright = mock.MagicMock()
+            module.sync_playwright.return_value.__enter__.return_value = object()
+            failures = []
+            def render(*args, **kwargs):
+                if not failures:
+                    with self.assertRaises(FileExistsError):
+                        cards.export(out)
+                    failures.append(True)
+            page.set_content.side_effect = render
+            with mock.patch.dict(sys.modules, {'playwright': ModuleType('playwright'), 'playwright.sync_api': module}), mock.patch.object(cards, 'launch_browser', return_value=(browser, 'fake')):
+                manifest = cards.export(out)
+                self.assertEqual(len(manifest['cards']), 3)
+                with self.assertRaises(FileExistsError):
+                    cards.export(out)
+                self.assertEqual(len(list(out.iterdir())), 7)
+                retry = Path(tmp) / 'retry'
+                page.set_content.side_effect = RuntimeError('render failure')
+                with self.assertRaises(RuntimeError):
+                    cards.export(retry)
+                page.set_content.side_effect = None
+                self.assertEqual(len(cards.export(retry)['cards']), 3)
 
     def test_actual_pngs_and_manifest(self):
         try:
