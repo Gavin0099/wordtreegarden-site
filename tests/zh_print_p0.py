@@ -73,6 +73,8 @@ with loopback(Path(sys.argv[1]).resolve()) as base, sync_playwright() as pw:
         ('Instagram', IPHONE_UA + ' Instagram 300.0'),
     ):
         line = browser.new_page(viewport={'width': 390, 'height': 844}, user_agent=user_agent)
+        # No file sharing here: the guide stays the fallback. zh_inapp_share.py covers sharing.
+        line.add_init_script("Object.defineProperty(navigator, 'canShare', {value: undefined});")
         line.add_init_script("""Object.defineProperty(navigator, 'clipboard', {
         value: {writeText: async () => { throw new Error('Mock unavailable clipboard'); }}
     });""")

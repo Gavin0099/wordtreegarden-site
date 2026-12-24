@@ -852,10 +852,11 @@ window.EduChinese = {
       const snapshot = generated;
       const authorization = surface.capture();
       const printing = action === "print";
+      const sharePdf = window.wtgPdfShare;
       const mobilePrint = printing && shouldUsePdfForPrint();
       const controller = new AbortController();
       const { signal } = controller;
-      const pdf = mobilePrint ? {cleanup() {
+      const pdf = (mobilePrint || sharePdf) ? {cleanup() {
         this.released = true;
         clearInterval(this.poll);
       }} : null;
@@ -864,7 +865,7 @@ window.EduChinese = {
       let keepPdf = false;
       if (pdf) {
         clearMobilePdf();
-        openPdfWindow(pdf);
+        if (!sharePdf) openPdfWindow(pdf);
         releaseMobilePdf = surface.track(pdf, authorization);
         if (!canFinish()) { clearMobilePdf(); return; }
       }
@@ -890,6 +891,39 @@ window.EduChinese = {
         });
         const outcome = await Promise.race([snapshot.renderer.exportWorksheet(guardedSignal, pdf ? "pdf-blob" : action), stopped]);
         if (!canFinish()) return;
+        if (pdf && sharePdf && outcome?.kind === "pdf-blob") {
+          const file = new File([outcome.blob], "國字練習紙.pdf", {type: "application/pdf"});
+          const fallback = pdf.element = document.createElement("button");
+          fallback.type = "button";
+          fallback.className = "zh-pdf-print-fallback zh-pdf-share";
+          fallback.textContent = "列印或儲存 PDF";
+          let sharing = false;
+          fallback.addEventListener("click", () => {
+            if (sharing || !fallback.isConnected || !canFinish() || !outputCurrent()) return;
+            sharing = true;
+            let result;
+            try { result = navigator.share({files: [file]}); }
+            catch (error) { result = Promise.reject(error); }
+            Promise.resolve(result).then(() => {
+              if (!fallback.isConnected || !canFinish() || !outputCurrent()) return;
+              status.textContent = "選單已關閉，請確認是否已列印或儲存。需要的話可以再點一次。";
+            }, error => {
+              if (!fallback.isConnected || !canFinish() || !outputCurrent()) return;
+              if (error?.name === "AbortError") status.textContent = "選單已關閉，請確認是否已列印或儲存。需要的話可以再點一次。";
+              else {
+                status.textContent = "這個瀏覽器沒能開啟選單，請改用下方的方式。";
+                sharePdf.guide(printing ? print : download);
+              }
+            }).finally(() => { sharing = false; });
+          });
+          actionStatus.insertAdjacentElement("afterend", fallback);
+          surface.root(fallback);
+          status.textContent = `完整 ${outcome.pageCount} 頁 PDF 已準備好。請點「列印或儲存 PDF」，再從選單選「${printing ? "列印" : "儲存到檔案"}」。`;
+          fallback.scrollIntoView({block: "nearest"});
+          fallback.focus();
+          keepPdf = true;
+          return;
+        }
         if (pdf && outcome?.kind === "pdf-blob") {
           pdf.url = URL.createObjectURL(outcome.blob);
           const openedMessage = `已開啟完整 ${outcome.pageCount} 頁 PDF，請點瀏覽器分享圖示 → 列印。`;

@@ -70,21 +70,33 @@
       card.dataset.inappBrowserHint = '';
       main.prepend(card);
     }
+    const showPrintGuide = button => {
+      const actions = button?.closest('[data-line-output-actions]');
+      if (!actions) return;
+      const previous = actions.nextElementSibling;
+      const card = browserGuide(button);
+      card.dataset.inappPrintHint = '';
+      card.tabIndex = -1;
+      if (previous?.hasAttribute('data-inapp-print-hint')) previous.replaceWith(card);
+      else actions.after(card);
+      card.focus();
+    };
+    try {
+      if (ios && typeof navigator.share === 'function' && typeof navigator.canShare === 'function' &&
+          navigator.canShare({files: [new File(['%PDF-1.4'], 'test.pdf', {type: 'application/pdf'})]})) {
+        window.wtgPdfShare = {guide: showPrintGuide};
+      }
+    } catch (_) {}
     if (inApp !== 'LINE' || ios) {
       // Handle both export actions before invoking APIs that in-app browsers block or silently ignore.
       document.addEventListener('click', event => {
         const button = event.target.closest?.('button[data-line-output]:enabled');
         const actions = button?.closest('[data-line-output-actions]');
         if (!actions) return;
+        if (window.wtgPdfShare && (button.id === 'zh-print' || button.id === 'zh-download')) return;
         event.preventDefault();
         event.stopImmediatePropagation();
-        const previous = actions.nextElementSibling;
-        const card = browserGuide(button);
-        card.dataset.inappPrintHint = '';
-        card.tabIndex = -1;
-        if (previous?.hasAttribute('data-inapp-print-hint')) previous.replaceWith(card);
-        else actions.after(card);
-        card.focus();
+        showPrintGuide(button);
       }, true);
     }
     return;
