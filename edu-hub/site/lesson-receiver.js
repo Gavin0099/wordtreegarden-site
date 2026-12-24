@@ -1,5 +1,5 @@
 import {checkedLessonScope, readToolScope, captureToolScope, checkToolScope, normalizeLessonSelection, localPracticeNote} from '/lesson-transfer.js';
-import {draftKey, onLessonScopeCheck, readLessonState, writeLessonState} from '/lesson-session.js';
+import {draftKey, lessonDraftRecord, onLessonScopeCheck, readLessonState, writeLessonState} from '/lesson-session.js';
 
 const reasons = {
   expired: '教材連結已過期', replayed: '這份教材連結已使用',
@@ -47,7 +47,7 @@ function showSummary(card, picker, s, edited) {
 
 export function lessonDraft(target, {picker, card, status, editor, openPicker, transferReason, getSource, setCustom,
     clearPicker, clearFamilyEditor, snapshot, load, legacyEdited, sourceRevision, editRevision, allowInitialSave = true, draftEntry,
-    onSummary = () => {}}) {
+    onSummary = () => {}, hasContent = () => !!editor.value}) {
   const key = draftKey(target);
   let owner = checkedLessonScope()?.value, selection = null, baseline = '';
   let ownerIdentity = readToolScope().identityKey;
@@ -61,32 +61,34 @@ export function lessonDraft(target, {picker, card, status, editor, openPicker, t
   }
   function persist(cleared = false) {
     if (paused || !allowSave || owner === undefined || owner !== checkedLessonScope()?.value) return;
-    if (!editor.value) {
+    if (cleared || (explicitlyCleared && !editor.value) || !hasContent()) {
       if (selection) {
         reset();
         clearPicker();
         picker.hidden = getSource() !== 'textbook';
       }
       explicitlyCleared ||= cleared === true;
-      writeLessonState(key, explicitlyCleared ? {
-        cleared:true, ...(!allowInitialSave && draftEntry ? {entry:draftEntry} : {}), ...(target === 'worksheet' && getSource() !== 'textbook' ? {source:getSource()} : {})
-      } : null, owner);
+      writeLessonState(key, explicitlyCleared ? lessonDraftRecord(target, {
+        cleared:true, source:getSource(), entry:draftEntry, explicitEntry:!allowInitialSave,
+      }) : null, owner);
       return;
     }
     const marker = card.querySelector('[data-edited]');
     if (marker) marker.hidden = !edited;
     explicitlyCleared = false;
     const source = getSource();
-    writeLessonState(key, {selection, baseline, source, content:snapshot(), ...(draftEntry ? {entry:draftEntry} : {}),
-      edited:edited || !baseline || editor.value !== baseline || (!!selection && source === 'custom')}, owner);
+    writeLessonState(key, lessonDraftRecord(target, {selection, baseline, source, snapshot, entry:draftEntry,
+      edited:edited || !baseline || editor.value !== baseline || (!!selection && source === 'custom')}), owner);
   }
   function save(cleared) {
     allowSave = true;
     edited = true;
+    if (!cleared && hasContent()) explicitlyCleared = false;
     persist(cleared);
   }
   function accepted(value, {keepPicker = false} = {}) {
     allowSave = true;
+    explicitlyCleared = false;
     selection = normalizeLessonSelection(value);
     baseline = editor.value;
     edited = false;
@@ -199,7 +201,7 @@ export function reportInterruptedLesson(transfer, status) {
 }
 
 export async function receiveLesson(transfer, {card, openPicker, status, editor, apply, sourceRevision, draft,
-    restoreDraft = true, allowWorksheetReturn = false, openLegacyPicker = false}) {
+    restoreDraft = true, allowWorksheetReturn = false, openLegacyPicker = false, editorEdited = () => false}) {
   if (!transfer.ok) {
     if (transfer.reason === 'empty') {
       if (restoreDraft) await draft.restore(undefined, {allowWorksheetReturn});
@@ -279,7 +281,7 @@ export async function receiveLesson(transfer, {card, openPicker, status, editor,
   }
 
   if (!current()) return interrupted();
-  if (saved || (editor.value.trim() && editor.value !== transfer.text)) {
+  if (saved || editorEdited() || (editor.value.trim() && editor.value !== transfer.text)) {
     const previousSummary = [...card.childNodes];
     const notice = document.createElement('p');
     const reason = transfer.version === 1 ? '舊版教材只提供文字。' : result?.reason ? reasons[result.reason] + '。' : '';
