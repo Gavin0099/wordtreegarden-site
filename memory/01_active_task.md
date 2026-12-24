@@ -8,4 +8,4 @@
 
 - Update this file when task state changes.
 
-- 國字練習紙回訪位移修正 <!-- memory_record_projection:active-task-summary:634c89469dc392586ad5e6e501899d43036207659bf7a0b6f912a34650b3c3fd -->
+- READ-Q-03 第六輪候選 <!-- memory_record_projection:active-task-summary:fb88cf79215760b809743f13a06b5466f4f11b4db4a628d1fbf3a8f0a28bd4be -->
