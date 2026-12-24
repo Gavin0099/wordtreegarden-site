@@ -8,4 +8,4 @@
 
 - Update this file when task state changes.
 
-- READ-Q-03 第六輪候選 <!-- memory_record_projection:active-task-summary:fb88cf79215760b809743f13a06b5466f4f11b4db4a628d1fbf3a8f0a28bd4be -->
+- 發布量測報表與比較模板 <!-- memory_record_projection:active-task-summary:7cde30555ae3deca9e6e966a5380e3faf9725b974f181355bf1bb94b1e2174ec -->
