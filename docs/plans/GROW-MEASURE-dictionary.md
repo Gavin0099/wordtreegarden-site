@@ -72,3 +72,7 @@
 2. 「同類群組納入條件」選 `First touch`，「返回條件」在其他事件選 `page_view`，「粒度」選每日，「計算方式」選標準，「值」選 `Active users`。依序看 Day 0、Day 1、Day 7。要報百分比，以同列 Day 1 或 Day 7 的人數除以 Day 0。D7 表示第七個曆日回訪，期間可以有未回訪的日子。
 3. 活動比較以使用者區隔比對已登記的 `First user campaign`，保留全站群組作對照。這樣的區隔描述首次取得來源，讓之後從其他來源回訪的人仍可計入。若資源上該區隔與所選設定無法搭配，活動別結果標 **UNKNOWN**。
 4. 「拆分」用 `Device category` 看取得時的桌機、手機、平板。此探索依裝置資料識別回訪，GA4 同類群組不使用 User-ID。GA4 回訪也無法判斷是否為同一位孩子或家庭。 [Google 同類群組探索](https://support.google.com/analytics/answer/9670133) [Google 流量來源範圍](https://support.google.com/analytics/answer/11080067)
+
+### D7 統一口徑與 #136 切換
+
+主要 D7 是 First touch 納入、Day 7 `page_view` 返回，須待第七個曆日結束及資料完整；any-event 僅另列輔助，不可取代。原探索使用 First user 來源；另見 CLI 的首次觸及時 session 維度口徑，兩者不可視為等價。不可取得時標 UNKNOWN。Run #51484954340 於 2026-12-24T01:43:22Z 建立，SHA `4d7bc1a3`，Pages 於 02:06:08Z 回報成功；12/24 視為混版，#136 新事件自 12/25 起觀察，不能與部署前比較。12/23 為前次部署日，既有基線保留；穩定切換及實際入帳仍待確認。詳見 [唯讀報表](../growth/ga4-readonly-reporting.md)。

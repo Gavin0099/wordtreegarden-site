@@ -1,0 +1,8 @@
+{
+  "period_start": "2026-12-25", "period_end": "2026-12-31", "complete_through": "2027-01-08",
+  "deployment_sha": "4d7bc1a3", "deployment_time": "2026-12-24T02:06:08Z",
+  "records": [
+    {"kind": "ordered_funnel_users", "start": "2026-12-25", "end": "2026-12-31", "scope": "first_touch_session_dimensions", "device_scope": "first_touch", "identity": "ga4_reporting_identity", "sequence": "closed_ordered", "deduplicated_period": "full_period", "dimensions": {"campaign": "synthetic", "session_source": "facebook", "session_medium": "group", "content": "demo", "landing": "/", "device": "mobile"}, "users": {"entry": 200, "tool": 100, "generate": 50}},
+    {"kind": "d7_cohort", "start": "2026-12-25", "end": "2026-12-25", "scope": "first_touch_session_dimensions", "device_scope": "first_touch", "identity": "ga4_device_based", "return_condition": "page_view", "coverage_complete": true, "dimensions": {"campaign": "synthetic", "session_source": "facebook", "session_medium": "group", "content": "demo", "landing": "/", "device": "mobile"}, "cohort_users": 100, "return_users": 30}
+  ]
+}

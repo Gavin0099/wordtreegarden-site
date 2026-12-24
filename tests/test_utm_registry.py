@@ -1,0 +1,224 @@
+import copy
+import json
+from pathlib import Path
+import sys
+import unittest
+from unittest import mock
+
+from tools import utm_registry as u
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class RegistryTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.registry = json.loads(u.REGISTRY.read_text(encoding='utf-8'))
+
+    def setUp(self):
+        self.r = copy.deepcopy(self.registry)
+
+    def url(self, **kwargs):
+        args = dict(path='/tools/chinese-worksheet/', source='facebook', medium='group',
+                    campaign='202701_lesson_worksheet', content='chinese_worksheet')
+        args.update(kwargs)
+        return u.candidate(self.r, **args)
+
+    def test_real_registry(self):
+        u.validate(self.r)
+
+    def test_worksheet_group_query_order(self):
+        self.assertEqual(self.url(), 'https://wordtreegarden.com/tools/chinese-worksheet/?openExternalBrowser=1&utm_source=facebook&utm_medium=group&utm_campaign=202701_lesson_worksheet&utm_content=chinese_worksheet')
+
+    def test_fb_variants_are_distinct(self):
+        for content in ('fb004_body', 'fb004_comment'):
+            self.assertTrue(self.url(medium='social', campaign='202701_fb004_candidate', content=content).endswith('utm_content=' + content))
+
+    def test_reel02_measure_js_contract(self):
+        script = (ROOT / 'edu-hub/site/measure.js').read_text(encoding='utf-8')
+        self.assertIn("utm_source: ['site_share', 'line', 'line_openchat', 'facebook'", script)
+        self.assertIn("utm_medium: ['share_button', 'social'", script)
+        import re
+        pattern = re.search(r'utm_content: /(.+?)/,', script).group(1)
+        self.assertIsNotNone(re.fullmatch(pattern, 'reel02'))
+        self.assertEqual(self.url(medium='social', campaign='202612_reel_candidate', content='reel02'),
+                         'https://wordtreegarden.com/tools/chinese-worksheet/?openExternalBrowser=1&utm_source=facebook&utm_medium=social&utm_campaign=202612_reel_candidate&utm_content=reel02')
+
+    def test_illegal_strings(self):
+        for content in ('Hello', 'hello world', '國字', 'hello-1', 'a@b'):
+            with self.subTest(content=content), self.assertRaises(u.Invalid): self.url(content=content)
+
+    def test_sensitive_identifiers_not_echoed(self):
+        for content in ('school_x', 'teacher_smith', 'child_name', 'family_id', 'lesson_12', 'email_x'):
+            with self.subTest(content=content):
+                with self.assertRaises(u.Invalid) as error: self.url(content=content)
+                self.assertNotIn(content, str(error.exception))
+
+    def test_duplicate_id(self):
+        self.r['posts'][1]['post_id'] = self.r['posts'][0]['post_id']
+        with self.assertRaises(u.Invalid): u.validate(self.r)
+
+    def test_duplicate_campaign_variant(self):
+        self.r['posts'][3]['variant'] = self.r['posts'][2]['variant']
+        with self.assertRaises(u.Invalid): u.validate(self.r)
+
+    def test_unlisted_source(self):
+        with self.assertRaises(u.Invalid): self.url(source='instagram')
+
+    def test_unlisted_medium(self):
+        with self.assertRaises(u.Invalid): self.url(medium='socialx')
+
+    def test_unregistered_campaign_and_content(self):
+        with self.assertRaises(u.Invalid): self.url(campaign='202701_unknown')
+        with self.assertRaises(u.Invalid): self.url(content='unknown')
+
+    def test_article_template_accepts_only_concrete_public_slug(self):
+        self.assertIn('/reading/the-blue-bird/?', self.url(path='/reading/the-blue-bird/', content='reading_article'))
+        for path in ('/reading/<slug>/', '/reading/private?x=1/', '/reading/../', '/reading/blue#bird/'):
+            with self.subTest(path=path), self.assertRaises(u.Invalid):
+                self.url(path=path, content='reading_article')
+
+    def test_post_cannot_authorize_private_or_query_landing(self):
+        for path in ('/account/', '/tools/chinese-worksheet/?family_id=fixture', '/private/'):
+            with self.subTest(path=path):
+                registry = copy.deepcopy(self.registry)
+                registry['posts'][0]['landing'] = path
+                registry['route_keys'][path] = 'reel02'
+                with self.assertRaises(u.Invalid):
+                    u.validate(registry)
+                with self.assertRaises(u.Invalid):
+                    u.candidate(registry, path, 'facebook', 'social', '202612_reel_candidate', 'reel02')
+
+    def test_exact_reading_library_route_precedes_article_template(self):
+        with self.assertRaises(u.Invalid):
+            self.url(path='/reading/library/', content='reading_article')
+        self.assertIn('utm_content=reading_library', self.url(path='/reading/library/', content='reading_library'))
+
+    def test_fixed_channel_campaigns_and_content(self):
+        cases = [
+            ('site_share', 'share_button', 'share', '/tools/chinese-exam/', 'chinese_exam'),
+            ('teacher', 'referral', 'teacher_share', '/tools/chinese-exam/', 'chinese_exam'),
+            ('print', 'qr', 'worksheet_footer', '/tools/chinese-exam/', 'zh_exam'),
+            ('ios_app', 'app', 'app_link', '/', 'settings'),
+        ]
+        for source, medium, campaign, path, content in cases:
+            with self.subTest(campaign=campaign):
+                url = self.url(source=source, medium=medium, campaign=campaign, path=path, content=content)
+                u.check_url(self.r, url)
+        with self.assertRaises(u.Invalid):
+            self.url(source='facebook', medium='social', campaign='share')
+        with self.assertRaises(u.Invalid):
+            self.url(source='print', medium='qr', campaign='worksheet_footer', content='chinese_worksheet')
+        with self.assertRaises(u.Invalid):
+            self.url(source='print', medium='qr', campaign='202701_lesson_worksheet')
+
+    def test_missing_required_structure_and_non_boolean_exclusion(self):
+        for mutation in ('rules', 'topic', 'content', 'exclusion'):
+            registry = copy.deepcopy(self.registry)
+            if mutation == 'rules':
+                registry['rules'] = [None]
+            elif mutation == 'topic':
+                del registry['campaigns'][0]['topic']
+            elif mutation == 'content':
+                del registry['channels'][0]['utm_content']
+            else:
+                registry['campaigns'][0]['exclude_from_reports'] = 1
+            with self.subTest(mutation=mutation), self.assertRaises(u.Invalid):
+                u.validate(registry)
+
+    def test_route_mappings_reject_injected_and_mismatched_entries(self):
+        for mutation in ('injected', 'mismatched', 'template'):
+            registry = copy.deepcopy(self.registry)
+            if mutation == 'injected':
+                registry['route_keys']['/account/'] = 'home'
+            elif mutation == 'mismatched':
+                registry['route_keys']['/reading/library/'] = 'reading_article'
+            else:
+                registry['route_keys']['/reading/<slug>/'] = 'home'
+            with self.subTest(mutation=mutation), self.assertRaises(u.Invalid):
+                u.validate(registry)
+
+    def test_external_browser_required_first_both_routes(self):
+        for path, content in [('/tools/chinese-worksheet/', 'chinese_worksheet'), ('/tools/chinese-exam/', 'chinese_exam')]:
+            url = self.url(path=path, content=content)
+            with self.assertRaises(u.Invalid): u.check_url(self.r, url.replace('openExternalBrowser=1&', ''))
+            with self.assertRaises(u.Invalid): u.check_url(self.r, url.replace('openExternalBrowser=1&', '') + '&openExternalBrowser=1')
+
+    def test_actual_url_blank_fake_and_unknown(self):
+        for value in ('', 'https://example.com/', 'https://fake.invalid/'):
+            self.r['posts'][0]['actual_url'] = value
+            with self.assertRaises(u.Invalid): u.validate(self.r)
+        self.r['posts'][0]['actual_url'] = 'UNKNOWN'; u.validate(self.r)
+
+    def test_test_campaign_exclusion_required(self):
+        campaign = next(c for c in self.r['campaigns'] if c['utm_campaign'] == '202612_ga4_verify')
+        self.assertIs(campaign['exclude_from_reports'], True)
+        campaign['exclude_from_reports'] = False
+        with self.assertRaises(u.Invalid): u.validate(self.r)
+
+    @classmethod
+    def surfaces(cls):
+        sys.path.insert(0, str(ROOT / 'tools'))
+        import build_site
+        files = {'index.html': b'<link rel="canonical" href="https://wordtreegarden.com/">',
+                 'sitemap.xml': b'<urlset/>', 'llms.txt': b'clean', 'resources.json': b'[]'}
+        files.update(build_site.print_redirects())
+        for row in cls.registry['print_qr'].values():
+            if row['qr_asset']:
+                files[row['qr_asset']] = b'synthetic asset'
+        return files
+
+    def test_clean_qr(self):
+        u.lint_files(self.r, self.surfaces())
+
+    def test_qr_source_contamination(self):
+        self.r['print_qr']['e']['path'] += '?utm_source=print'
+        with self.assertRaises(u.Invalid): u.lint_files(self.r, self.surfaces())
+
+    def test_qr_redirect_and_fallback(self):
+        files = self.surfaces(); files['q/e/index.html'] = files['q/e/index.html'].replace(b'utm_source=print', b'utm_source=wrong', 1)
+        with self.assertRaises(u.Invalid): u.lint_files(self.r, files)
+
+    def test_missing_qr_asset_rejected(self):
+        self.r['print_qr']['e']['qr_asset'] = 'assets/qr-print-z.svg'
+        with self.assertRaises(u.Invalid):
+            u.lint_files(self.r, self.surfaces())
+
+    def test_metadata_contamination(self):
+        files = self.surfaces(); files['index.html'] = b'<meta property="og:url" content="https://wordtreegarden.com/?%55TM_source=x">'
+        with self.assertRaises(u.Invalid): u.lint_files(self.r, files)
+
+    def test_canonical_contamination(self):
+        files = self.surfaces(); files['index.html'] = b'<link rel="canonical" href="https://wordtreegarden.com/?utm_source=x">'
+        with self.assertRaises(u.Invalid): u.lint_files(self.r, files)
+
+    def test_actual_url_allows_utm_reordering(self):
+        self.r['posts'][0]['parameters'] = 'confirmed'
+        self.r['posts'][0]['actual_url'] = ('https://wordtreegarden.com/tools/chinese-worksheet/?openExternalBrowser=1'
+            '&utm_content=reel02&utm_campaign=202612_reel_candidate&utm_medium=social&utm_source=facebook')
+        u.validate(self.r)
+
+    def test_sitemap_contamination(self):
+        files = self.surfaces(); files['sitemap.xml'] = b'<loc>/?UTM_source=x</loc>'
+        with self.assertRaises(u.Invalid): u.lint_files(self.r, files)
+
+    def test_sitemap_entity_encoded_utm_rejected(self):
+        files = self.surfaces()
+        files['sitemap.xml'] = b'<urlset><url><loc>https://wordtreegarden.com/?&#117;tm_source=x</loc></url></urlset>'
+        with self.assertRaises(u.Invalid):
+            u.lint_files(self.r, files)
+
+    def test_resources_contamination(self):
+        files = self.surfaces(); files['resources.json'] = b'[{"url":"/?utm%5fsource=x"}]'
+        with self.assertRaises(u.Invalid): u.lint_files(self.r, files)
+
+    def test_dry_run_no_network_and_deterministic(self):
+        with mock.patch('socket.socket', side_effect=AssertionError('network')):
+            with mock.patch('builtins.print') as out:
+                self.assertEqual(u.main(['validate', '--dry-run']), 0)
+                first = out.call_args
+                self.assertEqual(u.main(['validate', '--dry-run']), 0)
+                self.assertEqual(first, out.call_args)
+
+
+if __name__ == '__main__': unittest.main()
