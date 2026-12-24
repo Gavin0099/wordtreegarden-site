@@ -133,6 +133,7 @@ export function mountLessonPicker(container, { onApply, applyPendingMessage, man
   const own = k => q(`[data-own="${k}"]`).value;
   const status = q('[data-status]'), result = q('[data-result]');
   let selected = new Set(), selectedExtensions = new Set(), courses = [], parent = [], scopeToken = 0, transientJson = [], ownReadError = '';
+  let sending = false;
   function currentScopeIdentity() {
     return checkedLessonScope()?.value;
   }
@@ -450,7 +451,7 @@ export function mountLessonPicker(container, { onApply, applyPendingMessage, man
     q('[data-kind-label]').hidden = !lessons.length;
     for (const button of applyButtons) {
       button.hidden = !management && !lessons.length;
-      button.disabled = !lessons.length;
+      button.disabled = sending || !lessons.length;
     }
     q('[data-preference]').disabled = selected.size !== 1;
     q('[data-preference]').title = selected.size === 1 ? '' : '請只選一課再保留偏好';
@@ -615,10 +616,9 @@ export function mountLessonPicker(container, { onApply, applyPendingMessage, man
     return {ok: true, restored: true};
   }
 
-  let sending = false;
   for (const button of applyButtons) button.addEventListener('click', async () => {
     if (sending) {
-      result.textContent = '這份選課已送出，如需更換教材請重新選課。';
+      result.textContent = '正在帶入教材，如需更換教材請重新選課。';
       return;
     }
     if (bridgePending || window.EduFamilySync?.getState?.()?.pending) {
@@ -636,11 +636,14 @@ export function mountLessonPicker(container, { onApply, applyPendingMessage, man
       return;
     }
     const token = scopeToken, revision = selectionRevision, scope = checkedLessonScope().value;
+    const selectedByUser = userRevision;
     const identity = captureToolScope();
     const gardenTerms = chosen.original ? originalTerms(safeLessons(chosen).filter(l => selected.has(l.number))) : [];
     const restorable = selection.contentKind !== 'extension' ||
       (gardenTerms.length === selectedExtensions.size && gardenTerms.every(term => selectedExtensions.has(term)));
-    const current = () => token === scopeToken && revision === selectionRevision && scope === checkedLessonScope()?.value;
+    const current = () => token === scopeToken && scope === checkedLessonScope()?.value &&
+      (revision === selectionRevision || (management && selectedByUser === userRevision &&
+        JSON.stringify(selection) === JSON.stringify(getSelection())));
     for (const action of applyButtons) action.disabled = true;
     if (applyPendingMessage) result.textContent = applyPendingMessage;
     try {
@@ -652,6 +655,7 @@ export function mountLessonPicker(container, { onApply, applyPendingMessage, man
         kind: selection.contentKind, original: selection.sourceType === 'original-practice',
         titles: selection.lessons.map(l => l.title), current, target: button.dataset.apply,
         localPracticeNote: checkedLessonScope()?.mode === 'signed-in-local' ? localPracticeNote : ''});
+      if (token !== scopeToken) return;
       if (ok && current()) {
         appliedTerm = [fields.year.value, fields.semester.value];
         if (!management && restorable) saveLastLessonChoice(selection, identity);
@@ -659,10 +663,12 @@ export function mountLessonPicker(container, { onApply, applyPendingMessage, man
         renderLastChoice();
       }
       if (!ok) sending = false;
+      if (management && !ok && revision !== selectionRevision) result.textContent = '選課已變更，請確認課次後再按一次。';
       if (current()) result.textContent = ok ? (selection.contentKind === 'extension' ? '已帶入所選詞語。' : '已帶入所選生字。') + (checkedLessonScope()?.mode === 'signed-in-local' ? localPracticeNote : '') : '無法帶入，請重新確認孩子與教材。';
     } catch {
+      if (token !== scopeToken) return;
       sending = false;
-      if (current()) result.textContent = '無法帶入，請再試一次。';
+      if (management || current()) result.textContent = '無法帶入，請再試一次。';
     } finally {
       if (!sending && token === scopeToken) for (const action of applyButtons) action.disabled = !selected.size;
     }
@@ -932,6 +938,7 @@ export function mountLessonPicker(container, { onApply, applyPendingMessage, man
     if (bindingChanged || rawChanged || next !== scopeIdentity) {
       scopeIdentity = next;
       scopeToken++;
+      const interrupted = sending;
       sending = false;
       explicitSelection = false;
       lastChoiceDismissed = false;
@@ -940,7 +947,7 @@ export function mountLessonPicker(container, { onApply, applyPendingMessage, man
       selected.clear();
       selectedExtensions.clear();
       preferenceLoaded = false;
-      result.textContent = '';
+      result.textContent = interrupted ? '帳號或孩子已變更，請重新選課。' : '';
       for (const el of Object.values(fields)) el.value = '';
       for (const el of container.querySelectorAll('[data-own]')) {
         if (el.tagName === 'SELECT') el.selectedIndex = 0;

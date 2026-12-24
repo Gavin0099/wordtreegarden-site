@@ -620,8 +620,12 @@ async function selectSource(button) {
   if (pickerApi && matchMedia('(max-width: 700px)').matches) picker.scrollIntoView({block:'start', behavior:'smooth'});
   if (!pickerApi) try {
     const {mountLessonPicker} = await import('/lesson-picker.js');
+    const latest = getScope(), changed = !unchangedScope(scope, latest);
+    // Clearing the previous child's content also advances sourceRevision. Open the
+    // picker for the new child unless another source or load has taken over.
+    if (changed && latest?.ok && activeSource === 'textbook' && !pickerApi) return selectSource(button);
     if (request !== sourceRevision) return;
-    if (!unchangedScope(scope, getScope())) {
+    if (changed) {
       finishPickerLoading();
       return;
     }
@@ -908,11 +912,12 @@ const initializeDraft = (async () => {
   const form = document.querySelector('.editor');
   form.addEventListener('input', noteInput, true);
   try {
-    const [{checkedLessonScope, consumeLessonForTool}, {receiveLesson, lessonDraft}] = await Promise.all([
+    const [{checkedLessonScope, consumeLessonForTool}, {receiveLesson, lessonDraft, reportInterruptedLesson}] = await Promise.all([
       import('/lesson-transfer.js'), import('/lesson-receiver.js')]);
-    const transfer = await consumeLessonForTool('exam');
+    const transfer = await consumeLessonForTool('exam', {defer:true});
+    const interrupted = () => reportInterruptedLesson(transfer, $('status'));
     await window.EduFamilyLearning?.ready;
-    if (initial !== sourceRevision || (scopeTransitioned() && !editorScopeValid())) return;
+    if (initial !== sourceRevision || (scopeTransitioned() && !editorScopeValid())) return interrupted();
     const initialScope = checkedLessonScope() ?? {ok:false};
     const openSource = source => selectSource(sourceButtons.find(b => b.dataset.source === source));
     const openPicker = () => openSource('textbook');
@@ -945,11 +950,11 @@ const initializeDraft = (async () => {
       }});
     const worksheetApplied = await receiveWorksheetTransfer(initialScope, () => editing, openPicker, initial);
     const afterTransfer = checkedLessonScope() ?? {ok:false};
-    if ((initialScope.ok || afterTransfer.ok) && !sameScope(initialScope, afterTransfer)) return;
-    if (scopeTransitioned() && !editorScopeValid()) return;
+    if ((initialScope.ok || afterTransfer.ok) && !sameScope(initialScope, afterTransfer)) return interrupted();
+    if (scopeTransitioned() && !editorScopeValid()) return interrupted();
     if (initial !== sourceRevision || (transfer.reason === 'empty' && (editing || worksheetApplied))) {
       tabDraft.finishInitialization();
-      return;
+      return interrupted();
     }
     if (incomingHandoff && transfer.reason === 'empty' && !editing) await tabDraft.restore(readLessonState(draftKey('exam')));
     else await receiveLesson(transfer, {card:summary, openPicker, draft:tabDraft, restoreDraft:!editing,

@@ -156,6 +156,7 @@ jobs:
           node --test tests/ux300_cur_wave1.mjs
           python tests/ux300_cur_wave2.py "$RUNNER_TEMP/hub" chromium
           python tests/ux300_cur_wave3.py "$RUNNER_TEMP/hub" chromium
+          python tests/lesson_transfer_race.py "$RUNNER_TEMP/hub" chromium
           python tests/cat_ux09_prod_bring.py "$RUNNER_TEMP/hub" chromium
           python tests/picker_default_year.py "$RUNNER_TEMP/hub" chromium
           python tests/lesson_last_choice.py "$RUNNER_TEMP/hub" chromium
