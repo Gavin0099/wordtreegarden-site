@@ -111,6 +111,8 @@ def context_for(browser, base, height=844, ua=None):
                                   service_workers='block', reduced_motion='reduce')
     context.route('**/*', lambda route: route.continue_() if route.request.url.startswith(base + '/') else route.abort())
     context.add_init_script('window.print = () => { window.testPrintCalled = true; };')
+    # Desktop Chrome can share files; keep these flows on the guide (zh_inapp_share.py covers sharing).
+    context.add_init_script("Object.defineProperty(navigator, 'canShare', {value: undefined});")
     context.set_default_timeout(5000)
     return context
 

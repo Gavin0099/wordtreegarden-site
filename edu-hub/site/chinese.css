@@ -185,6 +185,7 @@
   .zh-work { grid-template-columns: minmax(0, 1fr); }
 }
 
+.zh-actions .zh-pdf-share { flex-basis: 100%; grid-column: 1 / -1; border-color: #245b49; background: #245b49; color: white; }
 .zh-action-status { flex-basis: 100%; font-size: 13px; color: #465c50; }
 @media print {
   html:not(.print-allowed) .zh-preview { display: none !important; }

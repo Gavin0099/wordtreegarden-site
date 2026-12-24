@@ -33,12 +33,18 @@
       const url = new URL(location.href);
       const alreadyTried = url.searchParams.has('openExternalBrowser');
       if (printButton) {
+        const keys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content'];
+        const values = keys.map(key => url.searchParams.getAll(key));
+        const valid = values.every((items, i) => items.length === 0 || (items.length === 1 &&
+          (i === 2 ? /^(?:20\d{4}_[a-z0-9_]{1,30}|share|teacher_share|worksheet_footer|app_link)$/ : /^[a-z][a-z0-9_]{0,39}$/).test(items[0])));
         url.search = '';
         url.hash = '';
+        if (valid) keys.forEach((key, i) => { if (values[i].length) url.searchParams.set(key, values[i][0]); });
       }
       const copyUrl = url.href;
       if (inApp === 'LINE' && !alreadyTried) {
-        url.searchParams.set('openExternalBrowser', '1');
+        if (printButton) url.search = '?openExternalBrowser=1' + (url.search ? '&' + url.search.slice(1) : '');
+        else url.searchParams.set('openExternalBrowser', '1');
         const link = document.createElement('a');
         link.style.cssText = actionStyle; link.href = url.href; link.rel = 'noopener'; link.textContent = '嘗試外部開啟';
         actions.append(link);
@@ -64,23 +70,33 @@
       card.dataset.inappBrowserHint = '';
       main.prepend(card);
     }
-    if (inApp !== 'LINE' || ios) {
-      // Handle both export actions before invoking APIs that in-app browsers block or silently ignore.
-      document.addEventListener('click', event => {
-        const button = event.target.closest?.('button[data-line-output]:enabled');
-        const actions = button?.closest('[data-line-output-actions]');
-        if (!actions) return;
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        const previous = actions.nextElementSibling;
-        const card = browserGuide(button);
-        card.dataset.inappPrintHint = '';
-        card.tabIndex = -1;
-        if (previous?.hasAttribute('data-inapp-print-hint')) previous.replaceWith(card);
-        else actions.after(card);
-        card.focus();
-      }, true);
-    }
+    const showPrintGuide = button => {
+      const actions = button?.closest('[data-line-output-actions]');
+      if (!actions) return;
+      const previous = actions.nextElementSibling;
+      const card = browserGuide(button);
+      card.dataset.inappPrintHint = '';
+      card.tabIndex = -1;
+      if (previous?.hasAttribute('data-inapp-print-hint')) previous.replaceWith(card);
+      else actions.after(card);
+      card.focus();
+    };
+    try {
+      if (ios && typeof navigator.share === 'function' && typeof navigator.canShare === 'function' &&
+          navigator.canShare({files: [new File(['%PDF-1.4'], 'test.pdf', {type: 'application/pdf'})]})) {
+        window.wtgPdfShare = {guide: showPrintGuide};
+      }
+    } catch (_) {}
+    // Handle both export actions before invoking APIs that in-app browsers block or silently ignore.
+    document.addEventListener('click', event => {
+      const button = event.target.closest?.('button[data-line-output]:enabled');
+      const actions = button?.closest('[data-line-output-actions]');
+      if (!actions) return;
+      if (window.wtgPdfShare && (button.id === 'zh-print' || button.id === 'zh-download')) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      showPrintGuide(button);
+    }, true);
     return;
   }
   const dismissed = () => { try { return localStorage.getItem('pwa-install-dismissed') === '1'; } catch { return false; } };
