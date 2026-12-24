@@ -365,8 +365,13 @@ def build_hub(photo_assets=None, english_trial_dir=None, english_app_url=None,
                  name.startswith('zh-worksheet/stroke-data/catalog-starter-')))
     core.update(name for name in files if name.startswith('vendor/') and name.endswith(('.js', '.css')))
     core.discard('lesson-catalog.js')
+    # Exam stories are cached after first use. Reading data stays precached so an
+    # installed app can open reading offline before it was ever visited.
+    on_demand_data = {'context-exam-lesson-stories.js'}
+    core.difference_update(on_demand_data)
     precache = sorted(set(public_paths + ['/' + name for name in core if name in files]))
-    revision = hashlib.sha256(b''.join(files[(path.strip('/') + '/index.html') if path.endswith('/') and path != '/' else ('index.html' if path == '/' else path[1:])] for path in precache)).hexdigest()[:16]
+    revision_paths = sorted(set(precache) | {'/' + name for name in on_demand_data})
+    revision = hashlib.sha256(b''.join(files[(path.strip('/') + '/index.html') if path.endswith('/') and path != '/' else ('index.html' if path == '/' else path[1:])] for path in revision_paths)).hexdigest()[:16]
     worker = (SITE / 'sw.js').read_text(encoding='utf-8').replace('__PRECACHE__', json.dumps(precache)).replace('__ALLOWED__', json.dumps(allowed)).replace('__REVISION__', revision)
     files['sw.js'] = worker.encode('utf-8')
     return files
