@@ -78,3 +78,5 @@ projection superseded them. History only; not current state.
 - 手機出卷分段漏斗 <!-- memory_record_projection:active-task-summary:4898f3b4f71cd12234865b94ecd3a4abda83ee72898d467a1e410862f2275abf -->
 
 - 國語考卷剛載入就選出題方式的修正已備妥，待核准 <!-- memory_record_projection:active-task-summary:765f9d6cfd4fc7f23de566a9a3bf9abf1b62ed7d1eb7e90c6706c6b1122b8f94 -->
+
+- PR 139 成長引擎對齊 main 並更新量測事實 <!-- memory_record_projection:active-task-summary:39ab64c2296be14491df8dc1855273eb7415f94d4024ba82200b52a6bc9a7a7b -->
