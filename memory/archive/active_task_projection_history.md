@@ -74,3 +74,5 @@ projection superseded them. History only; not current state.
 - 通用搜尋字文案 <!-- memory_record_projection:active-task-summary:20e86bc7ef2c2b1e5183320732e91cb752e907575fe5582c860665e07bd5d51f -->
 
 - 教材帶入偶發失敗修正 <!-- memory_record_projection:active-task-summary:c282c5395ebc7b0a94a15f1f280d8da6db418a60da2a9d12f217c28602eb6c66 -->
+
+- 手機出卷分段漏斗 <!-- memory_record_projection:active-task-summary:4898f3b4f71cd12234865b94ecd3a4abda83ee72898d467a1e410862f2275abf -->
