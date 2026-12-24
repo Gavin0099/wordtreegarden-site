@@ -33,12 +33,18 @@
       const url = new URL(location.href);
       const alreadyTried = url.searchParams.has('openExternalBrowser');
       if (printButton) {
+        const keys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content'];
+        const values = keys.map(key => url.searchParams.getAll(key));
+        const valid = values.every((items, i) => items.length === 0 || (items.length === 1 &&
+          (i === 2 ? /^(?:20\d{4}_[a-z0-9_]{1,30}|share|teacher_share|worksheet_footer|app_link)$/ : /^[a-z][a-z0-9_]{0,39}$/).test(items[0])));
         url.search = '';
         url.hash = '';
+        if (valid) keys.forEach((key, i) => { if (values[i].length) url.searchParams.set(key, values[i][0]); });
       }
       const copyUrl = url.href;
       if (inApp === 'LINE' && !alreadyTried) {
-        url.searchParams.set('openExternalBrowser', '1');
+        if (printButton) url.search = '?openExternalBrowser=1' + (url.search ? '&' + url.search.slice(1) : '');
+        else url.searchParams.set('openExternalBrowser', '1');
         const link = document.createElement('a');
         link.style.cssText = actionStyle; link.href = url.href; link.rel = 'noopener'; link.textContent = '嘗試外部開啟';
         actions.append(link);

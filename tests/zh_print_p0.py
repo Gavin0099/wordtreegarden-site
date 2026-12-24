@@ -112,6 +112,22 @@ with loopback(Path(sys.argv[1]).resolve()) as base, sync_playwright() as pw:
             guide.get_by_role('button', name='關閉').click()
             expect(guide).to_have_count(0)
             expect(line.locator(buttons[-1])).to_be_focused()
+        for query, expected in (
+            ('?utm_content=post&utm_campaign=share&utm_medium=social&utm_source=facebook&other=secret#handoff',
+             '?utm_source=facebook&utm_medium=social&utm_campaign=share&utm_content=post'),
+            ('?utm_source=facebook&utm_medium=INVALID&utm_campaign=share&utm_content=post#handoff', ''),
+            ('?utm_source=facebook&utm_source=line&utm_campaign=share', ''),
+        ):
+            route = '/tools/chinese-exam/'
+            line.goto(base + route + query)
+            line.locator('#exam-example').click()
+            line.locator('#generate').click()
+            line.locator('#print').click()
+            guide = line.locator('[data-inapp-print-hint]')
+            if app == 'LINE':
+                expect(guide.get_by_role('link')).to_have_attribute('href', base + route + '?openExternalBrowser=1' + ('&' + expected[1:] if expected else ''))
+            guide.get_by_role('button', name='複製網址').click()
+            expect(guide.get_by_role('textbox')).to_have_value(base + route + expected)
         line.close()
 
     chrome = browser.new_page(user_agent=IPHONE_UA.replace('Version/17.5', 'CriOS/131.0.0.0'))
