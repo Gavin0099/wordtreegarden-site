@@ -63,7 +63,10 @@
     {"utm_campaign": "202612_reel_candidate", "topic": "Reel 候選參數，非歷史歸因證據", "doc": null, "links": []},
     {"utm_campaign": "202612_english_candidate", "topic": "英文 FB 候選參數，非歷史歸因證據", "doc": null, "links": []},
     {"utm_campaign": "202701_xiaoyi_brand", "topic": "家長社團", "doc": null, "links": [], "historical_only": true, "actual_url": "UNKNOWN"},
-    {"utm_campaign": "202701_fb004_candidate", "topic": "FB 主文與留言草稿", "doc": null, "links": []}
+    {"utm_campaign": "202701_fb004_candidate", "topic": "FB 主文與留言草稿", "doc": null, "links": []},
+    {"utm_campaign": "202701_geg_paper", "topic": "教師社團品牌介紹貼文（草稿，尚未發布）", "doc": null, "links": [
+      "https://wordtreegarden.com/?utm_source=facebook&utm_medium=group&utm_campaign=202701_geg_paper&utm_content=home"
+    ]}
   ],
   "posts": [
     {"post_id": "reel02", "variant": "reel02", "status": "published", "actual_url": "UNKNOWN", "parameters": "candidate", "utm_source": "facebook", "utm_medium": "social", "utm_campaign": "202612_reel_candidate", "landing": "/tools/chinese-worksheet/"},
@@ -72,7 +75,8 @@
     {"post_id": "fb004_comment", "variant": "fb004_comment", "status": "draft", "actual_url": "UNKNOWN", "parameters": "candidate", "utm_source": "facebook", "utm_medium": "social", "utm_campaign": "202701_fb004_candidate", "landing": "/tools/chinese-worksheet/"},
     {"post_id": "english_dictation", "variant": "english_dictation", "status": "draft", "actual_url": "UNKNOWN", "parameters": "candidate", "utm_source": "facebook", "utm_medium": "social", "utm_campaign": "202612_english_candidate", "landing": "/tools/english-dictation/"},
     {"post_id": "english_spelling", "variant": "english_spelling", "status": "draft", "actual_url": "UNKNOWN", "parameters": "candidate", "utm_source": "facebook", "utm_medium": "social", "utm_campaign": "202612_english_candidate", "landing": "/tools/english-spelling/"},
-    {"post_id": "english_story_exam", "variant": "english_story_exam", "status": "draft", "actual_url": "UNKNOWN", "parameters": "candidate", "utm_source": "facebook", "utm_medium": "social", "utm_campaign": "202612_english_candidate", "landing": "/tools/english-story-exam/"}
+    {"post_id": "english_story_exam", "variant": "english_story_exam", "status": "draft", "actual_url": "UNKNOWN", "parameters": "candidate", "utm_source": "facebook", "utm_medium": "social", "utm_campaign": "202612_english_candidate", "landing": "/tools/english-story-exam/"},
+    {"post_id": "geg01", "variant": "home", "status": "draft", "actual_url": "UNKNOWN", "parameters": "candidate", "utm_source": "facebook", "utm_medium": "group", "utm_campaign": "202701_geg_paper", "landing": "/"}
   ],
   "historical_posts": [{"post_id": "reel01", "actual_url": "UNKNOWN"}],
   "print_qr": {
