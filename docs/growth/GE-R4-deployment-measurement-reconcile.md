@@ -16,7 +16,7 @@
 | [#131](https://github.com/Gavin0099/wordtreegarden-site/pull/131) | 換孩子後拒絕舊的跨裝置確認卡，接受後記為上次課次，忽略未來紀錄。既有邊界測試 13/13。 | 跨裝置真機情境 `WAIT_OWNER`。 |
 | [#132](https://github.com/Gavin0099/wordtreegarden-site/pull/132) | 修正注音聲調碰格線，交付 PDF 驗收包。既有自動驗收 10 份 PDF。 | iPhone／LINE、PDF 和紙本 `WAIT_OWNER`。 |
 | [#133](https://github.com/Gavin0099/wordtreegarden-site/pull/133) | 情境短文按需載入，工具頁延後載入用不到的閱讀資料。既有測試涵蓋離線閱讀，部署 Run 的按需載入檢查成功。 | 實際使用表現未量測。 |
-| [#134](https://github.com/Gavin0099/wordtreegarden-site/pull/134) | 非品牌詞、課本版本、頁面說明與 FAQ 已交付，詳見 [GE-R2](GE-R2-search-intent-audit.md)。 | 查詢曝光、到達頁與索引 `UNKNOWN`。 |
+| [#134](https://github.com/Gavin0099/wordtreegarden-site/pull/134) | 非品牌詞、課本版本、頁面說明與 FAQ 已交付，詳見 [GE-R2](GE-R2-search-intent-audit.md)。 | Search Console 已見非品牌曝光且五個主要工具頁已收錄（詳見 GE-R2）；逐列查詢與到達頁的完整對照維持 `UNKNOWN`。 |
 | [#135](https://github.com/Gavin0099/wordtreegarden-site/pull/135) | 中斷帶入有提示，載入途中換孩子重新開啟選課。既有測試矩陣 48/48、針對性情境 17/17。 | 早期偶發失敗的根因仍 `UNKNOWN`。 |
 | [#136](https://github.com/Gavin0099/wordtreegarden-site/pull/136) | 新增 `tool_start(via)`、`lesson_apply(outcome)`、`generate_blocked(reason)`，沿用 `tool_generate`。既有 390px 測試 12/12、4 個故意破壞的變體均被測試偵測。 | 三個事件都已入帳；`band`、`via`、`reason` 未登記。 |
 
