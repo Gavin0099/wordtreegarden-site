@@ -410,3 +410,14 @@
 - Validation boundary: lesson_transfer_race 新增 early_source 修正前 0/4、修正後 4/4；完整矩陣 48/48；相關九項測試通過
 - Next action: 等 CI 與 owner 核准合併及部署；真機驗收
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:39ab64c2296be14491df8dc1855273eb7415f94d4024ba82200b52a6bc9a7a7b -->
+### Canonical memory checkpoint — cli-20261224-131949
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `39ab64c2296be14491df8dc1855273eb7415f94d4024ba82200b52a6bc9a7a7b`
+- Commit binding: `569d479bc9f7491da549edf474f0c68512c6d2a7` (bound)
+- Record: PR 139 對齊 main d5e1f32c：解決 PLAN 衝突，更新 GA4 已查證事實與基線限制，真機清單對齊並補 B5、主畫面、離線、冷啟動，CI 的 PR 檢查改跑全部單元測試
+- Validation boundary: 105 項單元測試通過；UTM registry 檢查通過；hub 建置成功
+- Next action: CI 與獨立複審通過後由 owner 決定合併
+- PLAN reconciliation: `not_applicable`
