@@ -454,3 +454,14 @@
 - Validation boundary: 105 項單元測試通過；逐份稽核其餘無發現；測試只依賴標準函式庫
 - Next action: CI 通過後由 owner 決定合併
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:ad98ed0019e192a56c7c5d0adf2aa1194dd26ae7efe55a55226128b5d5048022 -->
+### Canonical memory checkpoint — cli-20261224-133841
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `ad98ed0019e192a56c7c5d0adf2aa1194dd26ae7efe55a55226128b5d5048022`
+- Commit binding: `de965cebdb03300f7282aa6b606a8822fb402c08` (bound)
+- Record: 查證已發布 Reel 與英文貼文的實際連結：Reel 的活動與媒介代碼不符網站規則而被移除，英文貼文沒有代碼；內容包說明改為一律用 registry 產生連結
+- Validation boundary: 以正式站頁面實跑並攔截 Google 請求，舊連結只剩 source 與 content，registry 連結四項齊全；105 項單元測試通過
+- Next action: owner 決定是否修改貼文連結
+- PLAN reconciliation: `not_applicable`
