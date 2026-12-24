@@ -114,7 +114,7 @@ class EvaluatorTests(unittest.TestCase):
         self.assertEqual(self.evaluate()['pairs'][0]['windows']['D28']['status'], 'INCONCLUSIVE')
 
     def test_comment_extra_links_and_bait_rejected(self):
-        for text in ('回覆 +1 拿連結', '參考 https://example.com', '[參考](https://example.com)',
+        for text in ('打開國字練習紙選自訂生字', '回覆 +1 拿連結', '參考 https://example.com', '[參考](https://example.com)',
                      '更多資訊 example.io', 'ftp://example.io/file', '[連結](relative/path)'):
             self.data['pairs'][0]['arms'][1]['comment'] = text
             with self.subTest(text=text), self.assertRaises(ValueError): self.evaluate()
@@ -141,14 +141,11 @@ class EvaluatorTests(unittest.TestCase):
         arm['published_at'] = '9999-12-31T20:30:00+08:00'; arm['windows']['D1'] = {}
         cases.append((json.dumps(data), 'published_at'))
         cases.append(('{"' + sentinel, 'input'))
-        with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp) / 'input.json'
-            for raw, field in cases:
-                path.write_text(raw, encoding='utf-8')
-                result = subprocess.run([sys.executable, str(ROOT / 'tools/social_experiment_evaluator.py'), '--input', str(path)], capture_output=True, text=True, encoding='utf-8')
-                self.assertNotEqual(result.returncode, 0)
-                self.assertNotIn(sentinel, result.stdout + result.stderr)
-                self.assertEqual(json.loads(result.stderr), {'status':'ERROR', 'error':'INVALID_INPUT', 'field':field})
+        for raw, field in cases:
+            result = subprocess.run([sys.executable, str(ROOT / 'tools/social_experiment_evaluator.py'), '--input', '-'], input=raw, capture_output=True, text=True, encoding='utf-8')
+            self.assertNotEqual(result.returncode, 0)
+            self.assertNotIn(sentinel, result.stdout + result.stderr)
+            self.assertEqual(json.loads(result.stderr), {'status':'ERROR', 'error':'INVALID_INPUT', 'field':field})
         result = subprocess.run([sys.executable, str(ROOT / 'tools/social_experiment_evaluator.py'), '--dry-run', '--format', sentinel], capture_output=True, text=True, encoding='utf-8')
         self.assertNotIn(sentinel, result.stdout + result.stderr)
         self.assertEqual(json.loads(result.stderr)['field'], 'arguments')

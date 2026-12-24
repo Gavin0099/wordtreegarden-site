@@ -67,10 +67,8 @@ Reel 示範如何開始。多圖交一套看完就能做、下次也能沿用的
 
 ## 5. 首則留言與 FAQ 草稿
 
-以下每則都須 **Owner 獨立核准**。留言外鏈版可選用簡短說明與上一節唯一對應的 `fb004_comment` 候選連結，不加第二個連結或互動誘餌；主文外鏈版不加首則留言文案。
+以下每則都須 **Owner 獨立核准**。為維持與主文外鏈版的嚴格單變因比較，留言外鏈版的首則留言**僅貼上一節唯一對應的 `fb004_comment` 候選連結，不加主文未出現的額外操作文案、第二個連結或互動誘餌**；主文外鏈版不加首則留言。
 
-> 如果這次只想複習幾個字，打開國字練習紙選「自訂生字」，輸入後就能先看預覽。
->
 > <https://wordtreegarden.com/tools/chinese-worksheet/?openExternalBrowser=1&utm_source=facebook&utm_medium=social&utm_campaign=202701_fb004_candidate&utm_content=fb004_comment>
 
 | 家長可能會問 | 回覆草稿 |

@@ -129,7 +129,7 @@ def evaluate(data, registry):
         a, b = sorted(arms, key=lambda x: x['placement'])
         for k in ('topic', 'landing', 'format', 'audience', 'creative', 'cta', 'copy', 'campaign'):
             check(a[k] == b[k] and isinstance(a[k], str) and bool(a[k].strip()), '配對變因不一致', k)
-        check(a['comment'] == '' and isinstance(b['comment'], str), '首則留言文案無效', 'comment')
+        check(a['comment'] == '' and b['comment'] == '', '首則留言不得新增主文未有的文案', 'comment')
         check(a['campaign'] not in pair_campaigns, '跨組 campaign 重複', 'campaign')
         pair_campaigns.add(a['campaign'])
         for arm in (a, b):
@@ -204,11 +204,17 @@ def main():
     p = SafeParser(description=__doc__)
     source = p.add_mutually_exclusive_group(required=True)
     source.add_argument('--dry-run', action='store_true')
-    source.add_argument('--input', type=Path)
+    source.add_argument('--input')
     p.add_argument('--format', choices=('json', 'markdown'), default='markdown')
     args = p.parse_args()
     try:
-        data = json.loads((FIXTURE if args.dry_run else args.input).read_text(encoding='utf-8'))
+        if args.dry_run:
+            raw = FIXTURE.read_text(encoding='utf-8')
+        elif args.input == '-':
+            raw = sys.stdin.read()
+        else:
+            raw = Path(args.input).read_text(encoding='utf-8')
+        data = json.loads(raw)
         registry = json.loads(utm.REGISTRY.read_text(encoding='utf-8'))
         utm.validate(registry)
         report = evaluate(data, registry)

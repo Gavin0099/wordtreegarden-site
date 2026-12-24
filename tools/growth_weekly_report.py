@@ -41,13 +41,16 @@ def deployment_window(data):
         if success < dt.datetime(2026, 12, 24, 2, 6, 8, tzinfo=dt.timezone.utc) or not success <= cutover < end or receipt.get('stable_cutover_verified') is not True or receipt.get('serving_interval_end_verified') is not True:
             return None
         local_cutover = cutover.astimezone(zone)
-        first_day = local_cutover.date() + dt.timedelta(days=local_cutover.time() != dt.time.min)
+        d0 = local_cutover.date()
+        day_start_utc = dt.datetime(d0.year, d0.month, d0.day, 0, 0, tzinfo=zone, fold=0).astimezone(dt.timezone.utc)
+        first_day = d0 + dt.timedelta(days=cutover > day_start_utc)
         return zone, first_day, end
     except (KeyError, TypeError, ValueError, ZoneInfoNotFoundError):
         return None
 
 def covered(day, zone, end):
-    return dt.datetime.combine(day + dt.timedelta(days=1), dt.time.min, tzinfo=zone).astimezone(dt.timezone.utc) <= end
+    nxt = day + dt.timedelta(days=1)
+    return dt.datetime(nxt.year, nxt.month, nxt.day, 0, 0, tzinfo=zone, fold=0).astimezone(dt.timezone.utc) <= end
 
 def build(data, public=False):
     if not isinstance(data, dict):

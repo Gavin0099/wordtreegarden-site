@@ -124,7 +124,9 @@ class ContentPacketsTest(unittest.TestCase):
         section = markdown.split('## 4. 貼文文案與候選 UTM\n\n', 1)[1].split('\n\n以下是兩種', 1)[0]
         copy = '\n'.join(line[2:] if line.startswith('> ') else '' for line in section.splitlines())
         first_comment = markdown.split('## 5. 首則留言與 FAQ 草稿', 1)[1].split('\n\n| 家長可能會問', 1)[0]
-        quote = re.search(r'^> (.+)\n>\n> <([^>]+)>$', first_comment, re.M)
+        quote_lines = [line for line in first_comment.splitlines() if line.startswith('>')]
+        self.assertEqual(len(quote_lines), 1)
+        quote = re.fullmatch(r'> <([^>]+)>', quote_lines[0])
         self.assertIsNotNone(quote)
         data = json.loads(evaluator.FIXTURE.read_text(encoding='utf-8'))
         registry = json.loads(evaluator.utm.REGISTRY.read_text(encoding='utf-8'))
@@ -134,10 +136,10 @@ class ContentPacketsTest(unittest.TestCase):
             placement = 'body' if arm['placement'] == 'body' else 'first_comment'
             url = next(entry['url'] for entry in packet['utm_candidates'] if entry['placement'] == placement)
             self.assertEqual(arm['url'], url)
+            arm['comment'] = ''
             if placement == 'first_comment':
-                arm['comment'] = quote.group(1)
-                self.assertEqual(arm['first_comment_url'], quote.group(2))
-                self.assertEqual(quote.group(2), url)
+                self.assertEqual(arm['first_comment_url'], quote.group(1))
+                self.assertEqual(quote.group(1), url)
         self.assertEqual(evaluator.evaluate(data, registry)['status'], 'PASS')
 
     def test_public_tool_urls_and_obvious_private_data_or_bait(self):

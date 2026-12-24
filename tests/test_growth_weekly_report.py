@@ -151,6 +151,29 @@ class GrowthReportTests(unittest.TestCase):
         self.data['mixed_version_days'] = ['2026-12-25']
         self.assertEqual(build(self.data)['first_eligible_full_day'], 'UNKNOWN')
 
+    def test_dst_repeated_midnight_fold_boundary(self):
+        # America/Havana 2027-11-07 has two local midnights: 04:00Z (fold=0) and 05:00Z (fold=1)
+        self.data['ga4_property_timezone'] = 'America/Havana'
+        self.data['period_start'] = '2027-11-07'
+        self.data['period_end'] = '2027-11-13'
+        self.data['complete_through'] = '2027-11-14'
+        self.data['deployment_receipt']['pages_success_at'] = '2027-11-07T04:30:00Z'
+        self.data['deployment_receipt']['stable_cutover_at'] = '2027-11-07T05:00:00Z'
+        self.data['deployment_receipt']['serving_interval_end'] = '2027-11-16T05:00:00Z'
+        self.data['records'][0]['start'] = '2027-11-07'
+        self.data['records'][0]['end'] = '2027-11-13'
+        self.data['records'][1]['start'] = '2027-11-07'
+        self.data['records'][1]['end'] = '2027-11-07'
+        report = build(self.data)
+        self.assertEqual(report['first_eligible_full_day'], '2027-11-08')
+        self.assertIn('DEPLOYMENT_COVERAGE_UNKNOWN', report['unknown'])
+        # Switching at the first midnight (fold=0, 04:00Z) makes 2027-11-07 the first full day
+        self.data['deployment_receipt']['pages_success_at'] = '2027-11-07T03:30:00Z'
+        self.data['deployment_receipt']['stable_cutover_at'] = '2027-11-07T04:00:00Z'
+        report_first = build(self.data)
+        self.assertEqual(report_first['first_eligible_full_day'], '2027-11-07')
+        self.assertNotIn('DEPLOYMENT_COVERAGE_UNKNOWN', report_first['unknown'])
+
     def test_duplicate_fails(self):
         self.data['records'].append(copy.deepcopy(self.data['records'][0]))
         with self.assertRaises(ValueError): build(self.data)
