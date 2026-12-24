@@ -16,15 +16,19 @@
 
 取得具體核准並實際發文後，由 Owner／Muse 在私人 #551 記錄唯一發布收據，含真實 permalink、實際 URL／UTM、帶時區的發布時間、圖卡版次與核准證據。透過既有可信驗證流程對帳；若發現既有收據或 `RECEIPT_ALREADY_EXISTS`，沿用既有紀錄。D1／D7／D28 從實際發布時間起算。候選 URL 或排程皆不可登記為實際發布。
 
-## GEG-01 實際跨 Session 接力收據（2026-12-24 CLI 實測通過；原生 transcript 獨立性 UNKNOWN）
+## GEG-01 跨 Session 接力收據（2026-12-24；原生 transcript 獨立性 UNKNOWN）
 
-本次由兩個 Codex CLI Session（Session A 寫入、Session B 不預告前序步驟盲接恢復）對獨立工作項 `geg01_brand_intro` 實跑 [Handoff CLI](../../../tools/growth_handoff.py)，綁定 [CYCLE-02-03-geg01-release-gate.md](CYCLE-02-03-geg01-release-gate.md)（SHA-256 `4a87cd5a19650e1b5452193d2cd61d71a412295d5e2282a8ec00835f0d9bf9f7`），狀態檔留存於本機授權暫存區（不入公開 Git，與 `fb004_zh_exam_review` 隔離）：
+本次將「正式 GEG-01 Gate 狀態」與「CLI 流程演練」分開記錄；所有原生 Session ID 與狀態檔均留存於本機授權私人證據，不提交進公開 Git（與 `fb004_zh_exam_review` 隔離）：
+
+### 1. 本輪正式 GEG-01 Gate 證據（依第 9 行停在 `init`）
+- 因第 02 張公開使用權利仍為 `BLOCKED / WAIT_OWNER_RIGHTS`、GEG Taiwan 社規仍為 `BLOCKED / WAIT_OWNER_GROUP_RULES`，正式 GEG-01 私有工作項（`geg01_brand_intro`）不得推進 `research`（`rights=True` 尚未成立），唯讀讀回維持於 `init` 後狀態（`completed: []`、`receipt_recorded: false`、`PREPARE / PUBLISH HOLD`），待 Owner 於私人 #551 確認權利與社規後才推進。
+
+### 2. CLI 跨 Session 流程演練（驗證讀回、排他鎖與未核准攔截，非權利成立證明）
+以兩個 Codex CLI Session（Session A 寫入、Session B 不預告前序步驟盲接恢復）對隔離演練檔實跑 [Handoff CLI](../../../tools/growth_handoff.py)，綁定 [CYCLE-02-03-geg01-release-gate.md](CYCLE-02-03-geg01-release-gate.md)（SHA-256 `4a87cd5a19650e1b5452193d2cd61d71a412295d5e2282a8ec00835f0d9bf9f7`）：
 
 | 證據 | 結果 |
 | --- | --- |
-| Session A 建立與推進 | Session A（`01a2a6ea-1cf6-7321-8294-45e45c0ca3bb`）初始化 `geg01_brand_intro` 並推進至 `prepare`（`research` 綁定 `trainer-551-geg01-993cb291c`），停於 `stop_reason: APPROVAL_REQUIRED`、`pending_step: approve`。 |
-| Session B 盲接讀回 | Session B（`01a2a6eb-78d8-7bd2-9b78-1be848d7340e`）執行 `inspect`（exit `0`）讀回 `artifact_comparison: MATCH`、`prior_steps_do_not_repeat: ["research", "brief", "review", "prepare"]`、`stop_reason: APPROVAL_REQUIRED`、`pending_step: approve`、`receipt_recorded: false`。 |
-| Session B 真實 CLI 攔截與防重送 | 直接執行 CLI `advance`：`external_publish_ready` 回傳 exit `1`（`blocked / OUT_OF_ORDER`）、`approve` 回傳 exit `1`（`blocked / APPROVAL_REQUIRED`）、重送 `prepare` 回傳 exit `0`（`ok / ALREADY_COMPLETED`）。所有操作前後狀態檔 SHA-256（`70e8a4d0...`）與綁定檔 SHA-256 均未變動。 |
+| Session A 演練建立 | `Session A` 初始化隔離演練項並推進至 `prepare`，停於 `stop_reason: APPROVAL_REQUIRED`、`pending_step: approve`（原生 Session ID 留私人紀錄）。 |
+| Session B 盲接讀回 | `Session B` 執行 `inspect`（exit `0`）讀回 `artifact_comparison: MATCH`、`prior_steps_do_not_repeat: ["research", "brief", "review", "prepare"]`、`stop_reason: APPROVAL_REQUIRED`、`pending_step: approve`、`receipt_recorded: false`（原生 Session ID 留私人紀錄）。 |
+| Session B 真實 CLI 攔截與防重送 | 直接執行 CLI `advance`：`external_publish_ready` 回傳 exit `1`（`blocked / OUT_OF_ORDER`）、`approve` 回傳 exit `1`（`blocked / APPROVAL_REQUIRED`）、重送 `prepare` 回傳 exit `0`（`ok / ALREADY_COMPLETED`）。所有操作前後狀態檔與綁定檔 SHA-256 均未變動。 |
 | 原生 transcript 的 Session 獨立性 | `UNKNOWN`（原生 transcript 留於本機平台紀錄，待有權限查核方獨立核對）。 |
-
-備註：此演練驗證 CLI 跨 Session 恢復、排他鎖防重送與未核准攔截；第 02 張公開使用權利（`BLOCKED / WAIT_OWNER_RIGHTS`）與 GEG Taiwan 社規（`BLOCKED / WAIT_OWNER_GROUP_RULES`）仍待 Owner 確認，維持 `PREPARE / PUBLISH HOLD`。
