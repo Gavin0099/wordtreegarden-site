@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "slice": "GE-06",
+  "status": "draft",
+  "publish_hold": true,
+  "packets": [
+    {
+      "id": "zh_exam_review",
+      "file": "packet-01-zh-exam-review.md",
+      "title": "期末國語生字／注音複習清單",
+      "role": "primary",
+      "status": "draft",
+      "publish_hold": true,
+      "owner": "trainer #551 / Muse",
+      "handoff": {
+        "status": "ready_for_review",
+        "reuse": ["V3", "REEL-03A", "REEL-03B"],
+        "rendered_assets": "not_included",
+        "owner_approval": "pending"
+      },
+      "qa": {
+        "public_guest_preview": "verified",
+        "education": "pending_review",
+        "asset_rights": "unknown",
+        "final_visual_audio": "unknown",
+        "device_print": "not_evaluated"
+      },
+      "utm_candidates": [
+        {
+          "placement": "body",
+          "status": "draft",
+          "url": "https://wordtreegarden.com/tools/chinese-worksheet/?openExternalBrowser=1&utm_source=facebook&utm_medium=social&utm_campaign=202701_fb004_candidate&utm_content=fb004_body"
+        },
+        {
+          "placement": "first_comment",
+          "status": "draft",
+          "url": "https://wordtreegarden.com/tools/chinese-worksheet/?openExternalBrowser=1&utm_source=facebook&utm_medium=social&utm_campaign=202701_fb004_candidate&utm_content=fb004_comment"
+        }
+      ]
+    },
+    {
+      "id": "en_daily_review",
+      "file": "packet-02-en-daily-review.md",
+      "title": "每日 5 分鐘國小英文聽寫／拼字複習",
+      "role": "backup",
+      "status": "draft",
+      "publish_hold": true,
+      "owner": "trainer #551 / Muse",
+      "handoff": {
+        "status": "ready_for_review",
+        "reuse": ["REEL-05A"],
+        "related_ownership": ["REEL-05B"],
+        "rendered_assets": "not_included",
+        "owner_approval": "pending"
+      },
+      "qa": {
+        "public_guest_preview": "verified",
+        "education": "pending_review",
+        "asset_rights": "unknown",
+        "final_visual_audio": "unknown",
+        "device_print": "not_evaluated"
+      },
+      "utm_candidates": [
+        {
+          "placement": "body",
+          "status": "draft",
+          "url": "https://wordtreegarden.com/tools/english-dictation/?utm_source=facebook&utm_medium=social&utm_campaign=202612_english_candidate&utm_content=english_dictation"
+        },
+        {
+          "placement": "resource",
+          "status": "draft",
+          "url": "https://wordtreegarden.com/tools/english-spelling/?utm_source=facebook&utm_medium=social&utm_campaign=202612_english_candidate&utm_content=english_spelling"
+        },
+        {
+          "placement": "resource",
+          "status": "draft",
+          "url": "https://wordtreegarden.com/tools/english-story-exam/?utm_source=facebook&utm_medium=social&utm_campaign=202612_english_candidate&utm_content=english_story_exam"
+        }
+      ]
+    }
+  ]
+}

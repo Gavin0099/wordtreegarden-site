@@ -8,6 +8,12 @@
 |---|---|
 | [GE-00 基線盤點](GE-00-baseline-inventory.md) | 固定 Site／Trainer 基線、部署與未知狀態、重複工作排除、責任與 owner-only 項目 |
 | [品牌成長策略](brand-growth-strategy.md) | 候選品牌漏斗、內容支柱對照、事實／歷史觀察／決策／假設及發布 Gate |
+| [Growth Agent Skill](../../.agents/skills/wordtreegarden-growth/SKILL.md) | GE-02：可供 Codex／Muse 使用的 Growth Skill、狀態機契約與合成 dry-run 收據 |
+| [GA4 唯讀量測與決策報表](ga4-readonly-reporting.md) | GE-03 + GE-R1：Google Analytics MCP／Data API 唯讀評估、D7 口徑統一與週報 CLI 說明 |
+| [社群增長實驗機制](social-experiments/README.md) | GE-05：4 組配對 draft-vs-draft 實驗設計、Run Sheet 與離線演練評估器 |
+| [實用教育內容工作樣本](content-packets/README.md) | GE-06：國語主方案與英文備選方案（Day 1 Reel → Day 3/4 多圖接力）及交接 manifest |
+| [非品牌搜尋需求對照](GE-R2-search-intent-audit.md) | GE-R2（遞補）：兩核心工具頁之品牌／非品牌搜尋意圖核對與 no-action 邊界 |
+| [部署與量測只讀對帳](GE-R4-deployment-measurement-reconcile.md) | GE-R4（遞補）：#130–#136 合併／部署／量測現況對帳與可重現來源歸因手順 |
 
 ## 權威來源與作業契約
 
