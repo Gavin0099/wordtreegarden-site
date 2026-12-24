@@ -38,6 +38,47 @@ export function writeLessonState(key, data, owner) {
   } catch { /* Editing remains available when browser storage is full. */ }
 }
 
+export function lessonDraftRecord(target, {cleared, source, entry, snapshot, selection = null, baseline = '', edited = true, explicitEntry}) {
+  if (cleared) return {cleared:true, ...(explicitEntry && entry ? {entry} : {}),
+    ...(target === 'worksheet' && source !== 'textbook' ? {source} : {})};
+  return {selection, baseline, source, content:snapshot(), ...(entry ? {entry} : {}), edited};
+}
+
+export function earlyLessonDraft(target, {getSource, snapshot, entry, explicitEntry, clearEditor}) {
+  let pending = null;
+  const matches = (edit, scope, {identityKey, bindingKey}) => identityKey && bindingKey &&
+    edit.identityKey === identityKey && edit.bindingKey === bindingKey &&
+    (edit.owner === undefined || edit.owner === scope.value);
+  return {
+    get edited() { return pending !== null; },
+    reset() { pending = null; },
+    save(cleared) {
+      const scope = checkedLessonScope();
+      const identity = readToolScope();
+      if (scope && pending && !matches(pending, scope, identity)) {
+        pending = null;
+        clearEditor({keepDrafts:true});
+        return;
+      }
+      const {identityKey, bindingKey} = identity;
+      pending = {identityKey, bindingKey, owner:scope?.value, cleared};
+      if (scope) writeLessonState(draftKey(target), lessonDraftRecord(target, {
+        cleared, source:getSource(), entry, snapshot, explicitEntry,
+      }), scope.value);
+    },
+    finish(draft) {
+      const edit = pending;
+      pending = null;
+      const scope = checkedLessonScope();
+      if (edit && scope) {
+        if (matches(edit, scope, readToolScope())) draft.save(edit.cleared);
+        // A different or unknown binding cannot be persisted by pagehide either.
+        else clearEditor({keepDrafts:true});
+      }
+    },
+  };
+}
+
 export function onLessonScopeCheck(handler) {
   for (const event of ['edu-family-sync-changed', 'edu-family-scope-change', 'storage', 'pageshow']) {
     window.addEventListener(event, handler);

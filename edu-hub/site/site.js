@@ -463,9 +463,14 @@ async function getAdapter(isChinese) {
 
 async function mountTool() {
   const host = document.getElementById(tool + "-tool");
-  const adapter = await getAdapter(tool === "zh").catch(() => null);
+  const [adapter, lessonSession, privateSurface] = await Promise.all([
+    getAdapter(tool === "zh"),
+    tool === "zh" ? import('/lesson-session.js') : null,
+    tool === "zh" ? import('/private-surface.js').catch(() => null) : null,
+  ]).catch(() => []);
   if (adapter && typeof adapter.mount === "function") {
-    const instance = adapter.mount(host, {mode: tool === "spelling" ? "spelling" : tool === "cards" ? "cards" : "dictation"});
+    const instance = adapter.mount(host, {mode: tool === "spelling" ? "spelling" : tool === "cards" ? "cards" : "dictation",
+      lessonSession, createPrivateSurface:privateSurface?.createPrivateSurface});
     const weekPanel = document.getElementById("week-panel");
     host.querySelector(tool === "zh" ? ".zh-editor" : ".dictation-editor").appendChild(weekPanel);
     window.EduWeek?.mount(weekPanel, tool === "zh" ? "zh" : "en", instance, host);
@@ -478,8 +483,7 @@ async function mountTool() {
         const text = sessionStorage.getItem(key);
         if (text && /^\p{Script=Han}+$/u.test(text)) {
           const input = host.querySelector("#zh-input");
-          input.value = text;
-          input.dispatchEvent(new Event("input", { bubbles: true }));
+          instance.setInitialText(text);
           sessionStorage.removeItem(key);
           input.focus();
         }
@@ -488,8 +492,7 @@ async function mountTool() {
     if (tool === "zh" && params.get("example") === "wood") {
       const input = host.querySelector("#zh-input");
       if (!input.value.trim()) {
-        input.value = "木";
-        input.dispatchEvent(new Event("input", {bubbles: true}));
+        instance.setInitialText("木");
       }
       input.focus();
     }
