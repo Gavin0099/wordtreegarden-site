@@ -300,6 +300,40 @@ console.log(JSON.stringify(window.wtgTrack.buffer[0].props));
         self.assertEqual(self.r['historical_observed'][1]['actual_utm'], {})
         self.assertEqual(self.r['historical_observed'][1]['historical_candidate_utm_content'], 'b-en-20261223')
 
+    def test_geg01_coexists_with_historical_observed_and_measure_js(self):
+        self.assertEqual(self.cli('validate', '--dry-run').returncode, 0)
+        geg = next(p for p in self.r['posts'] if p['post_id'] == 'geg01')
+        self.assertEqual((geg['variant'], geg['status'], geg['actual_url']), ('home', 'draft', 'UNKNOWN'))
+        observed = {p['post_id']: p for p in self.r['historical_observed']}
+        self.assertIn('reel02', observed)
+        self.assertIn('english_fb_unknown', observed)
+        self.assertEqual(observed['english_fb_unknown']['actual_utm'], {})
+        self.assertEqual(observed['reel02']['actual_utm']['utm_medium'], 'organic_social')
+        flags = ['--path', '/', '--source', 'facebook', '--medium', 'group',
+                 '--campaign', '202701_geg_paper', '--content', 'home']
+        built = self.cli('build', '--dry-run', *flags)
+        self.assertEqual(built.returncode, 0, built.stderr)
+        url = json.loads(built.stdout)['url']
+        audited = self.cli('audit-url', '--url', url)
+        self.assertEqual(audited.returncode, 0, audited.stderr)
+        audit = json.loads(audited.stdout)
+        expected = {'utm_source': 'facebook', 'utm_medium': 'group',
+                    'utm_campaign': '202701_geg_paper', 'utm_content': 'home'}
+        self.assertEqual(audit['kept'], expected)
+        self.assertEqual(audit['missing'], [])
+        self.assertEqual(audit['dropped'], [])
+        self.assertEqual(self.vm(url), expected)
+        old = flags.copy(); old[old.index('202701_geg_paper')] = '202701_geg_teacher'
+        rejected = self.cli('build', '--dry-run', *old)
+        self.assertNotEqual(rejected.returncode, 0)
+        self.assertEqual(json.loads(rejected.stderr)['error'], 'suspicious identifier')
+        old_url = url.replace('202701_geg_paper', '202701_geg_teacher')
+        old_result = self.cli('audit-url', '--url', old_url)
+        self.assertEqual(old_result.returncode, 0, old_result.stderr)
+        old_audit = json.loads(old_result.stdout)
+        self.assertEqual(old_audit['kept']['utm_campaign'], '202701_geg_teacher')
+        self.assertEqual(old_audit['kept'], self.vm(old_url))
+
     def test_observed_flags_strict_and_types(self):
         for field in ('compliant', 'generatable'):
             for value in (True, 0, None, 'missing'):
