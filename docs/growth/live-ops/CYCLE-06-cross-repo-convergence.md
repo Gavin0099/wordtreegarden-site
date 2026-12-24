@@ -2,7 +2,7 @@
 
 2026-12-24，[PR #139](https://github.com/Gavin0099/wordtreegarden-site/pull/139) 合併至 `wordtreegarden-site` `main`，合併提交為 `27783b84ca34fbfc34f6aea7e2703086cff23914`。從該次合併起，[Growth 入口 `docs/growth/README.md`](../README.md)與[品牌策略 `docs/growth/brand-growth-strategy.md`](../brand-growth-strategy.md)共同構成唯一的品牌成長策略權威（canonical）。策略檔中合併前的「候選」措辭依此合併紀錄解讀。
 
-`english-vocab-trainer` 已於 2026-12-24 15:20:04（UTC+8）透過 [Trainer PR #616](https://github.com/Gavin0099/english-vocab-trainer/pull/616) 合併至 `main`（合併提交 `9b8490bb`），將 `docs/growth/social-growth-strategy.md` 改為指向官網 canonical 的短 pointer，並保留既有歷史與私人資料；遷移前 2026-12-16 完整策略快照固定保留於 [`5fe47292`](https://github.com/Gavin0099/english-vocab-trainer/blob/5fe47292e60a1bcc50e2c71b9d9fde8732809b17/docs/growth/social-growth-strategy.md)（讀取需 Trainer repo 權限；`e9d44fa5` 為更早歷史參考）。無需再另開重複 pointer PR。回退順序以[權威入口的回退段落](../README.md#回退)為準。
+`english-vocab-trainer` 已於 2026-12-24 15:20:04（UTC+8）透過 [Trainer PR #616](https://github.com/Gavin0099/english-vocab-trainer/pull/616) 合併至 `main`（合併提交 `9b8490bb`），在 `docs/growth/social-growth-strategy.md` 檔首加上指向官網 canonical 的說明，並保留原文與既有歷史／私人資料；遷移前 2026-12-16 完整策略快照固定保留於 [`5fe47292`](https://github.com/Gavin0099/english-vocab-trainer/blob/5fe47292e60a1bcc50e2c71b9d9fde8732809b17/docs/growth/social-growth-strategy.md)（讀取需 Trainer repo 權限；`e9d44fa5` 為更早歷史參考）。無需再另開重複 pointer PR。回退順序以[權威入口的回退段落](../README.md#回退)為準。
 
 ## 工作分工
 

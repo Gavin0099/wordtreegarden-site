@@ -33,7 +33,7 @@
 
 [PR #139](https://github.com/Gavin0099/wordtreegarden-site/pull/139) 已於 2026-12-24 合併；核對時 Site main 為 `27783b84ca34fbfc34f6aea7e2703086cff23914`。該 merge event 使 Site main 的策略取代 Trainer 舊策略成為 canonical。策略文件保留合併前的「候選」文字，權威狀態以此合併紀錄為準。
 
-Trainer 舊檔已於 2026-12-24 15:20:04（UTC+8）透過 [Trainer PR #616](https://github.com/Gavin0099/english-vocab-trainer/pull/616) 合併至 `main`（`9b8490bb`）改為短 pointer，遷移前完整歷史策略固定保留於快照 `5fe47292e60a1bcc50e2c71b9d9fde8732809b17`（不取代上列較早的 `e9d44fa5` 參考）。#551 繼續是唯一社群執行與發布證據台帳；詳見 [CYCLE-06](live-ops/CYCLE-06-cross-repo-convergence.md)。
+Trainer 舊檔已於 2026-12-24 15:20:04（UTC+8）透過 [Trainer PR #616](https://github.com/Gavin0099/english-vocab-trainer/pull/616) 合併至 `main`（`9b8490bb`），在舊策略檔首加上指向官網 canonical 的說明並保留原文；遷移前完整歷史策略固定保留於快照 `5fe47292e60a1bcc50e2c71b9d9fde8732809b17`（不取代上列較早的 `e9d44fa5` 參考）。#551 繼續是唯一社群執行與發布證據台帳；詳見 [CYCLE-06](live-ops/CYCLE-06-cross-repo-convergence.md)。
 
 ### 回退
 
