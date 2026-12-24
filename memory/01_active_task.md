@@ -8,4 +8,4 @@
 
 - Update this file when task state changes.
 
-- 工具頁按需載入大資料 <!-- memory_record_projection:active-task-summary:5ad23a5fd82e71b5eddac9a695c64178e3db168f32006781be9856904c2dab15 -->
+- 通用搜尋字文案 <!-- memory_record_projection:active-task-summary:20e86bc7ef2c2b1e5183320732e91cb752e907575fe5582c860665e07bd5d51f -->
