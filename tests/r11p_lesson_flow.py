@@ -457,6 +457,8 @@ def management_json_and_scope(browser, base):
             if case == 'logout':
                 page.evaluate("sessionStorage.removeItem('edu-family-scope-v1'); sessionStorage.removeItem('test-verified')")
             page.goto(base + '/tools/chinese-worksheet/')
+            # The empty editor appears before the transfer is judged; its message marks the decision.
+            expect(page.locator('.zh-source-status')).to_contain_text('請回到教材管理重新選課')
             expect(page.locator('#zh-input')).to_have_value('')
             assert page.evaluate("sessionStorage.getItem('edu-lesson-tool-transfer-v1')") is None
             page.goto(base + '/workbench/?materials=1#curriculum-management')

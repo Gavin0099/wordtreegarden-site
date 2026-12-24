@@ -322,10 +322,13 @@ def page_metadata(page, route, origin, static):
     policy = f'<meta http-equiv="Content-Security-Policy" content="{escape(PUBLIC_CSP if origin else CSP, quote=True)}">\n' if static else ""
     referrer = '<meta name="referrer" content="no-referrer">\n' if static else ""
     hero_preload = '<link rel="preload" as="image" href="/assets/garden-hero.webp" fetchpriority="high">\n' if not route else ""
+    # The worksheet editor waits for these modules, so fetch them alongside its deferred scripts.
+    worksheet_modules = "".join(f'<link rel="modulepreload" href="/{name}.js">\n' for name in
+                                ("lesson-transfer", "lesson-session", "private-surface")) if route == "tools/chinese-worksheet" else ""
     return (f'<title>{escape(page.title)}</title>\n'
             f'<meta name="description" content="{escape(page.description, quote=True)}">\n'
             f'<meta name="robots" content="{robots}">\n'
-            f'{verification}{hero_preload}'
+            f'{verification}{hero_preload}{worksheet_modules}'
             '<link rel="icon" href="/assets/brand-mark.svg" type="image/svg+xml">\n'
             '<link rel="apple-touch-icon" href="/assets/brand-180.png">\n'
             '<link rel="manifest" href="/assets/brand.webmanifest">\n'

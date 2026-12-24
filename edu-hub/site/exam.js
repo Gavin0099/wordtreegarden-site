@@ -6,7 +6,7 @@ import { convertSingleCharsToPhrases, PHRASE_READINGS } from '/common-words.js';
 import { createPrivateSurface } from '/private-surface.js';
 import { retestId, recordWrongItems, markMasteredItems, readRetestBankResult, toExamLines } from '/retest-store.js';
 import { addLessonShare, examSeed, mountLessonHandoff, privateLessonMessage, takeLessonHandoff } from '/lesson-handoff.js';
-import { draftKey, readLessonState } from '/lesson-session.js';
+import { draftKey, earlyLessonDraft, readLessonState } from '/lesson-session.js';
 
 const $ = id => document.getElementById(id);
 const blocked = reason => window.wtgToolStep?.('generate_blocked', reason);
@@ -491,14 +491,24 @@ const context = mountContextExam({
 });
 picker.addEventListener('change', () => { sourceRevision++; if (!context.active()) { convertRevision++; clearConversionUndo(); } summary.replaceChildren(); });
 let appliedLesson = null, tabDraft = null;
+const examDraftContent = () => ({words:$('words').value, type:$('type').value, photoEntries});
+const examDraftSource = () => sourceButtons.find(b => b.getAttribute('aria-pressed') === 'true')?.dataset.source;
+const hasExamDraftContent = () => !!$('words').value || $('type').value !== 'character';
+const earlyDraft = earlyLessonDraft('exam', {
+  getSource:examDraftSource, snapshot:examDraftContent, clearEditor:clearFamilyEditor,
+});
+function saveEditorDraft(cleared) {
+  if (tabDraft) tabDraft.save(cleared);
+  else earlyDraft.save(cleared);
+}
 $('words').addEventListener('input', () => {
   appliedLesson = null;
   handoffAnswer = false;
   privateLessonNote.hidden = activeSource !== 'custom' || !$('words').value;
   context.applyLesson(null);
-  tabDraft?.save(!$('words').value);
+  saveEditorDraft(!$('words').value);
 });
-$('type').addEventListener('input', () => tabDraft?.save());
+$('type').addEventListener('input', () => saveEditorDraft(!hasExamDraftContent()));
 picker.addEventListener('lesson-edition-change', () => {
   context.applyLesson(null);
   if (context.active()) return;
@@ -731,6 +741,7 @@ async function receiveWorksheetTransfer(scope, isEditing, openPicker, initialSou
   return false;
 }
 function clearFamilyEditor({keepDrafts = false} = {}) {
+  earlyDraft.reset();
   // Drafts are owned by their scope and are never restored for another one; the surface keeps them.
   if (!keepDrafts) for (const key of ['edu-lesson-draft-v1-exam', 'edu-context-exam-draft-v1']) {
     try {
@@ -924,16 +935,20 @@ else if (!initialPicker) markSource('custom');
 
 const initializeDraft = (async () => {
   const initial = sourceRevision;
-  let editing = false;
-  const noteInput = event => { if (event.isTrusted) editing = true; };
+  let editing = false, editorEdited = false;
+  const noteInput = event => {
+    if (event.target === $('words') || event.target === $('type')) editorEdited = true;
+    if (event.isTrusted || editorEdited) editing = true;
+  };
   const form = document.querySelector('.editor');
   form.addEventListener('input', noteInput, true);
   try {
-    const [{checkedLessonScope, consumeLessonForTool}, {receiveLesson, lessonDraft, reportInterruptedLesson}] = await Promise.all([
+    const [{consumeLessonForTool}, {receiveLesson, lessonDraft, reportInterruptedLesson}] = await Promise.all([
       import('/lesson-transfer.js'), import('/lesson-receiver.js')]);
     const transfer = await consumeLessonForTool('exam', {defer:true});
     const interrupted = () => reportInterruptedLesson(transfer, $('status'));
     await window.EduFamilyLearning?.ready;
+    surface.check();
     // A source tapped before this point must still get its draft and lesson summary.
     if (scopeTransitioned() && !editorScopeValid()) return interrupted();
     const initialScope = checkedLessonScope() ?? {ok:false};
@@ -947,10 +962,10 @@ const initializeDraft = (async () => {
           const {resolved} = await resolveExamReadings(Array.from(prompts.join(''), char => ({char, zhuyin:''})));
           return resolved.every(item => item.zhuyin) && formatExamWords(prompts, resolved) === $('words').value;
         }),
-      getSource:() => sourceButtons.find(b => b.getAttribute('aria-pressed') === 'true')?.dataset.source,
+      getSource:examDraftSource, hasContent:hasExamDraftContent,
       setCustom:() => openSource('custom'), clearPicker:() => pickerApi?.clearSelection(),
       clearFamilyEditor, sourceRevision:() => sourceRevision, editRevision:() => editRevision,
-      snapshot:() => ({words:$('words').value, type:$('type').value, photoEntries}),
+      snapshot:examDraftContent,
       legacyEdited:(content, baseline) => content.words !== baseline || content.type !== 'character',
       load(content, baseline) {
         if (content === null) content = {words:'', type:'character', photoEntries:null};
@@ -966,16 +981,19 @@ const initializeDraft = (async () => {
         editRevision++; invalidate();
         return true;
       }});
-    const worksheetApplied = initial === sourceRevision && await receiveWorksheetTransfer(initialScope, () => editing, openPicker, initial);
+    const editedEarly = earlyDraft.edited;
+    earlyDraft.finish(tabDraft);
+    const worksheetApplied = initial === sourceRevision && await receiveWorksheetTransfer(initialScope, () => editing || editedEarly, openPicker, initial);
     const afterTransfer = checkedLessonScope() ?? {ok:false};
     if ((initialScope.ok || afterTransfer.ok) && !sameScope(initialScope, afterTransfer)) return interrupted();
     if (scopeTransitioned() && !editorScopeValid()) return interrupted();
-    if (initial !== sourceRevision || (transfer.reason === 'empty' && (editing || worksheetApplied))) {
+    if (initial !== sourceRevision || (transfer.reason === 'empty' && (editing || editedEarly || worksheetApplied))) {
       tabDraft.finishInitialization();
       return interrupted();
     }
     if (incomingHandoff && transfer.reason === 'empty' && !editing) await tabDraft.restore(readLessonState(draftKey('exam')));
-    else await receiveLesson(transfer, {card:summary, openPicker, draft:tabDraft, restoreDraft:!editing,
+    else await receiveLesson(transfer, {card:summary, openPicker, draft:tabDraft, restoreDraft:!editing && !editedEarly,
+      editorEdited:() => editedEarly || editorEdited,
       status:$('status'), editor:$('words'), sourceRevision:() => sourceRevision,
       async apply(material, current) {
         const ok = await applyLesson(material.text, {...material, current}, true);
