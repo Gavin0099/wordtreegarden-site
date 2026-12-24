@@ -232,7 +232,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=root)) as se
 
             page.goto(base + '/account/#backup')
             page.locator('.week-backup summary').click()
-            page.wait_for_function('typeof ReadingProgress !== "undefined" && !!window.ReadingLocalProgress')
+            page.wait_for_function('() => typeof ReadingProgress !== "undefined" && !!window.ReadingLocalProgress')
             with page.expect_download() as download:
                 page.locator('[data-family-export]').click()
             backup = json.loads(download.value.path().read_text(encoding='utf-8'))
@@ -264,7 +264,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=root)) as se
 
             page.goto(base + '/account/#backup')
             page.locator('.week-backup summary').click()
-            page.wait_for_function('typeof ReadingProgress !== "undefined" && !!window.ReadingLocalProgress')
+            page.wait_for_function('() => typeof ReadingProgress !== "undefined" && !!window.ReadingLocalProgress')
             backup['reading'][slug] = {**json.loads(original), 'active': 1}
             page.locator('[data-import]').set_input_files({
                 'name': 'reading-fixture.json', 'mimeType': 'application/json',

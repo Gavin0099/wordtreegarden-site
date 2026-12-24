@@ -111,7 +111,7 @@ def check_indexed_stroke_packs(browser, base):
         page.on('request', lambda request: requests.append(request.url)
                 if '/stroke-data/catalog-' in request.url and request.url.endswith('.json') else None)
         page.goto(base + '/zh-worksheet/index.html')
-        page.wait_for_function('window.prepareWorksheetStrokes && window.WORKSHEET_STROKE_INDEX.locations')
+        page.wait_for_function('() => window.prepareWorksheetStrokes && window.WORKSHEET_STROKE_INDEX.locations')
         page.evaluate("window.prepareWorksheetStrokes('山木水')")
         requests.clear()
         expected = page.evaluate("""() => {
@@ -145,7 +145,7 @@ def check_stroke_pack_order_and_limit(browser, base):
     with browser.new_context(locale='zh-TW') as ctx:
         page = ctx.new_page()
         page.goto(base + '/zh-worksheet/index.html')
-        page.wait_for_function('window.prepareWorksheetStrokes && window.WORKSHEET_STROKE_INDEX.locations')
+        page.wait_for_function('() => window.prepareWorksheetStrokes && window.WORKSHEET_STROKE_INDEX.locations')
         result = page.evaluate("""async () => {
           const i = window.WORKSHEET_STROKE_INDEX;
           await window.prepareWorksheetStrokes(i.starter);

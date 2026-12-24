@@ -202,7 +202,7 @@ try:
         # Pageview keeps the path and valid UTM only; everything else in the URL is dropped.
         page.goto(base + '/?utm_source=line&utm_medium=social&utm_campaign=202701_grade1_exam&utm_content=home'
                   '&code=SECRETCODE&family=FAMILYID&child=%E5%B0%8F%E6%98%8E#CHILDNAME', wait_until='load')
-        page.wait_for_function('window.wtgTrack && window.wtgTrack.enabled === true')
+        page.wait_for_function('() => window.wtgTrack && window.wtgTrack.enabled === true')
         (view,) = events(page)
         assert view == {**view, 'name': 'pageview', 'path': '/', 'props': {'route': 'home', 'utm_source': 'line', 'utm_medium': 'social', 'utm_campaign': '202701_grade1_exam', 'utm_content': 'home'}}, view
         page.goto(base + '/resources/?utm_source=%E5%B0%8F%E6%98%8E&utm_medium=social&utm_campaign=Ms.Wang+class&utm_content=x', wait_until='load')
@@ -280,7 +280,7 @@ try:
         assert page.locator('link[rel=canonical]').get_attribute('href') == 'https://wordtreegarden.com/tools/chinese-exam/'
         page.evaluate("Object.defineProperty(navigator, 'share', {value: async () => { throw new DOMException('cancel', 'AbortError'); }})")
         page.locator('.public-share button').click()
-        page.wait_for_function("window.__wtgEvents.at(-1).props.outcome === 'cancelled'")
+        page.wait_for_function("() => window.__wtgEvents.at(-1).props.outcome === 'cancelled'")
         # The one-click retest from the answers and the saved review bank use the same source.
         page.locator('#answers').click()
         page.locator('#retest-panel .retest-item input').first.check()
@@ -302,7 +302,7 @@ try:
         expect(page.locator('#zh-download')).to_be_enabled(timeout=60000)
         with page.expect_download(timeout=100000):
             page.locator('#zh-download').click()
-        page.wait_for_function("window.__wtgEvents.some(e => e.name === 'pdf_saved')", timeout=30000)
+        page.wait_for_function("() => window.__wtgEvents.some(e => e.name === 'pdf_saved')", timeout=30000)
         assert [(e['name'], e['props']) for e in events(page)[1:]] == [
             ('tool_start', {'tool': 'zh_worksheet', 'via': 'typed'}),
             ('tool_generate', {'tool': 'zh_worksheet'}), ('pdf_saved', {'tool': 'zh_worksheet'})], events(page)
@@ -376,7 +376,7 @@ try:
         for code, (target, content) in redirects.items():
             page.goto(base + f'/q/{code}/')
             page.wait_for_url(re.compile(re.escape(base + target) + r'\?'), timeout=10000)
-            page.wait_for_function("window.__wtgEvents.some(e => e.name === 'pageview')")
+            page.wait_for_function("() => window.__wtgEvents.some(e => e.name === 'pageview')")
             assert events(page)[0]['props'] | {'route': None} == {'route': None, 'utm_source': 'print', 'utm_medium': 'qr', 'utm_campaign': 'worksheet_footer', 'utm_content': content}, (code, events(page))
 
         # Do Not Track / Global Privacy Control: dispatcher present but inert during the new actions.

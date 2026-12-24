@@ -97,7 +97,7 @@ def press_disabled(page, button):
 def worksheet(page, base):
     page.goto(base + WORKSHEET + '?probe=' + MARKER)
     editor, generate = page.locator('#zh-input'), page.locator('#zh-generate')
-    page.wait_for_function("document.querySelector('.zh-engine')?.contentWindow?.worksheetStrokeCatalogReady?.()")
+    page.wait_for_function("() => document.querySelector('.zh-engine')?.contentWindow?.worksheetStrokeCatalogReady?.()")
     expect(page.locator('#zh-count')).to_contain_text('0 /')
     steps(page, tool='zh_worksheet')
     press_disabled(page, generate)

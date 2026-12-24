@@ -136,7 +136,7 @@ def mobile_print_lifecycle(page, base):
     page.evaluate('window.fixtureRefresh()')
     page.goto(base + '/tools/chinese-worksheet/')
     wait_state(page, "s.phase === 'ready' && s.enabled")
-    page.wait_for_function("typeof document.querySelector('.zh-engine')?.contentWindow?.renderSheets === 'function'")
+    page.wait_for_function("() => typeof document.querySelector('.zh-engine')?.contentWindow?.renderSheets === 'function'")
     page.locator('#zh-input').fill('山水')
     page.locator('#zh-generate').click()
     expect(page.locator('#zh-print')).to_be_enabled(timeout=60000)
@@ -182,7 +182,7 @@ def scenario(page, base, number, context):
     if number == 11:
         exam(page)
         page.locator('#words').fill('draft')
-        page.wait_for_function("sessionStorage.getItem('edu-lesson-draft-v1-exam')?.includes('draft')")
+        page.wait_for_function("() => sessionStorage.getItem('edu-lesson-draft-v1-exam')?.includes('draft')")
         page.clock.fast_forward(21000)
         page.evaluate("Object.defineProperty(document, 'visibilityState', {value:'visible', configurable:true}); document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new StorageEvent('storage', {key:'write-practice-auth:' + " + json.dumps(PROJECT) + "}));")
         assert page.evaluate("EduFamilySync.getToolIdentity().status") == 'refreshing'
@@ -238,7 +238,7 @@ def scenario(page, base, number, context):
     if number == 9:
         exam(page)
         page.locator('#words').fill('草稿 ㄘㄠˇ ㄍㄠˇ')
-        page.wait_for_function("sessionStorage.getItem('edu-lesson-draft-v1-exam')?.includes('草稿')")
+        page.wait_for_function("() => sessionStorage.getItem('edu-lesson-draft-v1-exam')?.includes('草稿')")
         page.clock.fast_forward(21000)
         assert page.evaluate("JSON.parse(sessionStorage.getItem('edu-family-scope-v1')).expires * 1000 <= Date.now()")
         expect(page.locator('html')).not_to_have_class(re.compile(r'\bprivate-visible\b'))
