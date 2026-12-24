@@ -6,6 +6,8 @@ from r11ux_curriculum_private_helper import loopback
 
 IPHONE_UA = ('Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 '
              '(KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1')
+ANDROID_UA = ('Mozilla/5.0 (Linux; Android 14; Pixel 8; wv) AppleWebKit/537.36 '
+              '(KHTML, like Gecko) Version/4.0 Chrome/131.0.0.0 Mobile Safari/537.36')
 
 
 def verify(data, count):
@@ -64,42 +66,53 @@ with loopback(Path(sys.argv[1]).resolve()) as base, sync_playwright() as pw:
             verify(bytes(data), count)
         page.close()
 
-    line = browser.new_page(viewport={'width': 390, 'height': 844}, user_agent=IPHONE_UA + ' Line/15.20.0')
-    line.add_init_script("""Object.defineProperty(navigator, 'clipboard', {
+    for app, user_agent in (
+        ('LINE', IPHONE_UA + ' Line/15.20.0'),
+        ('Facebook', IPHONE_UA + ' [FBAN/FBIOS;FBAV/400.0]'),
+        ('Facebook', ANDROID_UA + ' [FB_IAB/FB4A;FBAV/400.0]'),
+        ('Instagram', IPHONE_UA + ' Instagram 300.0'),
+    ):
+        line = browser.new_page(viewport={'width': 390, 'height': 844}, user_agent=user_agent)
+        line.add_init_script("""Object.defineProperty(navigator, 'clipboard', {
         value: {writeText: async () => { throw new Error('Mock unavailable clipboard'); }}
     });""")
-    for route, buttons in (
-        ('/tools/chinese-worksheet/', ('#zh-download', '#zh-print')),
-        ('/tools/chinese-exam/', ('#print',)),
-    ):
-        line.goto(base + route + '?test=local-draft#main')
-        if len(buttons) == 2:
-            line.locator('#zh-input').fill('日月')
-            line.locator('#zh-generate').click()
-        else:
-            line.locator('#exam-example').click()
-            line.locator('#generate').click()
-        guide = line.locator('[data-inapp-print-hint]')
-        expect(guide).to_have_count(0)
-        for selector in buttons:
-            button = line.locator(selector)
-            expect(button).to_be_enabled(timeout=60000)
-            button.evaluate("node => node.addEventListener('click', () => { window.outputHandlerRan = true; })")
-            button.click()
-            expect(guide).to_have_count(1)
-            expect(guide).to_be_focused()
-            expect(guide.get_by_role('link')).to_have_attribute('href', base + route + '?openExternalBrowser=1')
-            assert not line.evaluate('window.outputHandlerRan')
-        guide.get_by_role('button', name='複製網址').click()
-        expect(guide.get_by_role('textbox')).to_be_visible()
-        expect(guide.get_by_role('textbox')).to_have_value(base + route)
-        line.emulate_media(media='print')
-        expect(guide).to_be_hidden()
-        line.emulate_media(media='screen')
-        guide.get_by_role('button', name='關閉').click()
-        expect(guide).to_have_count(0)
-        expect(line.locator(buttons[-1])).to_be_focused()
-    line.close()
+        for route, buttons in (
+            ('/tools/chinese-worksheet/', ('#zh-download', '#zh-print')),
+            ('/tools/chinese-exam/', ('#print',)),
+        ):
+            line.goto(base + route + '?test=local-draft#main')
+            if len(buttons) == 2:
+                line.locator('#zh-input').fill('日月')
+                line.locator('#zh-generate').click()
+            else:
+                line.locator('#exam-example').click()
+                line.locator('#generate').click()
+            guide = line.locator('[data-inapp-print-hint]')
+            expect(guide).to_have_count(0)
+            for selector in buttons:
+                button = line.locator(selector)
+                expect(button).to_be_enabled(timeout=60000)
+                button.evaluate("node => node.addEventListener('click', () => { window.outputHandlerRan = true; })")
+                button.click()
+                expect(guide).to_have_count(1)
+                expect(guide).to_be_focused()
+                if app == 'LINE':
+                    expect(guide.get_by_role('link')).to_have_attribute('href', base + route + '?openExternalBrowser=1')
+                else:
+                    # These apps offer no link that leaves them, so only the menu steps and copying apply.
+                    expect(guide.get_by_role('link')).to_have_count(0)
+                    expect(guide).to_contain_text(app + ' 內建瀏覽器不能列印或儲存 PDF')
+                assert not line.evaluate('window.outputHandlerRan')
+            guide.get_by_role('button', name='複製網址').click()
+            expect(guide.get_by_role('textbox')).to_be_visible()
+            expect(guide.get_by_role('textbox')).to_have_value(base + route)
+            line.emulate_media(media='print')
+            expect(guide).to_be_hidden()
+            line.emulate_media(media='screen')
+            guide.get_by_role('button', name='關閉').click()
+            expect(guide).to_have_count(0)
+            expect(line.locator(buttons[-1])).to_be_focused()
+        line.close()
 
     chrome = browser.new_page(user_agent=IPHONE_UA.replace('Version/17.5', 'CriOS/131.0.0.0'))
     chrome.add_init_script('window.print = () => { window.printRequested = true; };')
@@ -111,4 +124,4 @@ with loopback(Path(sys.argv[1]).resolve()) as base, sync_playwright() as pw:
     expect(chrome.locator('[data-inapp-print-hint]')).to_have_count(0)
     chrome.close()
     browser.close()
-print('PASS multi-page PDF, mobile fallback and iOS LINE external-browser guide')
+print('PASS multi-page PDF, mobile fallback and LINE, Facebook and Instagram browser guides')

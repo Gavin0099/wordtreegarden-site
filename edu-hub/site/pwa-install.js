@@ -21,7 +21,9 @@
       card.style.cssText = 'margin:.5rem auto;padding:.75rem;max-width:40rem;border:1px solid #d8b25c;border-radius:12px;background:#fff8e8';
       const text = document.createElement('p');
       text.style.margin = '0 0 .5rem';
-      text.textContent = printButton
+      text.textContent = printButton && inApp !== 'LINE'
+        ? `${inApp} 內建瀏覽器不能列印或儲存 PDF。請點畫面角落的「⋯」選單，選「在瀏覽器中開啟」，或複製網址貼到 Safari 或 Chrome。切換後請重新選課或貼上內容。`
+        : printButton
         ? '請用 Safari 或 Chrome 重新開啟工具後列印或儲存 PDF。若仍停在 LINE，請從 LINE 選單開啟外部瀏覽器，或複製網址。切換後請重新選課或貼上內容。'
         : `你正在使用 ${inApp} 內建瀏覽器。不同瀏覽器的訪客進度可能不互通。可在選單選「在瀏覽器中開啟」，或複製網址貼到 Safari 或 Chrome。`;
       card.append(text);
@@ -62,8 +64,8 @@
       card.dataset.inappBrowserHint = '';
       main.prepend(card);
     }
-    if (inApp === 'LINE' && ios) {
-      // Handle both export actions before invoking APIs that LINE may block.
+    if (inApp !== 'LINE' || ios) {
+      // Handle both export actions before invoking APIs that in-app browsers block or silently ignore.
       document.addEventListener('click', event => {
         const button = event.target.closest?.('button[data-line-output]:enabled');
         const actions = button?.closest('[data-line-output-actions]');

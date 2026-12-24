@@ -16,6 +16,7 @@ IOS = ('Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) '
        'AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1')
 AGENTS = {'chrome': None, 'safari': IOS, 'line': IOS + ' Line/15.20.0',
           'facebook': IOS + ' FBAN/FBIOS FBAV/400'}
+IN_APP = ('line', 'facebook')
 EXAM = '/tools/chinese-exam/'
 WORKSHEET = '/tools/chinese-worksheet/'
 EXAM_RENDERED = '#pages .sheet h2'
@@ -133,12 +134,12 @@ def install_catalog(context, catalog):
 def observe_output(page, path, agent, records):
     if path == EXAM:
         act(page.locator('#print'), records, '列印')
-        if agent != 'line':
+        if agent not in IN_APP:
             assert page.evaluate('window.testPrintCalled === true')
             return 'window.print'
     else:
         button = page.locator('#zh-download')
-        if agent != 'line':
+        if agent not in IN_APP:
             with page.expect_download(timeout=10000) as download:
                 act(button, records, '下載 PDF')
             assert Path(download.value.path()).read_bytes().startswith(b'%PDF-')
