@@ -14,4 +14,6 @@ Day 1 Reel 引出一個可執行的小步驟；Day 3/4 多圖以清單或方法�
 - [英文每日複習備選方案](packet-02-en-daily-review.md)
 - [交接 manifest](packet-manifest.json)
 
+**發文連結一律由 `tools/utm_registry.py build` 產生。** #551 舊格式 `utm_medium=organic_social`、`utm_campaign=wtg_parent_pilot01` 會被網站濾掉，不要再使用。內容代碼只能用小寫英文、數字與底線，`b-en-20261223` 這類連字號也會被濾掉。
+
 離線核對：`python -m unittest tests/test_content_packets.py -v`。候選 URL 由 `python tools/utm_registry.py build --dry-run --path <路徑> --source facebook --medium social --campaign <活動> --content <內容>` 生成；由執行者在發布前重新確認 registry 與目標頁。測試不代替教育、權利、視覺、真機或 Owner 審查。

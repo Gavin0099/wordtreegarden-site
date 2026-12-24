@@ -56,7 +56,8 @@ Site 目前五個 Skill 是 `wordtreegarden-context-exam`、`wordtreegarden-desi
 - 入口索引是 [Growth 文件目錄](README.md)。策略候選為 [品牌成長策略](brand-growth-strategy.md)。
 - 量測沿用 [GA4 事件字典與探索設定](../plans/GROW-MEASURE-dictionary.md)、[前後比較模板](../measurement/before-after-template.md) 與 [UTM registry](../../edu-hub/utm-links.json)。
 - 視覺沿用 [設計系統 Skill](../../.agents/skills/wordtreegarden-design-system/SKILL.md) 及 [社群圖卡規範](../../.agents/skills/wordtreegarden-design-system/references/social-cards.md)。
-- 網站量測由 [`measure.js`](../../edu-hub/site/measure.js) 實作。base main `e07f9057` 的 registry 未列入 `reel01`、`reel02` 與 `202701_xiaoyi_brand`；本候選 registry 保留 `reel02`，並列出歷史 `reel01` 與家長社團 campaign `202701_xiaoyi_brand`，三者實際 URL 均為 `UNKNOWN`。`reel01` 未指定 campaign 或參數；家長社團僅作歷史 campaign，未推測來源、媒介與落地頁。[#24 R3](https://github.com/Gavin0099/wordtreegarden-site/issues/24#issuecomment-8000520193) 記載家長社團 campaign；#551 交接回報 `reel02` 已發布，完整落地 URL 與實際歸因仍需核對。
+- 網站量測由 [`measure.js`](../../edu-hub/site/measure.js) 實作。base main `e07f9057` 的 registry 未列入 `reel01`、`reel02` 與 `202701_xiaoyi_brand`；本候選 registry 保留 `reel02`，並列出歷史 `reel01` 與家長社團 campaign `202701_xiaoyi_brand`，三者實際 URL 均為 `UNKNOWN`。`reel01` 未指定 campaign 或參數；家長社團僅作歷史 campaign，未推測來源、媒介與落地頁。[#24 R3](https://github.com/Gavin0099/wordtreegarden-site/issues/24#issuecomment-8000520193) 記載家長社團 campaign；#551 交接回報 `reel02` 已發布。
+- **2026-12-24 查看公開貼文。** `reel02` 直達國字練習紙，但使用 `utm_medium=organic_social` 與 `utm_campaign=wtg_parent_pilot01`。網站只接受已核准的媒介，以及 `YYYYMM_` 開頭的活動代碼，所以送到 GA4 時這兩項會被移除，只剩 `utm_source=facebook` 與 `utm_content=reel02`。英文貼文連到首頁，沒有帶任何代碼，無法歸因。registry 只收符合規則的網址，因此兩者的 `actual_url` 維持 `UNKNOWN`，不補登不合規的值。
 
 ## Ownership 邊界
 
