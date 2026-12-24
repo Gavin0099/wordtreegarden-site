@@ -1,0 +1,7 @@
+# 100% synthetic; not GA4 data
+# Start date: 20261225
+# End date: 20261231
+Campaign,Source,Medium,Content,Landing,Device,Step,Active users
+synthetic,facebook,group,demo,/,mobile,1. entry,200
+synthetic,facebook,group,demo,/,mobile,2. tool,100
+synthetic,facebook,group,demo,/,mobile,3. generate,50

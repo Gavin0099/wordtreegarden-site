@@ -161,6 +161,18 @@ def validate(registry):
                 require(type(c['historical_only']) is bool, 'invalid historical flag')
                 if c['historical_only']:
                     require(c['links'] == [] and c.get('actual_url') == 'UNKNOWN', 'invalid historical campaign')
+        observed = registry.get('historical_observed', [])
+        require(isinstance(observed, list), 'invalid historical observations')
+        for record in observed:
+            require(isinstance(record, dict) and record.get('compliant') is False and
+                    record.get('generatable') is False and isinstance(record.get('actual_url'), str) and
+                    isinstance(record.get('post_id'), str) and isinstance(record.get('landing'), str) and
+                    isinstance(record.get('actual_utm'), dict) and
+                    all(isinstance(k, str) and isinstance(v, str) for k, v in record['actual_utm'].items()) and
+                    isinstance(record.get('evidence'), str) and bool(record['evidence']),
+                    'invalid historical observation')
+            if 'historical_candidate_utm_content' in record:
+                require(isinstance(record['historical_candidate_utm_content'], str), 'invalid historical candidate')
         historical_ids = set()
         for record in registry.get('historical_posts', []):
             require(set(record) == {'post_id', 'actual_url'} and record['actual_url'] == 'UNKNOWN', 'invalid historical post')
@@ -267,8 +279,48 @@ def lint_files(registry, files):
                 and not h.urls and not h.scripts, 'invalid QR redirect')
 
 
+UTM_KEYS = ('utm_source', 'utm_medium', 'utm_campaign', 'utm_content')
+# Runtime rules mirror measure.js and deliberately omit candidate-only constraints.
+MEASURE_RULES = {
+    'utm_source': frozenset({'site_share', 'line', 'line_openchat', 'facebook', 'teacher', 'print', 'ios_app'}),
+    'utm_medium': frozenset({'share_button', 'social', 'community', 'group', 'referral', 'qr', 'app'}),
+    'utm_campaign': re.compile(r'(?:share|teacher_share|worksheet_footer|app_link|20[0-9]{4}_[a-z0-9_]{1,30})\Z'),
+    'utm_content': CONTENT,
+}
+MEASURE_ARTICLE = re.compile(r'/reading/[a-z0-9-]+/\Z')
+
+
+def audit_url(url):
+    parts = urlsplit(url)
+    require(parts.scheme == 'https' and parts.netloc == 'wordtreegarden.com' and
+            (parts.path in PUBLIC_ROUTES or bool(MEASURE_ARTICLE.fullmatch(parts.path))), 'URL outside public canonical scope')
+    pairs = parse_qsl(parts.query, keep_blank_values=True)
+    first = {}
+    for key, value in pairs:
+        if key not in first:
+            first[key] = value
+    kept, dropped, missing = {}, [], []
+    for key in UTM_KEYS:
+        if key not in first:
+            missing.append(key)
+            continue
+        value = first[key].lower()
+        rule = MEASURE_RULES[key]
+        ok = value in rule if isinstance(rule, frozenset) else bool(rule.fullmatch(value))
+        if value and ok:
+            kept[key] = value
+        else:
+            dropped.append(key)
+    return {'kept': kept, 'dropped': dropped, 'missing': missing}
+
+
+class SafeParser(argparse.ArgumentParser):
+    def error(self, message):
+        self.exit(2, json.dumps({'status': 'ERROR', 'error': 'INVALID_INPUT', 'field': 'arguments'}) + '\n')
+
+
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = SafeParser(description=__doc__)
     sub = parser.add_subparsers(dest='action', required=True)
     for name in ('validate', 'build', 'lint-surfaces'):
         p = sub.add_parser(name)
@@ -278,8 +330,13 @@ def main(argv=None):
                 p.add_argument('--' + flag, required=True)
         if name == 'lint-surfaces':
             p.add_argument('--site-dir', type=Path)
+    audit = sub.add_parser('audit-url')
+    audit.add_argument('--url', required=True)
     args = parser.parse_args(argv)
     try:
+        if args.action == 'audit-url':
+            print(json.dumps(audit_url(args.url), sort_keys=True))
+            return 0
         registry = json.loads(REGISTRY.read_text(encoding='utf-8'))
         validate(registry)
         if args.action == 'build':

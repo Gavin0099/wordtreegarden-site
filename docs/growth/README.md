@@ -1,13 +1,15 @@
 # 字樹花園 Growth 文件
 
-本目錄整理字樹花園的品牌成長策略候選與來源索引。它不授權對外操作。若本目錄經 Site PR 非作者 QA 並由 Owner 授權合併，這份 README 即為品牌 Growth 文件唯一權威入口。Site #24 的 WTG-GROWTH-ENGINE-10H 是本輪 Growth Engine 工作索引。社群實際執行、草稿與發布證據仍由 trainer #551 保管。
+本目錄是字樹花園品牌成長策略的權威入口。[Site PR #139](https://github.com/Gavin0099/wordtreegarden-site/pull/139) 已於 2026-12-24 合併；Site main 自該 merge event 起為現行策略來源。Site #24 的 R6 留言是本輪唯一工程工時索引；社群實際執行、草稿與發布證據仍由 Trainer #551 保管。本目錄本身不授權對外操作。
 
 ## 文件入口
 
 | 文件 | 用途 |
 |---|---|
 | [GE-00 基線盤點](GE-00-baseline-inventory.md) | 固定 Site／Trainer 基線、部署與未知狀態、重複工作排除、責任與 owner-only 項目 |
-| [品牌成長策略](brand-growth-strategy.md) | 候選品牌漏斗、內容支柱對照、事實／歷史觀察／決策／假設及發布 Gate |
+| [品牌成長策略](brand-growth-strategy.md) | 品牌漏斗、內容支柱對照、事實／歷史觀察／決策／假設及發布 Gate；舊「候選」措辭依下方合併紀錄解讀 |
+| [營運作業目錄](live-ops/) | 既有量測、歸因、交接及發布 Gate 作業文件 |
+| [CYCLE-06 跨 repo 收斂](live-ops/CYCLE-06-cross-repo-convergence.md) | 權威遷移、工作分工與案例隔離 |
 | [Growth Agent Skill](../../.agents/skills/wordtreegarden-growth/SKILL.md) | GE-02：可供 Codex／Muse 使用的 Growth Skill、狀態機契約與合成 dry-run 收據 |
 | [GA4 唯讀量測與決策報表](ga4-readonly-reporting.md) | GE-03 + GE-R1：Google Analytics MCP／Data API 唯讀評估、D7 口徑統一與週報 CLI 說明 |
 | [社群增長實驗機制](social-experiments/README.md) | GE-05：4 組配對 draft-vs-draft 實驗設計、Run Sheet 與離線演練評估器 |
@@ -17,7 +19,7 @@
 
 ## 權威來源與作業契約
 
-- [Site Issue #24｜WTG-GROWTH-ENGINE-10H](https://github.com/Gavin0099/wordtreegarden-site/issues/24) 是 Site 的品牌策略、漏斗、UTM、實驗與 Growth Skill 工作索引。每輪依 issue 中經 Owner 確認的最新留言與固定 commit 核對，不把舊留言當目前狀態。
+- [Site Issue #24｜WTG-GROWTH-ENGINE-10H](https://github.com/Gavin0099/wordtreegarden-site/issues/24) 是品牌策略與工程方法的工作索引；[R6 留言](https://github.com/Gavin0099/wordtreegarden-site/issues/24#issuecomment-8024527772) 是本輪唯一工時索引。每輪依最新授權與固定 commit 核對。
 - [Trainer Issue #551｜MUSE-SOC](https://github.com/Gavin0099/english-vocab-trainer/issues/551) 是唯一社群執行紀錄，保留 A/B/C、FB/TH、REEL ID、草稿、成品、逐篇核准、發布證據及 D1/D7/D28。私人 repo 需相應權限。
 - Trainer 歷史策略固定來源為 [`social-growth-strategy.md` at `e9d44fa5`](https://github.com/Gavin0099/english-vocab-trainer/blob/e9d44fa5b1b806213491bece4d22014ff226a880/docs/growth/social-growth-strategy.md)。私人 repo 需相應權限。若無權限，使用此 SHA 作引用，不複製其私人活動記錄。
 - [Trainer Issue #471](https://github.com/Gavin0099/english-vocab-trainer/issues/471) 繼續管理 App、ASO、故事與產品成長。
@@ -29,9 +31,9 @@
 
 ## 權威遷移順序
 
-目前本目錄內容屬候選，尚未因文件建立而成為生效的品牌規格。只有 Site PR 經非作者 QA、Owner 授權合併至 main 後，Site 規格才在該 merge event 成為 canonical。該 event 必須明確記錄 supersede Trainer 舊策略的時間與來源。Trainer 舊文件隨後由獨立 PR 改為短 pointer，保留固定歷史來源與歷史核准紀錄，不刪除、不搬移私人素材，也不改 #551 的社群操作權責。
+[PR #139](https://github.com/Gavin0099/wordtreegarden-site/pull/139) 已於 2026-12-24 合併；核對時 Site main 為 `27783b84ca34fbfc34f6aea7e2703086cff23914`。該 merge event 使 Site main 的策略取代 Trainer 舊策略成為 canonical。策略文件保留合併前的「候選」文字，權威狀態以此合併紀錄為準。
 
-遷移期間的唯一策略權威是固定 SHA 的 Trainer 舊策略來源。本目錄是候選稿。Site merge 後唯一策略權威轉為 Site main 的新規格。Trainer 舊檔只作歷史及 pointer 過渡，不再與 Site 並列為現行策略。#551 在兩階段都維持唯一的社群執行與發布證據權威。
+Trainer 舊檔已於 2026-12-24 15:20:04（UTC+8）透過 [Trainer PR #616](https://github.com/Gavin0099/english-vocab-trainer/pull/616) 合併至 `main`（`9b8490bb`），在舊策略檔首加上指向官網 canonical 的說明並保留原文；遷移前完整歷史策略固定保留於快照 `5fe47292e60a1bcc50e2c71b9d9fde8732809b17`（不取代上列較早的 `e9d44fa5` 參考）。#551 繼續是唯一社群執行與發布證據台帳；詳見 [CYCLE-06](live-ops/CYCLE-06-cross-repo-convergence.md)。
 
 ### 回退
 

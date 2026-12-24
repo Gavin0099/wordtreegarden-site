@@ -266,4 +266,151 @@ class RegistryTests(unittest.TestCase):
                 self.assertEqual(first, out.call_args)
 
 
+    def cli(self, *args):
+        return subprocess.run([sys.executable, '-B', str(ROOT / 'tools/utm_registry.py'), *args],
+                              text=True, capture_output=True)
+
+    def test_cli_parser_errors_do_not_echo_sensitive_arguments(self):
+        secret = 'https://private.invalid/?email=secret@example.com'
+        for args in ((secret,), ('audit-url', '--url', secret, '--unexpected', secret),
+                     ('audit-url', '--url')):
+            result = self.cli(*args)
+            self.assertEqual(result.returncode, 2)
+            self.assertEqual(result.stdout, '')
+            self.assertEqual(json.loads(result.stderr), {'status': 'ERROR', 'error': 'INVALID_INPUT', 'field': 'arguments'})
+            self.assertNotIn(secret, result.stderr)
+
+    def vm(self, url):
+        script = r"""
+const fs = require('fs'), vm = require('vm');
+const location = new URL(process.argv[1]);
+const window = {dispatchEvent() {}};
+const document = {addEventListener() {}};
+vm.runInNewContext(fs.readFileSync(process.argv[2], 'utf8'),
+  {location, window, document, navigator: {}, URL, URLSearchParams, CustomEvent: class {}});
+console.log(JSON.stringify(window.wtgTrack.buffer[0].props));
+"""
+        result = subprocess.run(['node', '-e', script, url, str(ROOT / 'edu-hub/site/measure.js')],
+                                text=True, capture_output=True, check=True)
+        return {k: v for k, v in json.loads(result.stdout).items() if k.startswith('utm_')}
+
+    def test_observed_history_valid_and_separate(self):
+        u.validate(self.r)
+        self.assertEqual(self.r['historical_observed'][0]['actual_utm']['utm_medium'], 'organic_social')
+        self.assertEqual(self.r['historical_observed'][1]['actual_utm'], {})
+        self.assertEqual(self.r['historical_observed'][1]['historical_candidate_utm_content'], 'b-en-20261223')
+
+    def test_geg01_coexists_with_historical_observed_and_measure_js(self):
+        self.assertEqual(self.cli('validate', '--dry-run').returncode, 0)
+        geg = next(p for p in self.r['posts'] if p['post_id'] == 'geg01')
+        self.assertEqual((geg['variant'], geg['status'], geg['actual_url']), ('home', 'draft', 'UNKNOWN'))
+        observed = {p['post_id']: p for p in self.r['historical_observed']}
+        self.assertIn('reel02', observed)
+        self.assertIn('english_fb_unknown', observed)
+        self.assertEqual(observed['english_fb_unknown']['actual_utm'], {})
+        self.assertEqual(observed['reel02']['actual_utm']['utm_medium'], 'organic_social')
+        flags = ['--path', '/', '--source', 'facebook', '--medium', 'group',
+                 '--campaign', '202701_geg_paper', '--content', 'home']
+        built = self.cli('build', '--dry-run', *flags)
+        self.assertEqual(built.returncode, 0, built.stderr)
+        url = json.loads(built.stdout)['url']
+        audited = self.cli('audit-url', '--url', url)
+        self.assertEqual(audited.returncode, 0, audited.stderr)
+        audit = json.loads(audited.stdout)
+        expected = {'utm_source': 'facebook', 'utm_medium': 'group',
+                    'utm_campaign': '202701_geg_paper', 'utm_content': 'home'}
+        self.assertEqual(audit['kept'], expected)
+        self.assertEqual(audit['missing'], [])
+        self.assertEqual(audit['dropped'], [])
+        self.assertEqual(self.vm(url), expected)
+        old = flags.copy(); old[old.index('202701_geg_paper')] = '202701_geg_teacher'
+        rejected = self.cli('build', '--dry-run', *old)
+        self.assertNotEqual(rejected.returncode, 0)
+        self.assertEqual(json.loads(rejected.stderr)['error'], 'suspicious identifier')
+        old_url = url.replace('202701_geg_paper', '202701_geg_teacher')
+        old_result = self.cli('audit-url', '--url', old_url)
+        self.assertEqual(old_result.returncode, 0, old_result.stderr)
+        old_audit = json.loads(old_result.stdout)
+        self.assertEqual(old_audit['kept']['utm_campaign'], '202701_geg_teacher')
+        self.assertEqual(old_audit['kept'], self.vm(old_url))
+
+    def test_observed_flags_strict_and_types(self):
+        for field in ('compliant', 'generatable'):
+            for value in (True, 0, None, 'missing'):
+                r = copy.deepcopy(self.r)
+                if value == 'missing': del r['historical_observed'][0][field]
+                else: r['historical_observed'][0][field] = value
+                with self.subTest(field=field, value=value), self.assertRaises(u.Invalid): u.validate(r)
+        for value in (None, {}, ['wrong']):
+            r = copy.deepcopy(self.r); r['historical_observed'] = value
+            with self.assertRaises(u.Invalid): u.validate(r)
+
+    def test_observation_actual_url_allows_future_evidence(self):
+        self.r['historical_observed'][0]['actual_url'] = 'https://example.com/public-post'
+        u.validate(self.r)
+        self.r['historical_observed'][0]['actual_url'] = None
+        with self.assertRaises(u.Invalid): u.validate(self.r)
+
+    def test_compliant_looking_observation_cannot_authorize_build(self):
+        self.r['historical_observed'].append(dict(post_id='fixture', landing='/', actual_url='UNKNOWN',
+            actual_utm={'utm_source':'facebook', 'utm_medium':'social', 'utm_campaign':'202701_fixture',
+                        'utm_content':'home'}, compliant=False, generatable=False, evidence='fixture'))
+        u.validate(self.r)
+        with self.assertRaises(u.Invalid):
+            u.candidate(self.r, '/', 'facebook', 'social', '202701_fixture', 'home')
+
+    def test_old_values_each_rejected_by_build_and_dropped_by_vm(self):
+        for field, value in [('medium', 'organic_social'), ('campaign', 'wtg_parent_pilot01'),
+                             ('content', 'b-en-20261223')]:
+            args = dict(path='/tools/chinese-worksheet/', source='facebook', medium='social',
+                        campaign='202701_fb004_candidate', content='fb004_body')
+            args[field] = value
+            flags = [item for k, v in args.items() for item in ('--' + k, v)]
+            self.assertNotEqual(self.cli('build', '--dry-run', *flags).returncode, 0)
+            url = 'https://wordtreegarden.com/?utm_' + field + '=' + value
+            audit = json.loads(self.cli('audit-url', '--url', url).stdout)
+            self.assertEqual(audit['dropped'], ['utm_' + field])
+            self.assertEqual(audit['kept'], self.vm(url))
+
+    def test_historical_reel_and_english_audit_vm(self):
+        reel = ('https://wordtreegarden.com/tools/chinese-worksheet/?utm_source=facebook'
+                '&utm_medium=organic_social&utm_campaign=wtg_parent_pilot01&utm_content=reel02')
+        data = json.loads(self.cli('audit-url', '--url', reel).stdout)
+        self.assertEqual(data['kept'], {'utm_source':'facebook', 'utm_content':'reel02'})
+        self.assertEqual(data['dropped'], ['utm_medium', 'utm_campaign'])
+        self.assertEqual(data['kept'], self.vm(reel))
+        data = json.loads(self.cli('audit-url', '--url', 'https://wordtreegarden.com/').stdout)
+        self.assertEqual(data['kept'], {})
+        self.assertEqual(data['missing'], list(u.UTM_KEYS))
+        self.assertEqual(data['kept'], self.vm('https://wordtreegarden.com/'))
+
+    def assert_fb_audit(self, variant):
+        flags = ['--path', '/tools/chinese-worksheet/', '--source', 'facebook', '--medium', 'social',
+                 '--campaign', '202701_fb004_candidate', '--content', variant]
+        result = self.cli('build', '--dry-run', *flags)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        url = json.loads(result.stdout)['url']
+        self.assertTrue(url.split('?', 1)[1].startswith('openExternalBrowser=1&'))
+        audit = self.cli('audit-url', '--url', url)
+        self.assertEqual(audit.returncode, 0, audit.stderr)
+        data = json.loads(audit.stdout)
+        self.assertEqual(data['dropped'], [])
+        self.assertEqual(data['missing'], [])
+        self.assertEqual(data['kept'], {'utm_source':'facebook', 'utm_medium':'social',
+                                       'utm_campaign':'202701_fb004_candidate', 'utm_content':variant})
+        self.assertEqual(data['kept'], self.vm(url))
+
+    def test_fb004_body_audit_and_vm(self): self.assert_fb_audit('fb004_body')
+    def test_fb004_comment_audit_and_vm(self): self.assert_fb_audit('fb004_comment')
+
+    def test_audit_parity_first_case_decoding_empty_and_missing(self):
+        for query in ('', 'utm_source=FACEBOOK&utm_source=line&utm_medium=&utm_content=Hello%5FWorld',
+                      'UTM_source=facebook&utm_campaign=202701_x%0A',
+                      'utm_source=&utm_source=facebook&utm_content=b-en-20261223'):
+            url = 'https://wordtreegarden.com/?' + query
+            data = json.loads(self.cli('audit-url', '--url', url).stdout)
+            self.assertEqual(data['kept'], self.vm(url))
+        self.assertNotEqual(self.cli('audit-url', '--url', 'https://example.com/').returncode, 0)
+
+
 if __name__ == '__main__': unittest.main()

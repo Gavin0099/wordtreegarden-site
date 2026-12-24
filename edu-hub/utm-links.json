@@ -86,5 +86,31 @@
     "s": {"path": "/q/s/", "target": "/tools/english-spelling/", "utm_content": "en_spelling", "qr_asset": "assets/qr-print-s.svg"},
     "c": {"path": "/q/c/", "target": "/tools/english-flashcards/", "utm_content": "en_cards", "qr_asset": "assets/qr-print-c.svg"},
     "r": {"path": "/q/r/", "target": "/reading/library/", "utm_content": "reading", "qr_asset": "assets/qr-print-r.svg"}
-  }
+  },
+  "historical_observed": [
+    {
+      "post_id": "reel02",
+      "landing": "/tools/chinese-worksheet/",
+      "actual_url": "UNKNOWN",
+      "actual_utm": {
+        "utm_source": "facebook",
+        "utm_medium": "organic_social",
+        "utm_campaign": "wtg_parent_pilot01",
+        "utm_content": "reel02"
+      },
+      "compliant": false,
+      "generatable": false,
+      "evidence": "https://github.com/Gavin0099/english-vocab-trainer/issues/551#issuecomment-8022185780"
+    },
+    {
+      "post_id": "english_fb_unknown",
+      "landing": "/",
+      "actual_url": "UNKNOWN",
+      "actual_utm": {},
+      "historical_candidate_utm_content": "b-en-20261223",
+      "compliant": false,
+      "generatable": false,
+      "evidence": "https://github.com/Gavin0099/english-vocab-trainer/issues/551#issuecomment-8022185780"
+    }
+  ]
 }
