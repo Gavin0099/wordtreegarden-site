@@ -105,7 +105,7 @@ class RegistryTests(unittest.TestCase):
         self.assertEqual(self.r['historical_posts'], [{'post_id': 'reel01', 'actual_url': 'UNKNOWN'}])
         historical = next(c for c in self.r['campaigns'] if c['utm_campaign'] == '202701_xiaoyi_brand')
         self.assertTrue(historical['historical_only'])
-        self.assertEqual(historical['topic'], '小一聯盟')
+        self.assertEqual(historical['topic'], '家長社團')
         self.assertEqual(historical['actual_url'], 'UNKNOWN')
         historical['actual_url'] = 'https://example.com/'
         with self.assertRaises(u.Invalid): u.validate(self.r)

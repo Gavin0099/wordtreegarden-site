@@ -62,7 +62,7 @@
     {"utm_campaign": "202612_ga4_verify", "topic": "LAUNCH-L02 GA4 上線驗證測試流量；報表請排除", "doc": null, "links": [], "exclude_from_reports": true},
     {"utm_campaign": "202612_reel_candidate", "topic": "Reel 候選參數，非歷史歸因證據", "doc": null, "links": []},
     {"utm_campaign": "202612_english_candidate", "topic": "英文 FB 候選參數，非歷史歸因證據", "doc": null, "links": []},
-    {"utm_campaign": "202701_xiaoyi_brand", "topic": "小一聯盟", "doc": null, "links": [], "historical_only": true, "actual_url": "UNKNOWN"},
+    {"utm_campaign": "202701_xiaoyi_brand", "topic": "家長社團", "doc": null, "links": [], "historical_only": true, "actual_url": "UNKNOWN"},
     {"utm_campaign": "202701_fb004_candidate", "topic": "FB 主文與留言草稿", "doc": null, "links": []}
   ],
   "posts": [

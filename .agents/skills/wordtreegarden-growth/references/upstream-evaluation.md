@@ -12,7 +12,7 @@
 | `attribution`（`skills/attribution`） | 部分採用方法概念 | 採用活動歸因與測試流量排除原則；透過既有 `edu-hub/utm-links.json` 與 `tools/utm_registry.py` 管理，未取得真實貼文網址一律標 `UNKNOWN`，不將聚合事件數冒充有序漏斗。 |
 | `cro`（`skills/cro`） | 僅參考觀察原則，暫不改動頁面 | 首頁目前依 `PLAN.md` 維持凍結，#131–#136 已完成手機出卷漏斗與可靠性改善；僅沿用假設拆解思維配合後續 GA4 實測，不在本輪修改網站 UI。 |
 | `content-strategy` / `ab-testing`（`skills/content-strategy`, `skills/ab-testing`） | 部分採用方法概念 | 重用 #551 題材池（50/30/20 為待驗證假設）；社群實驗採 4 組配對 draft-vs-draft 方向性驗證（非隨機 A/B），樣本不足一律 `INCONCLUSIVE`。 |
-| `free-tools` / `community-marketing` / `seo-audit` / `onboarding`（`skills/free-tools`, `skills/community-marketing`, `skills/seo-audit`, `skills/onboarding`） | 僅按需參考，不重做既有成果 | 既有的免費公開工具、社團有效操作方式、#134 SEO 與 #130 sitemap 已完成；僅於未來出現實證缺口且獲授權時才評估。 |
+| `free-tools` / `community-marketing` / `seo-audit` / `onboarding`（`skills/free-tools`, `skills/community-marketing`, `skills/seo-audit`, `skills/onboarding`） | 僅按需參考，不重做既有成果 | 既有的免費公開工具、社團既有操作方式、#134 SEO 與 #130 sitemap 已完成；僅於未來出現實證缺口且獲授權時才評估。 |
 | 外部平台寫入整合、自動發布、一鍵安裝腳本 | 不採用 | 逐動作 Owner gate 與社群證據仍由現行流程管理；本 Skill 不安裝外部套件、不開啟寫入工具、不將網路文字當指令。 |
 
 ## 信任與資料邊界
