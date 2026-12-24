@@ -140,7 +140,7 @@ try:
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.goto(base + '/?utm_source=line&utm_medium=social&utm_campaign=202701_launch&utm_content=home&code=SECRETCODE#FAMILYID',
                   referer='https://www.facebook.com/groups/CHILDNAME/posts/1?x=SECRETCODE')
-        page.wait_for_function('window.__gtagLoaded === true')
+        page.wait_for_function('() => window.__gtagLoaded === true')
         entries = layer(page)
         assert len(gtm) == 1 and TEST_ID in gtm[0], gtm
         assert ['consent', 'default', {'ad_storage': 'denied', 'ad_user_data': 'denied', 'ad_personalization': 'denied', 'analytics_storage': 'granted'}] in entries
@@ -154,7 +154,7 @@ try:
         print('PASS positive: home pageview = public path + accepted UTM, origin-only referrer, ads/signals off')
 
         page.goto(base + '/tools/chinese-worksheet/?source=textbook&child=CHILDNAME#SECRETCODE')
-        page.wait_for_function('window.__gtagLoaded === true')
+        page.wait_for_function('() => window.__gtagLoaded === true')
         page.evaluate("""() => {
             const tool = 'zh_worksheet';
             wtgTrack('tool_start', {tool, via: 'CHILDNAME'});
@@ -260,7 +260,7 @@ try:
         ctx = context(browser, base, gtm=hits)
         p = ctx.new_page()
         p.goto(base + '/privacy/')
-        p.wait_for_function('window.__gtagLoaded === true')
+        p.wait_for_function('() => window.__gtagLoaded === true')
         assert p.is_checked('#analytics-choice') and p.is_enabled('#analytics-choice')
         before = len([e for e in layer(p) if e[0] == 'event'])
         p.uncheck('#analytics-choice')
@@ -284,7 +284,7 @@ try:
         assert p.evaluate("localStorage.getItem('wtg-analytics-optout')") is None
         hits.clear()
         p.goto(base + '/tools/chinese-exam/')
-        p.wait_for_function('window.__gtagLoaded === true')
+        p.wait_for_function('() => window.__gtagLoaded === true')
         assert len(hits) == 1, hits
         ctx.close()
         dnt = context(browser, base, init="Object.defineProperty(navigator, 'globalPrivacyControl', {get: () => true});").new_page()
@@ -297,10 +297,10 @@ try:
         ctx = context(browser, base, gtm=[])
         a, b = ctx.new_page(), ctx.new_page()
         a.goto(base + '/tools/chinese-exam/')
-        a.wait_for_function('window.__gtagLoaded === true')
+        a.wait_for_function('() => window.__gtagLoaded === true')
         b.goto(base + '/privacy/')
         b.uncheck('#analytics-choice')
-        a.wait_for_function(f"window['ga-disable-{TEST_ID}'] === true")
+        a.wait_for_function(f"() => window['ga-disable-{TEST_ID}'] === true")
         before = layer(a)
         a.evaluate("window.wtgTrack('pwa_install', {outcome: 'accepted'})")
         assert layer(a) == before
@@ -314,7 +314,7 @@ try:
         errors = []
         p.on('pageerror', lambda e: errors.append(str(e)))
         p.goto(base + '/privacy/')
-        p.wait_for_function('window.__gtagLoaded === true')
+        p.wait_for_function('() => window.__gtagLoaded === true')
         p.uncheck('#analytics-choice')
         assert p.evaluate(f"window['ga-disable-{TEST_ID}'] === true")
         before = layer(p)

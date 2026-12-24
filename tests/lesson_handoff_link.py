@@ -207,7 +207,7 @@ def private_and_default_worksheet(browser, base, site, source, link):
         choose(page, [1])
         apply(page)
         share_button(page).click()
-        page.wait_for_function('shared.length === 1')
+        page.wait_for_function('() => shared.length === 1')
         record = raw_records(page)[GUEST]
         page.close()
 

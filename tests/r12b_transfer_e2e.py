@@ -103,7 +103,7 @@ def t7_worksheet_exam_payload_identity_key_mismatch_refused(page):
       sessionStorage.setItem('edu-zh-exam-transfer', JSON.stringify({readings:[{char:'山',zhuyin:'ㄕㄢ'}],
         scope:JSON.stringify([s.owner,s.session,s.family,s.child]), identityKey:'child:other', createdAt:Date.now()})); }""")
     page.goto(page.url.split('/tools/')[0] + '/tools/chinese-exam/')
-    page.wait_for_function("sessionStorage.getItem('edu-zh-exam-transfer') === null")
+    page.wait_for_function("() => sessionStorage.getItem('edu-zh-exam-transfer') === null")
     page.wait_for_timeout(300)
     assert '山' not in page.locator('#words').input_value()
 
@@ -171,7 +171,7 @@ def t12_clipboard_fallback_does_not_leak(page):
     page.locator('[data-exam-mode="context"]').click()
     page.locator('#ctx-targets-input').fill('蘋果')
     page.locator('#ctx-copy-ai-prompt').click()
-    page.wait_for_function('window.__clip')
+    page.wait_for_function('() => window.__clip')
     identity(page, child='child-b')
     page.evaluate("() => window.__clip.reject(new Error('x'))")
     page.wait_for_timeout(500)

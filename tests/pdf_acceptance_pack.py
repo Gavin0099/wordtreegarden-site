@@ -46,7 +46,7 @@ def capture(page, button):
     """Use the actual print button, replacing only the OS print dialog."""
     page.evaluate('window.printCalls = 0')
     page.locator(button).tap()
-    page.wait_for_function('window.printCalls === 1')
+    page.wait_for_function('() => window.printCalls === 1')
     return page.pdf(prefer_css_page_size=True, print_background=True)
 
 

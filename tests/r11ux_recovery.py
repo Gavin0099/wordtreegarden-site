@@ -15,7 +15,7 @@ def open_desk(page, base):
     page.goto(base + '/account/#backup')
     page.locator('.week-backup summary').click()
     expect(page.locator('[data-family-export]')).to_be_visible()
-    page.wait_for_function('typeof ReadingProgress !== "undefined"')
+    page.wait_for_function('() => typeof ReadingProgress !== "undefined"')
 
 def upload(page, path):
     page.locator('[data-import]').set_input_files(str(path))
@@ -46,7 +46,7 @@ def main():
             }''')
             a.reload()
             a.locator('.week-backup summary').click()
-            a.wait_for_function('typeof ReadingProgress !== "undefined"')
+            a.wait_for_function('() => typeof ReadingProgress !== "undefined"')
             with a.expect_download() as download:
                 a.locator('[data-family-export]').click()
             backup = args.evidence / 'synthetic-family.json'
@@ -93,7 +93,7 @@ def main():
             checks.append('confirmed restore exposes current, previous, review and reading resume')
             b.goto(base + '/account/#backup')
             b.locator('.week-backup summary').click()
-            b.wait_for_function('typeof ReadingProgress !== "undefined"')
+            b.wait_for_function('() => typeof ReadingProgress !== "undefined"')
             before_all = b.evaluate("""() => Object.fromEntries(Object.entries(localStorage))""")
             upload(b, backup)
             b.evaluate("""() => {

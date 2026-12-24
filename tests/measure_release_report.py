@@ -304,7 +304,7 @@ def run_case(browser, base, adapter, checks, privacy_failures, name, path, actio
                 raise ValueError("built page did not return a successful response")
             if seed_pending:
                 raise ValueError("the capture missed the initial document request")
-            page.wait_for_function("window.__releaseTagLoaded === true")
+            page.wait_for_function("() => window.__releaseTagLoaded === true")
             action(page)
         finally:
             page.wait_for_load_state("networkidle")
