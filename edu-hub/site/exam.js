@@ -9,6 +9,7 @@ import { addLessonShare, examSeed, mountLessonHandoff, privateLessonMessage, tak
 import { draftKey, readLessonState } from '/lesson-session.js';
 
 const $ = id => document.getElementById(id);
+const blocked = reason => window.wtgToolStep?.('generate_blocked', reason);
 const mobileLayout = matchMedia('(max-width: 800px)');
 let exam = null, part = 'child', editRevision = 0, sourceRevision = 0, photoControl = null, photoEntries = null, photoScope = null;
 let handoffAnswer = false;
@@ -202,7 +203,7 @@ function loadReadings() {
 function applyLesson(text, meta, confirmed = false) {
   const words = meta.kind === 'extension' ? text.split('\n') : null;
   const readings = Array.from(words ? words.join('') : text, char => ({char, zhuyin: ''}));
-  return applyReadings(readings, words ? '所選詞語' : meta.original ? '自編練習字' : meta.kind === 'recognition' ? '認讀字' : meta.kind === 'both' ? '習寫字與認讀字' : '習寫字', checkedLessonScope(), sourceRevision, words, meta.current, confirmed);
+  return applyReadings(readings, words ? '所選詞語' : meta.original ? '自編練習字' : meta.kind === 'recognition' ? '認讀字' : meta.kind === 'both' ? '習寫字與認讀字' : '習寫字', checkedLessonScope(), sourceRevision, words, meta.current, confirmed, meta.onCancel);
 }
 
 async function resolveExamReadings(readings, canRead = () => true) {
@@ -242,11 +243,14 @@ function formatExamWords(prompts, resolved) {
 }
 
 async function applyReadings(readings, label, expectedScope = checkedLessonScope(), expectedSource = sourceRevision,
-    words = null, current = () => true, confirmed = false) {
+    words = null, current = () => true, confirmed = false, onCancel) {
   if (context.active()) return false;
   const modeRevision = context.modeRevision();
   if (!expectedScope?.ok) { $('status').textContent = '無法確認目前孩子，請自行輸入詞語。'; return false; }
-  if (!confirmed && $('words').value.trim() && !window.confirm('帶入教材會取代目前輸入，確定繼續嗎？')) return false;
+  if (!confirmed && $('words').value.trim() && !window.confirm('帶入教材會取代目前輸入，確定繼續嗎？')) {
+    onCancel?.();
+    return false;
+  }
   convertRevision++; clearConversionUndo();
   const before = editRevision, original = $('words').value;
   const token = captureToolScope();
@@ -281,10 +285,10 @@ function retestEligibility(item) {
   } catch (error) { return { ok: false, reason: error.message }; }
 }
 function runRetestExam(chosen, nextType, recorded) {
-  if (!chosen.length) return false;
-  if (chosen.length > 60) { retestStatus(`一次最多 60 題，目前勾選 ${chosen.length} 題，請減少勾選後再產生。`); return false; }
+  if (!chosen.length) { blocked('empty'); return false; }
+  if (chosen.length > 60) { blocked('invalid_input'); retestStatus(`一次最多 60 題，目前勾選 ${chosen.length} 題，請減少勾選後再產生。`); return false; }
   const invalid = chosen.map(item => ({ item, ...retestEligibility(item) })).filter(result => !result.ok);
-  if (invalid.length) { retestStatus(`無法出卷：${invalid.map(({ item, reason }) => `「${item.word}」${reason}`).join('；')}`); return false; }
+  if (invalid.length) { blocked('invalid_input'); retestStatus(`無法出卷：${invalid.map(({ item, reason }) => `「${item.word}」${reason}`).join('；')}`); return false; }
   if (!nextType || nextType === 'same') nextType = context.active() ? ({ writing: 'character', zhuyin: 'zhuyin', mixed: 'mixed' }[$('ctx-mode').value]) : $('type').value;
   if (context.active()) document.querySelector('[data-exam-mode="words"]')?.click();
   if (nextType && nextType !== 'same' && ['character', 'zhuyin', 'mixed'].includes(nextType)) $('type').value = nextType;
@@ -362,13 +366,14 @@ function renderRetestPanel(items, isRetestExam = false) {
     retestStatus(msg);
   });
   genBtn.addEventListener('click', async () => {
-    if (!stillValid() || !retestScopeStillValid('panel')) return;
+    if (!stillValid() || !retestScopeStillValid('panel')) { blocked('other'); return; }
     const chosen = selectedItems();
-    if (!chosen.length) return;
+    if (!chosen.length) { blocked('empty'); return; }
     busy = true; const buttons = [...panel.querySelectorAll('button')]; buttons.forEach(b => b.disabled = true);
     let result; try { result = await recordOnce(chosen); } finally { busy = false; buttons.forEach(b => b.disabled = false); updateButtons(); }
-    if (!result.ok) { retestStatus(retestFailure(result)); return; }
-    if (!stillValid() || !runRetestExam(chosen, typeSelect.value, true)) return;
+    if (!result.ok) { blocked('other'); retestStatus(retestFailure(result)); return; }
+    if (!stillValid()) { blocked('other'); return; }
+    if (!runRetestExam(chosen, typeSelect.value, true)) return;
     retestStatus(`已為 ${chosen.length} 題錯題產生複習卷，並加入錯題本。`);
   });
   controls.append(typeSelect, genBtn, saveBtn);
@@ -447,9 +452,9 @@ function renderRetestBank() {
   checks.forEach(c => c.box.addEventListener('change', syncCount));
   syncCount();
   genBtn.addEventListener('click', () => {
-    if (!stillValid() || !retestScopeStillValid('bank')) return;
+    if (!stillValid() || !retestScopeStillValid('bank')) { blocked('other'); return; }
     const chosen = checks.filter(c => c.box.checked).map(c => c.item);
-    if (!chosen.length) return;
+    if (!chosen.length) { blocked('empty'); return; }
     runRetestExam(chosen, 'same', false);
   });
   actions.append(genBtn);
@@ -670,6 +675,7 @@ import('/photo-source.js').then(({photoAvailable}) => {
 }).catch(() => {});
 async function receiveWorksheetTransfer(scope, isEditing, openPicker, initialSourceRevision) {
   let request = initialSourceRevision;
+  let lessonOutcome;
   const mode = context.modeRevision();
   const current = () => !isEditing() && request === sourceRevision &&
     mode === context.modeRevision() && !context.active() && sameScope(scope, checkedLessonScope());
@@ -680,6 +686,7 @@ async function receiveWorksheetTransfer(scope, isEditing, openPicker, initialSou
     sessionStorage.removeItem('edu-zh-exam-transfer');
     if (!raw || !current()) return false;
     const transfer = JSON.parse(raw);
+    if (transfer.lessonSelection) lessonOutcome = 'failed';
     const binding = surface?.allowPrivateRead() ? scopedPayloadBinding() : null;
     if (binding && transfer.identityKey === binding.identityKey && transfer.bindingKey === binding.bindingKey && transfer.scope === scope.value && Number.isFinite(transfer.createdAt) && transfer.createdAt <= Date.now() && Date.now() - transfer.createdAt <= 600000 && Array.isArray(transfer.readings) && transfer.readings.every(x => x && /^\p{Script=Han}$/u.test(x.char) && typeof x.zhuyin === 'string')) {
       if (Array.isArray(transfer.photoEntries) && transfer.photoEntries.length && transfer.photoEntries.length <= 60) {
@@ -703,7 +710,9 @@ async function receiveWorksheetTransfer(scope, isEditing, openPicker, initialSou
         restored = await api?.restoreSelection(selection, {scope:scope.value});
         if (!current() || ['superseded', 'scope_mismatch'].includes(restored?.reason)) return false;
       }
-      if (!await applyReadings(transfer.readings, '練習紙', scope, request, null, current) || !current()) return false;
+      if (!await applyReadings(transfer.readings, '練習紙', scope, request, null, current, false,
+        () => { if (lessonOutcome) lessonOutcome = 'cancelled'; }) || !current()) return false;
+      if (lessonOutcome) lessonOutcome = 'applied';
       if (restored?.restored) {
         appliedLesson = $('words').value;
         tabDraft.accepted(selection);
@@ -718,6 +727,7 @@ async function receiveWorksheetTransfer(scope, isEditing, openPicker, initialSou
       return true;
     }
   } catch (_) { if (current()) $('status').textContent = '無法帶入練習紙，請自行輸入。'; }
+  finally { if (lessonOutcome) window.wtgToolStep?.('lesson_apply', lessonOutcome); }
   return false;
 }
 function clearFamilyEditor({keepDrafts = false} = {}) {
@@ -843,19 +853,25 @@ function assignTargets(entries, type) {
   return targets;
 }
 $('generate').addEventListener('click', () => {
-  if (!editorScopeValid()) return;
+  if (!editorScopeValid()) { blocked('other'); return; }
   invalidate();
+  let reason = 'invalid_input';
   try {
     const lines = $('words').value.split(/\r?\n/u).map((s, i) => ({text:s.trim(), line:i+1})).filter(x => x.text);
+    if (!lines.length) reason = 'empty';
     if (!lines.length || lines.length > 60) throw new Error('請輸入 1 至 60 個詞語。');
     const words = lines.map(({text, line}, i) => {
       const [word, ...reading] = text.split(/\s+/u);
       try { return {...makeWord({ id: String(i), bookId: 'custom', lesson: 1, word, pronunciation: reading.join(' '), blanks: photoEntries?.[i]?.word === word && photoEntries[i].pronunciation.join(' ') === reading.join(' ') ? photoEntries[i].blanks : Array.from(word, (_, j) => j + 1), confirmed: true }), line}; }
-      catch (error) { throw new Error(`第 ${line} 行：${error.message}`); }
+      catch (error) {
+        if (error.message.startsWith('每個國字')) reason = 'needs_reading';
+        throw new Error(`第 ${line} 行：${error.message}`);
+      }
     });
     const seen = new Set();
     const unique = words.filter(w => { const key = JSON.stringify([w.word, w.pronunciation]); if (seen.has(key)) return false; seen.add(key); return true; });
     const type = $('type').value, targets = assignTargets(unique, type);
+    reason = 'other';
     const questions = unique.map((word, i) => {
       const item = makeExam({ id: 'custom', createdAt: '', book: { id: 'custom' }, words: [word], from: 1, to: 1, count: 1, seed: examSeed, blankMode: 'all' }).questions[0];
       if (photoEntries) item.blanks = word.blanks;
@@ -872,7 +888,7 @@ $('generate').addEventListener('click', () => {
     window.wtgTrack?.('tool_generate', {tool: 'zh_exam', source: isRetest ? 'review' : activeSource});
     $('status').textContent = `已產生 ${exam.count} 題。${words.length !== unique.length ? `已合併 ${words.length - unique.length} 筆相同詞語與注音。` : ''}請核對注音後列印。`;
     if (mobileLayout.matches && !isRetest) $('pages').closest('.result').scrollIntoView({block:'start'});
-  } catch (error) { $('status').dataset.tone = 'error'; $('status').textContent = error.message; }
+  } catch (error) { blocked(reason); $('status').dataset.tone = 'error'; $('status').textContent = error.message; }
 });
 for (const id of ['child', 'answers']) $(id).addEventListener('click', () => {
   if (!editorScopeValid()) return;
@@ -886,8 +902,9 @@ function allowPrint() {
   return editorScopeValid() && (context.active() ? context.canPrint() : !!exam);
 }
 $('print').addEventListener('click', () => { if (allowPrint()) { window.wtgTrack?.('print_request', {tool: 'zh_exam', method: 'print_dialog'}); surface.print(() => window.print()); } });
-$('ctx-generate').addEventListener('click', e => { if (!editorScopeValid()) e.stopImmediatePropagation(); }, true);
-$('ctx-confirm-partial').addEventListener('click', e => { if (!editorScopeValid()) e.stopImmediatePropagation(); }, true);
+for (const id of ['ctx-generate', 'ctx-confirm-partial']) $(id).addEventListener('click', e => {
+  if (!editorScopeValid()) { blocked('other'); e.stopImmediatePropagation(); }
+}, true);
 
 surface = createPrivateSurface({name:'exam', clear(reason) {
   editorToken = null;

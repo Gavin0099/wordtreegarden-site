@@ -146,16 +146,22 @@ export function mountLessonHandoff(target, card, incoming, ready, {hasDraft, app
     const decline = document.createElement('button');
     decline.type = 'button';
     decline.textContent = '不用';
-    decline.addEventListener('click', () => { request++; card.replaceChildren(); });
-    use.addEventListener('click', async () => {
+    decline.addEventListener('click', () => {
+      window.wtgToolStep?.('lesson_apply', 'cancelled');
+      request++; card.replaceChildren();
+    });
+    use.addEventListener('click', async event => {
+      if (event.isTrusted) window.wtgToolStep?.('tool_start', 'link');
       token ??= captureToolScope();
       if (current() && hasDraft()) {
+        window.wtgToolStep?.('lesson_apply', 'failed');
         card.textContent = '已保留目前草稿。請另開新分頁使用這份練習。';
         return;
       }
       use.disabled = decline.disabled = true;
       let applied = false;
       try { applied = current() && await apply(selection, options, current); } catch { /* Leave the draft untouched. */ }
+      window.wtgToolStep?.('lesson_apply', applied ? 'applied' : 'failed');
       if (applied) saveLastLessonChoice(selection, token);
       if (id === request) card.textContent = applied ? '' : '未能帶入練習，請確認目前身分與草稿後重開連結。';
     });

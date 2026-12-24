@@ -384,7 +384,7 @@ def analytics_privacy(browser, base, source, link, *, site):
         accept(visit_link(page, link))
         share_from(page)
         page.wait_for_load_state('networkidle')
-        handoff = collect_analytics(page, base, ['page_view', 'share_click'])
+        handoff = collect_analytics(page, base, ['page_view', 'tool_start', 'lesson_apply', 'share_click'], 'link')
 
         page = session.new_page()
         page.goto(base + EXAM)
@@ -394,7 +394,7 @@ def analytics_privacy(browser, base, source, link, *, site):
         assert selected(page) == [1]
         apply(page)
         page.wait_for_load_state('networkidle')
-        resumed = collect_analytics(page, base, ['page_view'])
+        resumed = collect_analytics(page, base, ['page_view', 'tool_start', 'lesson_apply'], 'resume')
 
         assert sum(r.is_navigation_request() and urlsplit(r.url).path == EXAM for r in requests) == 2
         assert any(urlsplit(r.url).netloc == 'www.googletagmanager.com' for r in requests)
@@ -412,13 +412,17 @@ def analytics_privacy(browser, base, source, link, *, site):
                 assert marker not in decoded, (field, marker, decoded)
 
 
-def collect_analytics(page, base, expected_events):
+def collect_analytics(page, base, expected_events, via):
     captured = page.evaluate("""() => JSON.parse(JSON.stringify({layer: dataLayer.map(row => Array.from(row)),
         gtag: capturedGtag, events: wtgTrack.buffer}))""")
     events = [row for row in captured['layer'] if row[0] == 'event']
     assert [row[1] for row in events] == expected_events, events
     assert [row['name'] for row in captured['events']] == [
         'pageview' if name == 'page_view' else name for name in expected_events]
+    # Funnel steps may carry only these fixed categories.
+    steps = {row[1]: row[2] for row in events}
+    assert steps['tool_start'] == {'tool': 'zh_exam', 'via': via}, steps
+    assert steps['lesson_apply'] == {'tool': 'zh_exam', 'outcome': 'applied'}, steps
     location = urlsplit(events[0][2]['page_location'])
     assert location._replace(query='').geturl() == base + EXAM
     assert events[0][2]['page_referrer'] == ''

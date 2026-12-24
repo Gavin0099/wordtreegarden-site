@@ -627,11 +627,13 @@ export function mountLessonPicker(container, { onApply, applyPendingMessage, man
     }
     familyChanged();
     if (!checkedLessonScope() || scopeIdentity !== currentScopeIdentity()) {
+      if (!management) window.wtgToolStep?.('lesson_apply', 'failed');
       result.textContent = '無法確認目前的帳號或孩子，請重新登入並選擇孩子後再選課。';
       return;
     }
     const selection = getSelection();
     if (!selection?.text) {
+      if (!management) window.wtgToolStep?.('lesson_apply', 'failed');
       result.textContent = selection?.contentKind === 'extension' ? '請先勾選要使用的詞語。' : '請確認目前孩子與所選課次的生字。';
       return;
     }
@@ -646,6 +648,7 @@ export function mountLessonPicker(container, { onApply, applyPendingMessage, man
         JSON.stringify(selection) === JSON.stringify(getSelection())));
     for (const action of applyButtons) action.disabled = true;
     if (applyPendingMessage) result.textContent = applyPendingMessage;
+    let outcome = 'failed';
     try {
       if (management) {
         sending = true;
@@ -654,7 +657,9 @@ export function mountLessonPicker(container, { onApply, applyPendingMessage, man
       const ok = await onApply(selection.text, {...selection, year: selection.academicYear,
         kind: selection.contentKind, original: selection.sourceType === 'original-practice',
         titles: selection.lessons.map(l => l.title), current, target: button.dataset.apply,
+        onCancel: () => { outcome = 'cancelled'; },
         localPracticeNote: checkedLessonScope()?.mode === 'signed-in-local' ? localPracticeNote : ''});
+      if (ok) outcome = 'applied';
       if (token !== scopeToken) return;
       if (ok && current()) {
         appliedTerm = [fields.year.value, fields.semester.value];
@@ -670,6 +675,7 @@ export function mountLessonPicker(container, { onApply, applyPendingMessage, man
       sending = false;
       if (management || current()) result.textContent = '無法帶入，請再試一次。';
     } finally {
+      if (!management) window.wtgToolStep?.('lesson_apply', outcome);
       if (!sending && token === scopeToken) for (const action of applyButtons) action.disabled = !selected.size;
     }
   });

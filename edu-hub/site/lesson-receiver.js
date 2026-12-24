@@ -37,7 +37,8 @@ function showSummary(card, picker, s, edited) {
   const back = document.createElement('a');
   back.href = '/workbench/#curriculum-management';
   back.textContent = '返回教材管理';
-  card.replaceChildren(title, lessons, detail, change, button('修改選課', () => {
+  card.replaceChildren(title, lessons, detail, change, button('修改選課', event => {
+    if (event.isTrusted) window.wtgToolStep?.('tool_start', 'textbook');
     card.replaceChildren();
     picker.hidden = false;
     picker.querySelector('[data-field=publisher]')?.focus();
@@ -183,8 +184,11 @@ export function lessonDraft(target, {picker, card, status, editor, openPicker, t
     finishInitialization() { initialized = true; }};
 }
 
+const outcome = value => window.wtgToolStep?.('lesson_apply', value);
+
 export function reportInterruptedLesson(transfer, status) {
   if (transfer.reason === 'empty') return;
+  outcome('failed');
   if (transfer.reason === 'unavailable') {
     status.textContent = '教材暫時無法載入，請重新整理後再試。';
   } else if (transfer.ok && transfer.current()) {
@@ -202,6 +206,7 @@ export async function receiveLesson(transfer, {card, openPicker, status, editor,
     }
     else if (transfer.reason === 'unavailable') reportInterruptedLesson(transfer, status);
     else {
+      outcome('failed');
       const restored = transfer.reason !== 'scope_mismatch' && restoreDraft && await draft.restore();
       if (!restored) await openPicker();
       const draftStatus = restored ? status.textContent : '';
@@ -231,7 +236,7 @@ export async function receiveLesson(transfer, {card, openPicker, status, editor,
     if (!current()) return interrupted();
     if (['superseded', 'scope_mismatch'].includes(result.reason)) {
       status.textContent = reasons[result.reason] + '，請重新選課。';
-      return;
+      return outcome('failed');
     }
   }
   async function accept(confirming = false) {
@@ -243,7 +248,10 @@ export async function receiveLesson(transfer, {card, openPicker, status, editor,
       const edits = draft.editRevision();
       function stillConfirmed() {
         if (!current()) interrupted();
-        else if (edits !== draft.editRevision()) status.textContent = '已保留最新編輯，套用新教材已取消。';
+        else if (edits !== draft.editRevision()) {
+          status.textContent = '已保留最新編輯，套用新教材已取消。';
+          outcome('cancelled');
+        }
         else return true;
         return false;
       }
@@ -257,7 +265,7 @@ export async function receiveLesson(transfer, {card, openPicker, status, editor,
         if (!result?.restored) {
           const reason = reasons[result?.reason] || '教材無法核對';
           status.textContent = reason + '，已保留目前草稿，請重新選課。';
-          return;
+          return outcome('failed');
         }
       }
     }
@@ -265,6 +273,7 @@ export async function receiveLesson(transfer, {card, openPicker, status, editor,
     const fallback = transfer.message || (result?.reason && reasons[result.reason] + '，只帶入文字，請重新選課。');
     draft.accepted(fallback ? null : transfer.selection);
     if (!transfer.complete()) return interrupted();
+    outcome('applied');
     if (fallback) status.textContent = fallback;
     if (checkedLessonScope()?.mode === 'signed-in-local') status.textContent += ' ' + localPracticeNote;
   }
@@ -279,6 +288,7 @@ export async function receiveLesson(transfer, {card, openPicker, status, editor,
       try {
         if (!current() || !transfer.complete()) return interrupted();
       } catch { return interrupted(); }
+      outcome('cancelled');
       card.replaceChildren(...previousSummary);
       status.textContent = '已保留目前草稿。';
     }));

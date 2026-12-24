@@ -7,6 +7,9 @@
 | GA4 事件 | 觸發時點 | 網站提供的事件屬性 | 代表什麼 | 不代表什麼 |
 | --- | --- | --- | --- | --- |
 | `page_view`（網站內部為 `pageview`） | 符合量測條件的公開頁載入時 | `route`、`page_location`、`page_referrer`。合法的 `utm_source`、`utm_medium`、`utm_campaign`、`utm_content` 隨 `page_location` 傳送 | 某頁被開啟及當時可用的來源資訊 | 已閱讀、出卷或完成練習 |
+| `tool_start` | 六個工具中，每次載入的第一次指定操作 | `tool`、`via` | 開始選課、手動輸入、操作站方範例或英文教材、接續上次／下一課、接受練習連結，或開啟拍照來源 | 自動還原、程式填值、預設預覽，或本次載入後的所有操作 |
+| `lesson_apply` | 國字練習紙與國語考卷的教材帶入已有結果 | `tool`、`outcome` | 工具收到生字或目標詞（`applied`）、帶入失敗（`failed`）、使用者取消或保留原稿（`cancelled`） | 目錄或注音仍在處理、純草稿還原、產出考卷 |
+| `generate_blocked` | 產生操作遇到阻擋時 | `tool`、`reason` | 一次嘗試的阻擋類別。修正後再試，會有該次嘗試自己的結果 | 自動重試仍在等待、已產生但部分圖片／筆順／注音缺漏、放棄操作 |
 | `tool_generate` | 成功產生練習紙、國語考卷、英文聽寫／拼字／字卡。英文情境短文考卷須手動選篇，或篩選後實際換到另一份可用考卷 | `tool`，選填 `source`。國語一鍵複習或錯題本出卷為 `review`。英文情境短文考卷為 `tool=en_story_exam`，省略 `source` | 可用的教材預覽已產生 | 純載入英文情境短文考卷的預設預覽、只切換家長解答、列印或完成教材 |
 | `print_request` | 可列印時按下列印，包含英文情境短文的學生卷及附家長解答模式 | `tool`、`method`（可省略，現有使用點送 `print_dialog` 或 `mobile_pdf`） | 使用者發起列印或手機 PDF 操作 | 印表機成功出紙、PDF 已保留、印了幾份或是否包含解答 |
 | `pdf_saved` | 國字練習紙的 PDF 下載流程回報已交給瀏覽器下載 | `tool` | 下載流程回報成功 | 檔案已寫入磁碟、已開啟或已列印 |
@@ -19,8 +22,22 @@
 
 - `route`、`from` 取自 [UTM 路由表](../../edu-hub/utm-links.json)。英文情境短文考卷是 `english_story_exam`。
 - `tool` 可用 `zh_worksheet`、`zh_exam`、`en_dictation`、`en_spelling`、`en_cards`、`en_story_exam`、`reading`。`source` 可用 `textbook`、`custom`、`example`、`photo`、`review`、`context`。屬性省略時保留缺值。
+- 三個工具步驟事件僅接受六個公開工具及事件表所列的兩個欄位。`via` 固定為 `textbook`、`typed`、`example`、`resume`、`link`、`photo`。英文情境考卷沒有獨立的產生按鈕，手動選文或變更篩選視為操作現成教材（`example`）。直接使用原有預覽可另外觀察列印事件。
+- 使用者從別頁按轉送時，接收頁可在收到教材後直接送出 `lesson_apply`。接收頁的 `tool_start` 仍由該頁第一次手動操作觸發。
 - 閱讀事件每次頁面載入各最多一次。接續未完成進度時，若最後一個答案先前已選、這次只按確認，可能只有完成事件。
 - DNT、GPC、有儲存的統計 opt-out 或無法讀取該設定，都不會轉送 GA4。私有及 Family 頁面不在量測範圍。授權致謝頁維持不量測。
+
+### 產生阻擋對照
+
+| 原因 | 國字練習紙 | 國語考卷 | 英文工具 |
+|---|---|---|---|
+| `empty` | 點按因缺少國字而停用的產生按鈕 | 零行字詞、文章缺標題／正文／目標詞、複習未選題 | 無輸入、無符合的句型或短文 |
+| `needs_reading` | 點按因注音格式有誤而停用的產生按鈕 | 字詞注音不足或格式有誤、文章所選題項的讀音待確認 | — |
+| `load_failed` | 有待處理的操作遇到工具載入失敗，或筆順準備失敗／逾時 | 文章出卷遇到已確認的身分載入失敗 | 句型資料載入失敗且使用者按帶入並產生 |
+| `invalid_input` | 非國字、超過字數上限 | 詞語、題數或挖空格式不符、同題不同答案、文章無匹配題項／未選題／部分匹配待確認、文章或複習資料未通過驗證 | 格式、題數或選填設定未通過產生流程 |
+| `other` | 編輯或使用狀態變更、無法繪出預覽 | 目前身分使出卷流程無法繼續、複習保存或出卷失敗 | — |
+
+練習紙停用時，手機或滑鼠的實際按放才會有阻擋事件。工具讀取中如仍會自動繼續，先等該次操作結果。讀音缺漏但練習紙已成功產生時，仍屬成功。
 
 ## 四份探索的共同設定
 
@@ -35,6 +52,7 @@
 2. 依序加三步。以英文情境短文考卷為例，`page_view` 且 `route=english_story_exam` → `tool_generate` 且 `tool=en_story_exam` → `print_request` 且 `tool=en_story_exam`。國語考卷用 `chinese_exam`／`zh_exam`。要看複習卷，在出卷步加 `source=review`。
 3. 國字練習紙用 `chinese_worksheet`／`zh_worksheet`。各開「列印請求」與「PDF 下載」兩頁，後者第三步用 `pdf_saved`。閱讀列印沒有出卷事件，可獨立看公開閱讀頁 `page_view` → `print_request` 且 `tool=reading`。
 4. 直接列印預設英文情境短文考卷的人沒有出卷事件。需要計入這類列印時，另看兩步的 `page_view` → `print_request`。 [Google 漏斗探索](https://support.google.com/analytics/answer/9327974)
+5. 部署新事件後，可用[手機分段漏斗](../measurement/before-after-template.md#拆解手機工具頁漏斗部署後)拆出首頁進站與直達工具的操作及帶入結果。
 
 ### 2. 線上閱讀漏斗
 

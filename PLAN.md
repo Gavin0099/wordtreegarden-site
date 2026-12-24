@@ -2,7 +2,7 @@
 <!-- governance-baseline: overridable -->
 <!-- baseline_version: 1.0.0 -->
 
-> **最後更新**: 2026-12-23
+> **最後更新**: 2026-12-24
 > **Owner**: Gavin0099
 > **Freshness**: Sprint (7d)
 
@@ -36,17 +36,28 @@
   - 跨日接續上次課次與下一課（PR #124）；手機傳到電腦（PR #127）。只含教材識別與設定。
   - 閱讀題第三批 6 篇 24 題（PR #125，READ-Q-03）：無文平均 14.7/24，未達 14 題目標；附文 24/24。[題目與回退紀錄](docs/reading-quality/READ-Q-03.md)
   - 國語考卷版面位移（PR #126，PERF-R01）：正式站手機尺寸 CLS 0。
+- 國字練習紙與國語考卷回訪版面位移（PR #128，`0008df0f`，部署 Run #51356061826）：正式站手機尺寸 CLS 0.012 以下。
 - `english-vocab-trainer`：PR #605、#606、#608、#609 已合併（句子重組狀態機、介面與今日學習入口）。
 
 ### CANDIDATE（尚未合併）
 
-- 國字練習紙回訪版面位移：有「上次」紀錄的家長開啟時，選課區先預留位置；本機由 0.139 降為 0.012。
+EDU-DELIVERY-10H-R2，依序疊放，最上層 PR #136 含全部內容：
+
+- PR #129 閱讀題第六輪候選：無文平均 13.2/24，附文 24/24；未採用，不影響線上題目。
+- PR #130 量測報表與前後比較模板。
+- PR #131 切換孩子後拒絕舊的「傳到電腦」確認卡；接受連結後記為上次；忽略未來日期紀錄。
+- PR #132 國字練習紙聲調不再碰到格線；PDF 驗收包；真機清單。
+- PR #133 工具頁不再下載用不到的閱讀與情境短文資料；離線閱讀保留。
+- PR #134 標題與說明補上「生字簿」「學習單」與可選的課本版本。
+- PR #135 帶入教材中斷時不再安靜失敗；載入途中換孩子會重新開啟選課區。
+- PR #136 手機出卷分段漏斗：動手、帶入結果、產生被擋的原因。
+- `english-vocab-trainer` PR #612：故事內測封存入口與素材隔離，疊在 PR #610；Xcode 未執行。
 - The Red Hat 繪本共享 PR #96：預覽與可列印的 A4 教材 PDF 已完成；使用權利未確認，不公開。
 - 官網直接發布 PR #61：落後 `main`，需重新固定來源 commit、重建清冊與雜湊並重跑 CI。
 
 ### WAIT_OWNER
 
-- GA4 登記事件範圍自訂維度 `band`；Search Console 重新提交 `sitemap.xml`（站上 72 頁，Google 於 2026-12-20 讀到 31 頁）。
+- GA4 登記事件範圍自訂維度 `band`，以及 PR #136 部署後的 `via`、`outcome`、`reason`；Search Console 重新提交 `sitemap.xml`（站上 72 頁，Google 於 2026-12-20 讀到 31 頁）。
 - 英文 Facebook 貼文實際使用的連結（GROW-FB-02）。
 - iPhone／LINE 真機驗收：[清單](docs/acceptance/iphone-line-checklist.md)。
 - The Red Hat 使用權利、公開 Hub 的教材授權。
@@ -58,6 +69,7 @@
 
 - Issue #84 網站效能：圖書館版面位移已修正上線（PERF-08）；國語考卷位移已修正上線（#126）。PERF-04 Cloudflare 尚未決定，不提前關閉 #84。
 - 中文閱讀：文章數維持 60 篇，不再擴充。
+- 首頁：版面不再更動，先用分段漏斗確認 2026-12-23 改版的效果（owner，2026-12-24）。閱讀題擴充、PWA 新功能與第二波大規模社團推廣暫緩。
 - 閱讀題：採用後收集真實作答情形；兩輪盲測仍都答對的 14 題列為後續修訂候選。
 - 英文 PWA（#560）：M4-2「找開頭音」候選為 `english-vocab-trainer` PR #611，其餘三項 Oral PA 未移植；Hosting 缺 `VITE_FIREBASE_STORAGE_BUCKET` 與 `FIREBASE_SERVICE_ACCOUNT`（owner）；M2-B1-R Firebase 外部環境確認與隔離 Preview、實體裝置驗收；不加遊戲。
 

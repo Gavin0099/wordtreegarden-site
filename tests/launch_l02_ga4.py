@@ -156,6 +156,14 @@ try:
         page.goto(base + '/tools/chinese-worksheet/?source=textbook&child=CHILDNAME#SECRETCODE')
         page.wait_for_function('window.__gtagLoaded === true')
         page.evaluate("""() => {
+            const tool = 'zh_worksheet';
+            wtgTrack('tool_start', {tool, via: 'CHILDNAME'});
+            wtgTrack('tool_start', {tool, via: 'typed', child: 'CHILDNAME'});
+            wtgTrack('tool_start', {tool, via: 'example'});
+            wtgTrack('lesson_apply', {tool, outcome: 'SECRETCODE'});
+            wtgTrack('lesson_apply', {tool, outcome: 'applied', lesson: 'FAMILYID'});
+            wtgTrack('generate_blocked', {tool, reason: 'CHILDNAME'});
+            wtgTrack('generate_blocked', {tool, reason: 'empty', words: '小明'});
             window.wtgTrack('tool_generate', {tool: 'zh_worksheet', source: 'custom', words: '小明', child: 'CHILDNAME'});
             window.wtgTrack('tool_generate', {tool: 'zh_worksheet', source: 'SECRETCODE'});
             window.wtgTrack('print_request', {tool: 'zh_worksheet', method: 'mobile_pdf'});
@@ -165,6 +173,9 @@ try:
         events = [e for e in entries if e[0] == 'event']
         assert events == [
             ['event', 'page_view', {'page_location': base + '/tools/chinese-worksheet/', 'page_referrer': '', 'route': 'chinese_worksheet'}],
+            ['event', 'tool_start', {'tool': 'zh_worksheet', 'via': 'typed'}],
+            ['event', 'lesson_apply', {'tool': 'zh_worksheet', 'outcome': 'applied'}],
+            ['event', 'generate_blocked', {'tool': 'zh_worksheet', 'reason': 'empty'}],
             ['event', 'tool_generate', {'tool': 'zh_worksheet', 'source': 'custom'}],
             ['event', 'print_request', {'tool': 'zh_worksheet', 'method': 'mobile_pdf'}],
         ], events
