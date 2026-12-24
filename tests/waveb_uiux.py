@@ -336,6 +336,8 @@ def worksheet_handoff(browser, base, directory):
     page.goto(base + WORKSHEET)
     source(page, 'custom')
     page.locator('#zh-paper').select_option('b5')
+    # Settings are written once the page has finished starting up; reload only after that.
+    page.wait_for_function("() => Object.values(sessionStorage).some(value => value.includes('\"b5\"'))")
     page.reload()
     expect(page.locator('#zh-paper')).to_have_value('b5')
     source(page, 'custom')

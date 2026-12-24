@@ -66,6 +66,8 @@ def apply_lesson(page, base, path):
         # The initial context-exam preload may already be in flight.
         page.route('**/zh-worksheet/db_core.js', lambda route: held.append(route))
         page.reload(wait_until='domcontentloaded')
+        # Choosing a source before the draft returns skips the restore, so wait for it first.
+        expect(editor).to_have_value('山')
         picker = choose_lesson(page, path)
         expect(editor).to_have_value('山')
         page.once('dialog', lambda dialog: dialog.accept())
