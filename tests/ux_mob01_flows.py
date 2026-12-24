@@ -60,8 +60,9 @@ def add_screen_numbers(records, height):
 
 
 def from_home(page, base, path, records):
-    page.goto(base + '/', wait_until='domcontentloaded')
+    page.goto(base + '/', wait_until='load')
     act(page.locator('.mobile-tabbar a[href="/resources/"]'), records, '工具', navigation=True)
+    page.wait_for_url(base + '/resources/', wait_until='load')  # Measure links only after styles apply.
     act(page.locator(f'main a[href="{path}"]').first, records, '開啟工具', navigation=True)
     page.wait_for_url(base + path)
 
