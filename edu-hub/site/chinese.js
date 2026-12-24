@@ -1,5 +1,5 @@
 window.EduChinese = {
-  mount(host) {
+  mount(host, {lessonSession, createPrivateSurface}) {
     host.innerHTML = `
       <div class="zh-work">
         <div class="zh-editor">
@@ -419,15 +419,17 @@ window.EduChinese = {
     const getScope = () => window.EduWeek?.readScope() ?? {ok:false, value:null};
     let currentScope = getScope();
     function clearFamilyEditor({keepDrafts = false} = {}) {
+      earlyDraft.reset();
       tabDraft?.reset();
       photoControl?.destroy(); photoControl = null; photoEntries = null; photoHost.hidden = true;
       summary.replaceChildren();
       picker.hidden = $('[data-source=textbook]').getAttribute('aria-pressed') !== 'true';
       currentScope = getScope(); sourceRevision++; cleared = null; composing = false;
+      appliedLesson = appliedSelection = null;
       setOptions(defaults); settingsTouched = false; localOnly = false;
       // The new child may reopen the picker without inheriting any worksheet data.
       if (!keepDrafts && !picker.hidden) persistSettings?.(true);
-      input.value = ""; input.dispatchEvent(new Event("input", {bubbles:true}));
+      input.value = ""; edit(false);
       pages = []; page = 0; resizeObserver?.disconnect(); preview.replaceChildren(); preview.classList.remove("zh-stale");
       $(".zh-page-number").textContent = ""; pagination.hidden = true;
       sourceStatus.textContent = "孩子已切換，請重新選擇教材。";
@@ -556,7 +558,17 @@ window.EduChinese = {
       button.addEventListener('click', () => selectSource('photo'));
     }).catch(() => {});
     host.querySelectorAll("[data-source]").forEach(button => button.addEventListener("click", () => selectSource(button.dataset.source)));
-    const initialSource = new URLSearchParams(location.search).get("source");
+    const query = new URLSearchParams(location.search);
+    const initialSource = query.get("source");
+    const useExplicitRecipe = ['resume', 'practice', 'new', 'example', 'from'].some(key => query.has(key)) ||
+      initialSource === 'review';
+    const draftEntry = useExplicitRecipe ? location.search : 'worksheet';
+    const worksheetDraftSource = () => sourceButtons.find(b => b.getAttribute('aria-pressed') === 'true')?.dataset.source;
+    const worksheetDraftContent = () => ({recipe:adapter.getRecipe(), localOnly, photoEntries});
+    const earlyDraft = lessonSession.earlyLessonDraft('worksheet', {
+      getSource:worksheetDraftSource, snapshot:worksheetDraftContent, entry:draftEntry, explicitEntry:useExplicitRecipe,
+      clearEditor:clearFamilyEditor,
+    });
     if (initialSource === "textbook" || initialSource === "review") selectSource(initialSource, {interactive:false});
     $(".zh-to-exam").addEventListener("click", async () => {
       if (!entries.length || entries.some(entry => !validReading(entry.zhuyin))) { sourceStatus.textContent = "請先輸入國字並確認注音格式。"; return; }
@@ -657,7 +669,11 @@ window.EduChinese = {
       }
     });
     engine.addEventListener("error", loadFailed);
-    function edit() {
+    function saveEditorDraft(cleared) {
+      if (tabDraft) tabDraft.save(cleared);
+      else if (surface) earlyDraft.save(cleared);
+    }
+    function edit(save = true) {
       cleared = null;
       if (!busy && !pages.length && win) status.textContent = "";
       photoEntries = null;
@@ -665,7 +681,7 @@ window.EduChinese = {
       const reset = syncEntries();
       invalidate();
       if (reset) status.textContent = "重複字的位置有歧義，相關注音已清除，請重新確認。";
-      tabDraft?.save(!input.value);
+      if (save) saveEditorDraft(!input.value);
     }
     input.addEventListener("compositionstart", () => {
       composing = true;
@@ -674,6 +690,7 @@ window.EduChinese = {
     input.addEventListener("compositionend", () => { composing = false; edit(); });
     input.addEventListener("input", event => {
       if (!event.isComposing && !composing) edit();
+      else if (!tabDraft) saveEditorDraft(!input.value);
     });
     $(".zh-clean").addEventListener("click", () => {
       input.value = [...input.value].filter(c => separator.test(c) || han.test(c)).join("");
@@ -685,7 +702,7 @@ window.EduChinese = {
       input.value = ""; entries = []; photoEntries = null;
       updatePrivateLessonNote();
       syncEntries(); invalidate();
-      tabDraft?.save(true);
+      saveEditorDraft(true);
       status.textContent = "已清空，可復原上一次的生字和注音。";
     });
     $(".zh-undo").addEventListener("click", () => {
@@ -695,7 +712,7 @@ window.EduChinese = {
       photoEntries = cleared.photoEntries;
       cleared = null;
       syncEntries(); invalidate();
-      tabDraft?.save();
+      saveEditorDraft();
       status.textContent = "已復原，請重新產生練習紙。";
     });
     validateDraft();
@@ -939,6 +956,10 @@ window.EduChinese = {
       syncEntries(); invalidate();
     }
     const adapter = {
+      setInitialText(text) {
+        input.value = text;
+        edit(false);
+      },
       isLocalOnly() { return localOnly; },
       getRecipe() { return { text: input.value, readings: entries.map(({char, zhuyin}) => ({char, zhuyin})), ...options() }; },
       loadRecipe(recipe, provenance) {
@@ -961,7 +982,7 @@ window.EduChinese = {
       if ((bridge?.loadPending || bridge?.loadFailed) && !checkedLessonScope()) return;
       const raw = sessionStorage.getItem('edu-zh-worksheet-photo-transfer');
       sessionStorage.removeItem('edu-zh-worksheet-photo-transfer');
-      if (raw) {
+      if (raw && !earlyDraft.edited) {
         const transfer = JSON.parse(raw), scope = checkedLessonScope(), items = transfer.photoEntries;
         const binding = surface?.allowPrivateRead() ? scopeApi?.scopedPayloadBinding?.() : null;
         if (scope && binding && transfer.identityKey === binding.identityKey && transfer.bindingKey === binding.bindingKey && transfer.scope === scope.value && Number.isFinite(transfer.createdAt) && transfer.createdAt <= Date.now() && Date.now() - transfer.createdAt <= 600000 && Array.isArray(items) && items.length > 0 && items.length <= 60 && items.every(item => item && typeof item.word === 'string' && /^\p{Script=Han}{1,10}$/u.test(item.word) && Array.isArray(item.pronunciation) && item.pronunciation.length === [...item.word].length && item.pronunciation.every(value => typeof value === 'string' && validReading(value) && value) && Array.isArray(item.blanks) && item.blanks.length > 0 && item.blanks.every(n => Number.isInteger(n) && n > 0 && n <= [...item.word].length))) {
@@ -975,15 +996,18 @@ window.EduChinese = {
     }
     async function receive() {
       const initial = sourceRevision;
-      let editing = false;
+      let editing = false, editorEdited = false;
       let finishHandoff;
       const handoffReady = new Promise(resolve => { finishHandoff = resolve; });
-      const noteInput = event => { if (event.isTrusted) editing = true; };
+      const noteInput = event => {
+        if (event.target === input) editorEdited = true;
+        if (event.isTrusted || editorEdited) editing = true;
+      };
       host.addEventListener('input', noteInput, true);
       try {
-        const [{consumeLessonForTool, checkedLessonScope}, {receiveLesson, lessonDraft, reportInterruptedLesson},
-          {readLessonState, writeLessonState, worksheetSettingsKey, draftKey}, handoff] = await Promise.all([
-          import('/lesson-transfer.js'), import('/lesson-receiver.js'), import('/lesson-session.js'), import('/lesson-handoff.js')]);
+        const {readLessonState, writeLessonState, worksheetSettingsKey, draftKey} = lessonSession;
+        const [{consumeLessonForTool, checkedLessonScope}, {receiveLesson, lessonDraft, reportInterruptedLesson}, handoff] = await Promise.all([
+          import('/lesson-transfer.js'), import('/lesson-receiver.js'), import('/lesson-handoff.js')]);
         privateLessonNote.textContent = handoff.privateLessonMessage;
         const incoming = handoff.takeLessonHandoff('worksheet');
         const worksheetDraft = () => readLessonState(draftKey('worksheet'));
@@ -1008,11 +1032,9 @@ window.EduChinese = {
           },
         });
         const transfer = await consumeLessonForTool('worksheet', {defer:true});
-        const query = new URLSearchParams(location.search);
-        const useExplicitRecipe = ['resume', 'practice', 'new', 'example', 'from'].some(key => query.has(key)) ||
-          initialSource === 'review';
         const regularEntry = !useExplicitRecipe && !initialSource;
         await window.EduFamilyLearning?.ready;
+        surface.check();
         await receivePhotoTransfer(checkedLessonScope);
         const photoApplied = !!photoEntries;
         persistSettings = (resumeTextbook = false) => writeLessonState(worksheetSettingsKey,
@@ -1026,11 +1048,11 @@ window.EduChinese = {
         tabDraft = lessonDraft('worksheet', {picker, card:summary, status:sourceStatus, editor:input, openPicker, transferReason:transfer.reason, allowInitialSave:!useExplicitRecipe,
           onSummary: (selection, intact) => handoff.addLessonShare(summary, 'worksheet', selection,
             () => intact() && !entries.some(entry => entry.zhuyin) ? options() : null),
-          draftEntry:useExplicitRecipe ? location.search : 'worksheet',
-          getSource:() => sourceButtons.find(b => b.getAttribute('aria-pressed') === 'true')?.dataset.source,
+          draftEntry,
+          getSource:worksheetDraftSource,
           setCustom:() => selectSource('custom', {interactive:false}), clearPicker:() => pickerApi?.clearSelection(),
           clearFamilyEditor, sourceRevision:() => sourceRevision, editRevision:() => revision,
-          snapshot:() => ({recipe:adapter.getRecipe(), localOnly, photoEntries}),
+          snapshot:worksheetDraftContent,
           legacyEdited:({recipe}, baseline) => recipe?.text !== baseline || recipe?.largeStrokes ||
             (recipe?.grid && recipe.grid !== defaults.grid) || (recipe?.paper && recipe.paper !== defaults.paper) ||
             recipe?.showZhuyin === false ||
@@ -1049,8 +1071,10 @@ window.EduChinese = {
             photoEntries = content?.photoEntries ?? null;
             return true;
           }});
-        if (initial !== sourceRevision || ((editing || cleared) && transfer.reason === 'empty')) {
-          tabDraft.save(!input.value && (editing || !!cleared));
+        const editedEarly = earlyDraft.edited;
+        earlyDraft.finish(tabDraft);
+        if (initial !== sourceRevision || ((editing || editedEarly || cleared) && transfer.reason === 'empty')) {
+          if (!editedEarly && (input.value || cleared)) tabDraft.save(!input.value && !!cleared);
           tabDraft.finishInitialization();
           return reportInterruptedLesson(transfer, sourceStatus);
         }
@@ -1059,7 +1083,8 @@ window.EduChinese = {
           persistSettings();
           void openPicker();
         }
-        await receiveLesson(transfer, {card:summary, openPicker, draft:tabDraft, restoreDraft:!editing && !cleared && !photoApplied,
+        await receiveLesson(transfer, {card:summary, openPicker, draft:tabDraft, restoreDraft:!editing && !editedEarly && !cleared && !photoApplied,
+          editorEdited:() => editedEarly || editorEdited,
           allowWorksheetReturn:regularEntry || !!incoming,
           status:sourceStatus, editor:input, sourceRevision:() => sourceRevision, openLegacyPicker:true,
           apply(material) {
@@ -1093,8 +1118,9 @@ window.EduChinese = {
         finishHandoff();
       }
     }
-    import('/private-surface.js').then(({createPrivateSurface}) => {
+    try {
       surface = createPrivateSurface({name:'worksheet', clear() {
+        earlyDraft.reset();
         outputToken = null; revision++; sourceRevision++;
         activeExport?.abort(); clearMobilePdf();
         photoControl?.destroy(); photoControl = null; photoEntries = null;
@@ -1117,12 +1143,12 @@ window.EduChinese = {
       for (const selector of ['.zh-editor', '.lesson-summary', '.zh-picker', '.zh-photo', '.zh-source-status', '.zh-preview', '.zh-status', '.zh-warning', '.zh-action-status']) { const el = $(selector); if (el) surface.root(el); }
       surface.check(); updateOutputControls();
       void receive();
-    }).catch(error => {
+    } catch (error) {
       restoringDraft = false;
       validateDraft();
       sourceStatus.textContent = '教材暫時無法載入，請重新整理後再試。';
       console.error(error);
-    });
+    }
     return adapter;
   },
 };

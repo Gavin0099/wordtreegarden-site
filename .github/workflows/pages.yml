@@ -161,6 +161,7 @@ jobs:
           python tests/picker_default_year.py "$RUNNER_TEMP/hub" chromium
           python tests/lesson_last_choice.py "$RUNNER_TEMP/hub" chromium
           python tests/lesson_handoff_link.py "$RUNNER_TEMP/hub" chromium
+          python tests/exam_early_draft.py "$RUNNER_TEMP/hub" chromium
           python tests/lesson_cross_device_boundaries.py "$RUNNER_TEMP/hub" chrome
       - name: Check Wave B-E UI, reading, English packs and SEO discovery
         if: github.event_name == 'pull_request' || inputs.target != 'legacy'
