@@ -443,3 +443,14 @@
 - Validation boundary: 105 項單元測試通過；公開差量數字掃描只見門檻與合成值
 - Next action: CI 與最後一次差量確認
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:61d29a179944ea76d9214cb1df0f59859df2000c88411300e280010817cad64a -->
+### Canonical memory checkpoint — cli-20261224-133507
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `61d29a179944ea76d9214cb1df0f59859df2000c88411300e280010817cad64a`
+- Commit binding: `c78fdfea8aceca7b65ee52c7bc2dfbd69b1d9020` (bound)
+- Record: PR 139 新增檔案逐份稽核（28 檔分 22 份）：匿名化社團名稱、移除兩處未證實的成效用語、實驗連結檢查改用已排除活動
+- Validation boundary: 105 項單元測試通過；逐份稽核其餘無發現；測試只依賴標準函式庫
+- Next action: CI 通過後由 owner 決定合併
+- PLAN reconciliation: `not_applicable`
