@@ -1,0 +1,139 @@
+# Template only: copy into the PRIVATE Gavin0099/english-vocab-trainer repository after review.
+name: Growth daily brief (private template)
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [offline, live]
+        default: offline
+      used_minutes:
+        description: Fresh current-month billed usage, in whole minutes
+        type: string
+      quota_verified:
+        description: Owner verified usage for this run
+        type: boolean
+        default: false
+  # schedule: # Enable only after real credential validation, three consecutive natural days, and owner approval.
+  #   - cron: '45 23 * * *' # 07:45 Asia/Taipei
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: growth-daily-brief
+  cancel-in-progress: false
+jobs:
+  brief:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Run reviewed public source and keep private metadata
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          REVIEWED_SHA: ${{ vars.GROWTH_REVIEWED_PUBLIC_SHA }}
+          OPT_IN: ${{ vars.GROWTH_RECEIPT_OPT_IN }}
+          MODE: ${{ inputs.mode || (github.event_name == 'schedule' && 'live') || 'offline' }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref }}
+          MANUAL_USED: ${{ inputs.used_minutes }}
+          MANUAL_VERIFIED: ${{ inputs.quota_verified }}
+          QUOTA_DATE: ${{ vars.GROWTH_QUOTA_VERIFIED_DATE }}
+          QUOTA_USED: ${{ vars.GROWTH_QUOTA_USED_MINUTES }}
+          FB_ACCESS_TOKEN: ${{ secrets.FB_ACCESS_TOKEN }}
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+          THREADS_USER_ID: ${{ secrets.THREADS_USER_ID }}
+          GA4_PROPERTY_ID: ${{ secrets.GA4_PROPERTY_ID }}
+          # Provision GOOGLE_APPLICATION_CREDENTIALS via a separately reviewed private setup.
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import datetime, json, os, pathlib, re, subprocess, sys
+          env = os.environ
+          def cmd(args, **kwargs):
+              return subprocess.run(args, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, **kwargs).stdout
+          try:
+              if env['REPO'] != 'Gavin0099/english-vocab-trainer': raise ValueError()
+              event = env['EVENT_NAME']
+              mode = env['MODE']
+              if event not in ('workflow_dispatch', 'schedule') or mode not in ('offline', 'live'): raise ValueError()
+              today = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8))).date().isoformat()
+              quota_args = []
+              if mode == 'live':
+                  monthly_budget = 155
+                  reserved_minutes = 5  # Match the runner's per-run quota reserve.
+                  if event == 'workflow_dispatch':
+                      used = env.get('MANUAL_USED', '')
+                      verified = env.get('MANUAL_VERIFIED') == 'true'
+                  else:
+                      used = env.get('QUOTA_USED', '')
+                      verified = env.get('QUOTA_DATE') == today
+                  try:
+                      within_budget = bool(re.fullmatch('[0-9]+', used)) and int(used) + reserved_minutes <= monthly_budget
+                  except ValueError:
+                      within_budget = False
+                  if not verified or not within_budget:
+                      print('Run status: WAIT_OWNER_QUOTA', file=sys.stderr)
+                      sys.exit(3)
+                  if env.get('OPT_IN') != 'true': raise ValueError()
+                  quota_args = ['--quota-verified', '--used-minutes-this-month', used,
+                                '--monthly-budget-minutes', str(monthly_budget)]
+              sha = env.get('REVIEWED_SHA', '')
+              if not re.fullmatch('[0-9a-f]{40}', sha): raise ValueError()
+              info = json.loads(cmd(['gh','api','repos/' + env['REPO']]))
+              if info.get('private') is not True or info.get('visibility') != 'private': raise ValueError()
+              if env['REF_NAME'] != 'refs/heads/' + info['default_branch']: raise ValueError()
+              marker = '<!-- wtg-growth-cloud-receipt:' + today + ' -->'
+              existing = None
+              if mode == 'live':
+                  pages = json.loads(cmd(['gh','api','--paginate','--slurp','repos/' + env['REPO'] + '/issues/551/comments?per_page=100']))
+                  matches = [c for page in pages for c in page if c.get('user', {}).get('login') == 'github-actions[bot]' and c.get('body', '').splitlines()[:1] == [marker]]
+                  if len(matches) > 1: raise ValueError()
+                  existing = matches[0] if matches else None
+                  if existing and existing.get('body', '').splitlines()[:2] == [marker, 'status: OK']:
+                      print('Already completed for Taipei date; skipped.')
+                      sys.exit(0)
+              root = pathlib.Path(env['RUNNER_TEMP']) / 'growth-source'
+              cmd(['git','init','--quiet',str(root)])
+              cmd(['git','-C',str(root),'fetch','--quiet','--depth=1','--no-tags','https://github.com/Gavin0099/wordtreegarden-site.git',sha])
+              cmd(['git','-C',str(root),'checkout','--quiet','--detach',sha])
+              if cmd(['git','-C',str(root),'rev-parse','HEAD']).strip() != sha: raise ValueError()
+              out = pathlib.Path(env['RUNNER_TEMP']) / 'growth-private'
+              args = [sys.executable, str(root / 'tools/growth_cloud_runner.py'), '--date',today,'--mode',mode,'--out-dir',str(out)]
+              if mode == 'offline':
+                  fixture = pathlib.Path(env['RUNNER_TEMP']) / 'growth-synthetic.json'
+                  fixture.write_text(json.dumps({'facebook': {'followers': 10}, 'threads': {'posts_7d': 1}, 'ga4': {'tool_generate_7d': 2}}), encoding='utf-8')
+                  args += ['--fixture', str(fixture)]
+              args += quota_args
+              child_env = dict(env)
+              child_env.pop('GH_TOKEN', None)
+              run = subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=child_env)
+              if run.returncode == 3:
+                  print('Run status: WAIT_OWNER_QUOTA', file=sys.stderr)
+                  sys.exit(3)
+              if run.returncode not in (0, 2): raise ValueError()
+              receipt_file = out / ('receipt-' + today + '.json')
+              if not receipt_file.is_file(): raise ValueError()
+              receipt = json.loads(receipt_file.read_text(encoding='utf-8'))
+              status = receipt.get('status')
+              if status not in ('OK','PARTIAL','BLOCKED'): raise ValueError()
+              if mode == 'live':
+                  # The receipt contains metadata only; brief and provider data remain private.
+                  # write_api_called: false covers Facebook, Threads, and GA4 writes.
+                  # The #551 ledger comment is written only after quota and private repo checks.
+                  receipt_md = (out / ('receipt-' + today + '.md')).read_text(encoding='utf-8')
+                  body = marker + '\nstatus: ' + status + '\n' + receipt_md
+                  if existing:
+                      cmd(['gh','api','--method','PATCH','repos/' + env['REPO'] + '/issues/comments/' + str(existing['id']),'-f','body=' + body])
+                  else:
+                      cmd(['gh','api','--method','POST','repos/' + env['REPO'] + '/issues/551/comments','-f','body=' + body])
+              print('Run status: ' + status)
+              sys.exit(run.returncode)
+          except Exception:
+              print('Run blocked: configuration, private repository verification, or local operation failed.', file=sys.stderr)
+              sys.exit(1)
+          PY
+      # Optional: upload ONLY reviewed non-sensitive receipt metadata, retention-days: 7.
+      # Do not upload the brief or raw data.

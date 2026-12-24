@@ -90,3 +90,22 @@ Windows 工作排程器需有該帳號建立與執行工作權限。
 - https://developers.facebook.com/docs/graph-api/reference/v2.0/page
 - https://developers.facebook.com/docs/graph-api/reference/pagepost
 - https://developers.google.com/analytics/devguides/reporting/data/v1/api-schema
+
+## 雲端優先：私人執行範本（未啟用）
+`CLOUD-RUNNER-TEMPLATE.yml` 經 owner 審查後，才複製至 `Gavin0099/english-vocab-trainer` 私有庫的 `.github/workflows/`；範本不會自行建立 workflow 或排程。手動執行預設 offline，先以合成 fixture 驗證。owner 必須配置 `GROWTH_REVIEWED_PUBLIC_SHA` 為已審查的公開來源完整 40 位 commit SHA；範本不預填未來版本。僅在 owner 啟用私有庫變數 `GROWTH_RECEIPT_OPT_IN=true` 時，live 才會在私人 #551 寫入固定日期標記及完整、已遮罩的中繼資料 Markdown receipt，並依 GitHub Actions bot 身分查找。相同台灣日期已有 OK 就跳過；PARTIAL、BLOCKED 或 WAIT_OWNER_QUOTA 會更新同一則，offline 不寫 issue。並行工作由 workflow concurrency 序列化；人工刪改標記或其他 workflow 不受此機制保護。
+
+Live 前須 owner 在該次手動輸入最新當月已用分鐘與確認；排程若啟用，只接受 `GROWTH_QUOTA_VERIFIED_DATE` 為當天台灣日期、`GROWTH_QUOTA_USED_MINUTES` 為當月最新已用分鐘的 owner 更新紀錄。未知、過期、負數或預算不足均在來源請求前停止。這是估算保護，並非 GitHub 的硬性計費上限；其他工作及排隊時間可能造成差異。預算預設 155 分鐘，每次預留 5 分鐘；目標 5 分鐘，工作 timeout 10 分鐘。31 × 5 × US$0.006 = US$0.93，實際帳單依 GitHub 計費為準。runner 所記時間只涵蓋本地執行，不含雲端 checkout 和其他工作開銷。
+
+US$0.006／分鐘是此規劃採用的假設費率，並非報價或帳單；實際費率、免費額度和計費條件請在採用時核對 [GitHub Actions 計費文件](https://docs.github.com/en/billing/concepts/product-billing/github-actions)。
+
+排程 `45 23 * * *`（台灣 07:45）維持註解，直到真實憑證驗證、連續三個自然日及 owner 核准均完成。禁止把憑證、簡報或原始資料上傳為 artifact 或貼入 issue。`RUNNER_TEMP` 為暫存，job 結束即消失；#551 只保存中繼資料 receipt，並非保存簡報。私人持久輸出及排程失效時，可使用上述 Windows 工作排程器作人工／除錯備援。
+
+GA4 在採用時還需 owner 審查並配置：在私有 workflow 安裝 `google-analytics-data`，將具該 property 唯讀權限的服務帳戶 JSON 透過私有 Actions secret 提供，在 runner 私人暫存目錄以權限 0600 寫成檔案，設定 `GOOGLE_APPLICATION_CREDENTIALS` 指向該檔並設定 `GA4_PROPERTY_ID`。不得將 JSON 放進指令參數、log、版本庫或 artifact；工作結束後刪除該暫存檔。範本尚未實作這個憑證佈署步驟；未配置時 GA4 維持等待，不能宣稱已驗證。
+
+本機範例：
+```powershell
+python tools/growth_cloud_runner.py --mode offline --date 2026-12-25 --out-dir "$env:LOCALAPPDATA\WordtreeGarden\cloud-briefs"
+```
+Live 必須額外提供 `--quota-verified --used-minutes-this-month <非負整數>`。同日期已完成 OK 時回傳既有 receipt 並標示 `dedup_skipped`；`--force-rerun` 仍須通過額度門檻。若中斷遺留 `.growth-日期.lock`，先確認沒有執行中工作，才能手動移除。JSON receipt 最後寫入作為完成標記；其證據雜湊對應已遮罩的最終簡報檔案。狀態 OK / PARTIAL / BLOCKED 表示三來源完整、部分可用或無可用來源；不代表 owner 已批准發布。
+
+額度不足的強制重跑不會覆蓋同日期既有 OK receipt；該次阻擋狀態只輸出至終端。PARTIAL／BLOCKED runner 回傳 2，額度阻擋回傳 3，workflow 因此顯示失敗以供檢查；成功寫入後，receipt 可在私人 issue 檢視。
