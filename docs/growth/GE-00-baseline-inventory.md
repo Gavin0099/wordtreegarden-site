@@ -7,13 +7,13 @@
 | 範圍 | 基線 | 可確認狀態 | 不可推論 |
 |---|---|---|---|
 | Site | main `e07f9057478e7865499b37ff1a595d299b5c362e` | 已合併 #138，固定 AFG 版本見下列紀錄 | `main` 的 HEAD 無法單獨證明正式站版本 |
-| 正式部署 | `workflow_dispatch` [Run #51484954340](https://github.com/Gavin0099/wordtreegarden-site/actions/runs/51484954340)，建立於 `2026-12-24T01:43:22Z`，`headSha` 為 `4d7bc1a30242a873676f43993469562e07e5f3a0` | `conclusion: success`，build 與 deploy 均成功。`github-pages` 於 `2026-12-24T02:06:08Z` 回報部署成功。 [環境部署紀錄](https://api.github.com/repos/Gavin0099/wordtreegarden-site/deployments/8809233531/statuses) | 實際穩定 cutover、GA4 入帳與維度登記需個別確認 |
-| Site 前一產品基線 | `4d7bc1a30242a873676f43993469562e07e5f3a0` | #129–#136 已合併，deployment head SHA 與此一致 | merge、部署成功與 GA4 收件是不同狀態 |
+| 前次正式部署 | `workflow_dispatch` [Run #51484954340](https://github.com/Gavin0099/wordtreegarden-site/actions/runs/51484954340)，建立於 `2026-12-24T01:43:22Z`，`headSha` 為 `4d7bc1a30242a873676f43993469562e07e5f3a0` | `conclusion: success`，build 與 deploy 均成功。`github-pages` 於 `2026-12-24T02:06:08Z` 回報部署成功。 [環境部署紀錄](https://api.github.com/repos/Gavin0099/wordtreegarden-site/deployments/8809233531/statuses) | 實際穩定 cutover 仍待確認；後續正式版本為 `d5e1f32c` |
+| Site 前一產品基線 | `4d7bc1a30242a873676f43993469562e07e5f3a0` | #129–#136 已合併，前次 deployment head SHA 與此一致 | merge、部署成功與 GA4 收件是不同狀態 |
 | Trainer | main `5f3c6354ec0301f969e0dc82627e60f9b8282622` | 由提供的 cutoff 與本機 `origin/main` 固定 | 與 site main 分屬不同 repo。trainer GitHub REST 本次無法讀取 |
 | Trainer 策略來源 | `english-vocab-trainer/docs/growth/social-growth-strategy.md`，固定來源 SHA `e9d44fa5b1b806213491bece4d22014ff226a880`，最後編輯 2026-12-16 16:42:59+08 | 作為歷史決策與策略起點 | Site 候選尚未因此成為 canonical。trainer 舊檔目前也未遷成 pointer |
 | #138 | pinned AFG `9d708a577c4100fa2092e06e5d1fd2a75e7141bd` | 本輪治理參照版本 | 不代表產品驗收或部署狀態 |
 
-GA4 的 `band`、`via`、`outcome`、`reason` 自訂維度是否已登記及正式站是否收到事件，仍為 **UNKNOWN**。部署已成功，實際 cutover 尚待核對。新事件只從實際部署後第一個完整資料日分析，不回補部署前或混合版本日。
+2026-12-21 已登記 `target`、`tool`、`source`、`outcome`、`method`、`route`、`from`；登記前事件不回填。`band`、`via`、`reason` 未登記。2026-12-24 事件報表已看到 `tool_start`、`lesson_apply`、`generate_blocked`、`tool_generate` 入帳。GA4 自 2026-12-21 起才有資料。部署已成功，實際 cutover 尚待核對。新事件只從實際部署後第一個完整資料日分析，不回補部署前或混合版本日。
 
 [PLAN](../../PLAN.md) 的開工快照曾把 #129–#136 全列在 CANDIDATE。以本次固定 main 與 deployment receipt 對帳後，八項均已 MERGED。不能把舊快照當目前待合併狀態。#129 的文件候選仍未採用，與其 PR 已合併分開記錄。
 
@@ -37,7 +37,7 @@ Site 目前五個 Skill 是 `wordtreegarden-context-exam`、`wordtreegarden-desi
 
 ## GitHub 開啟中的 Draft PR
 
-2026-12-24 GitHub REST 核對 site 目標 main 的 7/7 筆均為 Draft。狀態只作去重與依賴提示，不等於核准、合併或部署。
+以下為 2026-12-24 當時查核紀錄；#137 後已合併。狀態只作去重與依賴提示，不等於核准、合併或部署。
 
 | PR | Draft 主題 | 此文件的界線 |
 |---|---|---|
@@ -71,7 +71,7 @@ Site 目前五個 Skill 是 `wordtreegarden-context-exam`、`wordtreegarden-desi
 
 ## Owner-only 與未知清單
 
-- GA4 維度登記與入帳：`band`、`via`、`outcome`、`reason` 均未確認。
+- GA4 未登記 `band`、`via`、`reason`。
 - 實際 cutover 與可用分析起日：部署 job 成功不代表完成切換。需確認第一個完整資料日。
 - Site 真機 PDF、LINE 及 iPhone 驗收尚待 owner。英文 Facebook 實際貼文完整 URL 尚未確認。
 - The Red Hat 與其他教材公開權利尚未確認。
