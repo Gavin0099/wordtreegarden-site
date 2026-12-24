@@ -410,3 +410,58 @@
 - Validation boundary: lesson_transfer_race 新增 early_source 修正前 0/4、修正後 4/4；完整矩陣 48/48；相關九項測試通過
 - Next action: 等 CI 與 owner 核准合併及部署；真機驗收
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:39ab64c2296be14491df8dc1855273eb7415f94d4024ba82200b52a6bc9a7a7b -->
+### Canonical memory checkpoint — cli-20261224-131949
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `39ab64c2296be14491df8dc1855273eb7415f94d4024ba82200b52a6bc9a7a7b`
+- Commit binding: `569d479bc9f7491da549edf474f0c68512c6d2a7` (bound)
+- Record: PR 139 對齊 main d5e1f32c：解決 PLAN 衝突，更新 GA4 已查證事實與基線限制，真機清單對齊並補 B5、主畫面、離線、冷啟動，CI 的 PR 檢查改跑全部單元測試
+- Validation boundary: 105 項單元測試通過；UTM registry 檢查通過；hub 建置成功
+- Next action: CI 與獨立複審通過後由 owner 決定合併
+- PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:68b979802a3645bf9dc310140f1f5f0fe1e2c537b7e18a0c3970d0bfeafc20fd -->
+### Canonical memory checkpoint — cli-20261224-132545
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `68b979802a3645bf9dc310140f1f5f0fe1e2c537b7e18a0c3970d0bfeafc20fd`
+- Commit binding: `c514ac7b920cb00cea0386e074e82cb899e1cad6` (bound)
+- Record: PR 139 獨立複審 N9：1 項必修、4 項建議全部修正，並補 Search Console 查驗結果
+- Validation boundary: 105 項單元測試通過；公開差量掃描未見個資、金鑰、私人路徑或實際人數
+- Next action: CI 與差量複審通過後由 owner 決定合併
+- PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:dc70535607524dbccc3bd43ed9607cd69b1836ab39b789087f971855ddc9a6c9 -->
+### Canonical memory checkpoint — cli-20261224-132914
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `dc70535607524dbccc3bd43ed9607cd69b1836ab39b789087f971855ddc9a6c9`
+- Commit binding: `cbe0390dcfd142ec0c04ee6236980b152b2ea024` (bound)
+- Record: PR 139 差量複審 N10：補 GA4 分臂取數步驟、Search Console 舊段落標為歷史、D7 可讀日與 Firebase 缺口更正
+- Validation boundary: 105 項單元測試通過；公開差量數字掃描只見門檻與合成值
+- Next action: CI 與最後一次差量確認
+- PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:61d29a179944ea76d9214cb1df0f59859df2000c88411300e280010817cad64a -->
+### Canonical memory checkpoint — cli-20261224-133507
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `61d29a179944ea76d9214cb1df0f59859df2000c88411300e280010817cad64a`
+- Commit binding: `c78fdfea8aceca7b65ee52c7bc2dfbd69b1d9020` (bound)
+- Record: PR 139 新增檔案逐份稽核（28 檔分 22 份）：匿名化社團名稱、移除兩處未證實的成效用語、實驗連結檢查改用已排除活動
+- Validation boundary: 105 項單元測試通過；逐份稽核其餘無發現；測試只依賴標準函式庫
+- Next action: CI 通過後由 owner 決定合併
+- PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:ad98ed0019e192a56c7c5d0adf2aa1194dd26ae7efe55a55226128b5d5048022 -->
+### Canonical memory checkpoint — cli-20261224-133841
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `ad98ed0019e192a56c7c5d0adf2aa1194dd26ae7efe55a55226128b5d5048022`
+- Commit binding: `de965cebdb03300f7282aa6b606a8822fb402c08` (bound)
+- Record: 查證已發布 Reel 與英文貼文的實際連結：Reel 的活動與媒介代碼不符網站規則而被移除，英文貼文沒有代碼；內容包說明改為一律用 registry 產生連結
+- Validation boundary: 以正式站頁面實跑並攔截 Google 請求，舊連結只剩 source 與 content，registry 連結四項齊全；105 項單元測試通過
+- Next action: owner 決定是否修改貼文連結
+- PLAN reconciliation: `not_applicable`

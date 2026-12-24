@@ -76,3 +76,13 @@ projection superseded them. History only; not current state.
 - 教材帶入偶發失敗修正 <!-- memory_record_projection:active-task-summary:c282c5395ebc7b0a94a15f1f280d8da6db418a60da2a9d12f217c28602eb6c66 -->
 
 - 手機出卷分段漏斗 <!-- memory_record_projection:active-task-summary:4898f3b4f71cd12234865b94ecd3a4abda83ee72898d467a1e410862f2275abf -->
+
+- 國語考卷剛載入就選出題方式的修正已備妥，待核准 <!-- memory_record_projection:active-task-summary:765f9d6cfd4fc7f23de566a9a3bf9abf1b62ed7d1eb7e90c6706c6b1122b8f94 -->
+
+- PR 139 成長引擎對齊 main 並更新量測事實 <!-- memory_record_projection:active-task-summary:39ab64c2296be14491df8dc1855273eb7415f94d4024ba82200b52a6bc9a7a7b -->
+
+- PR 139 複審發現已修正，等待 CI 與差量複審 <!-- memory_record_projection:active-task-summary:68b979802a3645bf9dc310140f1f5f0fe1e2c537b7e18a0c3970d0bfeafc20fd -->
+
+- PR 139 差量複審修正完成 <!-- memory_record_projection:active-task-summary:dc70535607524dbccc3bd43ed9607cd69b1836ab39b789087f971855ddc9a6c9 -->
+
+- PR 139 複審與公開內容稽核完成，等待 CI 與 owner <!-- memory_record_projection:active-task-summary:61d29a179944ea76d9214cb1df0f59859df2000c88411300e280010817cad64a -->

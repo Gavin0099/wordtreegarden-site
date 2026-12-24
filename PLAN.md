@@ -42,20 +42,21 @@
   - 國字練習紙聲調不再碰到格線（PR #132）；紙本未驗證。
   - 工具頁不再下載用不到的閱讀與情境短文資料，離線閱讀保留（PR #133）。
   - 標題與說明補上「生字簿」「學習單」與可選的課本版本（PR #134）。
-  - 手機出卷分段漏斗（PR #136）與前後比較模板（PR #130）；GA4 是否收到尚未確認。
+  - 手機出卷分段漏斗（PR #136）與前後比較模板（PR #130）；三個新事件已於 2026-12-24 在 GA4 看到。
   - 閱讀題第六輪候選（PR #129）：無文平均 13.2/24，未採用。
+- 國語考卷剛載入就選擇出題方式（PR #137，`d5e1f32c`，部署 Run #51501000437，owner 於 2026-12-24 核准）：正式站不再清掉課次摘要、「傳到電腦」與草稿。[基線與部署證據](docs/growth/GE-00-baseline-inventory.md)
 - `english-vocab-trainer`：PR #605、#606、#608、#609 已合併（句子重組狀態機、介面與今日學習入口）。
 
 ### CANDIDATE（尚未合併）
+- PR #139 成長引擎：品牌與實驗文件、UTM 檢查、GA4 週報工具與內容包；不改網站程式。
 
-- 國語考卷剛載入就選擇出題方式時，保留課次摘要、「傳到電腦」與草稿（上一版既有問題，修正待核准）。
-- `english-vocab-trainer` PR #612：內測封存入口與 PR #610 重複，建議縮成公開版素材防線；暫不合併。
+- `english-vocab-trainer` PR #612：縮成公開封存的故事內容防線（`611600d6`），疊在 PR #610；Xcode 未執行。
 - The Red Hat 繪本共享 PR #96：預覽與可列印的 A4 教材 PDF 已完成；使用權利未確認，不公開。
 - 官網直接發布 PR #61：落後 `main`，需重新固定來源 commit、重建清冊與雜湊並重跑 CI。
 
 ### WAIT_OWNER
 
-- GA4 登記事件範圍自訂維度 `band`、`via`、`outcome`、`reason`；Search Console 重新提交 `sitemap.xml`（站上 72 頁，Google 於 2026-12-20 讀到 31 頁）。
+- GA4 登記事件範圍自訂維度 `band`、`via`、`reason`；Search Console 重新提交 `sitemap.xml`（站上 72 頁，Google 於 2026-12-20 讀到 31 頁）。
 - 英文 Facebook 貼文實際使用的連結（GROW-FB-02）。
 - iPhone／LINE 真機驗收：[清單](docs/acceptance/iphone-line-checklist.md)。
 - The Red Hat 使用權利、公開 Hub 的教材授權。
@@ -69,9 +70,11 @@
 - 中文閱讀：文章數維持 60 篇，不再擴充。
 - 首頁：版面不再更動，先用分段漏斗確認 2026-12-23 改版的效果（owner，2026-12-24）。閱讀題擴充、PWA 新功能與第二波大規模社團推廣暫緩。
 - 閱讀題：採用後收集真實作答情形；兩輪盲測仍都答對的 14 題列為後續修訂候選。
-- 英文 PWA（#560）：M4-2「找開頭音」候選為 `english-vocab-trainer` PR #611，其餘三項 Oral PA 未移植；Hosting 缺 `VITE_FIREBASE_STORAGE_BUCKET` 與 `FIREBASE_SERVICE_ACCOUNT`（owner）；M2-B1-R Firebase 外部環境確認與隔離 Preview、實體裝置驗收；不加遊戲。
+- 英文 PWA（#560）：M4-2「找開頭音」候選為 `english-vocab-trainer` PR #611，其餘三項 Oral PA 未移植；Hosting 仍缺 `FIREBASE_SERVICE_ACCOUNT` 與 `app-production` 的 required reviewer（owner；2026-12-24 只查名稱）；M2-B1-R Firebase 外部環境確認與隔離 Preview、實體裝置驗收；不加遊戲。
 
-### 成長基線（GA4，2026-11-25～12-22，同一使用者依序）
+### 成長基線（GA4，同一使用者依序）
+
+GA4 從 2026-12-21 才有資料。原先標示的 11-25～12-22 其實只有 12-21、12-22 兩天，正好是社團貼文高峰。只能看漏斗形狀，不能單獨證明改版有效。
 
 | 階段 | 手機 | 電腦 | 手機第一階段目標 |
 |---|---|---|---|

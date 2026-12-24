@@ -41,8 +41,8 @@
 
 ## 四份探索的共同設定
 
-1. 確認選用字樹花園網站的 GA4 資源與網站資料串流。在「管理 → 資源詳細資料」核對報表時區。這份設定以 `Asia/Taipei`（UTC+8）為目標。若資源目前使用其他時區，先記錄實際值，以下報表期間及 D1／D7 以實際資源時區的日界計算。正式屬性時區與報表識別設定 **UNKNOWN**。 [Google 資源設定](https://support.google.com/analytics/answer/9304776)
-2. 在「探索」匯入 `Event name`、`Device category` 與所用區隔維度。若 `route`、`tool`、`source`、`band`、`from`、`target` 尚未登錄，可在「管理 → 自訂定義 → 建立自訂維度」建立事件範圍維度，事件參數填原名。建立後依官方說明預留 24–48 小時，並確認欄位有值才解讀報表。正式屬性的登錄狀態、事件是否入帳與上線首日 **UNKNOWN**。 [Google 事件範圍自訂維度](https://support.google.com/analytics/answer/14239696)
+1. 確認選用字樹花園網站的 GA4 資源與網站資料串流。在「管理 → 資源詳細資料」核對報表時區。這份設定以 `Asia/Taipei`（UTC+8）為目標。若資源目前使用其他時區，先記錄實際值，以下報表期間及 D1／D7 以實際資源時區的日界計算。正式屬性時區已核對為 `Asia/Taipei`；報表識別設定 **UNKNOWN**。 [Google 資源設定](https://support.google.com/analytics/answer/9304776)
+2. 在「探索」匯入 `Event name`、`Device category` 與所用區隔維度。若 `route`、`tool`、`source`、`band`、`from`、`target` 尚未登錄，可在「管理 → 自訂定義 → 建立自訂維度」建立事件範圍維度，事件參數填原名。建立後依官方說明預留 24–48 小時，並確認欄位有值才解讀報表。2026-12-21 已登記 `target`、`tool`、`source`、`outcome`、`method`、`route`、`from`，登記前事件不回填；`band`、`via`、`reason` 未登記。2026-12-24 事件報表已看到 `tool_start`、`lesson_apply`、`generate_blocked`、`tool_generate` 入帳。新事件首個完整日暫定 12/25，須先確認版本已穩定切換且當日資料完整。 [Google 事件範圍自訂維度](https://support.google.com/analytics/answer/14239696)
 3. 前三份用自訂日期選最近 28 個完整日（截至昨天），起日不得早於各步驟有資料的第一個完整日。若比較活動，保留一個全站對照頁籤，另複製一頁套用工作階段區隔，以 `Session campaign`（如需可加 `Session source`、`Session medium`）比對站方已登記的活動與管道。未列名的活動標 **UNKNOWN**。量測事件資料依網站政策只保留 2 個月，探索範圍維持在保留期內。 [Google 流量來源範圍](https://support.google.com/analytics/answer/11080067) [Google 區隔建立工具](https://support.google.com/analytics/answer/9304353) [Google 資料保留](https://support.google.com/analytics/answer/7667196)
 4. 前三份皆使用封閉漏斗，各步選「間接接續」，上限 30 分鐘，以容納中間操作。依資源的報表識別口徑計同一 GA4 使用者，期間內同一使用者只計第一條符合順序的漏斗路徑。30 分鐘是步驟間隔設定，不能拿來判斷工作階段是否相同。裝置拆分用 `Device category`，歸到使用者進入漏斗時的裝置。**GA4 使用者不等於家庭**。多人可共用瀏覽器，一人也可能使用不同裝置或清除 Cookie。網站事件沒有傳送家庭識別碼。 [Google 漏斗探索](https://support.google.com/analytics/answer/9327974) [Google 報表識別](https://support.google.com/analytics/answer/10976610)
 
@@ -72,3 +72,9 @@
 2. 「同類群組納入條件」選 `First touch`，「返回條件」在其他事件選 `page_view`，「粒度」選每日，「計算方式」選標準，「值」選 `Active users`。依序看 Day 0、Day 1、Day 7。要報百分比，以同列 Day 1 或 Day 7 的人數除以 Day 0。D7 表示第七個曆日回訪，期間可以有未回訪的日子。
 3. 活動比較以使用者區隔比對已登記的 `First user campaign`，保留全站群組作對照。這樣的區隔描述首次取得來源，讓之後從其他來源回訪的人仍可計入。若資源上該區隔與所選設定無法搭配，活動別結果標 **UNKNOWN**。
 4. 「拆分」用 `Device category` 看取得時的桌機、手機、平板。此探索依裝置資料識別回訪，GA4 同類群組不使用 User-ID。GA4 回訪也無法判斷是否為同一位孩子或家庭。 [Google 同類群組探索](https://support.google.com/analytics/answer/9670133) [Google 流量來源範圍](https://support.google.com/analytics/answer/11080067)
+
+### D7 統一口徑與 #136 切換
+
+分子分別為「同批首次造訪者中，第 7 天有 `page_view` 的人（主要口徑）」及「同批首次造訪者中，第 7 天有任何事件（`any-event`）的人（輔助對照口徑）」。同組同日兩筆的 Day 0 母體須相等，且前者人數不得超過後者。
+
+主要 D7 是 First touch 納入、Day 7 `page_view` 返回，須待第七個曆日結束及資料完整；any-event 僅另列輔助，不可取代。原探索使用 First user 來源；另見 CLI 的首次觸及時 session 維度口徑，兩者不可視為等價。不可取得時標 UNKNOWN。Run #51484954340 於 2026-12-24T01:43:22Z 建立，SHA `4d7bc1a3`，Pages 於 02:06:08Z 回報成功；12/24 視為混版，#136 新事件自 12/25 起觀察，不能與部署前比較。12/23 為前次部署日，既有基線保留；穩定切換仍待確認。詳見 [唯讀報表](../growth/ga4-readonly-reporting.md)。

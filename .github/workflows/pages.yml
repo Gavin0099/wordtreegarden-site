@@ -103,7 +103,7 @@ jobs:
           python tools/build_site.py --out "$RUNNER_TEMP/legacy" --mode legacy
           python tools/check_site_build.py "$RUNNER_TEMP/hub" "$RUNNER_TEMP/legacy"
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
-            python -m unittest discover -s tests -p test_english_trial_packaging.py
+            python -m unittest discover -s tests -p 'test_*.py'
             build_hub beta-hub "${pinned_trial[@]}" --english-trial-presentation direct
             build_hub paused-hub --english-trial-presentation paused
           fi
