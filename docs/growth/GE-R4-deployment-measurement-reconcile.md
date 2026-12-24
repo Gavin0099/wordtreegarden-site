@@ -35,8 +35,8 @@ python -B tools/growth_weekly_report.py --input tests/fixtures/growth_weekly_rep
 
 1. 用 `validate --dry-run` 核對 [UTM registry](../../edu-hub/utm-links.json)，取得排除 campaign。以既有發布收據的完整 URL 核對 UTM 與 landing 路徑，不開啟追蹤連結。草稿或 `actual_url: UNKNOWN` 保留未知。`facebook/group` 和 `facebook/social` 分開對照。
 2. 從已授權報表取得彙總，在私人工作表記 `campaign`、`session_source`、`session_medium`、`content`、`landing`、`device`，另記資料期間、`complete_through`、部署 SHA／時間、時區與報表身分。landing 比對採路徑，URL 查詢參數與私人報表留在授權位置。記錄可以對上、無收據和篩選口徑不符的列。
-3. 若資料符合 adapter 的固定部署與來源契約，把彙總依合成 fixture 的欄位結構存至私人 JSON，以 `python -B tools/growth_weekly_report.py --input "<私人彙總 JSON 路徑>" --format markdown --public-safe` 重播。依 [GA4 唯讀週報規格](ga4-readonly-reporting.md) 對照同一 `first_touch_session_dimensions` 來源、同一報表身分、封閉順序及全期去重。一般 session 數、首次使用者來源和 `event_totals` 各自保留原口徑。D7 僅在 Day 7 完整且資料齊全時計算同一首次觸及 cohort 的 `page_view` 回訪，`any_event` 另列。缺資料、延遲、零分母及混版填 `UNKNOWN`，真實樣本數留私人位置。
-4. adapter 固定接受 `4d7bc1a3` 與 `2026-12-24T02:06:08Z`，並排除 12/24。新版使用自身部署 SHA 及時間記錄。#137 也在 12/24 上線，所以 12/25 僅是暫定觀察起點，無法證明存在只跑 `4d7bc1a3` 的完整日。跨版時由獲授權者在私人唯讀報表保存版本與口徑，待確認 GA4 資源時區和穩定首個完整日後再設定 7／28 日區間。口徑不一致或切換證據不足時維持 `UNKNOWN`。 [前後比較模板](../measurement/before-after-template.md)
+3. 若資料符合來源契約，把彙總依合成 fixture 的欄位結構存至私人 JSON，以 `python -B tools/growth_weekly_report.py --input "<私人彙總 JSON 路徑>" --format markdown --public-safe` 重播。依 [GA4 唯讀週報規格](ga4-readonly-reporting.md) 對照同一 `first_touch_session_dimensions` 來源、同一報表身分、封閉順序及全期去重。一般 session 數、首次使用者來源和 `event_totals` 各自保留原口徑。D7 僅在 Day 7 完整且資料齊全時計算同一首次觸及 cohort 的 `page_view` 回訪，`any_event` 另列。缺資料、延遲、零分母及混版填 `UNKNOWN`，真實樣本數留私人位置。
+4. 功能基線 `4d7bc1a3` 與實際服務版本分開記錄；後續 Run #51501000437 部署 `d5e1f32c`。由獲授權者核對實際 GA4 時區、包含該服務 SHA 和基線祖先關係的部署收據、穩定切換及同版服務區間終點，再依資源時區計完整日；若後續部署或混版覆蓋報表及成熟 D7 期間，不能歸給舊版。fixture 的時區、切換及區間終點是合成假設，非 live 驗證。證據不足維持 `UNKNOWN`。 [前後比較模板](../measurement/before-after-template.md)
 
 此手順只使用離線 CLI 和既有唯讀彙總。網站、GA4 設定與追蹤事件不變更，亦不發送測試流量。
 

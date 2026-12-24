@@ -8,7 +8,7 @@ python tools/growth_weekly_report.py --input private.json --format json --public
 python -m unittest tests/test_growth_weekly_report.py -v
 ```
 
-輸出 UTF-8；相同輸入與選項產生相同位元組。兩種格式都列期間、部署、口徑、分子分母規則、狀態和 UNKNOWN。合成範例見 `tests/fixtures/growth_weekly_report_fixtures.json`。`public_minimum` 整數至少 20；`complete_through` 表示資料確認完整且該日結束，不是執行日期。`mixed_version_days` 可額外列混版日，12/24 固定排除。污染的跨日彙總整筆排除，不能自行拆數；測試 campaign `202612_ga4_verify` 排除。缺欄位、零分母、資料不全不視作零。重複相同完整維度、類型、期間和返回條件的列一律拒絕。日期缺失列為 UNKNOWN；非法期間、衝突數值及重複資料拒絕整份輸入。
+輸出 UTF-8；相同輸入與選項產生相同位元組。兩種格式都列期間、部署、口徑、分子分母規則、狀態和 UNKNOWN。合成範例見 `tests/fixtures/growth_weekly_report_fixtures.json`。`public_minimum` 整數至少 20；`complete_through` 表示資料確認完整且該日結束，不是執行日期。`mixed_version_days` 列出已知混版日。污染的跨日彙總整筆排除，不能自行拆數；測試 campaign `202612_ga4_verify` 排除。缺欄位、零分母、資料不全不視作零。重複相同完整維度、類型、期間和返回條件的列一律拒絕。日期缺失列為 UNKNOWN；非法期間、衝突數值及重複資料拒絕整份輸入。
 
 每列 `dimensions` 必須包含 `campaign`、`session_source`、`session_medium`、`content`、`landing`、`device`。`scope` 固定 `first_touch_session_dimensions`：這些 session 維度均指首次觸及當次 session，`device_scope` 固定 `first_touch`。若工具無法證明，勿填此聲明；標 UNKNOWN。`ordered_funnel_users` 的 `identity` 為 `ga4_reporting_identity`，`sequence` 為 `closed_ordered`，`deduplicated_period` 為 `full_period`；`users` 的 entry、tool、generate 為同一完整期間、完整維度的封閉有序漏斗各階段去重人數。只接受報表期間自首個乾淨日起至結束日的整段，且截至日資料完整。每日或不同裝置去重數不能相加冒充整期人數。`event_totals` 不構成漏斗。
 
@@ -18,7 +18,11 @@ python -m unittest tests/test_growth_weekly_report.py -v
 
 #136 的 Run #51484954340 建立於 2026-12-24T01:43:22Z，SHA `4d7bc1a3`，Pages 於 2026-12-24T02:06:08Z 回報部署成功。12/24 排除，完整日暫從 12/25 起算；12/23 是前次部署。新事件不可與部署前比較，不重填既有基線。
 
-本 adapter 僅適用這個 #136 基線：`deployment_sha` 只接受該已核對 SHA 的完整值或 `4d7bc1a3`，`deployment_time` 固定填 Pages 成功回報的 `2026-12-24T02:06:08Z`，不是 Run 建立時間。其他部署不能沿用這個固定切換日；GA4 時區與穩定切換仍待核對。
+`feature_baseline_sha` 記 #136 的 `4d7bc1a3`，`serving_deployment_sha` 記實際服務版本；#137 後續 Run [#51501000437](https://github.com/Gavin0099/wordtreegarden-site/actions/runs/51501000437) 對應 `d5e1f32c`，Pages deployment `8811044278` 於 `2026-12-24T03:53:20Z` 成功。這不證明實際流量穩定切換或 GA4 入帳。fixture 的時區、穩定切換與服務區間終點均為合成假設，不能當 live 證據。
+
+私人輸入須依 fixture 提供實際核驗的 `ga4_property_timezone`（IANA 名稱）及 `deployment_receipt`：`serving_sha` 須與服務 SHA 完全一致；`baseline_ancestor_verified`、`stable_cutover_verified`、`serving_interval_end_verified` 為 true，`status` 為 success，`run_id`、`pages_deployment_id` 為數字字串，並提供 UTC `pages_success_at`、`stable_cutover_at`、`serving_interval_end`。終點是已核驗的同版本服務區間之排除邊界，不能以未發生的未來時間假設沒有替換。操作人須在外部查證收據、SHA 祖先關係、時區、穩定切換、期間內沒有其他版本及結束邊界；離線程式只檢查結構與時序，不能核實聲明。首次完整日以實際資源時區換算穩定切換：本地午夜切換可從當日算，否則從次日算。整日必須落在收據區間內；成熟 D7 從首次日到第七日結束都須涵蓋，期間任何混版日均排除。未成熟 D7 仍標 IMMATURE。缺少或不符的收據、時區或切換給 `DEPLOYMENT_EVIDENCE_UNKNOWN`；未受覆蓋期間給 `DEPLOYMENT_COVERAGE_UNKNOWN`，舊格式不能推定有效。
+
+同組同首次日的 page_view 與 any_event 兩列 Day 0 人數必須相同，且前者 Day 7 人數不得大於後者；違反時包含 `--public-safe` 在內皆拒絕並回傳 `D7_COHORT_INCONSISTENT`，不輸出人數。
 
 常見狀態代碼：`EVENT_TOTALS_NOT_FUNNEL` 表示事件總量無法證明有序使用者漏斗；`MIXED_VERSION_DAY` 表示彙總期間含混版日；`SOURCE_SCOPE_UNKNOWN` 表示來源或識別口徑不符；`D7_PRIMARY_MISSING` 表示缺主要 page_view cohort；`IMMATURE` 表示第七天未完成；`ZERO_DENOMINATOR` 表示分母為零；`INSUFFICIENT_SAMPLE` 表示樣本不足；`DUPLICATE_RECORD` 表示相同粒度重複，整份拒絕。
 

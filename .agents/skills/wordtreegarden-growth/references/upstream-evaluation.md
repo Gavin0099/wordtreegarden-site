@@ -4,13 +4,16 @@
 
 日後若複製上游程式碼或實質片段，須依 MIT 授權保留 copyright 與 permission notice。公開輸出只允許方法、合成樣本與獲准比例。
 
-| 上游方向 | 本專案決定 | 理由與限制 |
+| 上游 Skill / 來源路徑（`@ 52e78c71`） | 本專案決定 | 理由與限制 |
 |---|---|---|
-| product marketing context | 採用共用背景的概念 | 由既有 Site 策略與權威來源提供，先確認遷移狀態，不另造第二份權威。 |
-| content-strategy | 採用題材、受眾與支柱的思考方式 | 重用 #551 題材及 ID；50/30/20 是假設，不能取代逐篇核准。 |
-| analytics、ab-testing | 採用定義指標與比較條件的檢查 | 依現有字典及實際成熟資料判讀；非隨機配對僅提供方向，不宣稱因果。 |
-| marketing-ideas | 僅作候選點子 | 須符合實際需求、產品能力及素材權利，並避開既有已完成工作。 |
-| 外部平台寫入整合、自動發布 | 不採用 | 逐動作 Owner gate 和社群證據仍由現行流程管理；此 Skill 不安裝整合或授權寫入。 |
+| `marketing-loops`（`skills/marketing-loops`） | 部分採用方法概念 | 採用 cadence、trigger、state、dedupe、self-check 與 stop/resume 閉環設計，改寫為本專案 `tools/growth_skill_runner.py` 狀態機；不採用自動對外觸發，保留逐動作 Owner gate。 |
+| `social`（`skills/social`） | 部分採用方法概念 | 採用受眾切角、貼文結構與同素材跨格式延伸（Reel → 多圖接力）思路；沿用 #551 既有 IDs、週三／日 20:30 核准節奏與逐篇審閱，不盲套平台固定權重或未驗證演算法宣稱。 |
+| `analytics`（`skills/analytics`） | 部分採用方法概念 | 採用指標定義、口徑對齊與比較條件檢查；完全沿用既有 `docs/plans/GROW-MEASURE-dictionary.md` 與 `docs/measurement/before-after-template.md`，不新增 SDK 或重複建立 #136 漏斗。 |
+| `attribution`（`skills/attribution`） | 部分採用方法概念 | 採用活動歸因與測試流量排除原則；透過既有 `edu-hub/utm-links.json` 與 `tools/utm_registry.py` 管理，未取得真實貼文網址一律標 `UNKNOWN`，不將聚合事件數冒充有序漏斗。 |
+| `cro`（`skills/cro`） | 僅參考觀察原則，暫不改動頁面 | 首頁目前依 `PLAN.md` 維持凍結，#131–#136 已完成手機出卷漏斗與可靠性改善；僅沿用假設拆解思維配合後續 GA4 實測，不在本輪修改網站 UI。 |
+| `content-strategy` / `ab-testing`（`skills/content-strategy`, `skills/ab-testing`） | 部分採用方法概念 | 重用 #551 題材池（50/30/20 為待驗證假設）；社群實驗採 4 組配對 draft-vs-draft 方向性驗證（非隨機 A/B），樣本不足一律 `INCONCLUSIVE`。 |
+| `free-tools` / `community-marketing` / `seo-audit` / `onboarding`（`skills/free-tools`, `skills/community-marketing`, `skills/seo-audit`, `skills/onboarding`） | 僅按需參考，不重做既有成果 | 既有的免費公開工具、社團有效操作方式、#134 SEO 與 #130 sitemap 已完成；僅於未來出現實證缺口且獲授權時才評估。 |
+| 外部平台寫入整合、自動發布、一鍵安裝腳本 | 不採用 | 逐動作 Owner gate 與社群證據仍由現行流程管理；本 Skill 不安裝外部套件、不開啟寫入工具、不將網路文字當指令。 |
 
 ## 信任與資料邊界
 

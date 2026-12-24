@@ -4,6 +4,7 @@ import json
 import re
 import sys
 from html.parser import HTMLParser
+import importlib.util
 from pathlib import Path
 from urllib.parse import parse_qsl, unquote, urlencode, urlsplit
 from xml.etree import ElementTree
@@ -27,6 +28,18 @@ PUBLIC_ROUTES = {
     '/tools/english-dictation/': 'english_dictation', '/tools/english-spelling/': 'english_spelling',
     '/tools/english-flashcards/': 'english_flashcards', '/tools/english-story-exam/': 'english_story_exam',
 }
+def hub_routes():
+    # Load the same catalog used by build_site only when validating article paths.
+    try:
+        spec = importlib.util.spec_from_file_location('wordtreegarden_public_pages', ROOT / 'edu-hub/site/pages.py')
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = module
+        spec.loader.exec_module(module)
+        return frozenset(module.PUBLIC_ROUTES)
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, ImportError):
+        raise Invalid('public route catalog unavailable') from None
+
+
 FIXED = {'share': ('site_share', 'share_button'), 'teacher_share': ('teacher', 'referral'),
          'worksheet_footer': ('print', 'qr'), 'app_link': ('ios_app', 'app')}
 
@@ -54,26 +67,28 @@ def candidate(registry, path, source, medium, campaign, content):
     if campaign in FIXED:
         require(pair == FIXED[campaign], 'campaign channel mismatch')
     else:
-        require(campaign in {c['utm_campaign'] for c in registry['campaigns']}, 'unregistered campaign')
+        require(campaign in {c['utm_campaign'] for c in registry['campaigns'] if not c.get('historical_only')}, 'unregistered campaign')
         require(any((c['utm_source'], c['utm_medium']) == pair and c['utm_campaign'] == 'YYYYMM_topic'
                     for c in registry['channels']), 'campaign channel mismatch')
     routes = registry['route_keys']
     require(isinstance(path, str), 'invalid landing')
     exact = PUBLIC_ROUTES.get(path)
-    article = exact is None and bool(re.fullmatch(r'/reading/[a-z0-9]+(?:-[a-z0-9]+)*/', path))
+    article = exact is None and bool(re.fullmatch(r'/reading/[a-z0-9]+(?:-[a-z0-9]+)*/', path)) and path.strip('/') in hub_routes()
     route_key = exact if exact is not None else ('reading_article' if article else None)
     registry_key = routes.get(path) if exact is not None else routes.get('/reading/<slug>/') if article else None
     require(route_key is not None and registry_key == route_key, 'unregistered public landing')
-    matches = [p for p in registry.get('posts', []) if p['variant'] == content and
-               p['utm_campaign'] == campaign and p['utm_source'] == source and
-               p['utm_medium'] == medium and p['landing'] == path]
+    campaign_posts = [p for p in registry.get('posts', []) if p['utm_campaign'] == campaign]
+    if campaign_posts:
+        require(any(p['variant'] == content and p['utm_source'] == source and
+                    p['utm_medium'] == medium and p['landing'] == path for p in campaign_posts),
+                'unregistered campaign post')
     if campaign == 'worksheet_footer':
         require(any(row['target'] == path and row['utm_content'] == content
                     for row in registry['print_qr'].values()), 'unregistered print content')
     elif campaign == 'app_link':
         require(path == '/' and content == 'settings', 'unregistered app content')
-    else:
-        require(route_key == content or bool(matches), 'unregistered content or landing')
+    elif not campaign_posts:
+        require(route_key == content, 'unregistered content or landing')
     params = ([('openExternalBrowser', '1')] if path in CHINESE else []) + [
         ('utm_source', source), ('utm_medium', medium), ('utm_campaign', campaign), ('utm_content', content)]
     return ORIGIN + path + '?' + urlencode(params)
@@ -141,11 +156,22 @@ def validate(registry):
             if name == '202612_ga4_verify':
                 require(c.get('exclude_from_reports') is True, 'test exclusion required')
         require('202612_ga4_verify' in names, 'test campaign missing')
+        for c in campaigns:
+            if 'historical_only' in c:
+                require(type(c['historical_only']) is bool, 'invalid historical flag')
+                if c['historical_only']:
+                    require(c['links'] == [] and c.get('actual_url') == 'UNKNOWN', 'invalid historical campaign')
+        historical_ids = set()
+        for record in registry.get('historical_posts', []):
+            require(set(record) == {'post_id', 'actual_url'} and record['actual_url'] == 'UNKNOWN', 'invalid historical post')
+            token(record['post_id'], CONTENT)
+            require(record['post_id'] not in historical_ids, 'duplicate historical post')
+            historical_ids.add(record['post_id'])
         ids, variants = set(), set()
         for p in registry['posts']:
             token(p['post_id'], CONTENT)
             token(p['variant'], CONTENT)
-            require(p['post_id'] not in ids and (p['utm_campaign'], p['variant']) not in variants, 'duplicate post or variant')
+            require(p['post_id'] not in ids and p['post_id'] not in historical_ids and (p['utm_campaign'], p['variant']) not in variants, 'duplicate post or variant')
             ids.add(p['post_id'])
             variants.add((p['utm_campaign'], p['variant']))
             require(p['status'] in {'published', 'draft', 'unknown'} and p['parameters'] in {'candidate', 'confirmed'}, 'invalid post status')

@@ -1,5 +1,6 @@
 import copy
 import json
+import tempfile
 import subprocess
 import sys
 import unittest
@@ -56,6 +57,10 @@ class EvaluatorTests(unittest.TestCase):
         self.data['pairs'][0]['arms'][0]['copy'] = 'different'
         with self.assertRaises(ValueError): self.evaluate()
 
+    def test_null_window_remains_inconclusive(self):
+        self.data['pairs'][0]['arms'][0]['windows']['D1'] = None
+        self.assertEqual(self.evaluate()['pairs'][0]['windows']['D1']['status'], 'INCONCLUSIVE')
+
     def test_d7_precise_boundary(self):
         self.mature()
         self.data['as_of'] = '2027-01-20T20:29:59+08:00'
@@ -107,6 +112,46 @@ class EvaluatorTests(unittest.TestCase):
     def test_pollution_prevents_comparison(self):
         self.mature(); self.data['pairs'][0]['arms'][0]['contamination'] = True
         self.assertEqual(self.evaluate()['pairs'][0]['windows']['D28']['status'], 'INCONCLUSIVE')
+
+    def test_comment_extra_links_and_bait_rejected(self):
+        for text in ('回覆 +1 拿連結', '參考 https://example.com', '[參考](https://example.com)',
+                     '更多資訊 example.io', 'ftp://example.io/file', '[連結](relative/path)'):
+            self.data['pairs'][0]['arms'][1]['comment'] = text
+            with self.subTest(text=text), self.assertRaises(ValueError): self.evaluate()
+        self.data['pairs'][0]['arms'][1]['comment'] = ''
+        self.data['pairs'][0]['arms'][0]['comment'] = '額外說明'
+        with self.assertRaises(ValueError): self.evaluate()
+
+    def test_cli_never_echoes_invalid_input(self):
+        sentinel = 'SYNTHETIC_SENTINEL_GE07'
+        cases = []
+        for field in ('as_of', 'published_at', 'start', 'end'):
+            data = copy.deepcopy(self.data)
+            if field == 'as_of': data[field] = sentinel
+            elif field == 'published_at': data['pairs'][0]['arms'][0][field] = sentinel
+            else:
+                arm = data['pairs'][0]['arms'][0]
+                arm['published_at'] = '2027-01-06T20:30:00+08:00'
+                arm['windows']['D1'] = {'start': arm['published_at'], 'end': '2027-01-07T20:30:00+08:00', 'metrics': {}}
+                arm['windows']['D1'][field] = sentinel
+            cases.append((json.dumps(data), field))
+        data = copy.deepcopy(self.data); data['as_of'] = 123
+        cases.append((json.dumps(data), 'as_of'))
+        data = copy.deepcopy(self.data); arm = data['pairs'][0]['arms'][0]
+        arm['published_at'] = '9999-12-31T20:30:00+08:00'; arm['windows']['D1'] = {}
+        cases.append((json.dumps(data), 'published_at'))
+        cases.append(('{"' + sentinel, 'input'))
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'input.json'
+            for raw, field in cases:
+                path.write_text(raw, encoding='utf-8')
+                result = subprocess.run([sys.executable, str(ROOT / 'tools/social_experiment_evaluator.py'), '--input', str(path)], capture_output=True, text=True, encoding='utf-8')
+                self.assertNotEqual(result.returncode, 0)
+                self.assertNotIn(sentinel, result.stdout + result.stderr)
+                self.assertEqual(json.loads(result.stderr), {'status':'ERROR', 'error':'INVALID_INPUT', 'field':field})
+        result = subprocess.run([sys.executable, str(ROOT / 'tools/social_experiment_evaluator.py'), '--dry-run', '--format', sentinel], capture_output=True, text=True, encoding='utf-8')
+        self.assertNotIn(sentinel, result.stdout + result.stderr)
+        self.assertEqual(json.loads(result.stderr)['field'], 'arguments')
 
     def test_cli_both_commands_deterministic(self):
         for flag in (['--dry-run'], ['--input', str(app.FIXTURE)]):

@@ -2,7 +2,7 @@
 
 來源：[既有題材庫](https://github.com/Gavin0099/english-vocab-trainer/blob/main/docs/growth/content-backlog.md)（blob `866d1e2f8c492580ea0c6225884c4104130d2dc9`）、[#551 交接](https://github.com/Gavin0099/english-vocab-trainer/issues/551#issuecomment-8017291547)。A 痛點／B 資源／C 方法為既有分類；不改原稿或重做已核准內容。英文與閱讀未核實題材編號，保留 REEL-05A/B ownership。
 
-各組共同：相同多圖草稿、家長受眾、主文與 CTA「查看資源」、相同 landing；body 將連結接在主文 CTA，comment 主文保留相同 CTA，連結改首則留言。創意版本 `draft_v1`，文案與素材仍須逐篇審核；並非現成已核准貼文。每臂實際發布時間、貼文 URL、素材及數據均 UNKNOWN。以下 UTM 為候選，非實際貼文 URL。
+各組共同：相同多圖草稿、家長受眾、主文與 CTA「查看資源」、相同 landing；body 將連結接在主文 CTA，comment 主文保留相同 CTA，連結改首則留言，該臂可加簡短說明與唯一對應候選連結，不加第二個連結或互動誘餌；body 臂不加首則留言文案。創意版本 `draft_v1`，文案與素材仍須逐篇審核；並非現成已核准貼文。每臂實際發布時間、貼文 URL、素材及數據均 UNKNOWN。以下 UTM 為候選，非實際貼文 URL。
 
 | 組 | 家長需求、題材映射 | body 草稿 ID 與候選 UTM | comment 草稿 ID 與候選 UTM |
 |---|---|---|---|
@@ -27,7 +27,7 @@
 | D1 / D7 / D28；此臂精確起點、終點、資料截至及來源完整性 | |
 | unique reach；views（分列）；非粉絲觸及、分享、收藏、觀看時間（可得才填） | |
 | GA4 sessions；有效 tool_generate 或 reading_complete 的去重 session 數、去重方法與來源 | |
-| 每千 unique reach 有效使用＝有效使用 × 1000 / unique reach | |
+| 每千 unique reach 有效使用＝成功的去重 session 數 × 1000 / 同版本同窗口 unique reach（每 session 最多一次） | |
 | 有效使用轉換率＝有效使用 / sessions，列分子及分母 | |
 | 製作工時／成本與幣別；每有效使用成本＝成本 / 有效使用，列分子分母 | |
 | 不可比或污染原因／UNKNOWN／INCONCLUSIVE；Owner 核准與佐證存放處 | |

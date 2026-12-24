@@ -8,6 +8,8 @@ import unittest
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 
+from tools import social_experiment_evaluator as evaluator
+
 ROOT = Path(__file__).resolve().parents[1]
 PACKETS = ROOT / 'docs/growth/content-packets'
 MANIFEST = PACKETS / 'packet-manifest.json'
@@ -115,6 +117,28 @@ class ContentPacketsTest(unittest.TestCase):
             {'body': 'fb004_body', 'first_comment': 'fb004_comment'},
         )
         self.assertTrue(all(urlsplit(u).query.startswith('openExternalBrowser=1&') for u in urls))
+
+    def test_primary_packet_actual_copy_comment_and_urls_evaluate(self):
+        packet = next(p for p in self.packets if p['role'] == 'primary')
+        markdown = self.markdown[packet['file']]
+        section = markdown.split('## 4. 貼文文案與候選 UTM\n\n', 1)[1].split('\n\n以下是兩種', 1)[0]
+        copy = '\n'.join(line[2:] if line.startswith('> ') else '' for line in section.splitlines())
+        first_comment = markdown.split('## 5. 首則留言與 FAQ 草稿', 1)[1].split('\n\n| 家長可能會問', 1)[0]
+        quote = re.search(r'^> (.+)\n>\n> <([^>]+)>$', first_comment, re.M)
+        self.assertIsNotNone(quote)
+        data = json.loads(evaluator.FIXTURE.read_text(encoding='utf-8'))
+        registry = json.loads(evaluator.utm.REGISTRY.read_text(encoding='utf-8'))
+        for arm in data['pairs'][0]['arms']:
+            arm['copy'] = copy
+            arm['cta'] = copy.split('\n\n')[2]
+            placement = 'body' if arm['placement'] == 'body' else 'first_comment'
+            url = next(entry['url'] for entry in packet['utm_candidates'] if entry['placement'] == placement)
+            self.assertEqual(arm['url'], url)
+            if placement == 'first_comment':
+                arm['comment'] = quote.group(1)
+                self.assertEqual(arm['first_comment_url'], quote.group(2))
+                self.assertEqual(quote.group(2), url)
+        self.assertEqual(evaluator.evaluate(data, registry)['status'], 'PASS')
 
     def test_public_tool_urls_and_obvious_private_data_or_bait(self):
         docs = {

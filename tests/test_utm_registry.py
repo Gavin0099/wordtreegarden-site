@@ -1,5 +1,6 @@
 import copy
 import json
+import subprocess
 from pathlib import Path
 import sys
 import unittest
@@ -73,10 +74,47 @@ class RegistryTests(unittest.TestCase):
         with self.assertRaises(u.Invalid): self.url(content='unknown')
 
     def test_article_template_accepts_only_concrete_public_slug(self):
-        self.assertIn('/reading/the-blue-bird/?', self.url(path='/reading/the-blue-bird/', content='reading_article'))
-        for path in ('/reading/<slug>/', '/reading/private?x=1/', '/reading/../', '/reading/blue#bird/'):
+        self.assertIn('/reading/lost-glove/?', self.url(path='/reading/lost-glove/', content='reading_article'))
+        self.assertIn('/reading/?', self.url(path='/reading/', content='reading'))
+        for path in ('/reading/nonexistent-ge07-fixture/', '/reading/bookshelf/', '/reading/<slug>/', '/reading/private?x=1/', '/reading/../', '/reading/blue#bird/'):
             with self.subTest(path=path), self.assertRaises(u.Invalid):
                 self.url(path=path, content='reading_article')
+
+    def test_campaign_posts_require_exact_tuple_in_candidates_and_links(self):
+        bypass = ('https://wordtreegarden.com/tools/chinese-worksheet/?openExternalBrowser=1'
+                  '&utm_source=facebook&utm_medium=group&utm_campaign=202701_fb004_candidate'
+                  '&utm_content=chinese_worksheet')
+        with self.assertRaises(u.Invalid):
+            self.url(campaign='202701_fb004_candidate')
+        with self.assertRaises(u.Invalid):
+            u.check_url(self.r, bypass)
+        next(c for c in self.r['campaigns'] if c['utm_campaign'] == '202701_fb004_candidate')['links'].append(bypass)
+        with self.assertRaises(u.Invalid):
+            u.validate(self.r)
+
+    def test_cli_build_rejects_missing_article_and_campaign_bypass(self):
+        base = [sys.executable, str(ROOT / 'tools/utm_registry.py'), 'build', '--dry-run']
+        cases = [('/reading/nonexistent-ge07-fixture/', 'group', '202701_lesson_worksheet', 'reading_article'),
+                 ('/tools/chinese-worksheet/', 'group', '202701_fb004_candidate', 'chinese_worksheet')]
+        for path, medium, campaign, content in cases:
+            result = subprocess.run(base + ['--path', path, '--source', 'facebook', '--medium', medium,
+                                           '--campaign', campaign, '--content', content], capture_output=True)
+            self.assertNotEqual(result.returncode, 0)
+
+    def test_historical_records_cannot_authorize_candidates(self):
+        self.assertEqual(self.r['historical_posts'], [{'post_id': 'reel01', 'actual_url': 'UNKNOWN'}])
+        historical = next(c for c in self.r['campaigns'] if c['utm_campaign'] == '202701_xiaoyi_brand')
+        self.assertTrue(historical['historical_only'])
+        self.assertEqual(historical['topic'], '小一聯盟')
+        self.assertEqual(historical['actual_url'], 'UNKNOWN')
+        historical['actual_url'] = 'https://example.com/'
+        with self.assertRaises(u.Invalid): u.validate(self.r)
+        historical['actual_url'] = 'UNKNOWN'
+        with self.assertRaises(u.Invalid):
+            self.url(campaign='202701_xiaoyi_brand')
+        self.r['historical_posts'].append({'post_id': 'reel01', 'actual_url': 'UNKNOWN'})
+        with self.assertRaises(u.Invalid):
+            u.validate(self.r)
 
     def test_post_cannot_authorize_private_or_query_landing(self):
         for path in ('/account/', '/tools/chinese-worksheet/?family_id=fixture', '/private/'):
@@ -111,6 +149,13 @@ class RegistryTests(unittest.TestCase):
             self.url(source='print', medium='qr', campaign='worksheet_footer', content='chinese_worksheet')
         with self.assertRaises(u.Invalid):
             self.url(source='print', medium='qr', campaign='202701_lesson_worksheet')
+
+    def test_post_does_not_bypass_fixed_campaign_rules(self):
+        self.r['posts'].append(dict(post_id='fakeprint', variant='fakeprint', status='draft',
+            actual_url='UNKNOWN', parameters='candidate', utm_source='print', utm_medium='qr',
+            utm_campaign='worksheet_footer', landing='/tools/chinese-worksheet/'))
+        with self.assertRaises(u.Invalid):
+            u.candidate(self.r, '/tools/chinese-worksheet/', 'print', 'qr', 'worksheet_footer', 'fakeprint')
 
     def test_missing_required_structure_and_non_boolean_exclusion(self):
         for mutation in ('rules', 'topic', 'content', 'exclusion'):
