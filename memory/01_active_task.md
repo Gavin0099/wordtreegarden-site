@@ -8,4 +8,4 @@
 
 - Update this file when task state changes.
 
-- 發布量測報表與比較模板 <!-- memory_record_projection:active-task-summary:7cde30555ae3deca9e6e966a5380e3faf9725b974f181355bf1bb94b1e2174ec -->
+- 傳到電腦與接續上次的邊界修正 <!-- memory_record_projection:active-task-summary:f767cc11ce4fe744b3e4a24408a37a6099f3e21cafa470897898834bf0ad0e7a -->

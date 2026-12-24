@@ -1,5 +1,6 @@
 import {courseKey} from '/zh-worksheet/characterLookup.js';
 import {captureToolScope, checkToolScope, checkedLessonScope} from '/lesson-transfer.js';
+import {saveLastLessonChoice} from '/lesson-last-choice.js';
 
 const prefix = '#practice=';
 const maxLength = 384;
@@ -131,6 +132,10 @@ export function mountLessonHandoff(target, card, incoming, ready, {hasDraft, app
       card.textContent = unavailable;
       return;
     }
+    // Bind the confirmation to the identity that saw it. When that identity was
+    // still refreshing, bind on the first press instead.
+    let token = captureToolScope();
+    const current = () => id === request && checkToolScope(token).status === 'valid' && Boolean(checkedLessonScope()?.ok);
     const heading = document.createElement('strong');
     heading.textContent = '要使用這份練習嗎？';
     const summary = document.createElement('p');
@@ -143,15 +148,15 @@ export function mountLessonHandoff(target, card, incoming, ready, {hasDraft, app
     decline.textContent = '不用';
     decline.addEventListener('click', () => { request++; card.replaceChildren(); });
     use.addEventListener('click', async () => {
-      if (hasDraft()) {
+      token ??= captureToolScope();
+      if (current() && hasDraft()) {
         card.textContent = '已保留目前草稿。請另開新分頁使用這份練習。';
         return;
       }
-      const token = captureToolScope();
-      const current = () => id === request && checkToolScope(token).status === 'valid' && Boolean(checkedLessonScope());
       use.disabled = decline.disabled = true;
       let applied = false;
       try { applied = current() && await apply(selection, options, current); } catch { /* Leave the draft untouched. */ }
+      if (applied) saveLastLessonChoice(selection, token);
       if (id === request) card.textContent = applied ? '' : '未能帶入練習，請確認目前身分與草稿後重開連結。';
     });
     card.replaceChildren(heading, summary, use, ' ', decline);
