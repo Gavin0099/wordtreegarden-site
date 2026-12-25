@@ -754,10 +754,11 @@ const cAdd4 = (() => {
       );
       const shorter = a < b ? '甲' : '乙';
       const difference = Math.abs(a - b);
+      const wrong = difference + rng.pick([-10, 10, 100]);
+      const options = rng.shuffle(['甲', '乙'].flatMap(name => [difference, wrong].map(n => `${name}路線，少走 ${n} 公尺`)));
       return only(choiceItem(
         `甲路線長 ${a} 公尺，乙路線長 ${b} 公尺。學校想選較短的路線。應選哪一條？比另一條少走多少公尺？圈出正確的答案，再說明理由。`,
-        [`甲路線，少走 ${difference} 公尺`, `乙路線，少走 ${difference} 公尺`],
-        [shorter === '甲' ? 0 : 1],
+        options, [options.indexOf(`${shorter}路線，少走 ${difference} 公尺`)],
         {
           explain: true,
           work: 'large',
@@ -859,7 +860,7 @@ const cMul1 = (() => {
       const days = ['星期一', '星期二'];
       const count = counts[row * 2 + col];
       return pictured(table(['盆栽種類', ...days], names.map((name, i) => [name, `${counts[i * 2]} 盆`, `${counts[i * 2 + 1]} 盆`])),
-        numberItem(`表中記錄花圃每天擺出的盆栽數量。照${days[col]}擺出的${names[row]}盆數，每天擺一樣多，連續擺 ${b} 天，合計擺出幾盆次？`, count * b, '盆次', {
+        numberItem(`表中記錄花店兩天賣出的盆栽數量。如果每天都和${days[col]}賣出一樣多的${names[row]}，${b} 天共賣出幾盆${names[row]}？`, count * b, '盆', {
           equation: true,
           solution: [`${days[col]}的${names[row]}是 ${count} 盆。`, `${count} × ${b} ＝ ${count * b}`],
           mistake: '只看盆栽種類，沒有對準指定的日期。',
@@ -887,7 +888,7 @@ const cMul1 = (() => {
       return only(choiceItem(`${b} ${container}${thing}，每${container}一樣多，另外還有 ${extra} ${unit}。合起來有 ${a * b + extra} ${unit}。每${container}有幾${unit}？圈起來，再寫出理由。`, options.map(String), [options.indexOf(a)], {
         explain: true,
         solution: [`${a * b + extra} － ${extra} ＝ ${a * b}`, `${a} × ${b} ＝ ${a * b}，所以每${container}有 ${a} ${unit}。`],
-        mistake: '沒有先扣掉另外的數量，就用總數檢查每包有多少。',
+        mistake: '沒有先扣掉另外的數量，就用總數來分。',
         work: 'small'
       }));
     }),
@@ -996,10 +997,9 @@ const cDiv1 = (() => {
     q('c-div1-a3', '選取需要的物品數量後分組', rng => {
       const x = divRemainder(rng);
       const [thing, unit] = rng.pick([['貼紙', '張'], ['餅乾', '片'], ['色紙', '張'], ['珠子', '顆']]);
-      const days = rng.int(2, 9);
-      return only(wordItem(`${rng.pick(KIDS)}準備了 ${x.a} ${unit}${thing}，要在 ${days} 天後送給朋友。每 ${x.b} ${unit}裝成一包，最多能裝滿幾包？`, x.quotient, '包', {
+      return only(wordItem(`${rng.pick(KIDS)}準備了 ${x.a} ${unit}${thing}。每 ${x.b} ${unit}裝成一包，最多能裝滿幾包？`, x.quotient, '包', {
         solution: [...divSteps(x), `最多能裝滿 ${x.quotient} 包。`],
-        mistake: '把送出的天數當成要分組的物品數量。'
+        mistake: '把剩下不滿一包的也算成一包。'
       }));
     }),
     q('c-div1-d1', '從表中找出最多的資料再分組', rng => {
@@ -1365,11 +1365,11 @@ const cTwostep = (() => {
 
     q('c-twostep-a2', '合併後平均分配', rng => {
       const d = rng.int(2, 8), x = rng.int(15, 50), y = rng.int(15, 50);
-      const a = x * d, b = y * d, trees = rng.int(2, 12), total = a + b;
+      const a = x * d, b = y * d, total = a + b;
       const [thing, unit] = rng.pick([['樹苗', '棵'], ['花苗', '棵'], ['菜苗', '株']]);
-      return only(wordItem(`學校有 ${a} ${unit}${thing}，又收到 ${b} ${unit}。校園裡已經種了 ${trees} 棵大樹。把這些新苗平均種在 ${d} 個花圃，每個花圃種幾${unit}？`, x + y, unit, {
+      return only(wordItem(`學校有 ${a} ${unit}${thing}，又收到 ${b} ${unit}。把原有的和收到的全部平均種在 ${d} 個花圃，每個花圃種幾${unit}？`, x + y, unit, {
         rubric: twoSteps,
-        solution: [`${a} ＋ ${b} ＝ ${total}，一共有 ${total} ${unit}苗。`, `${total} ÷ ${d} ＝ ${x + y}，每個花圃種 ${x + y} ${unit}。`, '已經種好的大樹不算在新苗裡。'],
+        solution: [`${a} ＋ ${b} ＝ ${total}，一共有 ${total} ${unit}苗。`, `${total} ÷ ${d} ＝ ${x + y}，每個花圃種 ${x + y} ${unit}。`],
         mistake: '只把其中一批苗平均分配，漏掉另一批。'
       }));
     }),

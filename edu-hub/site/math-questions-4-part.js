@@ -86,7 +86,7 @@ const dFrac = (() => {
         'mixed', {whole: w, numerator: n, denominator: d}, unit, {
           rubric: steps, work: 'large', equation: true,
           solution: [`${improper} ÷ ${d} ＝ ${w} 餘 ${n}。`, `所以是 ${F(n, d, w)} ${unit}。`],
-          mistake: '把紀錄的頁數拿來計算，或把餘數當成分母。',
+          mistake: '把餘數當成分母，或把整數部分和分子寫反。',
           accepts: `可以用算式、畫圖或文字說明；答案寫成 ${F(n, d, w)} ${unit}。`
         }
       ));
@@ -630,9 +630,8 @@ const dEqfrac = (() => {
       const m = rng.int(1, n * k - 1);
       const [first, second] = rng.sample(KIDS, 2);
       const route = rng.pick(['步道', '跑道', '登山路線', '自行車路線']);
-      const markers = rng.int(4, 12);
       return only(fracItem(
-        `一條${route}沿途設有 ${markers} 個標示牌。${first}走完全程的 ${F(n, d)}，${second}走完同一條路線全程的 ${F(m, d * k)}。${first}比${second}多走完全程的幾分之幾？請用分母 ${d * k} 作答。`,
+        `${first}走完一條${route}全程的 ${F(n, d)}，${second}走完同一條路線全程的 ${F(m, d * k)}。${first}比${second}多走完全程的幾分之幾？請用分母 ${d * k} 作答。`,
         'fraction', {numerator: n * k - m, denominator: d * k}, '',
         {
           rubric: steps, equation: true, work: 'large',
@@ -656,32 +655,31 @@ const dEqfrac = (() => {
         return {d, k, n, m, other};
       }, v => {
         const combined = v.n * v.k + v.m;
-        return combined + v.other <= v.d * v.k && combined !== v.other;
+        return combined + v.other <= v.d * v.k && combined > v.other;
       });
       const names = rng.sample(['上午', '下午', '傍晚'], 3);
       const combined = n * k + m;
-      const more = combined > other;
-      const difference = Math.abs(combined - other);
+      const difference = combined - other;
       const figure = table(
         ['時段', '用掉全卷的幾分之幾'],
         [[names[0], F(n, d)], [names[1], F(m, d * k)], [names[2], F(other, d * k)]]
       );
       return pictured(figure, fracItem(
-        `表中記錄一卷紙帶各時段的用量。${names[0]}和${names[1]}合計用掉的紙帶，比${names[2]}多還是少？相差全卷的幾分之幾？用分母 ${d * k} 作答。`,
+        `表中記錄一卷紙帶各時段的用量。${names[0]}和${names[1]}合計用掉的紙帶，比${names[2]}多了全卷的幾分之幾？用分母 ${d * k} 作答。`,
         'fraction', {numerator: difference, denominator: d * k}, '',
         {
           solution: [
             `${names[0]}用掉 ${F(n, d)} ＝ ${F(n * k, d * k)}。`,
-            `前兩個指定時段合計 ${F(n * k, d * k)} ＋ ${F(m, d * k)} ＝ ${F(combined, d * k)}。`,
-            `${F(combined, d * k)} ${more ? '大於' : '小於'} ${F(other, d * k)}，相差 ${F(difference, d * k)}。`
+            `${names[0]}和${names[1]}合計 ${F(n * k, d * k)} ＋ ${F(m, d * k)} ＝ ${F(combined, d * k)}。`,
+            `${F(combined, d * k)} － ${F(other, d * k)} ＝ ${F(difference, d * k)}。`
           ],
           rubric: [
             {points: 4, desc: '正確合計兩個指定時段的用量'},
             {points: 4, desc: '正確比較並求出相差多少'},
-            {points: 2, desc: '寫出多或少，並用指定分母作答'}
+            {points: 2, desc: '用指定分母作答'}
           ],
           mistake: '只比較其中一個時段和第三個時段。',
-          accepts: `要寫出「${more ? '多' : '少'}」，並用分母 ${d * k} 表示相差的分數；可以用算式、畫圖或文字說明。`,
+          accepts: '可以用算式、畫圖或文字說明。',
           work: 'large'
         }
       ));
@@ -1047,7 +1045,7 @@ const dDecmul = (() => {
     q('d-decmul-d1', '從表中依條件選出材料再計算', rng => {
       const names = rng.sample(['紅緞帶', '藍緞帶', '黃緞帶', '綠緞帶', '白緞帶'], 3);
       const base = rng.int(10, 30);
-      const lengths = [base - rng.int(1, 6), base + rng.int(1, 5), base + rng.int(6, 10)];
+      const lengths = until(() => [base - rng.int(1, 6), base + rng.int(1, 5), base + rng.int(6, 10)], v => v[1] % 10 > 0);
       const b = rng.int(3, 9);
       const rows = rng.shuffle(names.map((name, i) => [name, `${dec(lengths[i], 1)} 公尺`]));
       return pictured(table(['材料', '每段長度'], rows),
@@ -1351,10 +1349,9 @@ const dChart = (() => {
       const [thing, unit] = rng.pick([['寶特瓶', '個'], ['紙盒', '個'], ['鋁罐', '個']]);
       const {step, values, max} = chartValues(rng);
       const target = values[0] + values[1] + rng.int(1, 4) * step;
-      const people = rng.int(3, 8);
       return pictured(
         chartFigure('barchart', `班上四天回收${thing}紀錄`, unit, step, max, chartDays, values),
-        wordItem(`${who}和另外 ${people} 人負責整理回收物。班上希望星期一和星期二回收的${thing}合起來有 ${target} ${unit}，還差幾${unit}？`, target - values[0] - values[1], unit, {
+        wordItem(`${who}的班上希望星期一和星期二回收的${thing}合起來有 ${target} ${unit}，還差幾${unit}？`, target - values[0] - values[1], unit, {
           rubric: twoSteps,
           solution: [
             `星期一和星期二合起來：${values[0]} ＋ ${values[1]} ＝ ${values[0] + values[1]}（${unit}）。`,
@@ -1399,10 +1396,11 @@ const dChart = (() => {
       const values = levels.map(n => n * step);
       const diffs = range(0, 2).map(i => Math.abs(values[i + 1] - values[i]));
       const k = diffs.indexOf(Math.max(...diffs));
-      const options = range(0, 2).map(i => `${chartDays[i]}和${chartDays[i + 1]}，相差 ${diffs[i]} ${unit}`);
+      const options = range(0, 2).map(i => `${chartDays[i]}和${chartDays[i + 1]}`);
       return pictured(
         chartFigure('linechart', `四天${subject}紀錄`, unit, step, 10 * step, chartDays, values),
-        choiceItem('哪相鄰兩天的數量相差最多？相差多少？', options, [k], {
+        choiceItem(`哪相鄰兩天的數量相差最多？圈起來，並寫出相差幾${unit}。`, options, [k], {
+          explain: true,
           solution: [
             `依序比較相鄰兩天，分別相差 ${diffs[0]}、${diffs[1]}、${diffs[2]} ${unit}。`,
             `${diffs[k]} 最大，所以是${chartDays[k]}和${chartDays[k + 1]}。`

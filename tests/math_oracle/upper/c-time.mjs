@@ -14,7 +14,7 @@ export function solve(block) {
   const N = "([0-9][0-9,]*)";
   const match = (text, pattern) => text.match(new RegExp(pattern));
   const time = text => {
-    const m = match(text, N + "\\s*時\\s*" + N + "\\s*分(?:鐘)?");
+    const m = match(text, "^\\s*" + N + "\\s*時\\s*" + N + "\\s*分(?:鐘)?\\s*$");
     return m ? [num(m[1]), num(m[2])] : null;
   };
 
@@ -40,8 +40,7 @@ export function solve(block) {
       const x = scaled(a), y = scaled(b);
       if (op === "÷") {
         if (decimal || y === 0n || x < 0n || y < 0n) return null;
-        const q = Number(x / y), rem = Number(x % y);
-        return numbers([q, rem]);
+        return numbers([Number(x / y), Number(x % y)]);
       }
       let z, digits;
       if (op === "+" || op === "-") {
@@ -102,12 +101,19 @@ export function solve(block) {
     }
 
     if (r.type === "choice" && Array.isArray(r.options)) {
-      m = match(p, "從\\s*" + N + "\\s*時\\s*" + N + "\\s*分開始.*哪一個是開始的時刻");
+      m = match(p, "從\\s*" + N + "\\s*時\\s*" + N + "\\s*分開始[，,]\\s*經過\\s*" + N + "\\s*分鐘結束。哪一個是(開始的時刻|結束的時刻|經過的時間)");
       if (m) {
-        const h = num(m[1]), minute = num(m[2]);
+        const h = num(m[1]), minute = num(m[2]), duration = num(m[3]);
+        const total = (h * 60 + minute + duration) % 1440;
         return choice(r.options, option => {
+          if (m[4] === "經過的時間") {
+            const d = match(option, "^\\s*" + N + "\\s*分鐘\\s*$");
+            return d ? num(d[1]) === duration : false;
+          }
           const t = time(option);
-          return t ? t[0] === h && t[1] === minute : false;
+          if (!t) return false;
+          if (m[4] === "開始的時刻") return t[0] === h && t[1] === minute;
+          return t[0] === Math.floor(total / 60) && t[1] === total % 60;
         }, r.multi);
       }
       m = match(p, "說：[「『\"]\\s*" + N + "\\s*小時\\s*" + N + "\\s*分鐘是\\s*" + N + "\\s*分鐘");

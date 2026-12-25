@@ -1115,8 +1115,8 @@ const cCircle = (() => {
     }),
 
     q('c-circle-d1', '從表中選取兩筆半徑並求直徑的和', rng => {
-      const names = rng.sample(['杯墊', '紙盤', '圓形卡片', '圓形桌墊'], 3);
-      const a = rng.int(3, 7);
+      const names = [rng.pick(['杯墊', '圓形卡片']), rng.pick(['紙盤', '圓形蛋糕']), rng.pick(['圓形桌墊', '披薩'])];
+      const a = rng.int(3, 6);
       const b = rng.int(8, 12);
       const c = rng.int(13, 18);
       const rows = rng.shuffle([
@@ -1237,14 +1237,15 @@ const cTime = (() => {
 
     q('c-time-b4', '分辨時刻和經過時間', rng => {
       const h = rng.int(8, 16), m = rng.int(5, 45), duration = rng.int(5, 14);
+      const end = rng.pick([true, false]);
       const options = rng.shuffle([
-        {text: `${h} 時 ${m} 分`, correct: true},
-        {text: `${duration} 分鐘`, correct: false},
-        {text: `${h} 時 ${m + duration} 分`, correct: false}
+        {text: `${h} 時 ${m} 分`, correct: false},
+        {text: `${duration} 分鐘`, correct: !end},
+        {text: `${h} 時 ${m + duration} 分`, correct: end}
       ]);
-      return only(choiceItem(`活動從 ${h} 時 ${m} 分開始，經過 ${duration} 分鐘結束。哪一個是開始的時刻？`, options.map(x => x.text), [options.findIndex(x => x.correct)], {
-        solution: [`${h} 時 ${m} 分表示開始的時刻。`, `${duration} 分鐘表示經過的時間。`],
-        mistake: '把經過的時間當成開始的時刻。'
+      return only(choiceItem(`活動從 ${h} 時 ${m} 分開始，經過 ${duration} 分鐘結束。哪一個是${end ? '結束的時刻' : '經過的時間'}？`, options.map(x => x.text), [options.findIndex(x => x.correct)], {
+        solution: [`${h} 時 ${m} 分是開始的時刻，${duration} 分鐘是經過的時間。`, `再過 ${duration} 分鐘，是 ${h} 時 ${m + duration} 分結束。`],
+        mistake: '分不清楚時刻和經過的時間。'
       }));
     }),
 

@@ -96,6 +96,15 @@ export function solve(block) {
             if (value !== null) return integerAnswer(value * Number(m[3]));
           }
         }
+        m = p.match(/每天都和(.+?)賣出一樣多的(.+?)[，,]\s*(\d+)\s*天共賣出幾/);
+        if (m && Array.isArray(figure.head)) {
+          const col = figure.head.findIndex(h => String(h).trim() === m[1].trim());
+          const rows = figure.rows.filter(row => String(row[0]).trim() === m[2].trim());
+          if (col > 0 && rows.length === 1) {
+            const value = num(rows[0][col]);
+            if (value !== null) return integerAnswer(value * Number(m[3]));
+          }
+        }
       }
       return null;
     }

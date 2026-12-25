@@ -87,12 +87,11 @@ const dBig = (() => {
     q('d-big-a1', '選取需要的資料求總數與差額', rng => {
       const a = rng.int(100, 350), b = rng.int(100, 350);
       const target = a + b + rng.int(20, 200);
-      const guides = rng.int(20, 80);
       const place = rng.pick(['動物園', '海洋公園', '大型博物館']);
-      return only(wordItem(`${rng.pick(KIDS)}查到${place}去年有 ${a} 萬人次參觀，今年有 ${b} 萬人次參觀。園區有 ${guides} 名導覽員。兩年合計距離 ${target} 萬人次還差多少萬人次？`, target - a - b, '萬人次', {
+      return only(wordItem(`${rng.pick(KIDS)}查到${place}去年有 ${a} 萬人次參觀，今年有 ${b} 萬人次參觀。兩年合計距離 ${target} 萬人次還差多少萬人次？`, target - a - b, '萬人次', {
         rubric: twoSteps,
         solution: [`兩年合計 ${a} ＋ ${b} ＝ ${a + b} 萬人次。`, `${target} － ${a + b} ＝ ${target - a - b}，還差 ${target - a - b} 萬人次。`],
-        mistake: '把導覽員人數也加進參觀人次。'
+        mistake: '只用其中一年的人次和目標比較。'
       }));
     }),
     q('d-big-a2', '用相差多少解決生活問題', rng => {
@@ -268,10 +267,10 @@ const dMul = (() => {
         (x.a - x.c) * (x.b - x.d) < 0 &&
         x.a * x.b !== x.c * x.d);
       const {a, b, c, d} = v, first = a * b > c * d;
-      return only(choiceItem(`甲方案：每排 ${a} 個，共 ${b} 排。\n乙方案：每排 ${c} 個，共 ${d} 排。\n哪個方案的總數比較多？圈起來，並說明理由。`, ['甲方案', '乙方案'], [first ? 0 : 1], {
+      return only(choiceItem(`活動中心要排椅子。\n甲方案：每排 ${a} 張，共 ${b} 排。\n乙方案：每排 ${c} 張，共 ${d} 排。\n哪個方案的椅子比較多？圈起來，並說明理由。`, ['甲方案', '乙方案'], [first ? 0 : 1], {
         explain: true,
-        solution: [`甲有 ${a} × ${b} ＝ ${a * b} 個。`, `乙有 ${c} × ${d} ＝ ${c * d} 個。`, `所以${first ? '甲' : '乙'}方案比較多。`],
-        mistake: '只比較每排的個數，沒有考慮排數。',
+        solution: [`甲有 ${a} × ${b} ＝ ${a * b} 張。`, `乙有 ${c} × ${d} ＝ ${c * d} 張。`, `所以${first ? '甲' : '乙'}方案比較多。`],
+        mistake: '只比較每排的張數，沒有考慮排數。',
         accepts: '算出兩個總數比較，或用其他正確方法說明哪個總數較多，都可以。',
         work: 'large'
       }));
@@ -654,7 +653,7 @@ const dMix = (() => {
       const days = rng.int(2, 6);
       return pictured(
         table(['類別', ...names], [['每天借出', ...counts.map(n => `${n} 本`)]]),
-        numberItem(`表中是圖書館每天借出的書，各類每天借出的本數都相同。每天借出超過 ${threshold} 本的類別，在 ${days} 天共借出幾本？`, (selected[0] + selected[1]) * days, '本', {
+        numberItem(`表中是圖書館每天借出的書，每一類書每天借出的本數都和表中一樣。每天借出超過 ${threshold} 本的類別，在 ${days} 天共借出幾本？`, (selected[0] + selected[1]) * days, '本', {
           equation: true,
           solution: [`每天借出超過 ${threshold} 本的兩類，各借出 ${selected[0]} 本和 ${selected[1]} 本。`, `（${selected[0]} ＋ ${selected[1]}）× ${days} ＝ ${(selected[0] + selected[1]) * days}。`],
           mistake: '把沒有超過指定本數的類別也加進去。',
@@ -986,8 +985,7 @@ const dRound = (() => {
       ]);
       const n = rng.int(12, 90) * 100 + rng.int(1, 99);
       const bags = roundDown(n, 100) / 100;
-      const spare = rng.int(1, 8);
-      return only(wordItem(`${rng.pick(KIDS)}有 ${n} ${unit}${thing}，另有 ${spare} 個空盒。每袋裝滿 100 ${unit}，最多能裝滿幾袋？`, bags, '袋', {
+      return only(wordItem(`${rng.pick(KIDS)}有 ${n} ${unit}${thing}。每袋裝滿 100 ${unit}，最多能裝滿幾袋？`, bags, '袋', {
         solution: [
           `${n} 無條件捨去到百位是 ${bags * 100}。`,
           `${bags * 100} 裡有 ${bags} 個百，可以裝滿 ${bags} 袋。`

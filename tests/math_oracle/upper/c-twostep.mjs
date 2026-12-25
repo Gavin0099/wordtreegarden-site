@@ -1,6 +1,6 @@
 export function solve(block) {
   const num = String.raw`(\d[\d,]*)`;
-  const integer = s => BigInt(s.replace(/,/g, ""));
+  const integer = s => BigInt(String(s).replace(/,/g, ""));
   const safe = n => {
     const x = Number(n);
     return Number.isSafeInteger(x) ? x : null;
@@ -43,7 +43,7 @@ export function solve(block) {
     } else return null;
     if (!a.decimal && !b.decimal) return numberAnswer(n);
     const sign = n < 0n ? "-" : "";
-    let digits = (n < 0n ? -n : n).toString().padStart(scale + 1, "0");
+    const digits = (n < 0n ? -n : n).toString().padStart(scale + 1, "0");
     let value = scale
       ? digits.slice(0, -scale) + "." + digits.slice(-scale)
       : digits;
@@ -75,7 +75,7 @@ export function solve(block) {
       m = p.match(new RegExp(`整理了\\s*${num}\\s*[^，。]+，每[^，。]+有\\s*${num}\\s*[^，。]+，每[^，。]+有\\s*${num}`));
       if (m) return numberAnswer(integer(m[1]) * integer(m[2]) * integer(m[3]));
 
-      m = p.match(new RegExp(`有\\s*${num}\\s*[^，。]+，又收到\\s*${num}[^。]*。[^。]*。把這些新苗平均種在\\s*${num}`));
+      m = p.match(new RegExp(`有\\s*${num}\\s*[^，。]+，又收到\\s*${num}[^。]*。把原有的和收到的全部平均種在\\s*${num}`));
       if (m) {
         v = divide(integer(m[1]) + integer(m[2]), integer(m[3]));
         return v === null ? null : numberAnswer(v);

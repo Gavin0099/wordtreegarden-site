@@ -87,10 +87,9 @@ const dAngle = (() => {
 
     q('d-angle-a2', '計算轉完一圈還需要的角度', rng => {
       const a = rng.int(1, 71) * 5;
-      const count = rng.int(2, 6);
       const who = rng.pick(KIDS);
       const direction = rng.pick(['順時針', '逆時針']);
-      return only(wordItem(`遊戲板上有 ${count} 個轉盤。${who}把其中一個轉盤${direction}轉了 ${a} 度，再繼續朝同一方向轉。這個轉盤轉完一整圈還要轉幾度？`, 360 - a, '度', {
+      return only(wordItem(`${who}把轉盤${direction}轉了 ${a} 度，再繼續朝同一方向轉。這個轉盤轉完一整圈還要轉幾度？`, 360 - a, '度', {
         solution: ['轉一整圈是 360 度。', `360 － ${a} ＝ ${360 - a}。`],
         mistake: '用 180 度減去已轉的角度。'
       }));
@@ -914,7 +913,7 @@ const dArea = (() => {
           mistake: '只算大長方形，忘了扣掉缺角。', accepts: '切成兩個長方形再相加也對。'}));
     }),
     q('d-area-r4', '比較缺角前後的周長和面積', rng => {
-      const w = rng.int(12, 30), h = rng.int(10, 24), cutW = rng.int(3, w - 5), cutH = rng.int(3, h - 4), scale = 36 / Math.max(w, h);
+      const w = rng.int(16, 30), h = rng.int(10, w - 3), cutW = rng.int(3, w - 5), cutH = rng.int(3, h - 4), scale = 36 / Math.max(w, h);
       const points = [[0, 0], [w - cutW, 0], [w - cutW, cutH], [w, cutH], [w, h], [0, h]].map(p => p.map(v => Math.round(v * scale * 100) / 100));
       const options = rng.shuffle(['周長一樣，面積變小', '周長變小，面積變小', '周長變小，面積一樣']);
       return pictured({type: 'polygons', items: [{label: '', points, sides: [{at: 4, text: `${w} 公分`}, {at: 5, text: `${h} 公分`}]}]},

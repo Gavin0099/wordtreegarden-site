@@ -79,13 +79,15 @@ export function solve(block) {
           !Number.isFinite(target.step) || target.step <= 0) return null;
       const labels = figure.head.slice(1);
       if (new Set(labels).size !== labels.length ||
-          target.items.length !== labels.length) return null;
+          target.items.length !== labels.length ||
+          new Set(target.items.map(entry => entry.label)).size !== labels.length) return null;
       const valid = target.items.every(entry => {
         const index = labels.indexOf(entry.label);
         if (index < 0 || entry.value !== null) return false;
         const text = String(figure.rows[0][index + 1]).trim();
         const match = text.match(/^([\d,]+)\s*(.*)$/);
-        const value = match && integer(match[1]);
+        if (!match) return false;
+        const value = integer(match[1]);
         return value !== null && value >= 0 && value <= target.max &&
           match[2] === target.unit;
       });
@@ -146,18 +148,19 @@ export function solve(block) {
       correct = options.flatMap((option, i) =>
         entries.some(x => x.label === option && x.value === extreme) ? [i] : []);
     } else if (/相鄰兩天.*相差最多/.test(prompt)) {
-      if (entries.some(x => x.value === null)) return null;
+      if (entries.length < 2 || entries.some(x => x.value === null)) return null;
       const differences = entries.slice(1).map((x, i) =>
         Math.abs(x.value - entries[i].value));
       const max = Math.max(...differences);
       correct = options.flatMap((option, i) => {
-        const found = mentions(String(option));
-        const m = String(option).match(/相差\s*([\d,]+)/);
-        const amount = m && integer(m[1]);
-        if (found.length !== 2 || amount === null || amount === undefined) return [];
+        const text = String(option);
+        const found = mentions(text);
+        if (found.length !== 2) return [];
         const [a, b] = found.map(x => x.index);
-        return Math.abs(a - b) === 1 &&
-          differences[Math.min(a, b)] === max && amount === max ? [i] : [];
+        if (Math.abs(a - b) !== 1 || differences[Math.min(a, b)] !== max) return [];
+        const m = text.match(/相差\s*([\d,]+)/);
+        if (m && integer(m[1]) !== max) return [];
+        return [i];
       });
     } else if (/說得對嗎/.test(prompt)) {
       const m = prompt.match(/長條有\s*([\d,]+)\s*格，?\s*所以數量是\s*([\d,]+)/);
@@ -171,11 +174,11 @@ export function solve(block) {
       correct = options.flatMap((option, i) => option === (truth ? '對' : '不對') ? [i] : []);
     } else if (/同時大於/.test(prompt)) {
       const m = prompt.match(/大於\s*([\d,]+).*?小於\s*([\d,]+)/);
-      if (!m) return null;
+      if (!m || entries.some(x => x.value === null)) return null;
       const low = integer(m[1]), high = integer(m[2]);
       if (low === null || high === null) return null;
       correct = options.flatMap((option, i) =>
-        entries.some(x => x.label === option && x.value !== null &&
+        entries.some(x => x.label === option &&
           x.value > low && x.value < high) ? [i] : []);
     } else if (/到.*數量怎麼變化/.test(prompt)) {
       if (mentioned.length !== 2 || !mentioned.every(known)) return null;

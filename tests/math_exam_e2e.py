@@ -20,6 +20,8 @@ BOOKS = [(p, g, s) for grades in ((1, 2), (3, 4)) for p in ('kang-xuan', 'nan-yi
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
+    protocol_version = 'HTTP/1.1'  # keeps connections open, so tests side by side do not run out of ports
+
     def log_message(self, *_): pass
 
 
@@ -84,7 +86,7 @@ def check(page, part, where):
     assert not [x for x in labels if re.search(r'\d|undefined', x) and not re.fullmatch(r'(\d+ 又 )?\d+ 分之 \d+', x)], (where, labels)
 
 
-def controls(page, _):
+def controls(page, browser):
     assert page.locator('meta[name=robots]').get_attribute('content') == 'index, follow'
     page.locator('#math-generate').click(); expect(page.locator('#math-status')).to_contain_text('請先勾選')
     expect(page.locator('#math-result')).to_be_hidden()
@@ -121,6 +123,9 @@ def controls(page, _):
     assert [e for e in events if e[0] == 'print_request'] == [['print_request', {'tool': 'math_exam', 'method': 'print_dialog'}]] * 2
     assert {json.dumps(p, sort_keys=True) for n, p in events if n == 'tool_generate'} == {'{"source": "textbook", "tool": "math_exam"}'}
     assert ['generate_blocked', {'tool': 'math_exam', 'reason': 'empty'}] in events
+    # A file that does not arrive leaves a message, not an empty form.
+    fresh = browser.new_context(service_workers='block'); tab = fresh.new_page(); tab.route('**/math-layout.js', lambda r: r.abort()); tab.goto(URL)
+    expect(tab.locator('#math-publishers')).to_contain_text('重新整理'); expect(tab.locator('#math-generate')).to_be_disabled(); fresh.close()
     page.reload(); expect(page.locator('input[name=math-publisher][value=nan-yi]')).to_be_checked(); expect(page.locator('input[name=math-grade][value="2"]')).to_be_checked()
     # Parents and search engines can find the tool, and the page text names the units of every grade.
     for name in ('index.html', 'sitemap.xml', 'llms.txt', 'resources.json', 'resources/index.html'):

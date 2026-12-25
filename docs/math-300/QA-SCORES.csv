@@ -1,928 +1,928 @@
-id,grade,topic,kind,independent_solver,ai_review_first_pass,changed_after_review
-a-n10-b1,1,a-n10,basic,agree,小事,no
-a-n10-b2,1,a-n10,basic,agree,無意見,no
-a-n10-b3,1,a-n10,basic,agree,無意見,no
-a-n10-a1,1,a-n10,applied,agree,無意見,no
-a-n10-a2,1,a-n10,applied,agree,應修,yes
-a-n10-d1,1,a-n10,data,agree,無意見,no
-a-n10-d2,1,a-n10,data,agree,無意見,no
-a-n10-r1,1,a-n10,reason,agree,應修,yes
-a-n10-r2,1,a-n10,reason,agree,應修,yes
-a-n10-r3,1,a-n10,reason,agree,無意見,no
-a-order-b1,1,a-order,basic,agree,無意見,no
-a-order-b2,1,a-order,basic,agree,無意見,no
-a-order-b3,1,a-order,basic,agree,應修,yes
-a-order-a1,1,a-order,applied,agree,無意見,no
-a-order-a2,1,a-order,applied,agree,無意見,no
-a-order-d1,1,a-order,data,agree,應修,yes
-a-order-d2,1,a-order,data,agree,無意見,no
-a-order-r1,1,a-order,reason,agree,無意見,no
-a-order-r2,1,a-order,reason,agree,無意見,no
-a-split-b1,1,a-split,basic,agree,無意見,no
-a-split-b2,1,a-split,basic,agree,無意見,no
-a-split-b3,1,a-split,basic,agree,無意見,no
-a-split-a1,1,a-split,applied,agree,無意見,no
-a-split-a2,1,a-split,applied,agree,應修,yes
-a-split-d1,1,a-split,data,agree,小事,no
-a-split-d2,1,a-split,data,agree,無意見,no
-a-split-r1,1,a-split,reason,agree,無意見,no
-a-split-r2,1,a-split,reason,agree,無意見,no
-a-split-r3,1,a-split,reason,agree,無意見,no
-a-n30-b1,1,a-n30,basic,agree,無意見,no
-a-n30-b2,1,a-n30,basic,agree,無意見,no
-a-n30-b3,1,a-n30,basic,agree,無意見,no
-a-n30-b4,1,a-n30,basic,agree,無意見,no
-a-n30-a1,1,a-n30,applied,agree,無意見,no
-a-n30-a2,1,a-n30,applied,agree,無意見,no
-a-n30-a3,1,a-n30,applied,agree,應修,yes
-a-n30-d1,1,a-n30,data,agree,無意見,no
-a-n30-d2,1,a-n30,data,agree,無意見,no
-a-n30-r1,1,a-n30,reason,agree,無意見,no
-a-n30-r2,1,a-n30,reason,agree,無意見,no
-a-n50-b1,1,a-n50,basic,agree,無意見,no
-a-n50-b2,1,a-n50,basic,agree,無意見,no
-a-n50-b3,1,a-n50,basic,agree,小事,no
-a-n50-b4,1,a-n50,basic,agree,無意見,no
-a-n50-a1,1,a-n50,applied,agree,無意見,no
-a-n50-a2,1,a-n50,applied,agree,無意見,no
-a-n50-a3,1,a-n50,applied,agree,應修,yes
-a-n50-d1,1,a-n50,data,agree,無意見,no
-a-n50-d2,1,a-n50,data,agree,無意見,no
-a-n50-r1,1,a-n50,reason,agree,無意見,no
-a-n50-r2,1,a-n50,reason,agree,無意見,no
-a-n50-r3,1,a-n50,reason,agree,無意見,no
-a-n100-b1,1,a-n100,basic,agree,無意見,no
-a-n100-b2,1,a-n100,basic,agree,無意見,no
-a-n100-b3,1,a-n100,basic,agree,小事,no
-a-n100-b4,1,a-n100,basic,agree,無意見,no
-a-n100-a1,1,a-n100,applied,agree,無意見,no
-a-n100-a2,1,a-n100,applied,agree,無意見,no
-a-n100-a3,1,a-n100,applied,agree,應修,yes
-a-n100-d1,1,a-n100,data,agree,無意見,no
-a-n100-d2,1,a-n100,data,agree,小事,no
-a-n100-r1,1,a-n100,reason,agree,無意見,no
-a-n100-r2,1,a-n100,reason,agree,無意見,no
-a-n100-r3,1,a-n100,reason,agree,無意見,no
-a-n100-b5,1,a-n100,basic,agree,無意見,no
-a-add10-b1,1,a-add10,basic,agree,無意見,no
-a-add10-b2,1,a-add10,basic,agree,無意見,no
-a-add10-b3,1,a-add10,basic,agree,無意見,no
-a-add10-a1,1,a-add10,applied,agree,應修,yes
-a-add10-a2,1,a-add10,applied,agree,應修,yes
-a-add10-d1,1,a-add10,data,agree,無意見,no
-a-add10-d2,1,a-add10,data,agree,無意見,no
-a-add10-r1,1,a-add10,reason,agree,應修,yes
-a-add10-r2,1,a-add10,reason,agree,無意見,yes
-a-sub10-b1,1,a-sub10,basic,agree,無意見,no
-a-sub10-b2,1,a-sub10,basic,agree,無意見,no
-a-sub10-b3,1,a-sub10,basic,agree,無意見,no
-a-sub10-a1,1,a-sub10,applied,agree,應修,yes
-a-sub10-a2,1,a-sub10,applied,agree,應修,yes
-a-sub10-a3,1,a-sub10,applied,agree,應修,yes
-a-sub10-d1,1,a-sub10,data,agree,無意見,no
-a-sub10-d2,1,a-sub10,data,agree,小事,yes
-a-sub10-r1,1,a-sub10,reason,agree,小事,yes
-a-sub10-r2,1,a-sub10,reason,agree,無意見,no
-a-add18-b1,1,a-add18,basic,agree,無意見,no
-a-add18-b2,1,a-add18,basic,agree,無意見,no
-a-add18-b3,1,a-add18,basic,agree,無意見,no
-a-add18-a1,1,a-add18,applied,agree,無意見,yes
-a-add18-a2,1,a-add18,applied,agree,無意見,yes
-a-add18-d1,1,a-add18,data,agree,小事,no
-a-add18-d2,1,a-add18,data,agree,無意見,no
-a-add18-r1,1,a-add18,reason,agree,小事,yes
-a-add18-r2,1,a-add18,reason,agree,應修,yes
-a-sub18-b1,1,a-sub18,basic,agree,無意見,no
-a-sub18-b2,1,a-sub18,basic,agree,無意見,no
-a-sub18-b3,1,a-sub18,basic,agree,無意見,no
-a-sub18-a1,1,a-sub18,applied,agree,應修,yes
-a-sub18-a2,1,a-sub18,applied,agree,小事,yes
-a-sub18-a3,1,a-sub18,applied,agree,無意見,yes
-a-sub18-d1,1,a-sub18,data,agree,無意見,no
-a-sub18-d2,1,a-sub18,data,agree,應修,yes
-a-sub18-r1,1,a-sub18,reason,agree,應修,yes
-a-sub18-r2,1,a-sub18,reason,agree,無意見,no
-a-calc2-b1,1,a-calc2,basic,agree,無意見,no
-a-calc2-b2,1,a-calc2,basic,agree,小事,no
-a-calc2-b3,1,a-calc2,basic,agree,無意見,no
-a-calc2-a1,1,a-calc2,applied,agree,應修,yes
-a-calc2-a2,1,a-calc2,applied,agree,應修,yes
-a-calc2-d1,1,a-calc2,data,agree,無意見,no
-a-calc2-d2,1,a-calc2,data,agree,小事,yes
-a-calc2-r1,1,a-calc2,reason,agree,無意見,no
-a-calc2-r2,1,a-calc2,reason,agree,無意見,no
-a-money-b1,1,a-money,basic,agree,無意見,no
-a-money-b2,1,a-money,basic,agree,小事,no
-a-money-b3,1,a-money,basic,agree,應修,yes
-a-money-a1,1,a-money,applied,agree,應修,yes
-a-money-a2,1,a-money,applied,agree,無意見,yes
-a-money-a3,1,a-money,applied,agree,無意見,yes
-a-money-d1,1,a-money,data,agree,無意見,yes
-a-money-d2,1,a-money,data,agree,應修,yes
-a-money-r1,1,a-money,reason,agree,應修,yes
-a-money-r2,1,a-money,reason,agree,應修,yes
-b-estimate-b1,2,b-estimate,basic,agree,無意見,no
-b-estimate-b2,2,b-estimate,basic,agree,無意見,no
-b-estimate-b3,2,b-estimate,basic,agree,無意見,no
-b-estimate-a1,2,b-estimate,applied,agree,應修,yes
-b-estimate-a2,2,b-estimate,applied,agree,應修,yes
-b-estimate-d1,2,b-estimate,data,agree,應修,yes
-b-estimate-d2,2,b-estimate,data,agree,無意見,no
-b-estimate-r1,2,b-estimate,reason,agree,無意見,no
-b-estimate-r2,2,b-estimate,reason,agree,錯誤,yes
-b-estimate-r3,2,b-estimate,reason,agree,無意見,no
-b-n200-b1,2,b-n200,basic,agree,無意見,no
-b-n200-b2,2,b-n200,basic,agree,無意見,no
-b-n200-b3,2,b-n200,basic,agree,無意見,no
-b-n200-b4,2,b-n200,basic,agree,無意見,no
-b-n200-a1,2,b-n200,applied,agree,應修,yes
-b-n200-a2,2,b-n200,applied,agree,無意見,no
-b-n200-d1,2,b-n200,data,agree,無意見,yes
-b-n200-d2,2,b-n200,data,agree,無意見,no
-b-n200-r1,2,b-n200,reason,agree,無意見,no
-b-n200-r2,2,b-n200,reason,agree,無意見,no
-b-n200-r3,2,b-n200,reason,agree,無意見,no
-b-n1000-b1,2,b-n1000,basic,agree,小事,no
-b-n1000-b2,2,b-n1000,basic,agree,無意見,no
-b-n1000-b3,2,b-n1000,basic,agree,無意見,no
-b-n1000-b4,2,b-n1000,basic,agree,無意見,no
-b-n1000-a1,2,b-n1000,applied,agree,應修,yes
-b-n1000-a2,2,b-n1000,applied,agree,無意見,no
-b-n1000-d1,2,b-n1000,data,agree,應修,yes
-b-n1000-d2,2,b-n1000,data,agree,無意見,no
-b-n1000-r1,2,b-n1000,reason,agree,無意見,no
-b-n1000-r2,2,b-n1000,reason,agree,無意見,no
-b-n1000-r3,2,b-n1000,reason,agree,無意見,no
-b-calc2-b1,2,b-calc2,basic,agree,應修,yes
-b-calc2-b2,2,b-calc2,basic,agree,應修,yes
-b-calc2-b3,2,b-calc2,basic,agree,無意見,no
-b-calc2-a1,2,b-calc2,applied,agree,小事,yes
-b-calc2-a2,2,b-calc2,applied,agree,無意見,yes
-b-calc2-d1,2,b-calc2,data,agree,無意見,no
-b-calc2-d2,2,b-calc2,data,agree,無意見,no
-b-calc2-r1,2,b-calc2,reason,agree,應修,yes
-b-calc2-r2,2,b-calc2,reason,agree,無意見,no
-b-calc2-r3,2,b-calc2,reason,agree,應修,yes
-b-calc3-b1,2,b-calc3,basic,agree,應修,yes
-b-calc3-b2,2,b-calc3,basic,agree,應修,yes
-b-calc3-b3,2,b-calc3,basic,agree,無意見,no
-b-calc3-a1,2,b-calc3,applied,agree,應修,yes
-b-calc3-a2,2,b-calc3,applied,agree,無意見,yes
-b-calc3-d1,2,b-calc3,data,agree,無意見,no
-b-calc3-d2,2,b-calc3,data,agree,無意見,no
-b-calc3-r1,2,b-calc3,reason,agree,應修,yes
-b-calc3-r2,2,b-calc3,reason,agree,無意見,no
-b-calc3-r3,2,b-calc3,reason,agree,小事,yes
-b-inverse-b1,2,b-inverse,basic,agree,無意見,no
-b-inverse-b2,2,b-inverse,basic,agree,小事,yes
-b-inverse-b3,2,b-inverse,basic,agree,無意見,no
-b-inverse-a1,2,b-inverse,applied,agree,小事,yes
-b-inverse-a2,2,b-inverse,applied,agree,應修,yes
-b-inverse-a3,2,b-inverse,applied,agree,無意見,yes
-b-inverse-d1,2,b-inverse,data,agree,無意見,no
-b-inverse-d2,2,b-inverse,data,agree,應修,yes
-b-inverse-r1,2,b-inverse,reason,agree,無意見,no
-b-inverse-r2,2,b-inverse,reason,agree,應修,yes
-b-inverse-r3,2,b-inverse,reason,agree,無意見,no
-b-two-addsub-b1,2,b-two-addsub,basic,agree,無意見,yes
-b-two-addsub-b2,2,b-two-addsub,basic,agree,應修,yes
-b-two-addsub-b3,2,b-two-addsub,basic,agree,小事,yes
-b-two-addsub-a1,2,b-two-addsub,applied,agree,無意見,yes
-b-two-addsub-a2,2,b-two-addsub,applied,agree,無意見,yes
-b-two-addsub-a3,2,b-two-addsub,applied,agree,無意見,yes
-b-two-addsub-d1,2,b-two-addsub,data,agree,無意見,yes
-b-two-addsub-d2,2,b-two-addsub,data,agree,無意見,yes
-b-two-addsub-r1,2,b-two-addsub,reason,agree,應修,yes
-b-two-addsub-r2,2,b-two-addsub,reason,agree,無意見,yes
-b-two-addsub-r3,2,b-two-addsub,reason,agree,無意見,no
-b-mul2548-b1,2,b-mul2548,basic,agree,無意見,no
-b-mul2548-b2,2,b-mul2548,basic,agree,無意見,no
-b-mul2548-b3,2,b-mul2548,basic,agree,無意見,no
-b-mul2548-b4,2,b-mul2548,basic,agree,無意見,no
-b-mul2548-a1,2,b-mul2548,applied,agree,小事,yes
-b-mul2548-a2,2,b-mul2548,applied,agree,應修,yes
-b-mul2548-d1,2,b-mul2548,data,agree,無意見,no
-b-mul2548-d2,2,b-mul2548,data,agree,無意見,no
-b-mul2548-d3,2,b-mul2548,data,agree,無意見,no
-b-mul2548-r1,2,b-mul2548,reason,agree,無意見,yes
-b-mul2548-r2,2,b-mul2548,reason,agree,無意見,no
-b-mul2548-r3,2,b-mul2548,reason,agree,無意見,yes
-b-mul3679-b1,2,b-mul3679,basic,agree,無意見,no
-b-mul3679-b2,2,b-mul3679,basic,agree,小事,no
-b-mul3679-b3,2,b-mul3679,basic,agree,無意見,no
-b-mul3679-b4,2,b-mul3679,basic,agree,無意見,no
-b-mul3679-a1,2,b-mul3679,applied,agree,無意見,yes
-b-mul3679-a2,2,b-mul3679,applied,agree,應修,yes
-b-mul3679-d1,2,b-mul3679,data,agree,無意見,no
-b-mul3679-d2,2,b-mul3679,data,agree,無意見,no
-b-mul3679-d3,2,b-mul3679,data,agree,無意見,no
-b-mul3679-r1,2,b-mul3679,reason,agree,小事,yes
-b-mul3679-r2,2,b-mul3679,reason,agree,無意見,no
-b-mul3679-r3,2,b-mul3679,reason,agree,應修,yes
-b-mul10-b1,2,b-mul10,basic,agree,無意見,no
-b-mul10-b2,2,b-mul10,basic,agree,無意見,no
-b-mul10-b3,2,b-mul10,basic,agree,小事,no
-b-mul10-b4,2,b-mul10,basic,agree,無意見,no
-b-mul10-a1,2,b-mul10,applied,agree,應修,yes
-b-mul10-a2,2,b-mul10,applied,agree,應修,yes
-b-mul10-d1,2,b-mul10,data,agree,應修,yes
-b-mul10-d2,2,b-mul10,data,agree,應修,yes
-b-mul10-r1,2,b-mul10,reason,agree,無意見,no
-b-mul10-r2,2,b-mul10,reason,agree,無意見,no
-b-mul10-r3,2,b-mul10,reason,agree,應修,yes
-b-two-mul-b1,2,b-two-mul,basic,agree,無意見,yes
-b-two-mul-b2,2,b-two-mul,basic,agree,無意見,yes
-b-two-mul-b3,2,b-two-mul,basic,agree,應修,yes
-b-two-mul-a1,2,b-two-mul,applied,agree,小事,yes
-b-two-mul-a2,2,b-two-mul,applied,agree,無意見,yes
-b-two-mul-a3,2,b-two-mul,applied,agree,無意見,yes
-b-two-mul-d1,2,b-two-mul,data,agree,無意見,yes
-b-two-mul-d2,2,b-two-mul,data,agree,無意見,yes
-b-two-mul-r1,2,b-two-mul,reason,agree,小事,yes
-b-two-mul-r2,2,b-two-mul,reason,agree,應修,yes
-b-two-mul-r3,2,b-two-mul,reason,agree,無意見,no
-a-len-b1,1,a-len,basic,agree,無意見,no
-a-len-b2,1,a-len,basic,agree,無意見,no
-a-len-b3,1,a-len,basic,agree,無意見,no
-a-len-a1,1,a-len,applied,agree,應修,yes
-a-len-a2,1,a-len,applied,agree,無意見,no
-a-len-d1,1,a-len,data,agree,無意見,no
-a-len-d2,1,a-len,data,agree,應修,yes
-a-len-r1,1,a-len,reason,agree,無意見,no
-a-len-r2,1,a-len,reason,agree,應修,yes
-a-len-r3,1,a-len,reason,agree,無意見,no
-a-len2-b1,1,a-len2,basic,agree,無意見,no
-a-len2-b2,1,a-len2,basic,agree,無意見,no
-a-len2-b3,1,a-len2,basic,agree,無意見,no
-a-len2-a1,1,a-len2,applied,agree,應修,yes
-a-len2-a2,1,a-len2,applied,agree,應修,yes
-a-len2-d1,1,a-len2,data,agree,應修,yes
-a-len2-d2,1,a-len2,data,agree,無意見,no
-a-len2-r1,1,a-len2,reason,agree,應修,yes
-a-len2-r2,1,a-len2,reason,agree,應修,yes
-a-clock-b1,1,a-clock,basic,agree,小事,no
-a-clock-b2,1,a-clock,basic,agree,無意見,no
-a-clock-b3,1,a-clock,basic,agree,無意見,no
-a-clock-a1,1,a-clock,applied,agree,應修,yes
-a-clock-a2,1,a-clock,applied,agree,小事,yes
-a-clock-d1,1,a-clock,data,agree,應修,yes
-a-clock-d2,1,a-clock,data,agree,無意見,no
-a-clock-r1,1,a-clock,reason,agree,應修,yes
-a-clock-r2,1,a-clock,reason,agree,應修,yes
-a-clock-r3,1,a-clock,reason,agree,應修,yes
-a-calendar-b1,1,a-calendar,basic,agree,無意見,no
-a-calendar-b2,1,a-calendar,basic,agree,無意見,no
-a-calendar-b3,1,a-calendar,basic,agree,無意見,no
-a-calendar-a1,1,a-calendar,applied,agree,無意見,no
-a-calendar-a2,1,a-calendar,applied,agree,無意見,no
-a-calendar-d1,1,a-calendar,data,agree,無意見,no
-a-calendar-d2,1,a-calendar,data,agree,無意見,no
-a-calendar-r1,1,a-calendar,reason,agree,小事,no
-a-calendar-r2,1,a-calendar,reason,agree,應修,yes
-a-calendar-r3,1,a-calendar,reason,agree,無意見,no
-b-cm-b1,2,b-cm,basic,agree,無意見,no
-b-cm-b2,2,b-cm,basic,agree,應修,yes
-b-cm-b3,2,b-cm,basic,agree,應修,yes
-b-cm-b4,2,b-cm,basic,agree,無意見,no
-b-cm-a1,2,b-cm,applied,agree,小事,yes
-b-cm-a2,2,b-cm,applied,agree,小事,yes
-b-cm-d1,2,b-cm,data,agree,應修,yes
-b-cm-d2,2,b-cm,data,agree,無意見,no
-b-cm-r1,2,b-cm,reason,agree,無意見,no
-b-cm-r2,2,b-cm,reason,agree,應修,yes
-b-cm-r3,2,b-cm,reason,agree,應修,yes
-b-metre-b1,2,b-metre,basic,agree,無意見,no
-b-metre-b2,2,b-metre,basic,agree,小事,yes
-b-metre-b3,2,b-metre,basic,agree,無意見,no
-b-metre-b4,2,b-metre,basic,agree,無意見,no
-b-metre-a1,2,b-metre,applied,agree,應修,yes
-b-metre-a2,2,b-metre,applied,agree,無意見,yes
-b-metre-d1,2,b-metre,data,agree,無意見,no
-b-metre-d2,2,b-metre,data,agree,無意見,no
-b-metre-r1,2,b-metre,reason,agree,應修,yes
-b-metre-r2,2,b-metre,reason,agree,小事,yes
-b-metre-r3,2,b-metre,reason,agree,無意見,no
-b-time-b1,2,b-time,basic,agree,無意見,no
-b-time-b2,2,b-time,basic,agree,應修,yes
-b-time-b3,2,b-time,basic,agree,無意見,no
-b-time-b4,2,b-time,basic,agree,無意見,no
-b-time-a1,2,b-time,applied,agree,無意見,no
-b-time-a2,2,b-time,applied,agree,無意見,no
-b-time-d1,2,b-time,data,agree,應修,yes
-b-time-d2,2,b-time,data,agree,無意見,no
-b-time-r1,2,b-time,reason,agree,小事,yes
-b-time-r2,2,b-time,reason,agree,無意見,no
-b-time-r3,2,b-time,reason,agree,無意見,no
-b-date-b1,2,b-date,basic,agree,無意見,no
-b-date-b2,2,b-date,basic,agree,無意見,no
-b-date-b3,2,b-date,basic,agree,小事,no
-b-date-a1,2,b-date,applied,agree,小事,yes
-b-date-a2,2,b-date,applied,agree,應修,yes
-b-date-d1,2,b-date,data,agree,無意見,no
-b-date-d2,2,b-date,data,agree,無意見,no
-b-date-r1,2,b-date,reason,agree,應修,yes
-b-date-r2,2,b-date,reason,agree,應修,yes
-b-date-r3,2,b-date,reason,agree,小事,yes
-b-area-b1,2,b-area,basic,agree,無意見,no
-b-area-b2,2,b-area,basic,agree,無意見,no
-b-area-b3,2,b-area,basic,agree,無意見,no
-b-area-a1,2,b-area,applied,agree,應修,yes
-b-area-a2,2,b-area,applied,agree,應修,yes
-b-area-d1,2,b-area,data,agree,無意見,no
-b-area-d2,2,b-area,data,agree,無意見,no
-b-area-r1,2,b-area,reason,agree,錯誤,yes
-b-area-r2,2,b-area,reason,agree,無意見,no
-b-area-r3,2,b-area,reason,agree,無意見,no
-b-capacity-b1,2,b-capacity,basic,agree,應修,yes
-b-capacity-b2,2,b-capacity,basic,agree,無意見,no
-b-capacity-b3,2,b-capacity,basic,agree,無意見,no
-b-capacity-a1,2,b-capacity,applied,agree,無意見,no
-b-capacity-a2,2,b-capacity,applied,agree,應修,yes
-b-capacity-d1,2,b-capacity,data,agree,無意見,no
-b-capacity-d2,2,b-capacity,data,agree,應修,yes
-b-capacity-r1,2,b-capacity,reason,agree,應修,yes
-b-capacity-r2,2,b-capacity,reason,agree,應修,no
-b-capacity-r3,2,b-capacity,reason,agree,小事,yes
-b-weight-b1,2,b-weight,basic,agree,無意見,no
-b-weight-b2,2,b-weight,basic,agree,小事,yes
-b-weight-b3,2,b-weight,basic,agree,無意見,no
-b-weight-a1,2,b-weight,applied,agree,應修,yes
-b-weight-a2,2,b-weight,applied,agree,應修,yes
-b-weight-d1,2,b-weight,data,agree,小事,no
-b-weight-d2,2,b-weight,data,agree,無意見,no
-b-weight-r1,2,b-weight,reason,agree,無意見,yes
-b-weight-r2,2,b-weight,reason,agree,應修,yes
-b-weight-r3,2,b-weight,reason,agree,應修,yes
-a-shape-b1,1,a-shape,basic,agree,無意見,no
-a-shape-b2,1,a-shape,basic,agree,無意見,no
-a-shape-b3,1,a-shape,basic,agree,應修,yes
-a-shape-a1,1,a-shape,applied,agree,應修,yes
-a-shape-a2,1,a-shape,applied,agree,應修,yes
-a-shape-d1,1,a-shape,data,agree,錯誤,no
-a-shape-d2,1,a-shape,data,agree,無意見,no
-a-shape-r1,1,a-shape,reason,agree,無意見,no
-a-shape-r2,1,a-shape,reason,agree,無意見,no
-a-shape-r3,1,a-shape,reason,agree,無意見,no
-a-figure-b1,1,a-figure,basic,agree,無意見,no
-a-figure-b2,1,a-figure,basic,agree,無意見,no
-a-figure-b3,1,a-figure,basic,agree,無意見,no
-a-figure-a1,1,a-figure,applied,agree,應修,yes
-a-figure-a2,1,a-figure,applied,agree,應修,yes
-a-figure-d1,1,a-figure,data,agree,小事,no
-a-figure-d2,1,a-figure,data,agree,錯誤,no
-a-figure-r1,1,a-figure,reason,agree,應修,yes
-a-figure-r2,1,a-figure,reason,agree,無意見,no
-a-figure-r3,1,a-figure,reason,agree,無意見,no
-a-sort-b1,1,a-sort,basic,agree,無意見,no
-a-sort-b2,1,a-sort,basic,agree,無意見,no
-a-sort-b3,1,a-sort,basic,agree,無意見,no
-a-sort-a1,1,a-sort,applied,agree,應修,yes
-a-sort-a2,1,a-sort,applied,agree,應修,yes
-a-sort-d1,1,a-sort,data,agree,小事,yes
-a-sort-d2,1,a-sort,data,agree,應修,yes
-a-sort-r1,1,a-sort,reason,agree,無意見,no
-a-sort-r2,1,a-sort,reason,agree,無意見,no
-a-sort-r3,1,a-sort,reason,agree,應修,yes
-b-shape-b1,2,b-shape,basic,agree,無意見,no
-b-shape-b2,2,b-shape,basic,agree,無意見,no
-b-shape-b3,2,b-shape,basic,agree,無意見,no
-b-shape-a1,2,b-shape,applied,agree,無意見,yes
-b-shape-a2,2,b-shape,applied,agree,無意見,yes
-b-shape-d1,2,b-shape,data,agree,無意見,no
-b-shape-d2,2,b-shape,data,agree,無意見,no
-b-shape-r1,2,b-shape,reason,agree,應修,yes
-b-shape-r2,2,b-shape,reason,agree,無意見,no
-b-shape-r3,2,b-shape,reason,agree,無意見,no
-b-solid-b1,2,b-solid,basic,agree,無意見,no
-b-solid-b2,2,b-solid,basic,agree,應修,yes
-b-solid-b3,2,b-solid,basic,agree,無意見,no
-b-solid-a1,2,b-solid,applied,agree,無意見,yes
-b-solid-a2,2,b-solid,applied,agree,無意見,yes
-b-solid-d1,2,b-solid,data,agree,應修,yes
-b-solid-d2,2,b-solid,data,agree,無意見,no
-b-solid-r1,2,b-solid,reason,agree,無意見,no
-b-solid-r2,2,b-solid,reason,agree,錯誤,yes
-b-solid-r3,2,b-solid,reason,agree,應修,yes
-b-share-b1,2,b-share,basic,agree,無意見,no
-b-share-b2,2,b-share,basic,agree,無意見,no
-b-share-b3,2,b-share,basic,agree,小事,no
-b-share-a1,2,b-share,applied,agree,應修,yes
-b-share-a2,2,b-share,applied,agree,應修,yes
-b-share-d1,2,b-share,data,agree,無意見,no
-b-share-d2,2,b-share,data,agree,無意見,no
-b-share-r1,2,b-share,reason,agree,小事,no
-b-share-r2,2,b-share,reason,agree,無意見,yes
-b-share-r3,2,b-share,reason,agree,無意見,no
-b-fraction-b1,2,b-fraction,basic,agree,無意見,no
-b-fraction-b2,2,b-fraction,basic,agree,無意見,no
-b-fraction-b3,2,b-fraction,basic,agree,無意見,no
-b-fraction-b4,2,b-fraction,basic,agree,無意見,no
-b-fraction-a1,2,b-fraction,applied,agree,應修,yes
-b-fraction-a2,2,b-fraction,applied,agree,無意見,no
-b-fraction-d1,2,b-fraction,data,agree,無意見,no
-b-fraction-d2,2,b-fraction,data,agree,無意見,no
-b-fraction-r1,2,b-fraction,reason,agree,應修,yes
-b-fraction-r2,2,b-fraction,reason,agree,無意見,no
-b-fraction-r3,2,b-fraction,reason,agree,無意見,no
-c-add4-b1,3,c-add4,basic,agree,小事,yes
-c-add4-b2,3,c-add4,basic,agree,小事,yes
-c-add4-b3,3,c-add4,basic,agree,應修,yes
-c-add4-b4,3,c-add4,basic,agree,沒有審題紀錄,新增
-c-add4-a1,3,c-add4,applied,agree,應修,yes
-c-add4-a2,3,c-add4,applied,agree,應修,yes
-c-add4-d1,3,c-add4,data,agree,應修,yes
-c-add4-d2,3,c-add4,data,agree,小事,yes
-c-add4-r1,3,c-add4,reason,agree,小事,yes
-c-add4-r2,3,c-add4,reason,agree,應修,yes
-c-add4-r3,3,c-add4,reason,agree,應修,yes
-c-angle-b1,3,c-angle,basic,agree,小事,yes
-c-angle-b2,3,c-angle,basic,agree,無意見,no
-c-angle-b3,3,c-angle,basic,agree,錯誤,yes
-c-angle-b4,3,c-angle,basic,agree,沒有審題紀錄,新增
-c-angle-a1,3,c-angle,applied,agree,應修,yes
-c-angle-a2,3,c-angle,applied,agree,小事,yes
-c-angle-a3,3,c-angle,applied,agree,沒有審題紀錄,新增
-c-angle-d1,3,c-angle,data,agree,應修,yes
-c-angle-d2,3,c-angle,data,agree,應修,yes
-c-angle-r1,3,c-angle,reason,agree,小事,yes
-c-angle-r2,3,c-angle,reason,agree,應修,yes
-c-angle-r3,3,c-angle,reason,agree,錯誤,yes
-c-area-b1,3,c-area,basic,agree,小事,yes
-c-area-b2,3,c-area,basic,agree,應修,yes
-c-area-b3,3,c-area,basic,agree,應修,yes
-c-area-b4,3,c-area,basic,agree,沒有審題紀錄,新增
-c-area-a1,3,c-area,applied,agree,應修,yes
-c-area-a2,3,c-area,applied,agree,應修,yes
-c-area-d1,3,c-area,data,agree,應修,yes
-c-area-d2,3,c-area,data,agree,應修,yes
-c-area-r1,3,c-area,reason,agree,無意見,yes
-c-area-r2,3,c-area,reason,agree,應修,yes
-c-area-r3,3,c-area,reason,agree,應修,yes
-c-circle-b1,3,c-circle,basic,agree,無意見,yes
-c-circle-b2,3,c-circle,basic,agree,小事,yes
-c-circle-b3,3,c-circle,basic,agree,應修,yes
-c-circle-b4,3,c-circle,basic,agree,沒有審題紀錄,新增
-c-circle-b5,3,c-circle,basic,agree,沒有審題紀錄,新增
-c-circle-a1,3,c-circle,applied,agree,應修,yes
-c-circle-a2,3,c-circle,applied,agree,應修,yes
-c-circle-d1,3,c-circle,data,agree,應修,yes
-c-circle-d2,3,c-circle,data,agree,小事,yes
-c-circle-r1,3,c-circle,reason,agree,應修,yes
-c-circle-r2,3,c-circle,reason,agree,應修,yes
-c-circle-r3,3,c-circle,reason,agree,應修,yes
-c-dec-b1,3,c-dec,basic,agree,應修,yes
-c-dec-b2,3,c-dec,basic,agree,無意見,yes
-c-dec-b3,3,c-dec,basic,agree,應修,yes
-c-dec-b4,3,c-dec,basic,agree,沒有審題紀錄,新增
-c-dec-a1,3,c-dec,applied,agree,應修,yes
-c-dec-a2,3,c-dec,applied,agree,小事,yes
-c-dec-d1,3,c-dec,data,agree,應修,yes
-c-dec-d2,3,c-dec,data,agree,應修,yes
-c-dec-r1,3,c-dec,reason,agree,無意見,yes
-c-dec-r2,3,c-dec,reason,agree,應修,yes
-c-dec-r3,3,c-dec,reason,agree,應修,yes
-c-div1-b1,3,c-div1,basic,agree,無意見,no
-c-div1-b2,3,c-div1,basic,agree,無意見,no
-c-div1-b3,3,c-div1,basic,agree,應修,yes
-c-div1-b4,3,c-div1,basic,agree,沒有審題紀錄,新增
-c-div1-a1,3,c-div1,applied,agree,錯誤,yes
-c-div1-a2,3,c-div1,applied,agree,應修,yes
-c-div1-a3,3,c-div1,applied,agree,沒有審題紀錄,新增
-c-div1-d1,3,c-div1,data,agree,應修,yes
-c-div1-d2,3,c-div1,data,agree,無意見,no
-c-div1-r1,3,c-div1,reason,agree,小事,yes
-c-div1-r2,3,c-div1,reason,agree,應修,yes
-c-div1-r3,3,c-div1,reason,agree,應修,yes
-c-div2-b1,3,c-div2,basic,agree,應修,yes
-c-div2-b2,3,c-div2,basic,agree,無意見,no
-c-div2-b3,3,c-div2,basic,agree,應修,yes
-c-div2-a1,3,c-div2,applied,agree,應修,yes
-c-div2-a2,3,c-div2,applied,agree,應修,yes
-c-div2-a3,3,c-div2,applied,agree,沒有審題紀錄,新增
-c-div2-d1,3,c-div2,data,agree,應修,yes
-c-div2-d2,3,c-div2,data,agree,應修,yes
-c-div2-r1,3,c-div2,reason,agree,應修,yes
-c-div2-r2,3,c-div2,reason,agree,應修,yes
-c-div2-r3,3,c-div2,reason,agree,應修,yes
-c-frac-b1,3,c-frac,basic,agree,應修,yes
-c-frac-b2,3,c-frac,basic,agree,應修,yes
-c-frac-b3,3,c-frac,basic,agree,錯誤,yes
-c-frac-b4,3,c-frac,basic,agree,沒有審題紀錄,新增
-c-frac-b5,3,c-frac,basic,agree,沒有審題紀錄,新增
-c-frac-a1,3,c-frac,applied,agree,應修,yes
-c-frac-a2,3,c-frac,applied,agree,應修,yes
-c-frac-d1,3,c-frac,data,agree,應修,yes
-c-frac-d2,3,c-frac,data,agree,應修,yes
-c-frac-r1,3,c-frac,reason,agree,無意見,no
-c-frac-r2,3,c-frac,reason,agree,應修,yes
-c-frac-r3,3,c-frac,reason,agree,錯誤,yes
-c-fracadd-b1,3,c-fracadd,basic,agree,應修,yes
-c-fracadd-b2,3,c-fracadd,basic,agree,小事,yes
-c-fracadd-b3,3,c-fracadd,basic,agree,應修,yes
-c-fracadd-a1,3,c-fracadd,applied,agree,應修,yes
-c-fracadd-a2,3,c-fracadd,applied,agree,應修,yes
-c-fracadd-a3,3,c-fracadd,applied,agree,沒有審題紀錄,新增
-c-fracadd-d1,3,c-fracadd,data,agree,應修,yes
-c-fracadd-d2,3,c-fracadd,data,agree,應修,yes
-c-fracadd-r1,3,c-fracadd,reason,agree,小事,yes
-c-fracadd-r2,3,c-fracadd,reason,agree,應修,yes
-c-fracadd-r3,3,c-fracadd,reason,agree,應修,yes
-c-inverse-b1,3,c-inverse,basic,agree,無意見,no
-c-inverse-b2,3,c-inverse,basic,agree,應修,yes
-c-inverse-b3,3,c-inverse,basic,agree,應修,yes
-c-inverse-a1,3,c-inverse,applied,agree,應修,yes
-c-inverse-a2,3,c-inverse,applied,agree,應修,yes
-c-inverse-a3,3,c-inverse,applied,agree,沒有審題紀錄,新增
-c-inverse-d1,3,c-inverse,data,agree,應修,yes
-c-inverse-d2,3,c-inverse,data,agree,錯誤,yes
-c-inverse-r1,3,c-inverse,reason,agree,應修,yes
-c-inverse-r2,3,c-inverse,reason,agree,應修,yes
-c-inverse-r3,3,c-inverse,reason,agree,應修,yes
-c-inverse-r4,3,c-inverse,reason,agree,沒有審題紀錄,新增
-c-kg-b1,3,c-kg,basic,agree,小事,yes
-c-kg-b2,3,c-kg,basic,agree,小事,yes
-c-kg-b3,3,c-kg,basic,agree,小事,yes
-c-kg-b4,3,c-kg,basic,agree,沒有審題紀錄,新增
-c-kg-a1,3,c-kg,applied,agree,應修,yes
-c-kg-a2,3,c-kg,applied,agree,小事,yes
-c-kg-d1,3,c-kg,data,agree,應修,yes
-c-kg-d2,3,c-kg,data,agree,小事,yes
-c-kg-r1,3,c-kg,reason,agree,應修,no
-c-kg-r2,3,c-kg,reason,agree,應修,yes
-c-kg-r3,3,c-kg,reason,agree,應修,yes
-c-line-b1,3,c-line,basic,agree,無意見,no
-c-line-b2,3,c-line,basic,agree,小事,yes
-c-line-b3,3,c-line,basic,agree,應修,yes
-c-line-b4,3,c-line,basic,agree,沒有審題紀錄,新增
-c-line-b5,3,c-line,basic,agree,沒有審題紀錄,新增
-c-line-a1,3,c-line,applied,agree,應修,yes
-c-line-a2,3,c-line,applied,agree,應修,yes
-c-line-a3,3,c-line,applied,agree,沒有審題紀錄,新增
-c-line-d1,3,c-line,data,agree,應修,yes
-c-line-d2,3,c-line,data,agree,應修,yes
-c-line-r1,3,c-line,reason,agree,無意見,no
-c-line-r2,3,c-line,reason,agree,應修,yes
-c-line-r3,3,c-line,reason,agree,應修,yes
-c-ml-b1,3,c-ml,basic,agree,無意見,no
-c-ml-b2,3,c-ml,basic,agree,應修,yes
-c-ml-b3,3,c-ml,basic,agree,應修,yes
-c-ml-b4,3,c-ml,basic,agree,沒有審題紀錄,新增
-c-ml-a1,3,c-ml,applied,agree,應修,yes
-c-ml-a2,3,c-ml,applied,agree,應修,no
-c-ml-d1,3,c-ml,data,agree,應修,yes
-c-ml-d2,3,c-ml,data,agree,無意見,yes
-c-ml-d3,3,c-ml,data,agree,沒有審題紀錄,新增
-c-ml-d4,3,c-ml,data,agree,沒有審題紀錄,新增
-c-ml-r1,3,c-ml,reason,agree,無意見,no
-c-ml-r2,3,c-ml,reason,agree,應修,yes
-c-ml-r3,3,c-ml,reason,agree,應修,yes
-c-mm-b1,3,c-mm,basic,agree,無意見,no
-c-mm-b2,3,c-mm,basic,agree,應修,yes
-c-mm-b3,3,c-mm,basic,agree,無意見,no
-c-mm-b4,3,c-mm,basic,agree,沒有審題紀錄,新增
-c-mm-a1,3,c-mm,applied,agree,應修,yes
-c-mm-a2,3,c-mm,applied,agree,無意見,yes
-c-mm-d1,3,c-mm,data,agree,應修,yes
-c-mm-d2,3,c-mm,data,agree,應修,yes
-c-mm-d3,3,c-mm,data,agree,沒有審題紀錄,新增
-c-mm-r1,3,c-mm,reason,agree,無意見,no
-c-mm-r2,3,c-mm,reason,agree,應修,yes
-c-mm-r3,3,c-mm,reason,agree,應修,yes
-c-mul1-b1,3,c-mul1,basic,agree,應修,yes
-c-mul1-b2,3,c-mul1,basic,agree,無意見,yes
-c-mul1-b3,3,c-mul1,basic,agree,應修,yes
-c-mul1-b4,3,c-mul1,basic,agree,沒有審題紀錄,新增
-c-mul1-a1,3,c-mul1,applied,agree,錯誤,yes
-c-mul1-a2,3,c-mul1,applied,agree,小事,yes
-c-mul1-d1,3,c-mul1,data,agree,應修,yes
-c-mul1-d2,3,c-mul1,data,agree,應修,yes
-c-mul1-r1,3,c-mul1,reason,agree,應修,yes
-c-mul1-r2,3,c-mul1,reason,agree,應修,yes
-c-mul1-r3,3,c-mul1,reason,agree,錯誤,yes
-c-n10000-b1,3,c-n10000,basic,agree,無意見,no
-c-n10000-b2,3,c-n10000,basic,agree,應修,yes
-c-n10000-b3,3,c-n10000,basic,agree,小事,yes
-c-n10000-b4,3,c-n10000,basic,agree,沒有審題紀錄,新增
-c-n10000-b5,3,c-n10000,basic,agree,沒有審題紀錄,新增
-c-n10000-b6,3,c-n10000,basic,agree,沒有審題紀錄,新增
-c-n10000-a1,3,c-n10000,applied,agree,應修,yes
-c-n10000-a2,3,c-n10000,applied,agree,應修,yes
-c-n10000-a3,3,c-n10000,applied,agree,沒有審題紀錄,新增
-c-n10000-d1,3,c-n10000,data,agree,應修,yes
-c-n10000-d2,3,c-n10000,data,agree,應修,yes
-c-n10000-r1,3,c-n10000,reason,agree,無意見,no
-c-n10000-r2,3,c-n10000,reason,agree,應修,yes
-c-n10000-r3,3,c-n10000,reason,agree,應修,yes
-c-rule-b1,3,c-rule,basic,agree,應修,yes
-c-rule-b2,3,c-rule,basic,agree,應修,yes
-c-rule-b3,3,c-rule,basic,agree,應修,yes
-c-rule-b4,3,c-rule,basic,agree,沒有審題紀錄,新增
-c-rule-a1,3,c-rule,applied,agree,應修,yes
-c-rule-a2,3,c-rule,applied,agree,應修,yes
-c-rule-d1,3,c-rule,data,agree,應修,yes
-c-rule-d2,3,c-rule,data,agree,應修,yes
-c-rule-r1,3,c-rule,reason,agree,應修,yes
-c-rule-r2,3,c-rule,reason,agree,小事,yes
-c-rule-r3,3,c-rule,reason,agree,無意見,yes
-c-table-b1,3,c-table,basic,agree,應修,yes
-c-table-b2,3,c-table,basic,agree,應修,yes
-c-table-b3,3,c-table,basic,agree,小事,yes
-c-table-a1,3,c-table,applied,agree,應修,yes
-c-table-a2,3,c-table,applied,agree,應修,yes
-c-table-d1,3,c-table,data,agree,應修,yes
-c-table-d2,3,c-table,data,agree,小事,yes
-c-table-r1,3,c-table,reason,agree,小事,yes
-c-table-r2,3,c-table,reason,agree,小事,yes
-c-table-r3,3,c-table,reason,agree,小事,yes
-c-table-b4,3,c-table,basic,agree,沒有審題紀錄,新增
-c-table-b5,3,c-table,basic,agree,沒有審題紀錄,新增
-c-time-b1,3,c-time,basic,agree,無意見,no
-c-time-b2,3,c-time,basic,agree,應修,yes
-c-time-b3,3,c-time,basic,agree,應修,yes
-c-time-b4,3,c-time,basic,agree,沒有審題紀錄,新增
-c-time-a1,3,c-time,applied,agree,應修,yes
-c-time-a2,3,c-time,applied,agree,應修,yes
-c-time-a3,3,c-time,applied,agree,沒有審題紀錄,新增
-c-time-d1,3,c-time,data,agree,應修,yes
-c-time-d2,3,c-time,data,agree,小事,yes
-c-time-r1,3,c-time,reason,agree,小事,yes
-c-time-r2,3,c-time,reason,agree,應修,yes
-c-time-r3,3,c-time,reason,agree,應修,yes
-c-twostep-b1,3,c-twostep,basic,agree,無意見,no
-c-twostep-b2,3,c-twostep,basic,agree,無意見,no
-c-twostep-b3,3,c-twostep,basic,agree,無意見,no
-c-twostep-a1,3,c-twostep,applied,agree,小事,yes
-c-twostep-a2,3,c-twostep,applied,agree,應修,yes
-c-twostep-a3,3,c-twostep,applied,agree,應修,yes
-c-twostep-d1,3,c-twostep,data,agree,應修,yes
-c-twostep-d2,3,c-twostep,data,agree,無意見,yes
-c-twostep-r1,3,c-twostep,reason,agree,無意見,no
-c-twostep-r2,3,c-twostep,reason,agree,無意見,no
-c-twostep-r3,3,c-twostep,reason,agree,應修,yes
-d-angle-b1,4,d-angle,basic,agree,無意見,no
-d-angle-b2,4,d-angle,basic,agree,無意見,no
-d-angle-b3,4,d-angle,basic,agree,應修,yes
-d-angle-b4,4,d-angle,basic,agree,沒有審題紀錄,新增
-d-angle-b5,4,d-angle,basic,agree,沒有審題紀錄,新增
-d-angle-b6,4,d-angle,basic,agree,沒有審題紀錄,新增
-d-angle-a1,4,d-angle,applied,agree,應修,yes
-d-angle-a2,4,d-angle,applied,agree,應修,yes
-d-angle-a3,4,d-angle,applied,agree,沒有審題紀錄,新增
-d-angle-d1,4,d-angle,data,agree,應修,yes
-d-angle-d2,4,d-angle,data,agree,應修,yes
-d-angle-d3,4,d-angle,data,agree,沒有審題紀錄,新增
-d-angle-r1,4,d-angle,reason,agree,無意見,yes
-d-angle-r2,4,d-angle,reason,agree,應修,yes
-d-angle-r3,4,d-angle,reason,agree,無意見,no
-d-area-b1,4,d-area,basic,agree,無意見,yes
-d-area-b2,4,d-area,basic,agree,無意見,yes
-d-area-b3,4,d-area,basic,agree,無意見,no
-d-area-b4,4,d-area,basic,agree,無意見,yes
-d-area-b5,4,d-area,basic,agree,沒有審題紀錄,新增
-d-area-a1,4,d-area,applied,agree,應修,yes
-d-area-a2,4,d-area,applied,agree,應修,yes
-d-area-a3,4,d-area,applied,agree,應修,yes
-d-area-a4,4,d-area,applied,agree,沒有審題紀錄,新增
-d-area-d1,4,d-area,data,agree,應修,yes
-d-area-d2,4,d-area,data,agree,小事,yes
-d-area-r1,4,d-area,reason,agree,小事,yes
-d-area-r2,4,d-area,reason,agree,無意見,no
-d-area-r3,4,d-area,reason,agree,無意見,yes
-d-area-d3,4,d-area,data,agree,沒有審題紀錄,新增
-d-area-r4,4,d-area,reason,agree,沒有審題紀錄,新增
-d-big-b1,4,d-big,basic,agree,無意見,no
-d-big-b2,4,d-big,basic,agree,應修,yes
-d-big-b3,4,d-big,basic,agree,小事,yes
-d-big-b4,4,d-big,basic,agree,應修,yes
-d-big-b5,4,d-big,basic,agree,沒有審題紀錄,新增
-d-big-b6,4,d-big,basic,agree,沒有審題紀錄,新增
-d-big-a1,4,d-big,applied,agree,應修,yes
-d-big-a2,4,d-big,applied,agree,應修,yes
-d-big-d1,4,d-big,data,agree,應修,yes
-d-big-d2,4,d-big,data,agree,應修,no
-d-big-r1,4,d-big,reason,agree,小事,yes
-d-big-r2,4,d-big,reason,agree,應修,yes
-d-big-r3,4,d-big,reason,agree,應修,yes
-d-chart-b1,4,d-chart,basic,agree,應修,yes
-d-chart-b2,4,d-chart,basic,agree,小事,yes
-d-chart-b3,4,d-chart,basic,agree,小事,yes
-d-chart-a1,4,d-chart,applied,agree,應修,yes
-d-chart-a2,4,d-chart,applied,agree,應修,yes
-d-chart-d1,4,d-chart,data,agree,應修,yes
-d-chart-d2,4,d-chart,data,agree,應修,yes
-d-chart-r1,4,d-chart,reason,agree,應修,yes
-d-chart-r2,4,d-chart,reason,agree,應修,yes
-d-chart-r3,4,d-chart,reason,agree,小事,yes
-d-chart-b4,4,d-chart,basic,agree,沒有審題紀錄,新增
-d-dec2-b1,4,d-dec2,basic,agree,小事,yes
-d-dec2-b2,4,d-dec2,basic,agree,無意見,yes
-d-dec2-b3,4,d-dec2,basic,agree,應修,yes
-d-dec2-b4,4,d-dec2,basic,agree,應修,yes
-d-dec2-b5,4,d-dec2,basic,agree,沒有審題紀錄,新增
-d-dec2-b6,4,d-dec2,basic,agree,沒有審題紀錄,新增
-d-dec2-b7,4,d-dec2,basic,agree,沒有審題紀錄,新增
-d-dec2-a1,4,d-dec2,applied,agree,應修,yes
-d-dec2-a2,4,d-dec2,applied,agree,應修,yes
-d-dec2-d1,4,d-dec2,data,agree,應修,yes
-d-dec2-d2,4,d-dec2,data,agree,應修,no
-d-dec2-d3,4,d-dec2,data,agree,沒有審題紀錄,新增
-d-dec2-r1,4,d-dec2,reason,agree,應修,yes
-d-dec2-r2,4,d-dec2,reason,agree,應修,yes
-d-dec2-r3,4,d-dec2,reason,agree,應修,yes
-d-decmul-b1,4,d-decmul,basic,agree,錯誤,yes
-d-decmul-b2,4,d-decmul,basic,agree,小事,yes
-d-decmul-b3,4,d-decmul,basic,agree,無意見,yes
-d-decmul-b4,4,d-decmul,basic,agree,沒有審題紀錄,新增
-d-decmul-a1,4,d-decmul,applied,agree,應修,yes
-d-decmul-a2,4,d-decmul,applied,agree,小事,yes
-d-decmul-d1,4,d-decmul,data,agree,應修,yes
-d-decmul-d2,4,d-decmul,data,agree,無意見,no
-d-decmul-r1,4,d-decmul,reason,agree,無意見,yes
-d-decmul-r2,4,d-decmul,reason,agree,應修,yes
-d-decmul-r3,4,d-decmul,reason,agree,無意見,yes
-d-div-b1,4,d-div,basic,agree,應修,yes
-d-div-b2,4,d-div,basic,agree,小事,yes
-d-div-b3,4,d-div,basic,agree,無意見,no
-d-div-b4,4,d-div,basic,agree,沒有審題紀錄,新增
-d-div-b5,4,d-div,basic,agree,沒有審題紀錄,新增
-d-div-a1,4,d-div,applied,agree,應修,yes
-d-div-a2,4,d-div,applied,agree,小事,yes
-d-div-d1,4,d-div,data,agree,無意見,no
-d-div-d2,4,d-div,data,agree,應修,yes
-d-div-r1,4,d-div,reason,agree,小事,yes
-d-div-r2,4,d-div,reason,agree,應修,yes
-d-div-r3,4,d-div,reason,agree,應修,yes
-d-eqfrac-b1,4,d-eqfrac,basic,agree,小事,yes
-d-eqfrac-b2,4,d-eqfrac,basic,agree,應修,yes
-d-eqfrac-b3,4,d-eqfrac,basic,agree,應修,yes
-d-eqfrac-a1,4,d-eqfrac,applied,agree,應修,yes
-d-eqfrac-a2,4,d-eqfrac,applied,agree,無意見,yes
-d-eqfrac-d1,4,d-eqfrac,data,agree,應修,yes
-d-eqfrac-d2,4,d-eqfrac,data,agree,應修,yes
-d-eqfrac-r1,4,d-eqfrac,reason,agree,應修,yes
-d-eqfrac-r2,4,d-eqfrac,reason,agree,應修,yes
-d-eqfrac-r3,4,d-eqfrac,reason,agree,小事,no
-d-frac-b1,4,d-frac,basic,agree,應修,yes
-d-frac-b2,4,d-frac,basic,agree,無意見,yes
-d-frac-b3,4,d-frac,basic,agree,應修,yes
-d-frac-b4,4,d-frac,basic,agree,沒有審題紀錄,新增
-d-frac-a1,4,d-frac,applied,agree,應修,yes
-d-frac-a2,4,d-frac,applied,agree,小事,yes
-d-frac-a3,4,d-frac,applied,agree,沒有審題紀錄,新增
-d-frac-d1,4,d-frac,data,agree,應修,yes
-d-frac-d2,4,d-frac,data,agree,應修,yes
-d-frac-d3,4,d-frac,data,agree,沒有審題紀錄,新增
-d-frac-r1,4,d-frac,reason,agree,無意見,yes
-d-frac-r2,4,d-frac,reason,agree,小事,yes
-d-frac-r3,4,d-frac,reason,agree,應修,yes
-d-fracadd-b1,4,d-fracadd,basic,agree,無意見,no
-d-fracadd-b2,4,d-fracadd,basic,agree,無意見,no
-d-fracadd-b3,4,d-fracadd,basic,agree,無意見,no
-d-fracadd-b4,4,d-fracadd,basic,agree,應修,yes
-d-fracadd-b5,4,d-fracadd,basic,agree,沒有審題紀錄,新增
-d-fracadd-b6,4,d-fracadd,basic,agree,沒有審題紀錄,新增
-d-fracadd-b7,4,d-fracadd,basic,agree,沒有審題紀錄,新增
-d-fracadd-a1,4,d-fracadd,applied,agree,無意見,no
-d-fracadd-a2,4,d-fracadd,applied,agree,應修,yes
-d-fracadd-d1,4,d-fracadd,data,agree,應修,yes
-d-fracadd-d2,4,d-fracadd,data,agree,應修,yes
-d-fracadd-r1,4,d-fracadd,reason,agree,無意見,no
-d-fracadd-r2,4,d-fracadd,reason,agree,應修,yes
-d-fracadd-r3,4,d-fracadd,reason,agree,應修,yes
-d-km-b1,4,d-km,basic,agree,無意見,no
-d-km-b2,4,d-km,basic,agree,無意見,yes
-d-km-b3,4,d-km,basic,agree,小事,yes
-d-km-b4,4,d-km,basic,agree,沒有審題紀錄,新增
-d-km-a1,4,d-km,applied,agree,應修,yes
-d-km-a2,4,d-km,applied,agree,應修,yes
-d-km-d1,4,d-km,data,agree,無意見,yes
-d-km-d2,4,d-km,data,agree,應修,yes
-d-km-r1,4,d-km,reason,agree,無意見,no
-d-km-r2,4,d-km,reason,agree,應修,yes
-d-km-r3,4,d-km,reason,agree,應修,yes
-d-mix-b1,4,d-mix,basic,agree,無意見,no
-d-mix-b2,4,d-mix,basic,agree,無意見,no
-d-mix-b3,4,d-mix,basic,agree,小事,yes
-d-mix-b4,4,d-mix,basic,agree,沒有審題紀錄,新增
-d-mix-b5,4,d-mix,basic,agree,沒有審題紀錄,新增
-d-mix-a1,4,d-mix,applied,agree,應修,yes
-d-mix-a2,4,d-mix,applied,agree,無意見,yes
-d-mix-d1,4,d-mix,data,agree,應修,yes
-d-mix-d2,4,d-mix,data,agree,無意見,yes
-d-mix-r1,4,d-mix,reason,agree,小事,yes
-d-mix-r2,4,d-mix,reason,agree,無意見,no
-d-mix-r3,4,d-mix,reason,agree,應修,yes
-d-mul-b1,4,d-mul,basic,agree,應修,yes
-d-mul-b2,4,d-mul,basic,agree,無意見,no
-d-mul-b3,4,d-mul,basic,agree,無意見,no
-d-mul-a1,4,d-mul,applied,agree,應修,yes
-d-mul-a2,4,d-mul,applied,agree,應修,yes
-d-mul-d1,4,d-mul,data,agree,應修,yes
-d-mul-d2,4,d-mul,data,agree,應修,yes
-d-mul-r1,4,d-mul,reason,agree,小事,yes
-d-mul-r2,4,d-mul,reason,agree,應修,yes
-d-mul-r3,4,d-mul,reason,agree,應修,yes
-d-muldiv-b1,4,d-muldiv,basic,agree,應修,yes
-d-muldiv-b2,4,d-muldiv,basic,agree,應修,yes
-d-muldiv-b3,4,d-muldiv,basic,agree,無意見,no
-d-muldiv-b4,4,d-muldiv,basic,agree,應修,yes
-d-muldiv-b5,4,d-muldiv,basic,agree,沒有審題紀錄,新增
-d-muldiv-b6,4,d-muldiv,basic,agree,沒有審題紀錄,新增
-d-muldiv-a1,4,d-muldiv,applied,agree,應修,yes
-d-muldiv-a2,4,d-muldiv,applied,agree,應修,yes
-d-muldiv-a3,4,d-muldiv,applied,agree,沒有審題紀錄,新增
-d-muldiv-d1,4,d-muldiv,data,agree,應修,yes
-d-muldiv-d2,4,d-muldiv,data,agree,應修,yes
-d-muldiv-r1,4,d-muldiv,reason,agree,應修,yes
-d-muldiv-r2,4,d-muldiv,reason,agree,應修,yes
-d-muldiv-r3,4,d-muldiv,reason,agree,應修,yes
-d-pattern-b1,4,d-pattern,basic,agree,無意見,no
-d-pattern-b2,4,d-pattern,basic,agree,小事,yes
-d-pattern-b3,4,d-pattern,basic,agree,應修,yes
-d-pattern-b4,4,d-pattern,basic,agree,沒有審題紀錄,新增
-d-pattern-b5,4,d-pattern,basic,agree,沒有審題紀錄,新增
-d-pattern-a1,4,d-pattern,applied,agree,應修,yes
-d-pattern-a2,4,d-pattern,applied,agree,無意見,no
-d-pattern-a3,4,d-pattern,applied,agree,沒有審題紀錄,新增
-d-pattern-d1,4,d-pattern,data,agree,應修,yes
-d-pattern-d2,4,d-pattern,data,agree,應修,yes
-d-pattern-r1,4,d-pattern,reason,agree,應修,no
-d-pattern-r2,4,d-pattern,reason,agree,應修,yes
-d-pattern-r3,4,d-pattern,reason,agree,應修,yes
-d-pattern-r4,4,d-pattern,reason,agree,沒有審題紀錄,新增
-d-quad-b1,4,d-quad,basic,agree,應修,yes
-d-quad-b2,4,d-quad,basic,agree,應修,yes
-d-quad-b3,4,d-quad,basic,agree,小事,yes
-d-quad-b4,4,d-quad,basic,agree,沒有審題紀錄,新增
-d-quad-b5,4,d-quad,basic,agree,沒有審題紀錄,新增
-d-quad-a1,4,d-quad,applied,agree,應修,yes
-d-quad-a2,4,d-quad,applied,agree,小事,yes
-d-quad-d1,4,d-quad,data,agree,應修,yes
-d-quad-d2,4,d-quad,data,agree,小事,yes
-d-quad-r1,4,d-quad,reason,agree,應修,yes
-d-quad-r2,4,d-quad,reason,agree,應修,yes
-d-quad-r3,4,d-quad,reason,agree,應修,yes
-d-round-b1,4,d-round,basic,agree,應修,yes
-d-round-b2,4,d-round,basic,agree,應修,yes
-d-round-b3,4,d-round,basic,agree,無意見,yes
-d-round-b4,4,d-round,basic,agree,沒有審題紀錄,新增
-d-round-a1,4,d-round,applied,agree,應修,yes
-d-round-a2,4,d-round,applied,agree,應修,yes
-d-round-a3,4,d-round,applied,agree,沒有審題紀錄,新增
-d-round-a4,4,d-round,applied,agree,沒有審題紀錄,新增
-d-round-d1,4,d-round,data,agree,應修,yes
-d-round-d2,4,d-round,data,agree,應修,yes
-d-round-r1,4,d-round,reason,agree,應修,yes
-d-round-r2,4,d-round,reason,agree,應修,yes
-d-round-r3,4,d-round,reason,agree,應修,yes
-d-simple-b1,4,d-simple,basic,agree,無意見,no
-d-simple-b2,4,d-simple,basic,agree,無意見,no
-d-simple-b3,4,d-simple,basic,agree,應修,yes
-d-simple-b4,4,d-simple,basic,agree,沒有審題紀錄,新增
-d-simple-a1,4,d-simple,applied,agree,應修,no
-d-simple-a2,4,d-simple,applied,agree,應修,yes
-d-simple-d1,4,d-simple,data,agree,應修,yes
-d-simple-d2,4,d-simple,data,agree,應修,yes
-d-simple-r1,4,d-simple,reason,agree,應修,yes
-d-simple-r2,4,d-simple,reason,agree,無意見,no
-d-simple-r3,4,d-simple,reason,agree,應修,yes
-d-time-b1,4,d-time,basic,agree,無意見,no
-d-time-b2,4,d-time,basic,agree,無意見,no
-d-time-b3,4,d-time,basic,agree,應修,yes
-d-time-b4,4,d-time,basic,agree,沒有審題紀錄,新增
-d-time-a1,4,d-time,applied,agree,應修,yes
-d-time-a2,4,d-time,applied,agree,應修,yes
-d-time-a3,4,d-time,applied,agree,沒有審題紀錄,新增
-d-time-d1,4,d-time,data,agree,應修,yes
-d-time-d2,4,d-time,data,agree,應修,yes
-d-time-r1,4,d-time,reason,agree,小事,yes
-d-time-r2,4,d-time,reason,agree,應修,yes
-d-time-r3,4,d-time,reason,agree,小事,yes
-d-tri-b1,4,d-tri,basic,agree,應修,yes
-d-tri-b2,4,d-tri,basic,agree,應修,yes
-d-tri-b3,4,d-tri,basic,agree,錯誤,yes
-d-tri-b4,4,d-tri,basic,agree,沒有審題紀錄,新增
-d-tri-a1,4,d-tri,applied,agree,應修,yes
-d-tri-a2,4,d-tri,applied,agree,小事,yes
-d-tri-d1,4,d-tri,data,agree,應修,yes
-d-tri-d2,4,d-tri,data,agree,錯誤,yes
-d-tri-r1,4,d-tri,reason,agree,應修,yes
-d-tri-r2,4,d-tri,reason,agree,錯誤,yes
-d-tri-r3,4,d-tri,reason,agree,小事,yes
-d-tri-r4,4,d-tri,reason,agree,沒有審題紀錄,新增
-d-tri-d3,4,d-tri,data,agree,沒有審題紀錄,新增
-d-tri-d4,4,d-tri,data,agree,沒有審題紀錄,新增
-d-volume-b1,4,d-volume,basic,agree,應修,yes
-d-volume-b2,4,d-volume,basic,agree,應修,yes
-d-volume-b3,4,d-volume,basic,agree,應修,yes
-d-volume-b4,4,d-volume,basic,agree,沒有審題紀錄,新增
-d-volume-b5,4,d-volume,basic,agree,沒有審題紀錄,新增
-d-volume-a1,4,d-volume,applied,agree,應修,yes
-d-volume-a2,4,d-volume,applied,agree,小事,yes
-d-volume-d1,4,d-volume,data,agree,應修,yes
-d-volume-d2,4,d-volume,data,agree,無意見,no
-d-volume-r1,4,d-volume,reason,agree,無意見,yes
-d-volume-r2,4,d-volume,reason,agree,無意見,yes
-d-volume-r3,4,d-volume,reason,agree,應修,yes
-d-volume-d3,4,d-volume,data,agree,沒有審題紀錄,新增
-d-volume-d4,4,d-volume,data,agree,沒有審題紀錄,新增
+id,grade,topic,kind,independent_solver,ai_review_first_pass,changed_after_review,ai_review_second_pass
+a-n10-b1,1,a-n10,basic,agree,小事,no,見 QA.md
+a-n10-b2,1,a-n10,basic,agree,無意見,no,見 QA.md
+a-n10-b3,1,a-n10,basic,agree,無意見,no,見 QA.md
+a-n10-a1,1,a-n10,applied,agree,無意見,no,見 QA.md
+a-n10-a2,1,a-n10,applied,agree,應修,yes,見 QA.md
+a-n10-d1,1,a-n10,data,agree,無意見,no,見 QA.md
+a-n10-d2,1,a-n10,data,agree,無意見,no,見 QA.md
+a-n10-r1,1,a-n10,reason,agree,應修,yes,見 QA.md
+a-n10-r2,1,a-n10,reason,agree,應修,yes,見 QA.md
+a-n10-r3,1,a-n10,reason,agree,無意見,no,見 QA.md
+a-order-b1,1,a-order,basic,agree,無意見,no,見 QA.md
+a-order-b2,1,a-order,basic,agree,無意見,no,見 QA.md
+a-order-b3,1,a-order,basic,agree,應修,yes,見 QA.md
+a-order-a1,1,a-order,applied,agree,無意見,no,見 QA.md
+a-order-a2,1,a-order,applied,agree,無意見,no,見 QA.md
+a-order-d1,1,a-order,data,agree,應修,yes,見 QA.md
+a-order-d2,1,a-order,data,agree,無意見,no,見 QA.md
+a-order-r1,1,a-order,reason,agree,無意見,no,見 QA.md
+a-order-r2,1,a-order,reason,agree,無意見,no,見 QA.md
+a-split-b1,1,a-split,basic,agree,無意見,no,見 QA.md
+a-split-b2,1,a-split,basic,agree,無意見,no,見 QA.md
+a-split-b3,1,a-split,basic,agree,無意見,no,見 QA.md
+a-split-a1,1,a-split,applied,agree,無意見,no,見 QA.md
+a-split-a2,1,a-split,applied,agree,應修,yes,見 QA.md
+a-split-d1,1,a-split,data,agree,小事,no,見 QA.md
+a-split-d2,1,a-split,data,agree,無意見,no,見 QA.md
+a-split-r1,1,a-split,reason,agree,無意見,no,見 QA.md
+a-split-r2,1,a-split,reason,agree,無意見,no,見 QA.md
+a-split-r3,1,a-split,reason,agree,無意見,no,見 QA.md
+a-n30-b1,1,a-n30,basic,agree,無意見,no,見 QA.md
+a-n30-b2,1,a-n30,basic,agree,無意見,no,見 QA.md
+a-n30-b3,1,a-n30,basic,agree,無意見,no,見 QA.md
+a-n30-b4,1,a-n30,basic,agree,無意見,no,見 QA.md
+a-n30-a1,1,a-n30,applied,agree,無意見,no,見 QA.md
+a-n30-a2,1,a-n30,applied,agree,無意見,no,見 QA.md
+a-n30-a3,1,a-n30,applied,agree,應修,yes,見 QA.md
+a-n30-d1,1,a-n30,data,agree,無意見,no,見 QA.md
+a-n30-d2,1,a-n30,data,agree,無意見,no,見 QA.md
+a-n30-r1,1,a-n30,reason,agree,無意見,no,見 QA.md
+a-n30-r2,1,a-n30,reason,agree,無意見,no,見 QA.md
+a-n50-b1,1,a-n50,basic,agree,無意見,no,見 QA.md
+a-n50-b2,1,a-n50,basic,agree,無意見,no,見 QA.md
+a-n50-b3,1,a-n50,basic,agree,小事,no,見 QA.md
+a-n50-b4,1,a-n50,basic,agree,無意見,no,見 QA.md
+a-n50-a1,1,a-n50,applied,agree,無意見,no,見 QA.md
+a-n50-a2,1,a-n50,applied,agree,無意見,no,見 QA.md
+a-n50-a3,1,a-n50,applied,agree,應修,yes,見 QA.md
+a-n50-d1,1,a-n50,data,agree,無意見,no,見 QA.md
+a-n50-d2,1,a-n50,data,agree,無意見,no,見 QA.md
+a-n50-r1,1,a-n50,reason,agree,無意見,no,見 QA.md
+a-n50-r2,1,a-n50,reason,agree,無意見,no,見 QA.md
+a-n50-r3,1,a-n50,reason,agree,無意見,no,見 QA.md
+a-n100-b1,1,a-n100,basic,agree,無意見,no,見 QA.md
+a-n100-b2,1,a-n100,basic,agree,無意見,no,見 QA.md
+a-n100-b3,1,a-n100,basic,agree,小事,no,見 QA.md
+a-n100-b4,1,a-n100,basic,agree,無意見,no,見 QA.md
+a-n100-a1,1,a-n100,applied,agree,無意見,no,見 QA.md
+a-n100-a2,1,a-n100,applied,agree,無意見,no,見 QA.md
+a-n100-a3,1,a-n100,applied,agree,應修,yes,見 QA.md
+a-n100-d1,1,a-n100,data,agree,無意見,no,見 QA.md
+a-n100-d2,1,a-n100,data,agree,小事,no,見 QA.md
+a-n100-r1,1,a-n100,reason,agree,無意見,no,見 QA.md
+a-n100-r2,1,a-n100,reason,agree,無意見,no,見 QA.md
+a-n100-r3,1,a-n100,reason,agree,無意見,no,見 QA.md
+a-n100-b5,1,a-n100,basic,agree,無意見,no,見 QA.md
+a-add10-b1,1,a-add10,basic,agree,無意見,no,見 QA.md
+a-add10-b2,1,a-add10,basic,agree,無意見,no,見 QA.md
+a-add10-b3,1,a-add10,basic,agree,無意見,no,見 QA.md
+a-add10-a1,1,a-add10,applied,agree,應修,yes,見 QA.md
+a-add10-a2,1,a-add10,applied,agree,應修,yes,見 QA.md
+a-add10-d1,1,a-add10,data,agree,無意見,no,見 QA.md
+a-add10-d2,1,a-add10,data,agree,無意見,no,見 QA.md
+a-add10-r1,1,a-add10,reason,agree,應修,yes,見 QA.md
+a-add10-r2,1,a-add10,reason,agree,無意見,yes,見 QA.md
+a-sub10-b1,1,a-sub10,basic,agree,無意見,no,見 QA.md
+a-sub10-b2,1,a-sub10,basic,agree,無意見,no,見 QA.md
+a-sub10-b3,1,a-sub10,basic,agree,無意見,no,見 QA.md
+a-sub10-a1,1,a-sub10,applied,agree,應修,yes,見 QA.md
+a-sub10-a2,1,a-sub10,applied,agree,應修,yes,見 QA.md
+a-sub10-a3,1,a-sub10,applied,agree,應修,yes,見 QA.md
+a-sub10-d1,1,a-sub10,data,agree,無意見,no,見 QA.md
+a-sub10-d2,1,a-sub10,data,agree,小事,yes,見 QA.md
+a-sub10-r1,1,a-sub10,reason,agree,小事,yes,見 QA.md
+a-sub10-r2,1,a-sub10,reason,agree,無意見,no,見 QA.md
+a-add18-b1,1,a-add18,basic,agree,無意見,no,見 QA.md
+a-add18-b2,1,a-add18,basic,agree,無意見,no,見 QA.md
+a-add18-b3,1,a-add18,basic,agree,無意見,no,見 QA.md
+a-add18-a1,1,a-add18,applied,agree,無意見,yes,見 QA.md
+a-add18-a2,1,a-add18,applied,agree,無意見,yes,見 QA.md
+a-add18-d1,1,a-add18,data,agree,小事,no,見 QA.md
+a-add18-d2,1,a-add18,data,agree,無意見,no,見 QA.md
+a-add18-r1,1,a-add18,reason,agree,小事,yes,見 QA.md
+a-add18-r2,1,a-add18,reason,agree,應修,yes,見 QA.md
+a-sub18-b1,1,a-sub18,basic,agree,無意見,no,見 QA.md
+a-sub18-b2,1,a-sub18,basic,agree,無意見,no,見 QA.md
+a-sub18-b3,1,a-sub18,basic,agree,無意見,no,見 QA.md
+a-sub18-a1,1,a-sub18,applied,agree,應修,yes,見 QA.md
+a-sub18-a2,1,a-sub18,applied,agree,小事,yes,見 QA.md
+a-sub18-a3,1,a-sub18,applied,agree,無意見,yes,見 QA.md
+a-sub18-d1,1,a-sub18,data,agree,無意見,no,見 QA.md
+a-sub18-d2,1,a-sub18,data,agree,應修,yes,見 QA.md
+a-sub18-r1,1,a-sub18,reason,agree,應修,yes,見 QA.md
+a-sub18-r2,1,a-sub18,reason,agree,無意見,no,見 QA.md
+a-calc2-b1,1,a-calc2,basic,agree,無意見,no,見 QA.md
+a-calc2-b2,1,a-calc2,basic,agree,小事,no,見 QA.md
+a-calc2-b3,1,a-calc2,basic,agree,無意見,no,見 QA.md
+a-calc2-a1,1,a-calc2,applied,agree,應修,yes,見 QA.md
+a-calc2-a2,1,a-calc2,applied,agree,應修,yes,見 QA.md
+a-calc2-d1,1,a-calc2,data,agree,無意見,no,見 QA.md
+a-calc2-d2,1,a-calc2,data,agree,小事,yes,見 QA.md
+a-calc2-r1,1,a-calc2,reason,agree,無意見,no,見 QA.md
+a-calc2-r2,1,a-calc2,reason,agree,無意見,no,見 QA.md
+a-money-b1,1,a-money,basic,agree,無意見,no,見 QA.md
+a-money-b2,1,a-money,basic,agree,小事,no,見 QA.md
+a-money-b3,1,a-money,basic,agree,應修,yes,見 QA.md
+a-money-a1,1,a-money,applied,agree,應修,yes,見 QA.md
+a-money-a2,1,a-money,applied,agree,無意見,yes,見 QA.md
+a-money-a3,1,a-money,applied,agree,無意見,yes,見 QA.md
+a-money-d1,1,a-money,data,agree,無意見,yes,見 QA.md
+a-money-d2,1,a-money,data,agree,應修,yes,見 QA.md
+a-money-r1,1,a-money,reason,agree,應修,yes,見 QA.md
+a-money-r2,1,a-money,reason,agree,應修,yes,見 QA.md
+b-estimate-b1,2,b-estimate,basic,agree,無意見,no,見 QA.md
+b-estimate-b2,2,b-estimate,basic,agree,無意見,no,見 QA.md
+b-estimate-b3,2,b-estimate,basic,agree,無意見,no,見 QA.md
+b-estimate-a1,2,b-estimate,applied,agree,應修,yes,見 QA.md
+b-estimate-a2,2,b-estimate,applied,agree,應修,yes,見 QA.md
+b-estimate-d1,2,b-estimate,data,agree,應修,yes,見 QA.md
+b-estimate-d2,2,b-estimate,data,agree,無意見,no,見 QA.md
+b-estimate-r1,2,b-estimate,reason,agree,無意見,no,見 QA.md
+b-estimate-r2,2,b-estimate,reason,agree,錯誤,yes,見 QA.md
+b-estimate-r3,2,b-estimate,reason,agree,無意見,no,見 QA.md
+b-n200-b1,2,b-n200,basic,agree,無意見,no,見 QA.md
+b-n200-b2,2,b-n200,basic,agree,無意見,no,見 QA.md
+b-n200-b3,2,b-n200,basic,agree,無意見,no,見 QA.md
+b-n200-b4,2,b-n200,basic,agree,無意見,no,見 QA.md
+b-n200-a1,2,b-n200,applied,agree,應修,yes,見 QA.md
+b-n200-a2,2,b-n200,applied,agree,無意見,no,見 QA.md
+b-n200-d1,2,b-n200,data,agree,無意見,yes,見 QA.md
+b-n200-d2,2,b-n200,data,agree,無意見,no,見 QA.md
+b-n200-r1,2,b-n200,reason,agree,無意見,no,見 QA.md
+b-n200-r2,2,b-n200,reason,agree,無意見,no,見 QA.md
+b-n200-r3,2,b-n200,reason,agree,無意見,no,見 QA.md
+b-n1000-b1,2,b-n1000,basic,agree,小事,no,見 QA.md
+b-n1000-b2,2,b-n1000,basic,agree,無意見,no,見 QA.md
+b-n1000-b3,2,b-n1000,basic,agree,無意見,no,見 QA.md
+b-n1000-b4,2,b-n1000,basic,agree,無意見,no,見 QA.md
+b-n1000-a1,2,b-n1000,applied,agree,應修,yes,見 QA.md
+b-n1000-a2,2,b-n1000,applied,agree,無意見,no,見 QA.md
+b-n1000-d1,2,b-n1000,data,agree,應修,yes,見 QA.md
+b-n1000-d2,2,b-n1000,data,agree,無意見,no,見 QA.md
+b-n1000-r1,2,b-n1000,reason,agree,無意見,no,見 QA.md
+b-n1000-r2,2,b-n1000,reason,agree,無意見,no,見 QA.md
+b-n1000-r3,2,b-n1000,reason,agree,無意見,no,見 QA.md
+b-calc2-b1,2,b-calc2,basic,agree,應修,yes,見 QA.md
+b-calc2-b2,2,b-calc2,basic,agree,應修,yes,見 QA.md
+b-calc2-b3,2,b-calc2,basic,agree,無意見,no,見 QA.md
+b-calc2-a1,2,b-calc2,applied,agree,小事,yes,見 QA.md
+b-calc2-a2,2,b-calc2,applied,agree,無意見,yes,見 QA.md
+b-calc2-d1,2,b-calc2,data,agree,無意見,no,見 QA.md
+b-calc2-d2,2,b-calc2,data,agree,無意見,no,見 QA.md
+b-calc2-r1,2,b-calc2,reason,agree,應修,yes,見 QA.md
+b-calc2-r2,2,b-calc2,reason,agree,無意見,no,見 QA.md
+b-calc2-r3,2,b-calc2,reason,agree,應修,yes,見 QA.md
+b-calc3-b1,2,b-calc3,basic,agree,應修,yes,見 QA.md
+b-calc3-b2,2,b-calc3,basic,agree,應修,yes,見 QA.md
+b-calc3-b3,2,b-calc3,basic,agree,無意見,no,見 QA.md
+b-calc3-a1,2,b-calc3,applied,agree,應修,yes,見 QA.md
+b-calc3-a2,2,b-calc3,applied,agree,無意見,yes,見 QA.md
+b-calc3-d1,2,b-calc3,data,agree,無意見,no,見 QA.md
+b-calc3-d2,2,b-calc3,data,agree,無意見,no,見 QA.md
+b-calc3-r1,2,b-calc3,reason,agree,應修,yes,見 QA.md
+b-calc3-r2,2,b-calc3,reason,agree,無意見,no,見 QA.md
+b-calc3-r3,2,b-calc3,reason,agree,小事,yes,見 QA.md
+b-inverse-b1,2,b-inverse,basic,agree,無意見,no,見 QA.md
+b-inverse-b2,2,b-inverse,basic,agree,小事,yes,見 QA.md
+b-inverse-b3,2,b-inverse,basic,agree,無意見,no,見 QA.md
+b-inverse-a1,2,b-inverse,applied,agree,小事,yes,見 QA.md
+b-inverse-a2,2,b-inverse,applied,agree,應修,yes,見 QA.md
+b-inverse-a3,2,b-inverse,applied,agree,無意見,yes,見 QA.md
+b-inverse-d1,2,b-inverse,data,agree,無意見,no,見 QA.md
+b-inverse-d2,2,b-inverse,data,agree,應修,yes,見 QA.md
+b-inverse-r1,2,b-inverse,reason,agree,無意見,no,見 QA.md
+b-inverse-r2,2,b-inverse,reason,agree,應修,yes,見 QA.md
+b-inverse-r3,2,b-inverse,reason,agree,無意見,no,見 QA.md
+b-two-addsub-b1,2,b-two-addsub,basic,agree,無意見,yes,見 QA.md
+b-two-addsub-b2,2,b-two-addsub,basic,agree,應修,yes,見 QA.md
+b-two-addsub-b3,2,b-two-addsub,basic,agree,小事,yes,見 QA.md
+b-two-addsub-a1,2,b-two-addsub,applied,agree,無意見,yes,見 QA.md
+b-two-addsub-a2,2,b-two-addsub,applied,agree,無意見,yes,見 QA.md
+b-two-addsub-a3,2,b-two-addsub,applied,agree,無意見,yes,見 QA.md
+b-two-addsub-d1,2,b-two-addsub,data,agree,無意見,yes,見 QA.md
+b-two-addsub-d2,2,b-two-addsub,data,agree,無意見,yes,見 QA.md
+b-two-addsub-r1,2,b-two-addsub,reason,agree,應修,yes,見 QA.md
+b-two-addsub-r2,2,b-two-addsub,reason,agree,無意見,yes,見 QA.md
+b-two-addsub-r3,2,b-two-addsub,reason,agree,無意見,no,見 QA.md
+b-mul2548-b1,2,b-mul2548,basic,agree,無意見,no,見 QA.md
+b-mul2548-b2,2,b-mul2548,basic,agree,無意見,no,見 QA.md
+b-mul2548-b3,2,b-mul2548,basic,agree,無意見,no,見 QA.md
+b-mul2548-b4,2,b-mul2548,basic,agree,無意見,no,見 QA.md
+b-mul2548-a1,2,b-mul2548,applied,agree,小事,yes,見 QA.md
+b-mul2548-a2,2,b-mul2548,applied,agree,應修,yes,見 QA.md
+b-mul2548-d1,2,b-mul2548,data,agree,無意見,no,見 QA.md
+b-mul2548-d2,2,b-mul2548,data,agree,無意見,no,見 QA.md
+b-mul2548-d3,2,b-mul2548,data,agree,無意見,no,見 QA.md
+b-mul2548-r1,2,b-mul2548,reason,agree,無意見,yes,見 QA.md
+b-mul2548-r2,2,b-mul2548,reason,agree,無意見,no,見 QA.md
+b-mul2548-r3,2,b-mul2548,reason,agree,無意見,yes,見 QA.md
+b-mul3679-b1,2,b-mul3679,basic,agree,無意見,no,見 QA.md
+b-mul3679-b2,2,b-mul3679,basic,agree,小事,no,見 QA.md
+b-mul3679-b3,2,b-mul3679,basic,agree,無意見,no,見 QA.md
+b-mul3679-b4,2,b-mul3679,basic,agree,無意見,no,見 QA.md
+b-mul3679-a1,2,b-mul3679,applied,agree,無意見,yes,見 QA.md
+b-mul3679-a2,2,b-mul3679,applied,agree,應修,yes,見 QA.md
+b-mul3679-d1,2,b-mul3679,data,agree,無意見,no,見 QA.md
+b-mul3679-d2,2,b-mul3679,data,agree,無意見,no,見 QA.md
+b-mul3679-d3,2,b-mul3679,data,agree,無意見,no,見 QA.md
+b-mul3679-r1,2,b-mul3679,reason,agree,小事,yes,見 QA.md
+b-mul3679-r2,2,b-mul3679,reason,agree,無意見,no,見 QA.md
+b-mul3679-r3,2,b-mul3679,reason,agree,應修,yes,見 QA.md
+b-mul10-b1,2,b-mul10,basic,agree,無意見,no,見 QA.md
+b-mul10-b2,2,b-mul10,basic,agree,無意見,no,見 QA.md
+b-mul10-b3,2,b-mul10,basic,agree,小事,no,見 QA.md
+b-mul10-b4,2,b-mul10,basic,agree,無意見,no,見 QA.md
+b-mul10-a1,2,b-mul10,applied,agree,應修,yes,見 QA.md
+b-mul10-a2,2,b-mul10,applied,agree,應修,yes,見 QA.md
+b-mul10-d1,2,b-mul10,data,agree,應修,yes,見 QA.md
+b-mul10-d2,2,b-mul10,data,agree,應修,yes,見 QA.md
+b-mul10-r1,2,b-mul10,reason,agree,無意見,no,見 QA.md
+b-mul10-r2,2,b-mul10,reason,agree,無意見,no,見 QA.md
+b-mul10-r3,2,b-mul10,reason,agree,應修,yes,見 QA.md
+b-two-mul-b1,2,b-two-mul,basic,agree,無意見,yes,見 QA.md
+b-two-mul-b2,2,b-two-mul,basic,agree,無意見,yes,見 QA.md
+b-two-mul-b3,2,b-two-mul,basic,agree,應修,yes,見 QA.md
+b-two-mul-a1,2,b-two-mul,applied,agree,小事,yes,見 QA.md
+b-two-mul-a2,2,b-two-mul,applied,agree,無意見,yes,見 QA.md
+b-two-mul-a3,2,b-two-mul,applied,agree,無意見,yes,見 QA.md
+b-two-mul-d1,2,b-two-mul,data,agree,無意見,yes,見 QA.md
+b-two-mul-d2,2,b-two-mul,data,agree,無意見,yes,見 QA.md
+b-two-mul-r1,2,b-two-mul,reason,agree,小事,yes,見 QA.md
+b-two-mul-r2,2,b-two-mul,reason,agree,應修,yes,見 QA.md
+b-two-mul-r3,2,b-two-mul,reason,agree,無意見,no,見 QA.md
+a-len-b1,1,a-len,basic,agree,無意見,no,見 QA.md
+a-len-b2,1,a-len,basic,agree,無意見,no,見 QA.md
+a-len-b3,1,a-len,basic,agree,無意見,no,見 QA.md
+a-len-a1,1,a-len,applied,agree,應修,yes,見 QA.md
+a-len-a2,1,a-len,applied,agree,無意見,no,見 QA.md
+a-len-d1,1,a-len,data,agree,無意見,no,見 QA.md
+a-len-d2,1,a-len,data,agree,應修,yes,見 QA.md
+a-len-r1,1,a-len,reason,agree,無意見,no,見 QA.md
+a-len-r2,1,a-len,reason,agree,應修,yes,見 QA.md
+a-len-r3,1,a-len,reason,agree,無意見,no,見 QA.md
+a-len2-b1,1,a-len2,basic,agree,無意見,no,見 QA.md
+a-len2-b2,1,a-len2,basic,agree,無意見,no,見 QA.md
+a-len2-b3,1,a-len2,basic,agree,無意見,no,見 QA.md
+a-len2-a1,1,a-len2,applied,agree,應修,yes,見 QA.md
+a-len2-a2,1,a-len2,applied,agree,應修,yes,見 QA.md
+a-len2-d1,1,a-len2,data,agree,應修,yes,見 QA.md
+a-len2-d2,1,a-len2,data,agree,無意見,no,見 QA.md
+a-len2-r1,1,a-len2,reason,agree,應修,yes,見 QA.md
+a-len2-r2,1,a-len2,reason,agree,應修,yes,見 QA.md
+a-clock-b1,1,a-clock,basic,agree,小事,no,見 QA.md
+a-clock-b2,1,a-clock,basic,agree,無意見,no,見 QA.md
+a-clock-b3,1,a-clock,basic,agree,無意見,no,見 QA.md
+a-clock-a1,1,a-clock,applied,agree,應修,yes,見 QA.md
+a-clock-a2,1,a-clock,applied,agree,小事,yes,見 QA.md
+a-clock-d1,1,a-clock,data,agree,應修,yes,見 QA.md
+a-clock-d2,1,a-clock,data,agree,無意見,no,見 QA.md
+a-clock-r1,1,a-clock,reason,agree,應修,yes,見 QA.md
+a-clock-r2,1,a-clock,reason,agree,應修,yes,見 QA.md
+a-clock-r3,1,a-clock,reason,agree,應修,yes,見 QA.md
+a-calendar-b1,1,a-calendar,basic,agree,無意見,no,見 QA.md
+a-calendar-b2,1,a-calendar,basic,agree,無意見,no,見 QA.md
+a-calendar-b3,1,a-calendar,basic,agree,無意見,no,見 QA.md
+a-calendar-a1,1,a-calendar,applied,agree,無意見,no,見 QA.md
+a-calendar-a2,1,a-calendar,applied,agree,無意見,no,見 QA.md
+a-calendar-d1,1,a-calendar,data,agree,無意見,no,見 QA.md
+a-calendar-d2,1,a-calendar,data,agree,無意見,no,見 QA.md
+a-calendar-r1,1,a-calendar,reason,agree,小事,no,見 QA.md
+a-calendar-r2,1,a-calendar,reason,agree,應修,yes,見 QA.md
+a-calendar-r3,1,a-calendar,reason,agree,無意見,no,見 QA.md
+b-cm-b1,2,b-cm,basic,agree,無意見,no,見 QA.md
+b-cm-b2,2,b-cm,basic,agree,應修,yes,見 QA.md
+b-cm-b3,2,b-cm,basic,agree,應修,yes,見 QA.md
+b-cm-b4,2,b-cm,basic,agree,無意見,no,見 QA.md
+b-cm-a1,2,b-cm,applied,agree,小事,yes,見 QA.md
+b-cm-a2,2,b-cm,applied,agree,小事,yes,見 QA.md
+b-cm-d1,2,b-cm,data,agree,應修,yes,見 QA.md
+b-cm-d2,2,b-cm,data,agree,無意見,no,見 QA.md
+b-cm-r1,2,b-cm,reason,agree,無意見,no,見 QA.md
+b-cm-r2,2,b-cm,reason,agree,應修,yes,見 QA.md
+b-cm-r3,2,b-cm,reason,agree,應修,yes,見 QA.md
+b-metre-b1,2,b-metre,basic,agree,無意見,no,見 QA.md
+b-metre-b2,2,b-metre,basic,agree,小事,yes,見 QA.md
+b-metre-b3,2,b-metre,basic,agree,無意見,no,見 QA.md
+b-metre-b4,2,b-metre,basic,agree,無意見,no,見 QA.md
+b-metre-a1,2,b-metre,applied,agree,應修,yes,見 QA.md
+b-metre-a2,2,b-metre,applied,agree,無意見,yes,見 QA.md
+b-metre-d1,2,b-metre,data,agree,無意見,no,見 QA.md
+b-metre-d2,2,b-metre,data,agree,無意見,no,見 QA.md
+b-metre-r1,2,b-metre,reason,agree,應修,yes,見 QA.md
+b-metre-r2,2,b-metre,reason,agree,小事,yes,見 QA.md
+b-metre-r3,2,b-metre,reason,agree,無意見,no,見 QA.md
+b-time-b1,2,b-time,basic,agree,無意見,no,見 QA.md
+b-time-b2,2,b-time,basic,agree,應修,yes,見 QA.md
+b-time-b3,2,b-time,basic,agree,無意見,no,見 QA.md
+b-time-b4,2,b-time,basic,agree,無意見,no,見 QA.md
+b-time-a1,2,b-time,applied,agree,無意見,no,見 QA.md
+b-time-a2,2,b-time,applied,agree,無意見,no,見 QA.md
+b-time-d1,2,b-time,data,agree,應修,yes,見 QA.md
+b-time-d2,2,b-time,data,agree,無意見,no,見 QA.md
+b-time-r1,2,b-time,reason,agree,小事,yes,見 QA.md
+b-time-r2,2,b-time,reason,agree,無意見,no,見 QA.md
+b-time-r3,2,b-time,reason,agree,無意見,no,見 QA.md
+b-date-b1,2,b-date,basic,agree,無意見,no,見 QA.md
+b-date-b2,2,b-date,basic,agree,無意見,no,見 QA.md
+b-date-b3,2,b-date,basic,agree,小事,no,見 QA.md
+b-date-a1,2,b-date,applied,agree,小事,yes,見 QA.md
+b-date-a2,2,b-date,applied,agree,應修,yes,見 QA.md
+b-date-d1,2,b-date,data,agree,無意見,no,見 QA.md
+b-date-d2,2,b-date,data,agree,無意見,no,見 QA.md
+b-date-r1,2,b-date,reason,agree,應修,yes,見 QA.md
+b-date-r2,2,b-date,reason,agree,應修,yes,見 QA.md
+b-date-r3,2,b-date,reason,agree,小事,yes,見 QA.md
+b-area-b1,2,b-area,basic,agree,無意見,no,見 QA.md
+b-area-b2,2,b-area,basic,agree,無意見,no,見 QA.md
+b-area-b3,2,b-area,basic,agree,無意見,no,見 QA.md
+b-area-a1,2,b-area,applied,agree,應修,yes,見 QA.md
+b-area-a2,2,b-area,applied,agree,應修,yes,見 QA.md
+b-area-d1,2,b-area,data,agree,無意見,no,見 QA.md
+b-area-d2,2,b-area,data,agree,無意見,no,見 QA.md
+b-area-r1,2,b-area,reason,agree,錯誤,yes,見 QA.md
+b-area-r2,2,b-area,reason,agree,無意見,no,見 QA.md
+b-area-r3,2,b-area,reason,agree,無意見,no,見 QA.md
+b-capacity-b1,2,b-capacity,basic,agree,應修,yes,見 QA.md
+b-capacity-b2,2,b-capacity,basic,agree,無意見,no,見 QA.md
+b-capacity-b3,2,b-capacity,basic,agree,無意見,no,見 QA.md
+b-capacity-a1,2,b-capacity,applied,agree,無意見,no,見 QA.md
+b-capacity-a2,2,b-capacity,applied,agree,應修,yes,見 QA.md
+b-capacity-d1,2,b-capacity,data,agree,無意見,no,見 QA.md
+b-capacity-d2,2,b-capacity,data,agree,應修,yes,見 QA.md
+b-capacity-r1,2,b-capacity,reason,agree,應修,yes,見 QA.md
+b-capacity-r2,2,b-capacity,reason,agree,應修,no,見 QA.md
+b-capacity-r3,2,b-capacity,reason,agree,小事,yes,見 QA.md
+b-weight-b1,2,b-weight,basic,agree,無意見,no,見 QA.md
+b-weight-b2,2,b-weight,basic,agree,小事,yes,見 QA.md
+b-weight-b3,2,b-weight,basic,agree,無意見,no,見 QA.md
+b-weight-a1,2,b-weight,applied,agree,應修,yes,見 QA.md
+b-weight-a2,2,b-weight,applied,agree,應修,yes,見 QA.md
+b-weight-d1,2,b-weight,data,agree,小事,no,見 QA.md
+b-weight-d2,2,b-weight,data,agree,無意見,no,見 QA.md
+b-weight-r1,2,b-weight,reason,agree,無意見,yes,見 QA.md
+b-weight-r2,2,b-weight,reason,agree,應修,yes,見 QA.md
+b-weight-r3,2,b-weight,reason,agree,應修,yes,見 QA.md
+a-shape-b1,1,a-shape,basic,agree,無意見,no,見 QA.md
+a-shape-b2,1,a-shape,basic,agree,無意見,no,見 QA.md
+a-shape-b3,1,a-shape,basic,agree,應修,yes,見 QA.md
+a-shape-a1,1,a-shape,applied,agree,應修,yes,見 QA.md
+a-shape-a2,1,a-shape,applied,agree,應修,yes,見 QA.md
+a-shape-d1,1,a-shape,data,agree,錯誤,no,見 QA.md
+a-shape-d2,1,a-shape,data,agree,無意見,no,見 QA.md
+a-shape-r1,1,a-shape,reason,agree,無意見,no,見 QA.md
+a-shape-r2,1,a-shape,reason,agree,無意見,no,見 QA.md
+a-shape-r3,1,a-shape,reason,agree,無意見,no,見 QA.md
+a-figure-b1,1,a-figure,basic,agree,無意見,no,見 QA.md
+a-figure-b2,1,a-figure,basic,agree,無意見,no,見 QA.md
+a-figure-b3,1,a-figure,basic,agree,無意見,no,見 QA.md
+a-figure-a1,1,a-figure,applied,agree,應修,yes,見 QA.md
+a-figure-a2,1,a-figure,applied,agree,應修,yes,見 QA.md
+a-figure-d1,1,a-figure,data,agree,小事,no,見 QA.md
+a-figure-d2,1,a-figure,data,agree,錯誤,no,見 QA.md
+a-figure-r1,1,a-figure,reason,agree,應修,yes,見 QA.md
+a-figure-r2,1,a-figure,reason,agree,無意見,no,見 QA.md
+a-figure-r3,1,a-figure,reason,agree,無意見,no,見 QA.md
+a-sort-b1,1,a-sort,basic,agree,無意見,no,見 QA.md
+a-sort-b2,1,a-sort,basic,agree,無意見,no,見 QA.md
+a-sort-b3,1,a-sort,basic,agree,無意見,no,見 QA.md
+a-sort-a1,1,a-sort,applied,agree,應修,yes,見 QA.md
+a-sort-a2,1,a-sort,applied,agree,應修,yes,見 QA.md
+a-sort-d1,1,a-sort,data,agree,小事,yes,見 QA.md
+a-sort-d2,1,a-sort,data,agree,應修,yes,見 QA.md
+a-sort-r1,1,a-sort,reason,agree,無意見,no,見 QA.md
+a-sort-r2,1,a-sort,reason,agree,無意見,no,見 QA.md
+a-sort-r3,1,a-sort,reason,agree,應修,yes,見 QA.md
+b-shape-b1,2,b-shape,basic,agree,無意見,no,見 QA.md
+b-shape-b2,2,b-shape,basic,agree,無意見,no,見 QA.md
+b-shape-b3,2,b-shape,basic,agree,無意見,no,見 QA.md
+b-shape-a1,2,b-shape,applied,agree,無意見,yes,見 QA.md
+b-shape-a2,2,b-shape,applied,agree,無意見,yes,見 QA.md
+b-shape-d1,2,b-shape,data,agree,無意見,no,見 QA.md
+b-shape-d2,2,b-shape,data,agree,無意見,no,見 QA.md
+b-shape-r1,2,b-shape,reason,agree,應修,yes,見 QA.md
+b-shape-r2,2,b-shape,reason,agree,無意見,no,見 QA.md
+b-shape-r3,2,b-shape,reason,agree,無意見,no,見 QA.md
+b-solid-b1,2,b-solid,basic,agree,無意見,no,見 QA.md
+b-solid-b2,2,b-solid,basic,agree,應修,yes,見 QA.md
+b-solid-b3,2,b-solid,basic,agree,無意見,no,見 QA.md
+b-solid-a1,2,b-solid,applied,agree,無意見,yes,見 QA.md
+b-solid-a2,2,b-solid,applied,agree,無意見,yes,見 QA.md
+b-solid-d1,2,b-solid,data,agree,應修,yes,見 QA.md
+b-solid-d2,2,b-solid,data,agree,無意見,no,見 QA.md
+b-solid-r1,2,b-solid,reason,agree,無意見,no,見 QA.md
+b-solid-r2,2,b-solid,reason,agree,錯誤,yes,見 QA.md
+b-solid-r3,2,b-solid,reason,agree,應修,yes,見 QA.md
+b-share-b1,2,b-share,basic,agree,無意見,no,見 QA.md
+b-share-b2,2,b-share,basic,agree,無意見,no,見 QA.md
+b-share-b3,2,b-share,basic,agree,小事,no,見 QA.md
+b-share-a1,2,b-share,applied,agree,應修,yes,見 QA.md
+b-share-a2,2,b-share,applied,agree,應修,yes,見 QA.md
+b-share-d1,2,b-share,data,agree,無意見,no,見 QA.md
+b-share-d2,2,b-share,data,agree,無意見,no,見 QA.md
+b-share-r1,2,b-share,reason,agree,小事,no,見 QA.md
+b-share-r2,2,b-share,reason,agree,無意見,yes,見 QA.md
+b-share-r3,2,b-share,reason,agree,無意見,no,見 QA.md
+b-fraction-b1,2,b-fraction,basic,agree,無意見,no,見 QA.md
+b-fraction-b2,2,b-fraction,basic,agree,無意見,no,見 QA.md
+b-fraction-b3,2,b-fraction,basic,agree,無意見,no,見 QA.md
+b-fraction-b4,2,b-fraction,basic,agree,無意見,no,見 QA.md
+b-fraction-a1,2,b-fraction,applied,agree,應修,yes,見 QA.md
+b-fraction-a2,2,b-fraction,applied,agree,無意見,no,見 QA.md
+b-fraction-d1,2,b-fraction,data,agree,無意見,no,見 QA.md
+b-fraction-d2,2,b-fraction,data,agree,無意見,no,見 QA.md
+b-fraction-r1,2,b-fraction,reason,agree,應修,yes,見 QA.md
+b-fraction-r2,2,b-fraction,reason,agree,無意見,no,見 QA.md
+b-fraction-r3,2,b-fraction,reason,agree,無意見,no,見 QA.md
+c-add4-b1,3,c-add4,basic,agree,小事,yes,無意見
+c-add4-b2,3,c-add4,basic,agree,小事,yes,無意見
+c-add4-b3,3,c-add4,basic,agree,應修,yes,無意見
+c-add4-b4,3,c-add4,basic,agree,第一次審題後新增,新增,無意見
+c-add4-a1,3,c-add4,applied,agree,應修,yes,無意見
+c-add4-a2,3,c-add4,applied,agree,應修,yes,無意見
+c-add4-d1,3,c-add4,data,agree,應修,yes,無意見
+c-add4-d2,3,c-add4,data,agree,小事,yes,無意見
+c-add4-r1,3,c-add4,reason,agree,小事,yes,無意見
+c-add4-r2,3,c-add4,reason,agree,應修,yes,無意見
+c-add4-r3,3,c-add4,reason,agree,應修,yes,應修
+c-angle-b1,3,c-angle,basic,agree,小事,yes,應修
+c-angle-b2,3,c-angle,basic,agree,無意見,no,無意見
+c-angle-b3,3,c-angle,basic,agree,錯誤,yes,無意見
+c-angle-b4,3,c-angle,basic,agree,第一次審題後新增,新增,無意見
+c-angle-a1,3,c-angle,applied,agree,應修,yes,無意見
+c-angle-a2,3,c-angle,applied,agree,小事,yes,無意見
+c-angle-a3,3,c-angle,applied,agree,第一次審題後新增,新增,無意見
+c-angle-d1,3,c-angle,data,agree,應修,yes,無意見
+c-angle-d2,3,c-angle,data,agree,應修,yes,無意見
+c-angle-r1,3,c-angle,reason,agree,小事,yes,應修
+c-angle-r2,3,c-angle,reason,agree,應修,yes,無意見
+c-angle-r3,3,c-angle,reason,agree,錯誤,yes,無意見
+c-area-b1,3,c-area,basic,agree,小事,yes,無意見
+c-area-b2,3,c-area,basic,agree,應修,yes,無意見
+c-area-b3,3,c-area,basic,agree,應修,yes,無意見
+c-area-b4,3,c-area,basic,agree,第一次審題後新增,新增,無意見
+c-area-a1,3,c-area,applied,agree,應修,yes,無意見
+c-area-a2,3,c-area,applied,agree,應修,yes,無意見
+c-area-d1,3,c-area,data,agree,應修,yes,無意見
+c-area-d2,3,c-area,data,agree,應修,yes,無意見
+c-area-r1,3,c-area,reason,agree,無意見,yes,應修
+c-area-r2,3,c-area,reason,agree,應修,yes,無意見
+c-area-r3,3,c-area,reason,agree,應修,yes,無意見
+c-circle-b1,3,c-circle,basic,agree,無意見,yes,無意見
+c-circle-b2,3,c-circle,basic,agree,小事,yes,無意見
+c-circle-b3,3,c-circle,basic,agree,應修,yes,無意見
+c-circle-b4,3,c-circle,basic,agree,第一次審題後新增,新增,無意見
+c-circle-b5,3,c-circle,basic,agree,第一次審題後新增,新增,應修
+c-circle-a1,3,c-circle,applied,agree,應修,yes,無意見
+c-circle-a2,3,c-circle,applied,agree,應修,yes,無意見
+c-circle-d1,3,c-circle,data,agree,應修,yes,錯誤
+c-circle-d2,3,c-circle,data,agree,小事,yes,無意見
+c-circle-r1,3,c-circle,reason,agree,應修,yes,應修
+c-circle-r2,3,c-circle,reason,agree,應修,yes,無意見
+c-circle-r3,3,c-circle,reason,agree,應修,yes,無意見
+c-dec-b1,3,c-dec,basic,agree,應修,yes,無意見
+c-dec-b2,3,c-dec,basic,agree,無意見,yes,無意見
+c-dec-b3,3,c-dec,basic,agree,應修,yes,無意見
+c-dec-b4,3,c-dec,basic,agree,第一次審題後新增,新增,無意見
+c-dec-a1,3,c-dec,applied,agree,應修,yes,無意見
+c-dec-a2,3,c-dec,applied,agree,小事,yes,應修
+c-dec-d1,3,c-dec,data,agree,應修,yes,無意見
+c-dec-d2,3,c-dec,data,agree,應修,yes,應修
+c-dec-r1,3,c-dec,reason,agree,無意見,yes,無意見
+c-dec-r2,3,c-dec,reason,agree,應修,yes,無意見
+c-dec-r3,3,c-dec,reason,agree,應修,yes,無意見
+c-div1-b1,3,c-div1,basic,agree,無意見,no,無意見
+c-div1-b2,3,c-div1,basic,agree,無意見,no,無意見
+c-div1-b3,3,c-div1,basic,agree,應修,yes,無意見
+c-div1-b4,3,c-div1,basic,agree,第一次審題後新增,新增,無意見
+c-div1-a1,3,c-div1,applied,agree,錯誤,yes,無意見
+c-div1-a2,3,c-div1,applied,agree,應修,yes,無意見
+c-div1-a3,3,c-div1,applied,agree,第一次審題後新增,新增,應修
+c-div1-d1,3,c-div1,data,agree,應修,yes,無意見
+c-div1-d2,3,c-div1,data,agree,無意見,no,無意見
+c-div1-r1,3,c-div1,reason,agree,小事,yes,無意見
+c-div1-r2,3,c-div1,reason,agree,應修,yes,無意見
+c-div1-r3,3,c-div1,reason,agree,應修,yes,無意見
+c-div2-b1,3,c-div2,basic,agree,應修,yes,無意見
+c-div2-b2,3,c-div2,basic,agree,無意見,no,無意見
+c-div2-b3,3,c-div2,basic,agree,應修,yes,無意見
+c-div2-a1,3,c-div2,applied,agree,應修,yes,無意見
+c-div2-a2,3,c-div2,applied,agree,應修,yes,無意見
+c-div2-a3,3,c-div2,applied,agree,第一次審題後新增,新增,無意見
+c-div2-d1,3,c-div2,data,agree,應修,yes,無意見
+c-div2-d2,3,c-div2,data,agree,應修,yes,無意見
+c-div2-r1,3,c-div2,reason,agree,應修,yes,應修
+c-div2-r2,3,c-div2,reason,agree,應修,yes,無意見
+c-div2-r3,3,c-div2,reason,agree,應修,yes,無意見
+c-frac-b1,3,c-frac,basic,agree,應修,yes,無意見
+c-frac-b2,3,c-frac,basic,agree,應修,yes,無意見
+c-frac-b3,3,c-frac,basic,agree,錯誤,yes,無意見
+c-frac-b4,3,c-frac,basic,agree,第一次審題後新增,新增,無意見
+c-frac-b5,3,c-frac,basic,agree,第一次審題後新增,新增,無意見
+c-frac-a1,3,c-frac,applied,agree,應修,yes,無意見
+c-frac-a2,3,c-frac,applied,agree,應修,yes,無意見
+c-frac-d1,3,c-frac,data,agree,應修,yes,應修
+c-frac-d2,3,c-frac,data,agree,應修,yes,無意見
+c-frac-r1,3,c-frac,reason,agree,無意見,no,無意見
+c-frac-r2,3,c-frac,reason,agree,應修,yes,無意見
+c-frac-r3,3,c-frac,reason,agree,錯誤,yes,無意見
+c-fracadd-b1,3,c-fracadd,basic,agree,應修,yes,應修
+c-fracadd-b2,3,c-fracadd,basic,agree,小事,yes,應修
+c-fracadd-b3,3,c-fracadd,basic,agree,應修,yes,無意見
+c-fracadd-a1,3,c-fracadd,applied,agree,應修,yes,無意見
+c-fracadd-a2,3,c-fracadd,applied,agree,應修,yes,無意見
+c-fracadd-a3,3,c-fracadd,applied,agree,第一次審題後新增,新增,無意見
+c-fracadd-d1,3,c-fracadd,data,agree,應修,yes,無意見
+c-fracadd-d2,3,c-fracadd,data,agree,應修,yes,無意見
+c-fracadd-r1,3,c-fracadd,reason,agree,小事,yes,無意見
+c-fracadd-r2,3,c-fracadd,reason,agree,應修,yes,無意見
+c-fracadd-r3,3,c-fracadd,reason,agree,應修,yes,應修
+c-inverse-b1,3,c-inverse,basic,agree,無意見,no,無意見
+c-inverse-b2,3,c-inverse,basic,agree,應修,yes,無意見
+c-inverse-b3,3,c-inverse,basic,agree,應修,yes,無意見
+c-inverse-a1,3,c-inverse,applied,agree,應修,yes,無意見
+c-inverse-a2,3,c-inverse,applied,agree,應修,yes,無意見
+c-inverse-a3,3,c-inverse,applied,agree,第一次審題後新增,新增,無意見
+c-inverse-d1,3,c-inverse,data,agree,應修,yes,錯誤
+c-inverse-d2,3,c-inverse,data,agree,錯誤,yes,無意見
+c-inverse-r1,3,c-inverse,reason,agree,應修,yes,無意見
+c-inverse-r2,3,c-inverse,reason,agree,應修,yes,無意見
+c-inverse-r3,3,c-inverse,reason,agree,應修,yes,無意見
+c-inverse-r4,3,c-inverse,reason,agree,第一次審題後新增,新增,無意見
+c-kg-b1,3,c-kg,basic,agree,小事,yes,無意見
+c-kg-b2,3,c-kg,basic,agree,小事,yes,無意見
+c-kg-b3,3,c-kg,basic,agree,小事,yes,無意見
+c-kg-b4,3,c-kg,basic,agree,第一次審題後新增,新增,無意見
+c-kg-a1,3,c-kg,applied,agree,應修,yes,無意見
+c-kg-a2,3,c-kg,applied,agree,小事,yes,無意見
+c-kg-d1,3,c-kg,data,agree,應修,yes,無意見
+c-kg-d2,3,c-kg,data,agree,小事,yes,無意見
+c-kg-r1,3,c-kg,reason,agree,應修,no,無意見
+c-kg-r2,3,c-kg,reason,agree,應修,yes,無意見
+c-kg-r3,3,c-kg,reason,agree,應修,yes,無意見
+c-line-b1,3,c-line,basic,agree,無意見,no,無意見
+c-line-b2,3,c-line,basic,agree,小事,yes,無意見
+c-line-b3,3,c-line,basic,agree,應修,yes,無意見
+c-line-b4,3,c-line,basic,agree,第一次審題後新增,新增,無意見
+c-line-b5,3,c-line,basic,agree,第一次審題後新增,新增,無意見
+c-line-a1,3,c-line,applied,agree,應修,yes,無意見
+c-line-a2,3,c-line,applied,agree,應修,yes,無意見
+c-line-a3,3,c-line,applied,agree,第一次審題後新增,新增,無意見
+c-line-d1,3,c-line,data,agree,應修,yes,應修
+c-line-d2,3,c-line,data,agree,應修,yes,無意見
+c-line-r1,3,c-line,reason,agree,無意見,no,無意見
+c-line-r2,3,c-line,reason,agree,應修,yes,應修
+c-line-r3,3,c-line,reason,agree,應修,yes,無意見
+c-ml-b1,3,c-ml,basic,agree,無意見,no,無意見
+c-ml-b2,3,c-ml,basic,agree,應修,yes,無意見
+c-ml-b3,3,c-ml,basic,agree,應修,yes,無意見
+c-ml-b4,3,c-ml,basic,agree,第一次審題後新增,新增,無意見
+c-ml-a1,3,c-ml,applied,agree,應修,yes,無意見
+c-ml-a2,3,c-ml,applied,agree,應修,no,無意見
+c-ml-d1,3,c-ml,data,agree,應修,yes,無意見
+c-ml-d2,3,c-ml,data,agree,無意見,yes,無意見
+c-ml-d3,3,c-ml,data,agree,第一次審題後新增,新增,無意見
+c-ml-d4,3,c-ml,data,agree,第一次審題後新增,新增,無意見
+c-ml-r1,3,c-ml,reason,agree,無意見,no,應修
+c-ml-r2,3,c-ml,reason,agree,應修,yes,無意見
+c-ml-r3,3,c-ml,reason,agree,應修,yes,應修
+c-mm-b1,3,c-mm,basic,agree,無意見,no,無意見
+c-mm-b2,3,c-mm,basic,agree,應修,yes,無意見
+c-mm-b3,3,c-mm,basic,agree,無意見,no,無意見
+c-mm-b4,3,c-mm,basic,agree,第一次審題後新增,新增,無意見
+c-mm-a1,3,c-mm,applied,agree,應修,yes,無意見
+c-mm-a2,3,c-mm,applied,agree,無意見,yes,無意見
+c-mm-d1,3,c-mm,data,agree,應修,yes,無意見
+c-mm-d2,3,c-mm,data,agree,應修,yes,無意見
+c-mm-d3,3,c-mm,data,agree,第一次審題後新增,新增,無意見
+c-mm-r1,3,c-mm,reason,agree,無意見,no,應修
+c-mm-r2,3,c-mm,reason,agree,應修,yes,無意見
+c-mm-r3,3,c-mm,reason,agree,應修,yes,無意見
+c-mul1-b1,3,c-mul1,basic,agree,應修,yes,無意見
+c-mul1-b2,3,c-mul1,basic,agree,無意見,yes,無意見
+c-mul1-b3,3,c-mul1,basic,agree,應修,yes,無意見
+c-mul1-b4,3,c-mul1,basic,agree,第一次審題後新增,新增,無意見
+c-mul1-a1,3,c-mul1,applied,agree,錯誤,yes,無意見
+c-mul1-a2,3,c-mul1,applied,agree,小事,yes,無意見
+c-mul1-d1,3,c-mul1,data,agree,應修,yes,無意見
+c-mul1-d2,3,c-mul1,data,agree,應修,yes,應修
+c-mul1-r1,3,c-mul1,reason,agree,應修,yes,應修
+c-mul1-r2,3,c-mul1,reason,agree,應修,yes,應修
+c-mul1-r3,3,c-mul1,reason,agree,錯誤,yes,無意見
+c-n10000-b1,3,c-n10000,basic,agree,無意見,no,無意見
+c-n10000-b2,3,c-n10000,basic,agree,應修,yes,無意見
+c-n10000-b3,3,c-n10000,basic,agree,小事,yes,無意見
+c-n10000-b4,3,c-n10000,basic,agree,第一次審題後新增,新增,應修
+c-n10000-b5,3,c-n10000,basic,agree,第一次審題後新增,新增,無意見
+c-n10000-b6,3,c-n10000,basic,agree,第一次審題後新增,新增,無意見
+c-n10000-a1,3,c-n10000,applied,agree,應修,yes,無意見
+c-n10000-a2,3,c-n10000,applied,agree,應修,yes,無意見
+c-n10000-a3,3,c-n10000,applied,agree,第一次審題後新增,新增,無意見
+c-n10000-d1,3,c-n10000,data,agree,應修,yes,無意見
+c-n10000-d2,3,c-n10000,data,agree,應修,yes,無意見
+c-n10000-r1,3,c-n10000,reason,agree,無意見,no,應修
+c-n10000-r2,3,c-n10000,reason,agree,應修,yes,無意見
+c-n10000-r3,3,c-n10000,reason,agree,應修,yes,無意見
+c-rule-b1,3,c-rule,basic,agree,應修,yes,無意見
+c-rule-b2,3,c-rule,basic,agree,應修,yes,無意見
+c-rule-b3,3,c-rule,basic,agree,應修,yes,無意見
+c-rule-b4,3,c-rule,basic,agree,第一次審題後新增,新增,無意見
+c-rule-a1,3,c-rule,applied,agree,應修,yes,無意見
+c-rule-a2,3,c-rule,applied,agree,應修,yes,無意見
+c-rule-d1,3,c-rule,data,agree,應修,yes,錯誤
+c-rule-d2,3,c-rule,data,agree,應修,yes,無意見
+c-rule-r1,3,c-rule,reason,agree,應修,yes,應修
+c-rule-r2,3,c-rule,reason,agree,小事,yes,錯誤
+c-rule-r3,3,c-rule,reason,agree,無意見,yes,無意見
+c-table-b1,3,c-table,basic,agree,應修,yes,無意見
+c-table-b2,3,c-table,basic,agree,應修,yes,無意見
+c-table-b3,3,c-table,basic,agree,小事,yes,無意見
+c-table-a1,3,c-table,applied,agree,應修,yes,無意見
+c-table-a2,3,c-table,applied,agree,應修,yes,無意見
+c-table-d1,3,c-table,data,agree,應修,yes,無意見
+c-table-d2,3,c-table,data,agree,小事,yes,無意見
+c-table-r1,3,c-table,reason,agree,小事,yes,應修
+c-table-r2,3,c-table,reason,agree,小事,yes,無意見
+c-table-r3,3,c-table,reason,agree,小事,yes,應修
+c-table-b4,3,c-table,basic,agree,第一次審題後新增,新增,應修
+c-table-b5,3,c-table,basic,agree,第一次審題後新增,新增,應修
+c-time-b1,3,c-time,basic,agree,無意見,no,無意見
+c-time-b2,3,c-time,basic,agree,應修,yes,無意見
+c-time-b3,3,c-time,basic,agree,應修,yes,無意見
+c-time-b4,3,c-time,basic,agree,第一次審題後新增,新增,應修
+c-time-a1,3,c-time,applied,agree,應修,yes,無意見
+c-time-a2,3,c-time,applied,agree,應修,yes,無意見
+c-time-a3,3,c-time,applied,agree,第一次審題後新增,新增,無意見
+c-time-d1,3,c-time,data,agree,應修,yes,無意見
+c-time-d2,3,c-time,data,agree,小事,yes,無意見
+c-time-r1,3,c-time,reason,agree,小事,yes,應修
+c-time-r2,3,c-time,reason,agree,應修,yes,無意見
+c-time-r3,3,c-time,reason,agree,應修,yes,無意見
+c-twostep-b1,3,c-twostep,basic,agree,無意見,no,無意見
+c-twostep-b2,3,c-twostep,basic,agree,無意見,no,無意見
+c-twostep-b3,3,c-twostep,basic,agree,無意見,no,無意見
+c-twostep-a1,3,c-twostep,applied,agree,小事,yes,無意見
+c-twostep-a2,3,c-twostep,applied,agree,應修,yes,錯誤
+c-twostep-a3,3,c-twostep,applied,agree,應修,yes,無意見
+c-twostep-d1,3,c-twostep,data,agree,應修,yes,無意見
+c-twostep-d2,3,c-twostep,data,agree,無意見,yes,無意見
+c-twostep-r1,3,c-twostep,reason,agree,無意見,no,無意見
+c-twostep-r2,3,c-twostep,reason,agree,無意見,no,無意見
+c-twostep-r3,3,c-twostep,reason,agree,應修,yes,無意見
+d-angle-b1,4,d-angle,basic,agree,無意見,no,無意見
+d-angle-b2,4,d-angle,basic,agree,無意見,no,無意見
+d-angle-b3,4,d-angle,basic,agree,應修,yes,無意見
+d-angle-b4,4,d-angle,basic,agree,第一次審題後新增,新增,無意見
+d-angle-b5,4,d-angle,basic,agree,第一次審題後新增,新增,無意見
+d-angle-b6,4,d-angle,basic,agree,第一次審題後新增,新增,應修
+d-angle-a1,4,d-angle,applied,agree,應修,yes,無意見
+d-angle-a2,4,d-angle,applied,agree,應修,yes,應修
+d-angle-a3,4,d-angle,applied,agree,第一次審題後新增,新增,無意見
+d-angle-d1,4,d-angle,data,agree,應修,yes,無意見
+d-angle-d2,4,d-angle,data,agree,應修,yes,無意見
+d-angle-d3,4,d-angle,data,agree,第一次審題後新增,新增,應修
+d-angle-r1,4,d-angle,reason,agree,無意見,yes,應修
+d-angle-r2,4,d-angle,reason,agree,應修,yes,無意見
+d-angle-r3,4,d-angle,reason,agree,無意見,no,無意見
+d-area-b1,4,d-area,basic,agree,無意見,yes,無意見
+d-area-b2,4,d-area,basic,agree,無意見,yes,無意見
+d-area-b3,4,d-area,basic,agree,無意見,no,無意見
+d-area-b4,4,d-area,basic,agree,無意見,yes,無意見
+d-area-b5,4,d-area,basic,agree,第一次審題後新增,新增,無意見
+d-area-a1,4,d-area,applied,agree,應修,yes,無意見
+d-area-a2,4,d-area,applied,agree,應修,yes,無意見
+d-area-a3,4,d-area,applied,agree,應修,yes,無意見
+d-area-a4,4,d-area,applied,agree,第一次審題後新增,新增,無意見
+d-area-d1,4,d-area,data,agree,應修,yes,無意見
+d-area-d2,4,d-area,data,agree,小事,yes,無意見
+d-area-r1,4,d-area,reason,agree,小事,yes,無意見
+d-area-r2,4,d-area,reason,agree,無意見,no,無意見
+d-area-r3,4,d-area,reason,agree,無意見,yes,無意見
+d-area-d3,4,d-area,data,agree,第一次審題後新增,新增,無意見
+d-area-r4,4,d-area,reason,agree,第一次審題後新增,新增,錯誤
+d-big-b1,4,d-big,basic,agree,無意見,no,無意見
+d-big-b2,4,d-big,basic,agree,應修,yes,無意見
+d-big-b3,4,d-big,basic,agree,小事,yes,無意見
+d-big-b4,4,d-big,basic,agree,應修,yes,無意見
+d-big-b5,4,d-big,basic,agree,第一次審題後新增,新增,無意見
+d-big-b6,4,d-big,basic,agree,第一次審題後新增,新增,無意見
+d-big-a1,4,d-big,applied,agree,應修,yes,應修
+d-big-a2,4,d-big,applied,agree,應修,yes,無意見
+d-big-d1,4,d-big,data,agree,應修,yes,無意見
+d-big-d2,4,d-big,data,agree,應修,no,應修
+d-big-r1,4,d-big,reason,agree,小事,yes,應修
+d-big-r2,4,d-big,reason,agree,應修,yes,無意見
+d-big-r3,4,d-big,reason,agree,應修,yes,無意見
+d-chart-b1,4,d-chart,basic,agree,應修,yes,無意見
+d-chart-b2,4,d-chart,basic,agree,小事,yes,無意見
+d-chart-b3,4,d-chart,basic,agree,小事,yes,無意見
+d-chart-a1,4,d-chart,applied,agree,應修,yes,無意見
+d-chart-a2,4,d-chart,applied,agree,應修,yes,應修
+d-chart-d1,4,d-chart,data,agree,應修,yes,無意見
+d-chart-d2,4,d-chart,data,agree,應修,yes,應修
+d-chart-r1,4,d-chart,reason,agree,應修,yes,應修
+d-chart-r2,4,d-chart,reason,agree,應修,yes,無意見
+d-chart-r3,4,d-chart,reason,agree,小事,yes,無意見
+d-chart-b4,4,d-chart,basic,agree,第一次審題後新增,新增,無意見
+d-dec2-b1,4,d-dec2,basic,agree,小事,yes,應修
+d-dec2-b2,4,d-dec2,basic,agree,無意見,yes,無意見
+d-dec2-b3,4,d-dec2,basic,agree,應修,yes,無意見
+d-dec2-b4,4,d-dec2,basic,agree,應修,yes,無意見
+d-dec2-b5,4,d-dec2,basic,agree,第一次審題後新增,新增,應修
+d-dec2-b6,4,d-dec2,basic,agree,第一次審題後新增,新增,無意見
+d-dec2-b7,4,d-dec2,basic,agree,第一次審題後新增,新增,無意見
+d-dec2-a1,4,d-dec2,applied,agree,應修,yes,無意見
+d-dec2-a2,4,d-dec2,applied,agree,應修,yes,無意見
+d-dec2-d1,4,d-dec2,data,agree,應修,yes,無意見
+d-dec2-d2,4,d-dec2,data,agree,應修,no,無意見
+d-dec2-d3,4,d-dec2,data,agree,第一次審題後新增,新增,無意見
+d-dec2-r1,4,d-dec2,reason,agree,應修,yes,無意見
+d-dec2-r2,4,d-dec2,reason,agree,應修,yes,無意見
+d-dec2-r3,4,d-dec2,reason,agree,應修,yes,無意見
+d-decmul-b1,4,d-decmul,basic,agree,錯誤,yes,無意見
+d-decmul-b2,4,d-decmul,basic,agree,小事,yes,無意見
+d-decmul-b3,4,d-decmul,basic,agree,無意見,yes,無意見
+d-decmul-b4,4,d-decmul,basic,agree,第一次審題後新增,新增,無意見
+d-decmul-a1,4,d-decmul,applied,agree,應修,yes,無意見
+d-decmul-a2,4,d-decmul,applied,agree,小事,yes,應修
+d-decmul-d1,4,d-decmul,data,agree,應修,yes,應修
+d-decmul-d2,4,d-decmul,data,agree,無意見,no,無意見
+d-decmul-r1,4,d-decmul,reason,agree,無意見,yes,應修
+d-decmul-r2,4,d-decmul,reason,agree,應修,yes,無意見
+d-decmul-r3,4,d-decmul,reason,agree,無意見,yes,無意見
+d-div-b1,4,d-div,basic,agree,應修,yes,無意見
+d-div-b2,4,d-div,basic,agree,小事,yes,無意見
+d-div-b3,4,d-div,basic,agree,無意見,no,無意見
+d-div-b4,4,d-div,basic,agree,第一次審題後新增,新增,無意見
+d-div-b5,4,d-div,basic,agree,第一次審題後新增,新增,無意見
+d-div-a1,4,d-div,applied,agree,應修,yes,無意見
+d-div-a2,4,d-div,applied,agree,小事,yes,無意見
+d-div-d1,4,d-div,data,agree,無意見,no,無意見
+d-div-d2,4,d-div,data,agree,應修,yes,無意見
+d-div-r1,4,d-div,reason,agree,小事,yes,應修
+d-div-r2,4,d-div,reason,agree,應修,yes,無意見
+d-div-r3,4,d-div,reason,agree,應修,yes,無意見
+d-eqfrac-b1,4,d-eqfrac,basic,agree,小事,yes,無意見
+d-eqfrac-b2,4,d-eqfrac,basic,agree,應修,yes,無意見
+d-eqfrac-b3,4,d-eqfrac,basic,agree,應修,yes,無意見
+d-eqfrac-a1,4,d-eqfrac,applied,agree,應修,yes,無意見
+d-eqfrac-a2,4,d-eqfrac,applied,agree,無意見,yes,應修
+d-eqfrac-d1,4,d-eqfrac,data,agree,應修,yes,錯誤
+d-eqfrac-d2,4,d-eqfrac,data,agree,應修,yes,無意見
+d-eqfrac-r1,4,d-eqfrac,reason,agree,應修,yes,無意見
+d-eqfrac-r2,4,d-eqfrac,reason,agree,應修,yes,無意見
+d-eqfrac-r3,4,d-eqfrac,reason,agree,小事,no,無意見
+d-frac-b1,4,d-frac,basic,agree,應修,yes,無意見
+d-frac-b2,4,d-frac,basic,agree,無意見,yes,無意見
+d-frac-b3,4,d-frac,basic,agree,應修,yes,無意見
+d-frac-b4,4,d-frac,basic,agree,第一次審題後新增,新增,無意見
+d-frac-a1,4,d-frac,applied,agree,應修,yes,應修
+d-frac-a2,4,d-frac,applied,agree,小事,yes,無意見
+d-frac-a3,4,d-frac,applied,agree,第一次審題後新增,新增,無意見
+d-frac-d1,4,d-frac,data,agree,應修,yes,應修
+d-frac-d2,4,d-frac,data,agree,應修,yes,無意見
+d-frac-d3,4,d-frac,data,agree,第一次審題後新增,新增,應修
+d-frac-r1,4,d-frac,reason,agree,無意見,yes,應修
+d-frac-r2,4,d-frac,reason,agree,小事,yes,無意見
+d-frac-r3,4,d-frac,reason,agree,應修,yes,無意見
+d-fracadd-b1,4,d-fracadd,basic,agree,無意見,no,無意見
+d-fracadd-b2,4,d-fracadd,basic,agree,無意見,no,無意見
+d-fracadd-b3,4,d-fracadd,basic,agree,無意見,no,無意見
+d-fracadd-b4,4,d-fracadd,basic,agree,應修,yes,無意見
+d-fracadd-b5,4,d-fracadd,basic,agree,第一次審題後新增,新增,無意見
+d-fracadd-b6,4,d-fracadd,basic,agree,第一次審題後新增,新增,無意見
+d-fracadd-b7,4,d-fracadd,basic,agree,第一次審題後新增,新增,無意見
+d-fracadd-a1,4,d-fracadd,applied,agree,無意見,no,無意見
+d-fracadd-a2,4,d-fracadd,applied,agree,應修,yes,無意見
+d-fracadd-d1,4,d-fracadd,data,agree,應修,yes,無意見
+d-fracadd-d2,4,d-fracadd,data,agree,應修,yes,無意見
+d-fracadd-r1,4,d-fracadd,reason,agree,無意見,no,應修
+d-fracadd-r2,4,d-fracadd,reason,agree,應修,yes,無意見
+d-fracadd-r3,4,d-fracadd,reason,agree,應修,yes,無意見
+d-km-b1,4,d-km,basic,agree,無意見,no,無意見
+d-km-b2,4,d-km,basic,agree,無意見,yes,應修
+d-km-b3,4,d-km,basic,agree,小事,yes,無意見
+d-km-b4,4,d-km,basic,agree,第一次審題後新增,新增,無意見
+d-km-a1,4,d-km,applied,agree,應修,yes,無意見
+d-km-a2,4,d-km,applied,agree,應修,yes,無意見
+d-km-d1,4,d-km,data,agree,無意見,yes,無意見
+d-km-d2,4,d-km,data,agree,應修,yes,無意見
+d-km-r1,4,d-km,reason,agree,無意見,no,無意見
+d-km-r2,4,d-km,reason,agree,應修,yes,無意見
+d-km-r3,4,d-km,reason,agree,應修,yes,無意見
+d-mix-b1,4,d-mix,basic,agree,無意見,no,無意見
+d-mix-b2,4,d-mix,basic,agree,無意見,no,無意見
+d-mix-b3,4,d-mix,basic,agree,小事,yes,無意見
+d-mix-b4,4,d-mix,basic,agree,第一次審題後新增,新增,無意見
+d-mix-b5,4,d-mix,basic,agree,第一次審題後新增,新增,無意見
+d-mix-a1,4,d-mix,applied,agree,應修,yes,無意見
+d-mix-a2,4,d-mix,applied,agree,無意見,yes,無意見
+d-mix-d1,4,d-mix,data,agree,應修,yes,錯誤
+d-mix-d2,4,d-mix,data,agree,無意見,yes,無意見
+d-mix-r1,4,d-mix,reason,agree,小事,yes,無意見
+d-mix-r2,4,d-mix,reason,agree,無意見,no,無意見
+d-mix-r3,4,d-mix,reason,agree,應修,yes,無意見
+d-mul-b1,4,d-mul,basic,agree,應修,yes,無意見
+d-mul-b2,4,d-mul,basic,agree,無意見,no,無意見
+d-mul-b3,4,d-mul,basic,agree,無意見,no,無意見
+d-mul-a1,4,d-mul,applied,agree,應修,yes,無意見
+d-mul-a2,4,d-mul,applied,agree,應修,yes,無意見
+d-mul-d1,4,d-mul,data,agree,應修,yes,無意見
+d-mul-d2,4,d-mul,data,agree,應修,yes,無意見
+d-mul-r1,4,d-mul,reason,agree,小事,yes,無意見
+d-mul-r2,4,d-mul,reason,agree,應修,yes,無意見
+d-mul-r3,4,d-mul,reason,agree,應修,yes,應修
+d-muldiv-b1,4,d-muldiv,basic,agree,應修,yes,無意見
+d-muldiv-b2,4,d-muldiv,basic,agree,應修,yes,無意見
+d-muldiv-b3,4,d-muldiv,basic,agree,無意見,no,無意見
+d-muldiv-b4,4,d-muldiv,basic,agree,應修,yes,無意見
+d-muldiv-b5,4,d-muldiv,basic,agree,第一次審題後新增,新增,無意見
+d-muldiv-b6,4,d-muldiv,basic,agree,第一次審題後新增,新增,無意見
+d-muldiv-a1,4,d-muldiv,applied,agree,應修,yes,無意見
+d-muldiv-a2,4,d-muldiv,applied,agree,應修,yes,無意見
+d-muldiv-a3,4,d-muldiv,applied,agree,第一次審題後新增,新增,無意見
+d-muldiv-d1,4,d-muldiv,data,agree,應修,yes,無意見
+d-muldiv-d2,4,d-muldiv,data,agree,應修,yes,無意見
+d-muldiv-r1,4,d-muldiv,reason,agree,應修,yes,無意見
+d-muldiv-r2,4,d-muldiv,reason,agree,應修,yes,無意見
+d-muldiv-r3,4,d-muldiv,reason,agree,應修,yes,應修
+d-pattern-b1,4,d-pattern,basic,agree,無意見,no,無意見
+d-pattern-b2,4,d-pattern,basic,agree,小事,yes,無意見
+d-pattern-b3,4,d-pattern,basic,agree,應修,yes,應修
+d-pattern-b4,4,d-pattern,basic,agree,第一次審題後新增,新增,無意見
+d-pattern-b5,4,d-pattern,basic,agree,第一次審題後新增,新增,無意見
+d-pattern-a1,4,d-pattern,applied,agree,應修,yes,無意見
+d-pattern-a2,4,d-pattern,applied,agree,無意見,no,無意見
+d-pattern-a3,4,d-pattern,applied,agree,第一次審題後新增,新增,無意見
+d-pattern-d1,4,d-pattern,data,agree,應修,yes,無意見
+d-pattern-d2,4,d-pattern,data,agree,應修,yes,無意見
+d-pattern-r1,4,d-pattern,reason,agree,應修,no,應修
+d-pattern-r2,4,d-pattern,reason,agree,應修,yes,無意見
+d-pattern-r3,4,d-pattern,reason,agree,應修,yes,無意見
+d-pattern-r4,4,d-pattern,reason,agree,第一次審題後新增,新增,無意見
+d-quad-b1,4,d-quad,basic,agree,應修,yes,無意見
+d-quad-b2,4,d-quad,basic,agree,應修,yes,無意見
+d-quad-b3,4,d-quad,basic,agree,小事,yes,無意見
+d-quad-b4,4,d-quad,basic,agree,第一次審題後新增,新增,無意見
+d-quad-b5,4,d-quad,basic,agree,第一次審題後新增,新增,無意見
+d-quad-a1,4,d-quad,applied,agree,應修,yes,無意見
+d-quad-a2,4,d-quad,applied,agree,小事,yes,無意見
+d-quad-d1,4,d-quad,data,agree,應修,yes,無意見
+d-quad-d2,4,d-quad,data,agree,小事,yes,無意見
+d-quad-r1,4,d-quad,reason,agree,應修,yes,應修
+d-quad-r2,4,d-quad,reason,agree,應修,yes,無意見
+d-quad-r3,4,d-quad,reason,agree,應修,yes,無意見
+d-round-b1,4,d-round,basic,agree,應修,yes,無意見
+d-round-b2,4,d-round,basic,agree,應修,yes,無意見
+d-round-b3,4,d-round,basic,agree,無意見,yes,應修
+d-round-b4,4,d-round,basic,agree,第一次審題後新增,新增,無意見
+d-round-a1,4,d-round,applied,agree,應修,yes,無意見
+d-round-a2,4,d-round,applied,agree,應修,yes,無意見
+d-round-a3,4,d-round,applied,agree,第一次審題後新增,新增,應修
+d-round-a4,4,d-round,applied,agree,第一次審題後新增,新增,無意見
+d-round-d1,4,d-round,data,agree,應修,yes,無意見
+d-round-d2,4,d-round,data,agree,應修,yes,無意見
+d-round-r1,4,d-round,reason,agree,應修,yes,無意見
+d-round-r2,4,d-round,reason,agree,應修,yes,無意見
+d-round-r3,4,d-round,reason,agree,應修,yes,無意見
+d-simple-b1,4,d-simple,basic,agree,無意見,no,無意見
+d-simple-b2,4,d-simple,basic,agree,無意見,no,無意見
+d-simple-b3,4,d-simple,basic,agree,應修,yes,無意見
+d-simple-b4,4,d-simple,basic,agree,第一次審題後新增,新增,無意見
+d-simple-a1,4,d-simple,applied,agree,應修,no,無意見
+d-simple-a2,4,d-simple,applied,agree,應修,yes,無意見
+d-simple-d1,4,d-simple,data,agree,應修,yes,無意見
+d-simple-d2,4,d-simple,data,agree,應修,yes,無意見
+d-simple-r1,4,d-simple,reason,agree,應修,yes,無意見
+d-simple-r2,4,d-simple,reason,agree,無意見,no,無意見
+d-simple-r3,4,d-simple,reason,agree,應修,yes,無意見
+d-time-b1,4,d-time,basic,agree,無意見,no,無意見
+d-time-b2,4,d-time,basic,agree,無意見,no,無意見
+d-time-b3,4,d-time,basic,agree,應修,yes,無意見
+d-time-b4,4,d-time,basic,agree,第一次審題後新增,新增,無意見
+d-time-a1,4,d-time,applied,agree,應修,yes,無意見
+d-time-a2,4,d-time,applied,agree,應修,yes,無意見
+d-time-a3,4,d-time,applied,agree,第一次審題後新增,新增,無意見
+d-time-d1,4,d-time,data,agree,應修,yes,無意見
+d-time-d2,4,d-time,data,agree,應修,yes,無意見
+d-time-r1,4,d-time,reason,agree,小事,yes,無意見
+d-time-r2,4,d-time,reason,agree,應修,yes,無意見
+d-time-r3,4,d-time,reason,agree,小事,yes,無意見
+d-tri-b1,4,d-tri,basic,agree,應修,yes,無意見
+d-tri-b2,4,d-tri,basic,agree,應修,yes,應修
+d-tri-b3,4,d-tri,basic,agree,錯誤,yes,無意見
+d-tri-b4,4,d-tri,basic,agree,第一次審題後新增,新增,無意見
+d-tri-a1,4,d-tri,applied,agree,應修,yes,無意見
+d-tri-a2,4,d-tri,applied,agree,小事,yes,無意見
+d-tri-d1,4,d-tri,data,agree,應修,yes,無意見
+d-tri-d2,4,d-tri,data,agree,錯誤,yes,無意見
+d-tri-r1,4,d-tri,reason,agree,應修,yes,應修
+d-tri-r2,4,d-tri,reason,agree,錯誤,yes,無意見
+d-tri-r3,4,d-tri,reason,agree,小事,yes,無意見
+d-tri-r4,4,d-tri,reason,agree,第一次審題後新增,新增,無意見
+d-tri-d3,4,d-tri,data,agree,第一次審題後新增,新增,無意見
+d-tri-d4,4,d-tri,data,agree,第一次審題後新增,新增,無意見
+d-volume-b1,4,d-volume,basic,agree,應修,yes,無意見
+d-volume-b2,4,d-volume,basic,agree,應修,yes,無意見
+d-volume-b3,4,d-volume,basic,agree,應修,yes,應修
+d-volume-b4,4,d-volume,basic,agree,第一次審題後新增,新增,無意見
+d-volume-b5,4,d-volume,basic,agree,第一次審題後新增,新增,無意見
+d-volume-a1,4,d-volume,applied,agree,應修,yes,無意見
+d-volume-a2,4,d-volume,applied,agree,小事,yes,無意見
+d-volume-d1,4,d-volume,data,agree,應修,yes,無意見
+d-volume-d2,4,d-volume,data,agree,無意見,no,無意見
+d-volume-r1,4,d-volume,reason,agree,無意見,yes,應修
+d-volume-r2,4,d-volume,reason,agree,無意見,yes,無意見
+d-volume-r3,4,d-volume,reason,agree,應修,yes,無意見
+d-volume-d3,4,d-volume,data,agree,第一次審題後新增,新增,無意見
+d-volume-d4,4,d-volume,data,agree,第一次審題後新增,新增,無意見

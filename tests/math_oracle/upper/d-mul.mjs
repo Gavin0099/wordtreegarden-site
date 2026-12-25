@@ -204,10 +204,10 @@ function solveItem(block, item) {
       }
     }
 
-    if (/哪個方案/.test(prompt) && /總數比較多/.test(prompt)) {
-      const plans = [...prompt.matchAll(/([^：:\s。]+方案)\s*[：:]\s*每排\s*([\d,]+)\s*個[，,]\s*共\s*([\d,]+)\s*排/g)];
+    if (/哪個方案/.test(prompt) && /比較多/.test(prompt)) {
+      const plans = [...prompt.matchAll(/([^：:\s。]+方案)\s*[：:]\s*每排\s*([\d,]+)\s*([^\d\s，,。]+)[，,]\s*共\s*([\d,]+)\s*排/g)];
       if (plans.length === 2) {
-        const values = plans.map(m => BigInt(m[2].replace(/,/g, "")) * BigInt(m[3].replace(/,/g, "")));
+        const values = plans.map(m => BigInt(m[2].replace(/,/g, "")) * BigInt(m[4].replace(/,/g, "")));
         if (values[0] !== values[1]) {
           const winner = plans[values[0] > values[1] ? 0 : 1][1];
           const index = response.options.findIndex(option => String(option).trim() === winner);

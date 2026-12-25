@@ -61,7 +61,8 @@ export function solve(block) {
         const start = Math.max(low + 1, target - Math.floor(place / 2));
         const end = Math.min(high - 1, target + Math.ceil(place / 2) - 1);
         const first = start + ((digit - start % 10 + 10) % 10);
-        return first <= end && first + 10 > end ? answer(first) : null;
+        return target % place === 0 && first <= end && first + 10 > end
+          ? answer(first) : null;
       }
 
       if (figure?.type === "table" && /合起來/.test(p) && /先算出合計/.test(p)) {
@@ -113,10 +114,10 @@ export function solve(block) {
         return n === null ? null : answer(round(n, unit(m[3]), m[2]));
       }
 
-      m = p.match(/(?:累計有|人次是)(\d+)人次?.*?四捨五入到([十百千萬億])位/);
+      m = p.match(/(?:累計有(\d+)人次|人次是(\d+)).*?四捨五入到([十百千萬億])位/);
       if (m) {
-        const n = num(m[1]);
-        return n === null ? null : answer(round(n, unit(m[2]), "四捨五入"));
+        const n = num(m[1] ?? m[2]);
+        return n === null ? null : answer(round(n, unit(m[3]), "四捨五入"));
       }
 
       m = p.match(/把(\d+)[^，。]*全部裝箱，每箱最多裝(\d+)[^，。]*。至少要準備幾個箱子/);
@@ -126,7 +127,7 @@ export function solve(block) {
         return n === null || !capacity ? null : answer(Math.ceil(n / capacity));
       }
 
-      m = p.match(/有(\d+)[^，。]*，另有\d+[^，。]*。每袋裝滿(\d+)[^，。]*，最多能裝滿幾袋/);
+      m = p.match(/有(\d+)[^，。]*。每袋裝滿(\d+)[^，。]*，最多能裝滿幾袋/);
       if (m) {
         const n = num(m[1]);
         const capacity = num(m[2]);

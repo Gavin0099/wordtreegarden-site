@@ -514,7 +514,7 @@ const cInverse = (() => {
       const rows = rng.shuffle(names.map((name, i) => [name, `${v.per[i] * v.counts[i]} 支`, `${v.per[i]} 支`]));
       const diff = v.counts[0] - v.counts[1];
       return pictured(table(['物品', '總數', '每盒支數'], rows), numbersItem(
-        `每種物品都分裝完畢，每盒一樣多。${names[0]}和${names[1]}各裝幾盒？${names[0]}比${names[1]}多裝幾盒？依序填入。`,
+        `表中的物品都剛好裝完，每盒支數如表。${names[0]}和${names[1]}各裝幾盒？${names[0]}比${names[1]}多裝幾盒？依序填入。`,
         [{label: names[0], unit: '盒', value: v.counts[0]}, {label: names[1], unit: '盒', value: v.counts[1]}, {label: '相差', unit: '盒', value: diff}],
         {
           equation: true,
@@ -679,7 +679,7 @@ const cRule = (() => {
       const first = d, second = 2 * d, totalAdded = first + second, total = a + totalAdded;
       return pictured(table(['日期', '第一天', '第二天', '第三天', '第四天'], [
         [`新增${thing}`, ...range(1, 4).map(i => `${i * d} ${unit}`)]
-      ]), numbersItem(`教室原有 ${a} ${unit}${thing}。每天新增的數量如表。\n前兩天共新增幾${unit}？第二天新增後共有幾${unit}？`, [
+      ]), numbersItem(`${['繪本', '故事書'].includes(thing) ? '圖書館的書架上' : '校園花圃裡'}原有 ${a} ${unit}${thing}。每天新增的數量如表。\n前兩天共新增幾${unit}？第二天新增後共有幾${unit}？`, [
         {label: '前兩天共新增', unit, value: totalAdded}, {label: '第二天新增後共有', unit, value: total}
       ], {
         solution: [`前兩天新增：${first} ＋ ${second} ＝ ${totalAdded}`, `第二天新增後：${a} ＋ ${totalAdded} ＝ ${total}`],
@@ -709,7 +709,7 @@ const cRule = (() => {
 
     q('c-rule-r2', '從後面的數倒推前面的數', rng => {
       const d = rng.int(2, 20), a = rng.int(30, 700), v = a + 3 * d;
-      const [thing, unit, place] = rng.pick([['書', '本', '書架上'], ['盆栽', '盆', '教室裡'], ['花苗', '株', '花圃裡']]);
+      const [thing, unit, place] = rng.pick([['書', '本', '圖書館的新書區'], ['盆栽', '盆', '花市裡'], ['花苗', '株', '花圃裡']]);
       return only(numberItem(`${place}第一天有一些${thing}，之後每天增加 ${d} ${unit}。第四天有 ${v} ${unit}。第一天有幾${unit}？`, a, unit, {
         solution: [`往前一天要減 ${d}。`, `${v} － ${d} ＝ ${v - d}`, `${v - d} － ${d} ＝ ${v - 2 * d}`, `${v - 2 * d} － ${d} ＝ ${a}`],
         mistake: '從第四天往前只減一次。', work: 'small'
@@ -939,16 +939,15 @@ const cTable = (() => {
       );
     }),
 
-    q('c-table-b4', '根據分類紀錄填入表格', rng => {
+    q('c-table-b4', '用總數算出表格的空格', rng => {
       const things = rng.sample(['紅色紙卡', '藍色紙卡', '黃色紙卡', '綠色紙卡'], 3);
       const values = rng.sample(range(12, 60), 3);
       const k = rng.int(0, 2);
-      const records = rng.shuffle(things.map((name, i) => `${name}有 ${values[i]} 張`));
       return pictured(
         table(['種類', ...things], [['張數', ...values.map((n, i) => i === k ? '□' : n)]]),
-        numberItem(`整理紙卡紀錄：${records.join('；')}。表中□要填多少？`, values[k], '張', {
-          solution: [`□在${things[k]}那一欄，紀錄中${things[k]}有 ${values[k]} 張。`],
-          mistake: '把其他種類的張數填進空格。'
+        numberItem(`三種紙卡合起來有 ${values[0] + values[1] + values[2]} 張。表中□要填多少？`, values[k], '張', {
+          solution: [`另外兩種合起來有 ${values.filter((_, i) => i !== k).join(' ＋ ')} ＝ ${values[0] + values[1] + values[2] - values[k]} 張。`, `${values[0] + values[1] + values[2]} － ${values[0] + values[1] + values[2] - values[k]} ＝ ${values[k]}`],
+          mistake: '只從總數減掉其中一種。', work: 'small'
         })
       );
     }),
