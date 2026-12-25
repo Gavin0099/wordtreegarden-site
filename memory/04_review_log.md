@@ -487,3 +487,14 @@
 - Validation boundary: 166000 題與 13320 份整卷 0 失敗；獨立求解一致；Chrome、Edge 四組瀏覽器測試通過；非作者 AI 審題兩輪，未改意見列在 docs/math-300/QA-SCORES.csv
 - Next action: PR 供 owner 決定合併；教師審題、原創性比對、真機列印；N-2-4 估算未做
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:d99851081e5bd413041fcf35217583f00df1360826cb6dd063d5284325a13cc9 -->
+### Canonical memory checkpoint — cli-20261225-210240
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `d99851081e5bd413041fcf35217583f00df1360826cb6dd063d5284325a13cc9`
+- Commit binding: `e2355b0f8c4a95b35e610c55efc69a082bcebd6b` (bound)
+- Record: Math exam: added estimation (N-2-4, 10 question types) to the three-digit unit of all three publisher orders, reworked the 25 question types with open review notes, and added a WebKit workflow. The independent solver found a-money-b3 could draw two equal piles; fixed.
+- Validation boundary: 170000 cases and 13320 papers with independent solving, 11 unit tests, exam e2e in Chrome and Edge (Edge before the last a-money-b3 fix), build check.
+- Next action: Merge after CI and WebKit pass, deploy family-beta, check the live page. Teacher review, child trial, real phones and printer remain.
+- PLAN reconciliation: `not_applicable`

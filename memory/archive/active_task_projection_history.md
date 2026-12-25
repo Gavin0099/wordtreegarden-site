@@ -90,3 +90,5 @@ projection superseded them. History only; not current state.
 - 已發布貼文連結代碼不符網站規則，待 owner 決定修改 <!-- memory_record_projection:active-task-summary:ad98ed0019e192a56c7c5d0adf2aa1194dd26ae7efe55a55226128b5d5048022 -->
 
 - MATH-300 第一輪數學考卷：草稿、NOT READY，待教師審題與真機列印 <!-- memory_record_projection:active-task-summary:d15239e52cf3481ff86a424cb7641d8c460a221f92d64d806d40d5ce2bd123a3 -->
+
+- MATH-300 第二輪：三家出版社、學期與單元選擇已完成並開 PR；待 owner 合併決定、教師審題與真機列印 <!-- memory_record_projection:active-task-summary:c469db6d361b030ce882bce9e91250cb23971348259cf5199fe1a7fcbaf110fd -->

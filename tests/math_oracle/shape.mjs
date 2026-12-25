@@ -5,6 +5,14 @@ export function solve(block) {
   return block.items.map(item => {
     const f = item.figure ?? block.figure, p = item.prompt, r = item.response;
     const a = f?.items ?? [];
+    if (!f && r.type==='choice' && r.multi) {
+      const m=p.match(/([^，。]+)放([^，。]+)，不是\1的放([^，。]+)。哪些要放([^？?]+)[？?]/);
+      const categories={文具:['橡皮擦','鉛筆','原子筆','尺','剪刀','膠水','筆記本','鋼筆'],水果:['蘋果','香蕉','橘子','葡萄','西瓜','芒果','梨子'],交通工具:['腳踏車','公車','火車','汽車','機車','飛機','船'],衣物:['上衣','褲子','帽子','襪子'],餐具:['碗','盤子','筷子','湯匙','叉子'],動物:['兔子','小貓','小狗']};
+      if (m && categories[m[1]] && r.options.every(v=>Object.values(categories).some(xs=>xs.includes(v))) && (m[4]===m[2] || m[4]===m[3])) {
+        const members=categories[m[1]];
+        return choice(r.options,v=>members.includes(v)===(m[4]===m[2]));
+      }
+    }
     if (f?.type==='solids' && r.type==='choice' && /彎彎的面碰著斜坡/.test(p) && /滾下去/.test(p)) {
       const hits=a.filter(x=>['cylinder','ball'].includes(x.solid));
       if (r.multi || hits.length===1) return choice(r.options,v=>hits.some(x=>x.label===v));
