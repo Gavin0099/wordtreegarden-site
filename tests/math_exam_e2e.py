@@ -108,7 +108,9 @@ def controls(page, _):
     for change in (lambda: page.locator('#math-units input').first.uncheck(), lambda: pick(page, 'level', 'easy'), lambda: pick(page, 'count', 20), lambda: pick(page, 'publisher', 'nan-yi'), lambda: pick(page, 'semester', 2), lambda: pick(page, 'grade', 2)):
         change(); expect(page.locator('.math-page')).to_have_count(0); expect(page.locator('#math-print-student')).to_be_disabled(); make(page)
     assert page.evaluate('Object.keys(localStorage).filter(k => /math/i.test(k)).length + (document.cookie.includes("math") ? 1 : 0)') == 0
-    for name in ('sitemap.xml', 'llms.txt', 'resources.json', 'index.html', 'resources/index.html'):
+    # Linked from the home page only; search listings stay without it until a teacher has reviewed the questions.
+    assert '/tools/math-exam/' in (HUB / 'index.html').read_text(encoding='utf-8')
+    for name in ('sitemap.xml', 'llms.txt', 'resources.json', 'resources/index.html'):
         path = HUB / name
         if path.exists(): assert 'math-exam' not in path.read_text(encoding='utf-8'), name
 

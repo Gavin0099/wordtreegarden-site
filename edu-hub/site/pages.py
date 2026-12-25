@@ -460,6 +460,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if not route:
         actions = ('<div class="garden-actions" id="learning"><a class="wtg-action wtg-primary" href="/tools/chinese-exam/"><strong>國語考卷</strong><small>選課出題，含注音與生字</small></a>'
                    '<a class="wtg-action wtg-primary" href="/tools/chinese-worksheet/"><strong>國字練習紙</strong><small>筆順、注音、田字格</small></a>'
+                   '<a class="wtg-action" href="/tools/math-exam/"><strong>數學考卷</strong><small>一、二年級，選單元出題</small></a>'
                    '<a class="wtg-action" href="/resources/#english"><strong>英文練習</strong><small>單字、句型、聽寫、短文</small></a>'
                    '<a class="wtg-action" href="/reading/library/"><strong>閱讀故事</strong><small>60 篇短文與題目</small></a></div>')
         app = ('<section class="home-app" id="app-download"><h2>字樹花園 App</h2>'

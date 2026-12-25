@@ -287,6 +287,7 @@
     --wtg-brand-green: #607f4d;
     --wtg-subject-english: #507ca9;
     --wtg-subject-reading: #c1a167;
+    --wtg-subject-math: #a5674f;
     --wtg-canvas: #f8f5eb;
     --wtg-ink: #173c34;
     --wtg-brand-deep: #245348;
@@ -544,6 +545,7 @@
   .garden-welcome p { max-width: 29em; margin-block: 1rem; color: var(--wtg-muted); }
   .garden-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 30rem; gap: var(--wtg-space-small); }
   .garden-actions .wtg-action { width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 64px; text-align: center; line-height: 1.3; }
+  .garden-actions .wtg-action:nth-child(5) { grid-column: 1 / -1; }
   .garden-actions .wtg-action small { font-size: 12px; font-weight: 400; }
   .garden-illustration {
     grid-area: illustration;
@@ -570,7 +572,8 @@
   .home-task-chinese { --wtg-subject: var(--wtg-brand-green); }
   .home-task-english { --wtg-subject: var(--wtg-subject-english); }
   .home-task-reading { --wtg-subject: var(--wtg-subject-reading); }
-  .home-task-app { --wtg-subject: var(--wtg-brand-deep); }
+  .home-task-math { --wtg-subject: var(--wtg-subject-math); }
+  .home-task-app { --wtg-subject: var(--wtg-brand-deep); grid-column: 1 / -1; }
   .home-task h3 { margin: 0; font-size: 1.1rem; }
   .home-task ul { margin: 0; padding: 0; list-style: none; }
   .home-task p { margin: 0; color: var(--wtg-muted); font-size: var(--wtg-text-small); }
