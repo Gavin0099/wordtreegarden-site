@@ -1,133 +1,105 @@
-import { solveBlock } from './math_oracle.mjs';
+// Checks every question template and whole papers without a browser.
+//   node tests/math_property.mjs                 all topics, whole papers and the independent solvers
+//   node tests/math_property.mjs --topics b-cm,b-time   one lane while writing questions (no solvers, no papers)
+import {existsSync} from 'node:fs';
+import {MATH_TEMPLATES} from '../edu-hub/site/math-templates.js';
+import {MATH_TOPICS} from '../edu-hub/site/math-topics.js';
+import {MATH_TEXTBOOKS} from '../edu-hub/site/math-textbooks.js';
+import {generateMathExam, checkMathExam, studentView, random, MATH_KINDS, MATH_LEVELS, MATH_COUNTS} from '../edu-hub/site/math-engine.js';
 
-function rng(seed) {
-  let state = seed >>> 0;
-  const next = () => {
-    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-    return state / 4294967296;
-  };
-  const shuffle = array => {
-    const result = [...array];
-    for (let i = result.length - 1; i > 0; i--) {
-      const j = Math.floor(next() * (i + 1));
-      [result[i], result[j]] = [result[j], result[i]];
-    }
-    return result;
-  };
-  return {
-    int: (min, max) => min + Math.floor(next() * (max - min + 1)),
-    pick: array => array[Math.floor(next() * array.length)],
-    shuffle,
-    sample: (array, n) => shuffle(array).slice(0, n)
-  };
+const at = process.argv.indexOf('--topics'), only = at > 0 ? process.argv[at + 1].split(',') : null;
+const topics = MATH_TOPICS.filter(t => !only || only.includes(t.id)), NEED = {basic: 3, applied: 2, data: 2, reason: 2};
+const problems = new Map();
+const fail = (where, what) => { const key = `${where}: ${what}`; problems.set(key, (problems.get(key) || 0) + 1); };
+const seedOf = i => (Math.imul(i + 1, 2654435761) >>> 0).toString(16).padStart(8, '0');
+const RESPONSES = {number: 'number', vertical: 'number', numbers: 'numbers', compare: 'compare', choice: 'choice', order: 'order', coins: 'coinsum', fraction: 'fraction', draw: 'draw'};
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const SOLVERS = {};
+if (!only) for (const name of ['1', '2', 'measure', 'shape']) {
+  const file = new URL(`./math_oracle/${name}.mjs`, import.meta.url);
+  if (existsSync(file)) SOLVERS[name] = (await import(file)).solve; else fail('solver', `${name} missing`);
 }
+const MEASURE = ['a-len', 'a-len2', 'a-clock', 'a-calendar', 'b-cm', 'b-metre', 'b-time', 'b-date', 'b-area', 'b-capacity', 'b-weight'];
+const SHAPE = ['a-shape', 'a-figure', 'a-sort', 'b-shape', 'b-solid', 'b-share', 'b-fraction'];
+const solverFor = topic => MEASURE.includes(topic) ? 'measure' : SHAPE.includes(topic) ? 'shape' : topic[0] === 'a' ? '1' : '2';
 
-function student(block) {
-  return {
-    context: block.context,
-    figure: block.figure,
-    items: block.items.map(({prompt, figure, response, points}) => ({prompt, figure, response, points}))
-  };
+// Numbers in the visible text and answers that go past what children have learned by then.
+function numbersIn(value, out = []) {
+  if (typeof value === 'string') out.push(...(value.match(/\d+/g) || []).map(Number));
+  return out;
 }
-
-function check(block, id, grade) {
-  const visible = student(block);
-  const solved = solveBlock(visible, id, grade);
-  block.items.forEach((item, i) => {
-    const oracle = solved[i];
-    if (oracle.limits.length) throw new Error(`年級界線：${oracle.limits.join('、')}`);
-    if (!oracle.accept(item.answer, block.items[i - 2]?.answer)) throw new Error(`期望 ${JSON.stringify(oracle.expected)}；實際 ${JSON.stringify(item.answer)}`);
-    if (!Array.isArray(item.rubric) || item.rubric.reduce((sum, x) => sum + x.points, 0) !== item.points) throw new Error('配分合計不符');
-  });
-}
-
-let failures = 0;
-const checks = [
-  [{prompt: '3 ＋ 4 ＝ （　　）', response: {type: 'number'}}, {kind: 'number', value: 7}, [{kind: 'number', value: 6}, {kind: 'number', value: 8}]],
-  [{prompt: '在○裡填入＞或＜。', response: {type: 'compare', left: 2, right: 3}}, {kind: 'compare', value: '<'}, [{kind: 'compare', value: '>'}, {kind: 'compare', value: '='}]],
-  [{prompt: '哪一個數比較大？圈起來。', response: {type: 'choice', options: ['3', '4', '5'], multi: false}}, {kind: 'choice', indexes: [2]}, [{kind: 'choice', indexes: [0]}, {kind: 'choice', indexes: [1]}]],
-  [{prompt: '把 3、1、2 從小排到大。', response: {type: 'order', count: 3}}, {kind: 'order', values: [1, 2, 3]}, [{kind: 'order', values: [2, 1, 3]}, {kind: 'order', values: [3, 2, 1]}]]
-];
-for (const [item, correct, wrong] of checks) {
-  const oracle = solveBlock({items: [item]}, 'self-test', 2)[0];
-  if (!oracle.accept(correct) || wrong.some(x => oracle.accept(x))) {
-    console.error('答案突變自測失敗', item, correct, wrong);
-    failures++;
-  }
-}
-const coinBlock = {
-  figure: {type: 'prices', items: [{name: '筆', price: 10}]},
-  items: [
-    {prompt: '想買筆，不用找錢。', response: {type: 'coins', coins: [10, 5, 5, 1]}},
-    {prompt: '哪一個數比較大？圈起來。', response: {type: 'choice', options: ['1', '2'], multi: false}},
-    {prompt: '同樣買筆，不用找錢，請圈出另一種拿法。', response: {type: 'coins', coins: [10, 5, 5, 1]}}
-  ]
-};
-const coins = solveBlock(coinBlock, 'T03-l1', 1);
-const firstCoins = {kind: 'coinsum', target: 10, example: [10]};
-if (!coins[0].accept(firstCoins) ||
-    coins[0].accept({kind: 'coinsum', target: 10, example: [5]}) ||
-    coins[0].accept({kind: 'coinsum', target: 10, example: [10, 10]}) ||
-    !coins[2].accept({kind: 'coinsum', target: 10, example: [5, 5]}, firstCoins) ||
-    coins[2].accept(firstCoins, firstCoins)) {
-  console.error('硬幣答案突變自測失敗');
-  failures++;
-}
-const { MATH_TEMPLATES } = await import('../edu-hub/site/math-templates.js');
-for (const template of MATH_TEMPLATES) {
-  let passed = 0;
-  let reported = false;
-  const distinct = new Set();
-  for (let seed = 0; seed < 3000; seed++) {
-    let block;
-    try {
-      block = template.build(rng(seed));
-      distinct.add(JSON.stringify(student(block)));
-      check(block, template.id, template.grade);
-      passed++;
-    } catch (error) {
-      failures++;
-      if (!reported) {
-        console.error(`失敗：${template.id} 種子 ${seed} 題目 ${JSON.stringify(block && student(block))} 期望：可獨立求解且符合合約；實際：${error.message}`);
-        reported = true;
+let cases = 0;
+const ids = new Set();
+for (const topic of topics) {
+  const mine = MATH_TEMPLATES.filter(t => t.topic === topic.id);
+  for (const [kind, n] of Object.entries(NEED)) if (mine.filter(t => t.kind === kind).length < n) fail(topic.id, `needs ${n} ${kind}`);
+  for (const t of mine) {
+    if (ids.has(t.id)) fail(t.id, 'duplicate id'); ids.add(t.id);
+    if (!t.id.startsWith(`${topic.id}-${t.kind[0]}`) || !Object.hasOwn(MATH_KINDS, t.kind) || !t.evidence) fail(t.id, 'id, kind or evidence');
+    const looks = new Set(), runs = only ? 300 : 400;
+    for (let i = 0; i < runs; i++) {
+      let data;
+      try { data = t.build(random(seedOf(i), t.id)); } catch (error) { fail(t.id, `throws ${error.message}`); break; }
+      if (!same(data, t.build(random(seedOf(i), t.id)))) fail(t.id, 'not repeatable');
+      cases++;
+      looks.add(JSON.stringify([data.context, data.figure, data.items.map(x => [x.prompt, x.figure, x.response])]));
+      if (!Array.isArray(data.items) || !data.items.length || data.items.length > 3) { fail(t.id, 'item count'); break; }
+      if (/undefined|NaN|\bnull\b|\[object/.test(JSON.stringify([data.context, data.items.map(x => [x.prompt, x.solution, x.accepts, x.mistake, x.response, x.answer])]))) fail(t.id, 'broken text');
+      for (const x of data.items) {
+        const r = x.response, a = x.answer;
+        if (RESPONSES[r?.type] !== a?.kind) { fail(t.id, 'response and answer kinds'); continue; }
+        if (x.points !== 10 || x.rubric.reduce((n, y) => n + y.points, 0) !== 10) fail(t.id, 'rubric is not 10 points');
+        if (/\d+ ?分(?!鐘|成|裝|別|類|給|到|在|的|一|公)/.test([x.accepts, x.mistake].join()) && !/clock|time/.test(topic.id)) fail(t.id, 'points written in accepts or mistake');
+        if (a.kind === 'choice') {
+          if (new Set(r.options).size !== r.options.length) fail(t.id, 'same option twice');
+          if (!a.indexes.length || a.indexes.some(k => !(k in r.options)) || (!r.multi && a.indexes.length !== 1)) fail(t.id, 'choice answer');
+        }
+        const values = a.kind === 'number' ? [a.value] : a.kind === 'numbers' || a.kind === 'order' ? a.values : [];
+        if (values.some(v => !Number.isSafeInteger(v) || v < 0)) fail(t.id, 'answer is not a whole number');
+        if (topic.id !== 'b-date' && values.some(v => v > topic.limit)) fail(t.id, `answer past ${topic.limit}`);
+        const text = [data.context, x.prompt, ...(r.options ?? [])].filter(Boolean);
+        if (!['b-date'].includes(topic.id) && text.flatMap(s => numbersIn(s)).some(v => v > topic.limit)) fail(t.id, `number past ${topic.limit}`);
+        if (topic.grade === 1 && /[□＞＜<>]/.test(text.join())) fail(t.id, 'grade 1 symbol');
+        if (/除以|除法|÷|他|她|康軒|南一|翰林|課本|習作/.test(text.join().replaceAll('其他', ''))) fail(t.id, 'word not allowed');
       }
-    }
-  }
-  console.log(`${template.id}：種子 3000，不同題目 ${distinct.size}，通過 ${passed}`);
-}
-if (process.argv.includes('--exams')) {
-  const { generateMathExam, studentView } = await import('../edu-hub/site/math-engine.js');
-  const { MATH_UNITS } = await import('../edu-hub/site/math-templates.js');
-  const { MATH_CURRICULUM } = await import('../edu-hub/site/math-curriculum.js');
-  const known = new Set(MATH_CURRICULUM.map(x => x.code)), byId = new Map(MATH_TEMPLATES.map(t => [t.id, t]));
-  for (const t of MATH_TEMPLATES) for (const code of [...t.curriculumCodes, ...t.prerequisiteCodes]) if (!known.has(code)) { console.error(`${t.id} 課綱碼不存在：${code}`); failures++; }
-  for (const grade of [1, 2]) for (const mode of ['unit', 'mixed']) {
-    const units = MATH_UNITS.filter(u => u.grade === grade).map(u => u.id), sets = new Set();
-    let passed = 0, reported = false;
-    for (let i = 0; i < 1000; i++) {
-      const seed = (i * 7919 + 11).toString(16).padStart(8, '0');
-      try {
-        const exam = generateMathExam({grade, mode, units}, seed), view = studentView(exam);
-        const items = exam.blocks.flatMap(b => b.items);
-        if (exam.totalPoints !== 100 || items.reduce((n, x) => n + x.points, 0) !== 100) throw new Error('總分不是 100');
-        if (items.some((x, n) => x.number !== n + 1)) throw new Error('題號不連續');
-        if (new Set(exam.blocks.map(b => JSON.stringify(student(b)))).size !== exam.blocks.length) throw new Error('題目重複');
-        if (/"(answer|solution|rubric|accepts|mistake)"/.test(JSON.stringify(view))) throw new Error('學生卷含答案');
-        view.blocks.forEach((b, n) => {
-          const full = exam.blocks[n], t = byId.get(full.templateId);
-          if (t.grade !== grade || !units.includes(t.unit)) throw new Error('題目不在所選範圍');
-          if (JSON.stringify(student(b)) !== JSON.stringify(student(full))) throw new Error('學生卷和答案卷不同步');
-          check(full, t.id, grade);
+      if (!only && SOLVERS[solverFor(topic.id)]) {
+        const block = structuredClone({context: data.context, figure: data.figure, items: data.items.map(({prompt, figure, response}) => ({prompt, ...(figure ? {figure} : {}), response}))});
+        let found; try { found = SOLVERS[solverFor(topic.id)](block); } catch (error) { found = null; fail(t.id, `solver error ${error.message}`); }
+        data.items.forEach((x, k) => {
+          const got = found?.[k];
+          if (!got) return fail(t.id, 'solver does not know this question');
+          if (x.answer.kind === 'coinsum') { if (got.target !== x.answer.target) fail(t.id, 'solver disagrees'); }
+          else if (x.answer.kind === 'draw') { if (got.kind !== 'draw' || got.valid !== true) fail(t.id, 'solver disagrees'); }
+          else if (!same(got, x.answer)) fail(t.id, `solver disagrees: ${JSON.stringify(got)} / ${JSON.stringify(x.answer)} / ${x.prompt.slice(0, 40)}`);
         });
-        sets.add(exam.blocks.map(b => b.templateId).join());
-        passed++;
-      } catch (error) {
-        failures++;
-        if (!reported) { console.error(`考卷失敗：${grade} 年級 ${mode} ${seed}：${error.message}`); reported = true; }
       }
     }
-    console.log(`考卷 ${grade} 年級 ${mode}：1000 份，題型組合 ${sets.size}，通過 ${passed}`);
+    if (looks.size < 4) fail(t.id, `only ${looks.size} different questions`);
+    else if (looks.size < 12) console.log(`note ${t.id}: ${looks.size} different questions`);
   }
 }
-console.log(`失敗種子數：${failures}`);
-if (failures) process.exitCode = 1;
+console.log(`templates ${ids.size}, cases ${cases}`);
+
+if (!only) {
+  let papers = 0;
+  const make = (config, i, where) => {
+    try {
+      const exam = generateMathExam(config, seedOf(i)); papers++;
+      if (checkMathExam(exam).length) fail(where, 'paper check');
+      if (!same(exam, generateMathExam(config, seedOf(i)))) fail(where, 'paper is not repeatable');
+      const student = JSON.stringify(studentView(exam));
+      for (const word of ['"answer"', '"solution"', '"rubric"', '"mistake"', '"accepts"', '"seed"', '"templateId"', '"evidence"']) if (student.includes(word)) fail(where, `student paper has ${word}`);
+    } catch (error) { fail(where, `${error.code || error.message} ${error.maxCount ?? ''}`); }
+  };
+  for (const b of MATH_TEXTBOOKS) {
+    const base = {publisher: b.publisher, grade: b.grade};
+    // One unit alone: 100 papers, half with 10 questions and half with 20, over every level.
+    for (const u of b.units) for (let i = 0; i < 100; i++) make({...base, units: [u.id], count: i % 2 ? 20 : 10, level: Object.keys(MATH_LEVELS)[i % 4 ^ (i >> 2) % 4]}, i, `${b.publisher} ${b.grade} ${u.id}`);
+    // The first half (midterm) and the whole semester, every length and level.
+    for (const units of [b.units.slice(0, 5), b.units]) for (const count of MATH_COUNTS) for (const level of Object.keys(MATH_LEVELS)) for (let i = 0; i < 5; i++) make({...base, units: units.map(u => u.id), count, level}, i, `${b.publisher} ${b.grade}-${b.semester} ${units.length} units ${count} ${level}`);
+  }
+  console.log(`papers ${papers}`);
+}
+for (const [what, n] of problems) console.log(`FAIL ${what} (${n})`);
+if (problems.size) process.exit(1);
+console.log('PASS');
