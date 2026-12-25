@@ -27,3 +27,11 @@
 - fix: 收緊列印行距與段落間距，字級 12pt 與圖寬 50mm 不變；測試要求學生卷高度不超過 263mm
 - fix_commit: c561eca
 - test_evidence: 本機 Chrome 五種字型六篇皆一頁（最高 258mm）；en_tw07_story_exam_ui exit 0；舊版建置時新檢查失敗。NOT CLAIMED：iPhone 與實體印表機
+
+### 數學考卷的比較題在較寬字型下超出半欄
+
+- status: CANDIDATE / UNREVIEWED
+- root_cause: 雙欄只檢查圖的寬度，比較題（公尺公分 ○ 公分）不換行；CI 的 Linux 字型較寬就超出
+- fix: 比較題、答案列、選項列放不下半欄時改成整欄；測試加 --wide 模擬較寬字型
+- fix_commit: 319718d
+- test_evidence: 本機 Chrome --wide：舊版二年級單元失敗，修正後一到四年級單元與整卷通過。NOT CLAIMED：真機字型
