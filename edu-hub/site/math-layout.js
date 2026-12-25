@@ -126,7 +126,7 @@ function header(data, answers, unitNames) {
     el('p', 'math-subtitle', `${GRADES[data.config.grade]}　${MODES[data.config.mode]}`), el('p', 'math-units', `範圍：${unitNames.join('、')}`),
     ...(answers ? [el('p', 'math-note', '請和孩子的考卷分開列印。')] : [
       el('p', 'math-fields', ...['班級', '座號', '姓名', '日期', '得分'].map(field)),
-      el('p', 'math-note', `共 ${count} 小題，滿分 ${data.totalPoints} 分。看清楚題目再作答。可以用算式、畫圖或文字說明想法。`)]));
+      el('p', 'math-note', `共 ${count} 小題，滿分 ${data.totalPoints} 分。應用題請寫出你的想法，算式、畫圖或文字都可以。`)]));
 }
 
 // Each chunk stays on one page. A literacy group may split between questions only when it is taller than a page.
@@ -158,7 +158,7 @@ function fill(page) {
   const body = page.querySelector('.math-body');
   for (let extra = 24; extra > 0; extra -= 1.5) {
     page.style.setProperty('--extra', `${extra}mm`);
-    if (body.scrollHeight <= body.clientHeight + 1) return;
+    if (body.scrollHeight <= body.clientHeight) return;
   }
   page.style.setProperty('--extra', '0mm');
 }
@@ -185,7 +185,7 @@ function drawPages(container, data, {answers = false, unitNames}) {
     pages.push(el('article', `math-page${answers ? ' math-answers' : ''}`, body, el('footer', 'math-foot')));
     container.append(pages.at(-1));
   };
-  const full = () => body.scrollHeight > body.clientHeight + 1;
+  const full = () => body.scrollHeight > body.clientHeight;
   // Returns false and leaves the page unchanged when the nodes do not fit.
   const place = nodes => {
     const box = el('section', 'math-chunk', ...nodes);
