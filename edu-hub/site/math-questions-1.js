@@ -20,7 +20,7 @@ const n10 = [
   q('a-n10-a1', '用數量判斷夠不夠', rng => { const people = rng.int(4, 9), have = until(() => people + rng.int(-2, 1), n => n > 1), [thing, unit] = rng.pick([['杯子', '個'], ['椅子', '張'], ['帽子', '頂'], ['湯匙', '支']]);
     return only(choiceItem(`有 ${people} 個人，每個人要用 1 ${unit}${thing}。桌邊有 ${have} ${unit}${thing}，夠不夠？圈起來。`, ['夠', '不夠'], [have >= people ? 0 : 1], {solution: [`${people} 個人要 ${people} ${unit}，現在有 ${have} ${unit}，${have >= people ? '夠' : '不夠'}。`], mistake: have === people ? '以為剛好一樣多就是不夠。' : '沒有把人和東西一個對一個比。', work: 'small'})); }),
   q('a-n10-a2', '用數的順序解決問題', rng => { const n = rng.int(2, 9), next = rng.pick([true, false]), place = rng.pick(['溜滑梯', '洗手', '量身高']);
-    return only(numberItem(`小朋友照 1 號到 10 號排隊${place}。${n} 號的${next ? '後' : '前'}面一個是幾號？`, next ? n + 1 : n - 1, '號', {solution: [`照順序數：${next ? `${n}、${n + 1}` : `${n - 1}、${n}`}。`], mistake: '把前面和後面弄反。', work: 'small'})); }),
+    return only(numberItem(`小朋友照 1 號到 10 號排隊${place}，1 號排在最前面。${n} 號的${next ? '後' : '前'}面一個是幾號？`, next ? n + 1 : n - 1, '號', {solution: [`照順序數：${next ? `${n}、${n + 1}` : `${n - 1}、${n}`}。`], mistake: '把前面和後面弄反。', work: 'small'})); }),
   q('a-n10-d1', '從圖中找出最多和最少', rng => { const names = rng.sample(['蘋果', '梨子', '桃子', '橘子', '芭樂'], 4), counts = until(() => names.map(() => rng.int(2, 10)), c => new Set(c).size === 4), most = Math.max(...counts), least = Math.min(...counts);
     return group('籃子裡的水果數量如下圖。', rows(names, counts, '顆'), [
       choiceItem('哪一種水果最多？圈起來。', names, [counts.indexOf(most)], {solution: [`${names[counts.indexOf(most)]}有 ${most} 顆，最多。`], mistake: '沒有數完就選。'}),
@@ -30,7 +30,7 @@ const n10 = [
   q('a-n10-r1', '用兩個條件找出數', rng => { const n = rng.int(2, 9), who = rng.pick(KIDS);
     return only(numberItem(`${who}想了一個數。這個數比 ${n - 1} 大，比 ${n + 1} 小。這個數是多少？`, n, '', {solution: [`照順序數 ${n - 1}、${n}、${n + 1}，中間是 ${n}。`], mistake: '只看其中一個條件。', work: 'small'})); }),
   q('a-n10-r2', '找出全部符合條件的數', rng => { const low = rng.int(2, 5), high = rng.int(low + 2, 9), list = until(() => rng.sample(range(1, 10), 5), v => { const k = v.filter(n => n > low && n < high).length; return k >= 1 && k <= 3; });
-    return only(choiceItem(`哪些數比 ${low} 大，又比 ${high} 小？全部圈起來。`, list.map(String), list.flatMap((n, i) => n > low && n < high ? [i] : []), {multi: true, solution: [`可以的數：${list.filter(n => n > low && n < high).join('、')}。`], mistake: `把 ${low} 或 ${high} 也圈進去。`, work: 'small'})); }),
+    return only(choiceItem(`下面哪些數比 ${low} 大，又比 ${high} 小？全部圈起來。`, list.map(String), list.flatMap((n, i) => n > low && n < high ? [i] : []), {multi: true, solution: [`可以的數：${list.filter(n => n > low && n < high).join('、')}。`], mistake: `把 ${low} 或 ${high} 也圈進去。`, work: 'small'})); }),
   q('a-n10-r3', '倒著數並補出數', rng => { const top = rng.int(6, 10);
     return only(orderItem(`從大數到小。中間兩個空格依序是多少？\n${top}、（　　）、（　　）、${top - 3}`, [top - 1, top - 2], {solution: [`倒著數：${top}、${top - 1}、${top - 2}、${top - 3}。`], mistake: '順著數，越寫越大。'})); }),
 ];
@@ -49,7 +49,7 @@ const order = [
     return only(numberItem(`大家排隊${place}。${who}的前面有 ${n} 個人。${who}排第幾個？`, n + 1, '個', {solution: [`前面 ${n} 個人，下一個就是第 ${n + 1} 個。`], mistake: `忘了算${who}自己，寫成第 ${n} 個。`, work: 'large', accepts: '可以畫圖數一數。'})); }),
   q('a-order-a2', '用一個對一個比多少', rng => { const [a, b, au, bu] = rng.pick([['兔子', '紅蘿蔔', '隻', '根'], ['小朋友', '雨傘', '個', '把'], ['花盆', '種子', '個', '顆']]), x = rng.int(3, 8), y = until(() => rng.int(2, 10), n => n !== x);
     return pictured(rows([a, b], [x, y], '個'), choiceItem(`1 ${au}${a}配 1 ${bu}${b}。最後哪一種會多出來？圈起來。`, [a, b], [x > y ? 0 : 1], {solution: [`一個對一個連起來，${x > y ? a : b}有剩下。`], mistake: '用畫的位置或大小判斷，沒有一個對一個比。', work: 'small'})); }),
-  q('a-order-d1', '從名次表找資料', rng => { const names = rng.sample(KIDS, 5), places = rng.shuffle([1, 2, 3, 4, 5]), k = rng.int(2, 4), target = names[places.indexOf(k)], who = names[places.indexOf(rng.int(2, 5))], mine = places[names.indexOf(who)];
+  q('a-order-d1', '從名次表找資料', rng => { const names = rng.sample(KIDS, 5), k = rng.int(2, 4), places = until(() => rng.shuffle([1, 2, 3, 4, 5]), v => v.indexOf(k) !== k - 1), target = names[places.indexOf(k)], who = names[places.indexOf(rng.int(2, 5))], mine = places[names.indexOf(who)];
     return group('跑步比賽的名次如下表。第 1 名最快。', table(['名字', ...names], [['名次', ...places.map(p => `第 ${p} 名`)]]), [
       choiceItem(`誰是第 ${k} 名？圈起來。`, names, [names.indexOf(target)], {solution: [`表中第 ${k} 名是${target}。`], mistake: `選了表中從左邊數起第 ${k} 個人。`}),
       numberItem(`比${who}快的有幾個人？`, mine - 1, '個人', {solution: [`${who}是第 ${mine} 名，前面有 ${mine - 1} 個人。`], mistake: `寫成 ${mine}，把${who}也算進去。`, work: 'small'})]); }),
@@ -148,8 +148,8 @@ function addTopic(topic, fact, max) {
         numberItem(`${names[i]}兩次一共得到多少？`, totals[i], '分', {equation: true, solution: [`${scores[i].a} ＋ ${scores[i].b} ＝ ${totals[i]}`], mistake: '看錯列，加到別人的分數。', work: 'small'}),
         choiceItem('誰兩次合起來最多？圈起來。', names, [best], {solution: [names.map((n, k) => `${n} ${totals[k]}`).join('，') + '。'], mistake: '只看其中一次的分數。', work: 'small'})]); }),
     q(id('r1'), '檢查別人的計算並說明', rng => { const {a, b} = fact(rng), right = rng.pick([true, false]), said = right ? a + b : a + b - 1, who = rng.pick(KIDS);
-      return only(claim(who, `${a} ＋ ${b} ＝ ${said}`, right, [`從 ${a} 再往後數 ${b} 個，是 ${a + b}。`, right ? '所以說得對。' : `${who}從 ${a} 開始數，少算了 1 個。`], `把 ${a} 也當成新數的一個。`)); }),
-    q(id('r2'), '找出所有符合總和的組合', rng => { const {cards, n} = until(() => { const v = fact(rng), n = v.a + v.b; return {n, cards: rng.sample(range(1, 9), 4)}; }, ({cards, n}) => { const hits = cards.flatMap((x, i) => cards.slice(i + 1).filter(y => x + y === n)); return hits.length === 1; }), x = cards.find(c => cards.some(d => d !== c && c + d === n));
+      return only(claim(who, `${a} ＋ ${b} ＝ ${said}`, right, [`從 ${a} 再往後數 ${b} 個，是 ${a + b}。`, right ? '所以說得對。' : `${who}少算了 1 個，可能是從 ${a} 開始數。`], `把 ${a} 也當成新數的一個。`)); }),
+    q(id('r2'), '找出符合總和的兩張卡', rng => { const {cards, n} = until(() => { const v = fact(rng), n = v.a + v.b; return {n, cards: rng.sample(range(1, 9), 4)}; }, ({cards, n}) => { const hits = cards.flatMap((x, i) => cards.slice(i + 1).filter(y => x + y === n)); return hits.length === 1; }), x = cards.find(c => cards.some(d => d !== c && c + d === n));
       return only(choiceItem(`桌上有數字卡：${cards.join('、')}。選出兩張，合起來是 ${n}。圈出這兩張。`, cards.map(String), cards.flatMap((c, i) => c === x || c === n - x ? [i] : []), {multi: true, solution: [`${x} ＋ ${n - x} ＝ ${n}`], mistake: '選了兩張卡，但沒有加起來檢查。', work: 'small'})); }),
   ];
 }
@@ -162,16 +162,16 @@ function subTopic(topic, fact, max) {
     q(id('b3'), '由答案找算式', rng => { const one = fact(rng), n = one.b, wrong = until(() => [fact(rng), fact(rng)], ([x, y]) => x.b !== n && y.b !== n && (x.a !== y.a || x.b !== y.b)), all = rng.shuffle([one, ...wrong]);
       return only(choiceItem(`哪一個算式的答案是 ${n}？圈起來。`, all.map(x => `${x.a + x.b} － ${x.a}`), [all.indexOf(one)], {solution: [`${one.a + one.b} － ${one.a} ＝ ${n}`], mistake: '沒有把每個算式算完就選。', work: 'small'})); }),
     q(id('a1'), '用減法解決「拿走」的問題', rng => { const {a, b} = fact(rng), kid = rng.pick(KIDS), [thing, unit, act] = rng.pick([['餅乾', '片', '吃掉'], ['貼紙', '張', '送給同學'], ['氣球', '顆', '送給朋友'], ['色紙', '張', '用掉']]); return only(wordItem(`${kid}有 ${a + b} ${unit}${thing}，${act} ${a} ${unit}。還剩下幾${unit}？`, b, unit, {solution: [`${a + b} － ${a} ＝ ${b}`], mistake: `寫成${act}的數量。`})); }),
-    q(id('a2'), '用減法算出還差多少', rng => { const {a, b} = fact(rng), [thing, unit, use] = rng.pick([['椅子', '張', '開會'], ['紙杯', '個', '做燈籠'], ['花片', '片', '玩遊戲'], ['瓶蓋', '個', '做勞作']]); return only(wordItem(`${use}要用 ${a + b} ${unit}${thing}，現在有 ${a} ${unit}。還少幾${unit}？`, b, unit, {solution: [`${a + b} － ${a} ＝ ${b}`], mistake: '把兩個數加起來。'})); }),
+    q(id('a2'), '用減法算出還差多少', rng => { const {a, b} = fact(rng), [thing, unit, use] = rng.pick([['椅子', '張', '看表演'], ['紙杯', '個', '做燈籠'], ['花片', '片', '玩遊戲'], ['瓶蓋', '個', '做勞作']]); return only(wordItem(`${use}要用 ${a + b} ${unit}${thing}，現在有 ${a} ${unit}。還少幾${unit}？`, b, unit, {solution: [`${a + b} － ${a} ＝ ${b}`], mistake: '把兩個數加起來。'})); }),
     q(id('a3'), '用減法比較多多少', rng => { const {a, b} = fact(rng), [x, y] = rng.sample(KIDS, 2), [thing, unit, act] = rng.pick([['貝殼', '個', '撿到'], ['花', '朵', '畫了'], ['故事書', '本', '看了'], ['紙船', '艘', '摺了']]); return only(wordItem(`${x}${act} ${a + b} ${unit}${thing}，${y}${act} ${a} ${unit}。${x}比${y}多幾${unit}？`, b, unit, {solution: [`${a + b} － ${a} ＝ ${b}`], mistake: `寫成${x}的數量。`})); }),
     q(id('d1'), '從圖中找資料再比較', rng => { const names = rng.sample(TEAMS, 3), counts = until(() => [rng.int(4, max), rng.int(1, 9), rng.int(1, 9)], c => new Set(c).size === 3 && c[0] - Math.min(c[1], c[2]) <= 9 && c[0] > Math.max(c[1], c[2]) && (max === 10 || c[0] > 10)), order = rng.shuffle(counts), big = Math.max(...counts), i = order.indexOf(big), j = until(() => rng.int(0, 2), v => v !== i);
       return pictured(rows(names, order, '人'), numberItem(`${names[i]}比${names[j]}多幾人？`, big - order[j], '人', {equation: true, solution: [`${big} － ${order[j]} ＝ ${big - order[j]}`], mistake: '拿錯隊伍來比。', work: 'small'})); }),
-    q(id('d2'), '從表中算出剩下的數量', rng => { const things = rng.sample(['跳繩', '皮球', '呼拉圈', '毽子'], 3), facts = until(() => things.map(() => fact(rng)), v => new Set(v.map(x => x.b)).size === 3), i = rng.int(0, 2), least = facts.map(v => v.b).indexOf(Math.min(...facts.map(v => v.b)));
+    q(id('d2'), '從表中算出剩下的數量', rng => { const things = rng.sample(['跳繩', '皮球', '呼拉圈', '毽子'], 3), facts = until(() => things.map(() => fact(rng)), v => { const left = v.map(x => x.b), all = v.map(x => x.a + x.b); return new Set(left).size === 3 && all.indexOf(Math.min(...all)) !== left.indexOf(Math.min(...left)); }), i = rng.int(0, 2), least = facts.map(v => v.b).indexOf(Math.min(...facts.map(v => v.b)));
       return group('體育室的東西和借出的數量如下表。', table(['東西', '全部', '借出'], things.map((t, k) => [t, String(facts[k].a + facts[k].b), String(facts[k].a)])), [
         numberItem(`${things[i]}還剩下幾個？`, facts[i].b, '個', {equation: true, solution: [`${facts[i].a + facts[i].b} － ${facts[i].a} ＝ ${facts[i].b}`], mistake: '寫成借出的數量。', work: 'small'}),
         choiceItem('哪一種剩下的最少？圈起來。', things, [least], {solution: [things.map((t, k) => `${t}剩 ${facts[k].b} 個`).join('，') + '。'], mistake: '選了全部數量最少的一種。', work: 'small'})]); }),
     q(id('r1'), '檢查別人的計算並說明', rng => { const {a, b} = fact(rng), right = rng.pick([true, false]), said = right ? b : b + 1, who = rng.pick(KIDS);
-      return only(claim(who, `${a + b} － ${a} ＝ ${said}`, right, [`${a} 和 ${b} 合起來是 ${a + b}，所以 ${a + b} － ${a} ＝ ${b}。`, right ? '說得對。' : `${a} 和 ${said} 合起來是 ${a + said}，不是 ${a + b}。`], '只重算一次，沒有寫出理由。')); }),
+      return only(claim(who, `${a + b} － ${a} ＝ ${said}`, right, [`${a} 和 ${b} 合起來是 ${a + b}，所以 ${a + b} － ${a} ＝ ${b}。`, right ? '說得對。' : `${a} 和 ${said} 合起來是 ${a + said}，不是 ${a + b}。`], '只圈對或不對，沒有寫出怎麼知道。')); }),
     q(id('r2'), '找出相差剛好的兩個', rng => { const names = rng.sample(BOXES, 3), counts = until(() => [rng.int(1, max === 10 ? 10 : 18), rng.int(1, 9), rng.int(1, 9)], c => { const d = PAIRS.map(([i, j]) => Math.abs(c[i] - c[j])); return new Set(d).size === 3 && !d.includes(0) && d.every(x => x <= 9) && (max === 10 || Math.max(...c) > 10); }), k = rng.int(0, 2), [i, j] = PAIRS[k], d = Math.abs(counts[i] - counts[j]);
       return pictured(table(['盒子', ...names], [['球的數量', ...counts.map(String)]]), choiceItem(`哪兩盒的球剛好相差 ${d} 顆？圈起來。`, PAIRS.map(([x, y]) => `${names[x]}和${names[y]}`), [k], {solution: [`${Math.max(counts[i], counts[j])} － ${Math.min(counts[i], counts[j])} ＝ ${d}`], mistake: '找成合起來的數量。', work: 'small'})); }),
   ];
@@ -193,7 +193,7 @@ const calc2 = [
     return group('各班回收的瓶子數量如下表。', table(['班級', ...names], [['瓶子', ...counts.map(n => `${n} 個`)]]), [
       numberItem('最多的班級比最少的班級多幾個？', big - small, '個', {equation: true, solution: [`${big} － ${small} ＝ ${big - small}`], mistake: '拿旁邊的兩個班來比。', work: 'small'}),
       numberItem('一班和二班合起來有幾個？', counts[0] + counts[1], '個', {equation: true, solution: [`${counts[0]} ＋ ${counts[1]} ＝ ${counts[0] + counts[1]}`], mistake: '把三個班都加起來。', work: 'small'})]); }),
-  q('a-calc2-d2', '看價目牌算出錢數', rng => { const names = rng.sample(['小鏟子', '筆記本', '玩具車', '髮夾', '手電筒', '明信片'], 4), prices = until(() => names.map(() => rng.int(11, 40)), v => new Set(v).size === 4 && countCarries(v[0], v[1]) === 0 && v[0] + v[1] <= 60), shelf = rng.shuffle(names.map((name, i) => ({name, price: prices[i]})));
+  q('a-calc2-d2', '看價目牌算出錢數', rng => { const names = rng.sample(['小鏟子', '筆記本', '玩具車', '髮夾', '手電筒', '小皮球'], 4), prices = until(() => names.map(() => rng.int(11, 40)), v => new Set(v).size === 4 && countCarries(v[0], v[1]) === 0 && v[0] + v[1] <= 60), shelf = rng.shuffle(names.map((name, i) => ({name, price: prices[i]})));
     return pictured({type: 'prices', items: shelf}, numberItem(`買一個${names[0]}和一個${names[1]}，一共要付幾元？`, prices[0] + prices[1], '元', {equation: true, solution: [`${prices[0]} ＋ ${prices[1]} ＝ ${prices[0] + prices[1]}`], mistake: '看錯價目牌。', work: 'small'})); }),
   q('a-calc2-r1', '找出計算錯在哪裡', rng => { const {a, b} = until(() => ({a: rng.int(11, 39), b: rng.int(2, 4)}), v => v.a % 10 + v.b < 10 && v.a % 10 > 0 && v.a + v.b * 10 <= 60), wrong = a + b * 10, right = rng.pick([true, false]), who = rng.pick(KIDS);
     return only(claim(who, `${a} ＋ ${b} ＝ ${right ? a + b : wrong}`, right, [`${b} 是 ${b} 個一，要和個位的 ${a % 10} 相加，答案是 ${a + b}。`], `把 ${b} 個一加到十位。`)); }),
@@ -216,7 +216,7 @@ export function coinWays(coins, target) {
 }
 const pile = (rng, max = 100) => until(() => [...Array(rng.int(0, 1)).fill(50), ...Array(rng.int(1, 4)).fill(10), ...Array(rng.int(0, 3)).fill(5), ...Array(rng.int(0, 4)).fill(1)], c => c.length >= 3 && c.length <= 9 && sum(c) <= max);
 const cash = value => value >= 100 ? {unit: '張', name: `${value} 元紙鈔`} : {unit: '個', name: `${value} 元硬幣`};
-const GOODS = ['小鏟子', '筆記本', '玩具車', '髮夾', '手電筒', '明信片'];
+const GOODS = ['小鏟子', '筆記本', '玩具車', '髮夾', '手電筒', '小皮球'];
 const money = [
   q('a-money-b1', '數出錢的總數', rng => { const coins = pile(rng); return pictured({type: 'coins', coins}, numberItem('圖中一共有多少元？', sum(coins), '元', {solution: ['從面額大的開始數。', `一共 ${sum(coins)} 元。`], mistake: '數成硬幣的個數。', work: 'small'})); }),
   q('a-money-b2', '知道錢幣怎麼換', rng => { const [big, small] = rng.pick([[5, 1], [10, 5], [10, 1], [50, 10], [50, 5], [100, 50], [100, 10]]); return only(numberItem(`一${cash(big).unit} ${cash(big).name}可以換成幾個 ${small} 元硬幣？`, big / small, '個', {solution: [`${big / small} 個 ${small} 元合起來是 ${big} 元。`], mistake: '以為一個換一個。', work: 'small'})); }),
@@ -233,10 +233,10 @@ const money = [
     return pictured({type: 'coinsets', sets: [{label: x, coins: a}, {label: y, coins: b}]}, choiceItem(`${thing}要 ${price} 元。誰帶的錢夠買？圈起來。`, [x, y], [sum(a) >= price ? 0 : 1], {solution: [`${x}有 ${sum(a)} 元，${y}有 ${sum(b)} 元。`], mistake: '選硬幣比較多個的人。', work: 'small'})); }),
   q('a-money-r1', '說明硬幣個數和錢數不同', rng => { const [x, y] = rng.sample(KIDS, 2), {a, b} = until(() => ({a: [10, ...Array(rng.int(0, 1)).fill(5), ...Array(rng.int(0, 3)).fill(1)], b: [...Array(rng.int(0, 1)).fill(5), ...Array(rng.int(2, 8)).fill(1)]}), v => v.a.length < v.b.length && sum(v.b) <= 9), wrong = rng.pick([true, false]), A = sum(a), B = sum(b);
     return group(`${x}和${y}的存錢筒裡有下面的錢。`, {type: 'coinsets', sets: [{label: x, coins: a}, {label: y, coins: b}]}, [
-      claim(wrong ? y : x, wrong ? '我的硬幣比較多個，所以我的錢比較多。' : '我的硬幣比較少個，但是我的錢比較多。', !wrong, [`${x}有 ${A} 元，${y}有 ${B} 元。`, '硬幣的個數多，錢不一定多。'], '只比較硬幣的個數。', '寫出兩人的錢數，或說到面額不同都可以。'),
+      claim(wrong ? y : x, wrong ? '我的硬幣比較多個，所以我的錢比較多。' : '我的硬幣比較少個，但是我的錢比較多。', !wrong, [`${x}有 ${A} 元，${y}有 ${B} 元。`, '硬幣的個數多，錢不一定多。'], '只比較硬幣的個數。', '寫出兩人的錢數，或說出其中一人有面額比較大的硬幣，所以錢比較多，都可以。'),
       numberItem(`${x}的錢比${y}多幾元？`, A - B, '元', {equation: true, solution: [`${A} － ${B} ＝ ${A - B}`], mistake: '算成硬幣的個數差。', work: 'small'})]); }),
   q('a-money-r2', '用最少的硬幣付錢', rng => { const n = until(() => rng.int(11, 80), v => v % 5 === 0 || v % 10 <= 6), best = COIN_ORDER.reduce(([left, k], c) => [left % c, k + Math.floor(left / c)], [n, 0])[1];
-    return only(numberItem(`有很多 50 元、10 元、5 元和 1 元硬幣。要剛好付 ${n} 元，最少要用幾個硬幣？`, best, '個', {solution: ['先用面額大的硬幣。', `最少要 ${best} 個。`], mistake: '付的錢正確，但用了太多小面額的硬幣。', work: 'large', accepts: '可以畫出硬幣再數。'})); }),
+    return only(numberItem(`有很多 50 元、10 元、5 元和 1 元硬幣。要剛好付 ${n} 元，最少要用幾個硬幣？`, best, '個', {solution: ['面額大的硬幣 1 個可以換好幾個小的，所以先用面額大的。', `最少要 ${best} 個。`], mistake: '付的錢正確，但用了太多小面額的硬幣。', work: 'large', accepts: '可以畫出硬幣再數。'})); }),
 ];
 
 export const TEMPLATES = [...n10, ...order, ...split, ...numberTopic('a-n30', 11, 30), ...numberTopic('a-n50', 21, 50), ...numberTopic('a-n100', 31, 100),

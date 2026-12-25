@@ -23,7 +23,7 @@ export const LABELS = ['甲', '乙', '丙', '丁'];
 export const KIDS = ['小安', '小禾', '小宇', '小晴', '阿哲', '小芸'];
 
 export const whole = desc => [{points: 10, desc}];
-export const steps = [{points: 4, desc: '列式或畫圖能表示題意'}, {points: 4, desc: '計算正確'}, {points: 2, desc: '把結果寫在答的位置'}];
+export const steps = [{points: 4, desc: '列式、畫圖或數數的記號能表示題意'}, {points: 4, desc: '計算正確'}, {points: 2, desc: '把結果寫在答的位置'}];
 export const twoSteps = [{points: 4, desc: '第一步的列式或圖示與結果正確'}, {points: 4, desc: '第二步的列式或圖示與結果正確'}, {points: 2, desc: '把結果寫在答的位置'}];
 const anyWay = '可以用算式、畫圖或數一數，方法不限。';
 
@@ -36,14 +36,14 @@ export const numberItem = (prompt, value, unit, extra) => ({prompt, ...(extra.fi
 export const wordItem = (prompt, value, unit, extra) => numberItem(prompt, value, unit, {equation: true, rubric: steps, work: 'large', accepts: anyWay, ...extra});
 // Several blanks with their own units: parts = [{unit, value}]
 export const numbersItem = (prompt, parts, extra) => ({...numberItem(prompt, 0, '', extra), response: {type: 'numbers', units: parts.map(p => p.unit), ...(extra.equation ? {equation: true} : {})}, answer: {kind: 'numbers', values: parts.map(p => p.value)}, accepts: extra.accepts ?? '每一格都要對。'});
-export const verticalItem = (a, op, b, extra) => ({...numberItem(`用直式算算看：${a} ${op === '+' ? '＋' : '－'} ${b} ＝（　　）`, op === '+' ? a + b : a - b, '', extra), response: {type: 'vertical', op, a, b}, work: 'none'});
+export const verticalItem = (a, op, b, extra) => ({...numberItem(`用直式算算看：${a} ${op === '+' ? '＋' : '－'} ${b} ＝（　　）`, op === '+' ? a + b : a - b, '', extra), response: {type: 'vertical', op, a, b}, accepts: extra.accepts ?? '直式的格子已經印好，算對就給分，寫得不整齊不扣分。', work: 'none'});
 export const compareItem = (left, right, extra) => ({...numberItem(extra.prompt ?? '在○裡填入＞、＜或＝。', 0, '', extra), response: {type: 'compare', left, right}, answer: {kind: 'compare', value: extra.value ?? (left > right ? '>' : left < right ? '<' : '=')}, accepts: extra.accepts ?? '符號的開口方向要正確。'});
 // indexes: correct options from 0. extra.multi: more than one may be right; extra.explain: one line for a reason.
 export const choiceItem = (prompt, options, indexes, extra) => ({prompt, ...(extra.figure ? {figure: extra.figure} : {}),
   response: {type: 'choice', options, multi: !!extra.multi, ...(extra.explain ? {explain: true} : {})},
   answer: {kind: 'choice', indexes: [...indexes].sort((a, b) => a - b)}, points: 10,
   rubric: extra.rubric ?? (extra.explain ? [{points: 5, desc: '圈選正確'}, {points: 5, desc: '理由說得通'}] : whole(extra.multi ? '全部圈對' : '圈選正確')),
-  solution: extra.solution, accepts: extra.accepts ?? '圈選、打勾或寫出選項都可以。', mistake: extra.mistake, work: extra.work ?? 'none'});
+  solution: extra.solution, accepts: extra.accepts ?? (extra.explain ? '選的答案圈選、打勾或寫字都可以；理由可以寫字、寫算式或畫圖。' : '圈選、打勾或寫出選項都可以。'), mistake: extra.mistake, work: extra.work ?? 'none'});
 export const orderItem = (prompt, values, extra) => ({...numberItem(prompt, 0, '', extra), response: {type: 'order', count: values.length}, answer: {kind: 'order', values}, accepts: extra.accepts ?? '順序和每個數都要對。'});
 export const fractionItem = (prompt, denominator, extra) => ({...numberItem(prompt, 0, '', extra), response: {type: 'fraction'}, answer: {kind: 'fraction', numerator: 1, denominator}, accepts: extra.accepts ?? '寫成分數或寫「幾分之一」都可以。'});
 // Drawing on the printed figure or in an empty space; the rubric must say what counts as correct.
