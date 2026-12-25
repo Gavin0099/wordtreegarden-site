@@ -120,10 +120,10 @@ try:
         def words(count):
             page.locator('#words').fill('\n'.join(f'{c} ㄅㄚ' for c in (characters * 3)[:count]))
             page.locator('#generate').click()
-        words(60); expect(page.locator('.sheet')).to_have_count(8)
+        words(60); expect(page.locator('.sheet')).to_have_count(2)
         words(130)
-        expect(page.locator('.sheet')).to_have_count(6); expect(page.locator('.question')).to_have_count(130)
-        assert len(pdf_pages(page, tmp, 'words.pdf')) == 6
+        expect(page.locator('.sheet')).to_have_count(5); expect(page.locator('.question')).to_have_count(130)
+        assert len(pdf_pages(page, tmp, 'words.pdf')) == 5
         words(301); expect(page.locator('#status')).to_contain_text('一次最多 300 題，目前有 301 題')
         expect(page.locator('#print')).to_be_disabled()
         print('LONG WORD LIST PASS', flush=True)

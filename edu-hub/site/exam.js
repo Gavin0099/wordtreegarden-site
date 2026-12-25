@@ -799,21 +799,35 @@ function examSourceLabel(questions) {
   return questions.every(q => Array.from(q.word).some(c => chars.has(c)))
     ? lessonSourceLabel(selection, selection.lessons.map(l => l.number)) : '';
 }
+// Fit the questions to the A4 list area: fewest pages first, then the largest writing cells.
+// Sizes are millimetres. Each row holds a number, a label, the cells, and the reading above them.
+const LIST_WIDTH = 172, LIST_HEIGHT = 196, LABEL_WIDTH = 29, MIN_CELL = 13.5, MAX_CELL = 26;
+function sheetLayout(count, longest) {
+  const cellFor = (columns, rows) => Math.min(MAX_CELL, (LIST_WIDTH / columns - LABEL_WIDTH) / longest, (LIST_HEIGHT / rows - 4) / 1.5);
+  const maxRows = Math.floor(LIST_HEIGHT / (MIN_CELL * 1.5 + 4));
+  let capacity = maxRows;
+  for (let columns = 2; columns <= 4; columns++) if (cellFor(columns, maxRows) >= MIN_CELL) capacity = maxRows * columns;
+  const pages = Math.ceil(count / capacity), perPage = Math.ceil(count / pages);
+  let best = {columns: 1, cell: 0};
+  for (let columns = 1; columns <= Math.min(4, perPage); columns++) {
+    const cell = cellFor(columns, Math.ceil(perPage / columns));
+    if (cell >= best.cell) best = {columns, cell};
+  }
+  return {pages, perPage, columns: best.columns, cell: Math.floor(best.cell * 10) / 10};
+}
 function render() {
   $('child').setAttribute('aria-pressed', String(part === 'child'));
   $('answers').setAttribute('aria-pressed', String(part === 'answers'));
   const pages = $('pages'); pages.replaceChildren();
-  // Long lists of short words use several columns so they do not take a page per eight questions.
   const longest = Math.max(...exam.questions.map(q => Array.from(q.word).length));
-  const columns = exam.count <= 60 || longest > 3 ? 1 : longest === 1 ? 3 : 2;
-  const perPage = 8 * columns;
+  const {pages: pageCount, perPage, columns, cell: cellSize} = sheetLayout(exam.questions.length, longest);
   for (let offset = 0; offset < exam.questions.length; offset += perPage) {
     const page = el('article', 'sheet');
     page.append(el('div', 'print-brand', '字樹花園 · 字樹學習園地 · wordtreegarden.com'));
     page.append(el('h2', '', part === 'child' ? '國語詞語測驗' : '國語詞語測驗・答案'));
     if (exam.source) page.append(el('p', 'sheet-source', exam.source));
     page.append(el('p', 'sheet-meta', part === 'child' ? '姓名＿＿＿＿＿＿＿＿　日期＿＿＿＿＿＿＿＿' : '家長答案　請與孩子考卷分開列印'));
-    const list = el('ol', 'questions'); if (columns > 1) list.classList.add(`questions-${columns}`); list.start = offset + 1;
+    const list = el('ol', 'questions'); list.style.setProperty('--columns', columns); list.style.setProperty('--cell', `${cellSize}mm`); list.style.setProperty('--letters', longest); list.start = offset + 1;
     for (const q of exam.questions.slice(offset, offset + perPage)) {
       const row = el('li', 'question');
       const target = exam.examType === 'mixed' ? q.target : (exam.examType || 'character');
@@ -821,14 +835,14 @@ function render() {
       const word = el('span', 'word');
       Array.from(q.word).forEach((char, index) => {
         const blank = part === 'child' && q.blanks.includes(index + 1);
-        const cell = el('span', 'cell');
+        const cell = el('span', blank && target === 'character' ? 'cell cell-write' : 'cell');
         cell.append(el('span', 'reading', blank && target === 'zhuyin' ? '＿＿＿' : q.pronunciation[index]));
         cell.append(el('span', 'character', blank && target === 'character' ? '　' : char));
         word.append(cell);
       });
       row.append(word); list.append(row);
     }
-    page.append(list, el('div', 'sheet-footer', `共 ${exam.count} 題　・　第 ${offset / perPage + 1} 頁，共 ${Math.ceil(exam.count / perPage)} 頁`)); const footer = el('div', 'print-brand-footer');
+    page.append(list, el('div', 'sheet-footer', `共 ${exam.count} 題　・　第 ${offset / perPage + 1} 頁，共 ${pageCount} 頁`)); const footer = el('div', 'print-brand-footer');
     const qr = document.createElement('img'); qr.src = '/assets/qr-print-e.svg'; qr.alt = '';
     footer.append(qr, el('span', '', '字樹花園 wordtreegarden.com · 免費國小國語、英文與閱讀練習單'));
     page.append(footer); pages.append(page);

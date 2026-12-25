@@ -120,18 +120,18 @@ def exam_pdf(page, expected, answers):
     path = OUT / f'{name}-kangxuan-g2-l9.pdf'
     page.pdf(path=path, format='A4', print_background=True, prefer_css_page_size=True)
     pdf, result = read_a4(path, page.locator('#pages .sheet').count())
-    assert len(pdf.pages) == 3
+    assert len(pdf.pages) == 1
     per_page = []
     for i, sheet in enumerate(pdf.pages):
         title = '國語詞語測驗・答案 康軒版 二年級上學期 第 9 課 家長答案 請與孩子考卷分開列印' if answers else '國語詞語測驗 康軒版 二年級上學期 第 9 課 姓名＿＿＿＿＿＿＿＿ 日期＿＿＿＿＿＿＿＿'
         content = ['字樹花園 · 字樹學習園地 · wordtreegarden.com', title]
-        rows = expected[i * 8:(i + 1) * 8]
-        for number, (char, reading) in enumerate(rows, start=i * 8 + 1):
+        rows = expected
+        for number, (char, reading) in enumerate(rows, start=1):
             character_blank = number % 2 == 1
             content.extend([f'{number}.', '寫國字' if character_blank else '寫注音',
                             reading if character_blank or answers else '＿＿＿',
                             char if not character_blank or answers else '　'])
-        content.append(f'共 18 題 ・ 第 {i + 1} 頁，共 3 頁')
+        content.append(f'共 18 題 ・ 第 1 頁，共 1 頁')
         assert compact(sheet.extract_text()) == compact(''.join(content)), (path.name, i + 1)
         per_page.append(len(rows))
     return dict(result, method='chromium-print-css', questions=len(expected), questions_per_page=per_page)
