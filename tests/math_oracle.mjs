@@ -223,7 +223,14 @@ export function solveBlock(block, templateId, grade) {
       const first = plans.find(x => x.label === '甲'), second = plans.find(x => x.label === '乙');
       if (!first || !second) throw new Error('UNSUPPORTED plans');
       if (r.type === 'number' && /用甲方法，一共準備了/.test(p)) expected = {kind: 'number', value: first.value};
-      else if (r.type === 'number' && /還剩下幾/.test(p)) expected = {kind: 'number', value: first.value - +people[1]};
+      else if (r.type === 'number' && /忘了再加.*會少幾/.test(p)) {
+        // Only the packs printed in the question count here; the extra pieces are left out.
+        const packs = p.match(/只準備 (\d+) /), each = f.plans.find(x => x.label === '甲').text.match(/每. (\d+) /);
+        const have = +packs[1] * +each[1];
+        expected = {kind: 'number', value: +people[1] - have};
+        checkStep(+people[1], have, '-', limits);
+        if (expected.value <= 0) limits.push('不會少，題目不成立');
+      }
       else if (r.type === 'choice' && /用乙方法，每個人都拿得到/.test(p)) {
         expected = {kind: 'choice', indexes: r.options.flatMap((x, i) => x === (second.value >= +people[1] ? '對' : '不對') ? [i] : [])};
         if (expected.indexes.length !== 1) limits.push('選項答案數不符');
@@ -231,7 +238,6 @@ export function solveBlock(block, templateId, grade) {
       if (first.value < +people[1]) limits.push('生活數量為負');
       const firstPlan = f.plans.find(x => x.label === '甲').text.match(/^(\d+) .+，每. (\d+) .(?:，再加 (\d+) .)?$/);
       if (firstPlan[3]) checkStep(+firstPlan[1] * +firstPlan[2], +firstPlan[3], '+', limits);
-      if (r.type === 'number' && /還剩下幾/.test(p)) checkStep(first.value, +people[1], '-', limits);
     } else if (templateId === 'T07-l1' && f?.type === 'plans') {
       const need = (block.context || '').match(/需要 (\d+)/);
       if (!need) throw new Error('UNSUPPORTED ' + block.context);
@@ -333,6 +339,7 @@ export function solveBlock(block, templateId, grade) {
       let value;
       if (templateId === 'T01-a2' && n.length === 3 && /每 10/.test(p)) value = n[0] * n[1] + n[2];
       else if (templateId === 'T05-a1' && n.length === 5 && n[0] === 100 && n[1] === 10) value = 100 * n[2] + 10 * n[3] + n[4];
+      else if (templateId === 'T05-a1' && n.length === 4 && n[0] === 100 && n[1] === 10) value = 100 * n[2] + n[3]; // no packs of ten
       else if (['T02-a1','T02-a4','T05-a3','T06-a2'].includes(templateId) && n.length === 2) value = n[0] + n[1];
       else if (templateId === 'T02-a2' && n.length === 2) value = n[0] - n[1];
       else if (/^T07-a[123]$/.test(templateId) && n.length === 2) value = n[0] * n[1];

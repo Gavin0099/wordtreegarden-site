@@ -55,7 +55,7 @@ const twoSteps = [{points: 4, desc: '第一步的列式或圖示與結果正確'
 const carryOn = '第一步算錯、第二步用錯的結果算對時，只扣第一步的分數。';
 const anyWay = '可以用算式、畫圖或數一數，方法不限。';
 const answerOnly = '只寫正確答案、沒有過程，給 6 分。', answerFull = '只寫正確答案、沒有過程，也給滿分。';
-const seenPart = '算錯但看得出這一步的算式、圖或記號，給 6 分；只有錯誤答案，給 0 分。';
+const seenPart = '算式、圖或文字看得出有做到第一項，但合起來算錯，給 6 分；看不出來又答錯，給 0 分。';
 const carried = '前面的小題算錯，這一題用錯的數算對，也給滿分。';
 // Multi-select items have three options: each wrongly judged option costs two points.
 const everyOption = [{points: 5, desc: '三個選項都判斷正確'}], optionScore = '漏圈或多圈合計 1 個給 3 分，2 個給 1 分，3 個或空白給 0 分。不必寫過程。';
@@ -269,7 +269,7 @@ const T04 = [
     return {context: `要比賽${game}了。每一隊現在的人數如下圖。`, figure: {type: 'rows', unit: '人', rows: teams.map((label, i) => ({label, count: counts[i]}))}, items: [
       part(choiceItem(`老師說每一隊至少要有 ${need} 人才能比賽。哪些隊的人數還不夠？全部圈起來。`, teams, counts.flatMap((c, i) => c < need ? [i] : []), {multi: true,
         rubric: everyOption, accepts: optionScore, solution: [counts.map((c, i) => `${teams[i]} ${c} 人`).join('，') + '。', `比 ${need} 人少的就是不夠。`], mistake: '「至少」弄成要比這個數多。', work: 'small'})),
-      part(choiceItem(`${teams[0]}和${teams[1]}要一起坐車，車上可以坐 ${limit} 人。坐得下嗎？圈起來，再說明理由。`, ['坐得下', '坐不下'], [over ? 1 : 0], {explain: true,
+      part(choiceItem(`${teams[0]}和${teams[1]}要一起坐車，車上還可以坐 ${limit} 位小朋友。坐得下嗎？圈起來，再說明理由。`, ['坐得下', '坐不下'], [over ? 1 : 0], {explain: true,
         rubric: [{points: 3, desc: '用算式、圖或數一數得到兩隊一共的人數'}, {points: 2, desc: '判斷正確'}], accepts: '寫字、寫算式或畫圖都可以。',
         solution: [`${counts[0]} ＋ ${counts[1]} ＝ ${counts[0] + counts[1]}`, `${over ? `比 ${limit} 人多，坐不下` : `沒有超過 ${limit} 人，坐得下`}。`], mistake: '把剛好坐滿當成坐不下。', work: 'small'})),
       part(numberItem(`人數最多的一隊比${team}多幾人？`, Math.max(...counts) - shortest, '人', {equation: true, rubric: [{points: 2, desc: '從圖中找出兩隊的人數'}, {points: 3, desc: '算出相差的人數'}], accepts: anyWay,
@@ -307,10 +307,11 @@ const T05 = [
       rubric: [{points: 3, desc: '直式的位值對齊'}, {points: 7, desc: '計算正確'}], solution: [`${a} － ${b} ＝ ${a - b}`], accepts: '退位的記號寫在哪裡都可以。', mistake: '不夠減時，用下面的數減上面的數。', work: 'none'});
   }),
   template('T05-a1', 2, 'g2-place', 'applied', ['N-2-1'], [], '用百、十、一數生活中的數量', rng => {
-    const [thing, big, small, unit] = rng.pick([['迴紋針', '盒', '串', '個'], ['吸管', '箱', '把', '支'], ['圖畫紙', '疊', '包', '張']]), h = rng.int(1, 8), t = rng.int(1, 9), o = rng.int(1, 9), n = h * 100 + t * 10 + o;
-    return only(numberItem(`${thing}一${big}有 100 ${unit}，一${small}有 10 ${unit}。現在有 ${h} ${big}、${t} ${small}，還有 ${o} ${unit}。一共有幾${unit}？`, n, unit, {
-      rubric: [{points: 6, desc: `知道一${big}是 1 個百、一${small}是 1 個十`}, {points: 4, desc: '合起來的數量正確'}], accepts: anyWay + answerFull + seenPart,
-      solution: [`${h} 個百、${t} 個十、${o} 個一，一共 ${n} ${unit}。`], mistake: '把三個數直接加起來。', work: 'large'}));
+    const [thing, big, small, unit] = rng.pick([['迴紋針', '盒', '串', '個'], ['吸管', '箱', '把', '支'], ['圖畫紙', '疊', '包', '張']]), h = rng.int(1, 8), t = rng.pick([0, rng.int(1, 9), rng.int(1, 9)]), o = rng.int(1, 9), n = h * 100 + t * 10 + o;
+    return only(numberItem(`${thing}一${big}有 100 ${unit}，一${small}有 10 ${unit}。現在有 ${h} ${big}${t ? `、${t} ${small}` : ''}，還有 ${o} ${unit}。一共有幾${unit}？`, n, unit, {
+      rubric: [{points: 3, desc: `表示出 ${h} ${big}是 ${h * 100} ${unit}`}, {points: 3, desc: t ? `表示出 ${t} ${small}是 ${t * 10} ${unit}` : `知道沒有整${small}，十位是 0`}, {points: 4, desc: '合起來的數量正確'}],
+      accepts: `${anyWay}${answerFull}前面錯一項，但用自己的數合起來算對，仍給 4 分；只有錯誤答案，給 0 分。`,
+      solution: [`${h} 個百、${t} 個十、${o} 個一，一共 ${n} ${unit}。`], mistake: t ? '把三個數直接加起來。' : '漏掉十位的 0，寫成兩位數。', work: 'large'}));
   }),
   template('T05-a2', 2, 'g2-place', 'applied', ['N-2-1', 'R-2-1'], [], '在生活中比較三位數', rng => {
     const names = rng.sample(KIDS, 3), base = rng.int(1, 8) * 100, list = until(() => names.map(() => base + rng.int(0, 199)), v => new Set(v).size === 3 && v.every(n => n > 100));
@@ -410,7 +411,7 @@ const T07 = [
         solution: [`${cols} × ${rows} ＝ ${rows * cols}`], mistake: '把排數和每排的棵數加起來。', work: 'small'})),
       part(choiceItem(`${x}說：「每一橫排都多種 1 棵，全部只會多 1 棵。」${x}說得對嗎？圈起來，再說明理由。`, ['對', '不對'], [1], {explain: true, rubric: [{points: 2, desc: '判斷正確'}, {points: 3, desc: '說出或畫出每一橫排都多 1 棵，所以不只多 1 棵'}], accepts: '在圖上補點、寫字或寫算式都可以。',
         solution: [`圖中有 ${rows} 個橫排，每排多 1 棵，全部會多 ${rows} 棵。`], mistake: '只想到其中一排。', work: 'small'})),
-      part(choiceItem(`${y}有兩個想法。甲：在最下面多種一個橫排，棵數和其他橫排一樣。乙：在最右邊多種一個直排，棵數和其他直排一樣。哪一個會多種比較多棵？圈起來，再說明理由。`, ['甲', '乙'], [moreByRow ? 0 : 1], {explain: true, rubric: [{points: 2, desc: '選出正確的想法'}, {points: 2, desc: '說出或畫出甲、乙各多幾棵，各 1 分'}, {points: 1, desc: '比較兩個數量'}], accepts: '在圖上補點、寫字或寫算式都可以。',
+      part(choiceItem(`${y}有兩個想法。甲：在最下面多種一個橫排，棵數和其他橫排一樣。乙：在最右邊多種一個直排，棵數和其他直排一樣。哪一個會多種比較多棵？圈起來，再說明理由。`, ['甲', '乙'], [moreByRow ? 0 : 1], {explain: true, rubric: [{points: 2, desc: '選出正確的想法'}, {points: 2, desc: '說出或畫出甲、乙各多幾棵'}, {points: 1, desc: '比較兩個數量'}], accepts: '在圖上補點、寫字或寫算式都可以。',
         solution: [`甲多 ${cols} 棵，乙多 ${rows} 棵，${moreByRow ? '甲' : '乙'}比較多。`], mistake: '以為多一排都一樣多。', work: 'small'})),
     ]};
   }),
@@ -464,7 +465,7 @@ const T08 = [
     const [thing, pack, unit, event] = rng.pick([['果凍', '盒', '個', '同樂會'], ['毛巾', '包', '條', '游泳課'], ['徽章', '袋', '個', '闖關活動']]);
     const v = until(() => ({n: rng.int(3, 6), e: rng.int(4, 8), more: rng.int(2, 9), n2: rng.int(3, 7), e2: rng.int(4, 9), people: rng.int(20, 45)}), x => {
       const a = x.n * x.e + x.more, b = x.n2 * x.e2;
-      return a !== b && a > x.people && Math.abs(b - x.people) <= 8 && b !== x.people && x.n !== x.e && x.n2 !== x.e2 && countBorrows(a, x.people) <= 1 && a - x.people <= 12;
+      return a !== b && a > x.people && x.n * x.e < x.people && Math.abs(b - x.people) <= 8 && b !== x.people && x.n !== x.e && x.n2 !== x.e2 && countBorrows(x.people, x.n * x.e) <= 1;
     });
     const a = v.n * v.e + v.more, b = v.n2 * v.e2, enough = b >= v.people, kid = rng.pick(KIDS);
     return {context: `${event}有 ${v.people} 人參加，每人要拿到 1 ${unit}${thing}。老師想了兩個準備方法。`, figure: {type: 'plans', plans: [{label: '甲', text: `${planText(v.n, v.e, pack, unit)}，再加 ${v.more} ${unit}`}, {label: '乙', text: planText(v.n2, v.e2, pack, unit)}]}, items: [
@@ -472,8 +473,8 @@ const T08 = [
         solution: [`${v.e} × ${v.n} ＝ ${v.n * v.e}`, `${v.n * v.e} ＋ ${v.more} ＝ ${a}`], mistake: `忘了再加的 ${v.more} ${unit}。`, work: 'small'})),
       part(choiceItem(`${kid}說：「用乙方法，每個人都拿得到。」說得對嗎？圈起來，再說明理由。`, ['對', '不對'], [enough ? 0 : 1], {explain: true, rubric: [{points: 2, desc: '算出或畫出乙方法的數量'}, {points: 1, desc: '和人數比較'}, {points: 2, desc: '判斷正確'}], accepts: '寫字、寫算式或畫圖都可以。沒寫總數，但圖或說明看得出夠不夠，也給數量的分數。',
         solution: [`${v.e2} × ${v.n2} ＝ ${b}`, `有 ${v.people} 人，${enough ? '夠，所以對' : '不夠，所以不對'}。`], mistake: `用${pack}數和人數比較。`, work: 'small'})),
-      part(numberItem(`用第一小題算出的總數想一想：甲方法每人發 1 ${unit}以後，還剩下幾${unit}？`, a - v.people, unit, {equation: true, rubric: [{points: 2, desc: '知道要從甲方法的總數減去人數'}, {points: 3, desc: '答案正確'}], accepts: `用前面算出的總數繼續算。${carried}`,
-        solution: [`${a} － ${v.people} ＝ ${a - v.people}`], mistake: '用乙方法的數量來減。', work: 'small'})),
+      part(numberItem(`甲方法如果只準備 ${v.n} ${pack}，忘了再加 ${v.more} ${unit}，每人發 1 ${unit}會少幾${unit}？`, v.people - v.n * v.e, unit, {equation: true, rubric: [{points: 2, desc: `算出 ${v.n} ${pack}的數量`}, {points: 3, desc: '算出和人數相差的數量'}], accepts: `用乘法、連加、畫圖或往上數都可以。${carryOn}`,
+        solution: [`${v.e} × ${v.n} ＝ ${v.n * v.e}`, `${v.people} － ${v.n * v.e} ＝ ${v.people - v.n * v.e}`], mistake: `用再加的 ${v.more} ${unit}當答案。`, work: 'small'})),
     ]};
   }),
 ];

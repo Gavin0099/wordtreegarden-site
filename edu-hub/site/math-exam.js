@@ -40,7 +40,7 @@ async function draw(next) {
   paper.className = 'math-paper';
   $('math-preview').replaceChildren(paper);
   const answers = part === 'answers';
-  const pages = await renderMathPaper(paper, answers ? exam : studentView(exam), {answers, unitNames: exam.config.units.map(unitName)});
+  const pages = await renderMathPaper(paper, answers ? exam : studentView(exam), {answers, unitNames: MATH_UNITS.filter(u => exam.config.units.includes(u.id)).map(u => u.name)});
   if (mine !== turn) return false;
   fit();
   say(`${answers ? '答案卷' : '學生卷'}共 ${pages} 頁。考卷編號 ${exam.examId}`);

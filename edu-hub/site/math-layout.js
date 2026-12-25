@@ -124,8 +124,7 @@ function header(data, answers, unitNames) {
   const count = data.blocks.reduce((n, b) => n + b.items.length, 0);
   return el('header', 'math-head', el('p', 'print-brand', '字樹花園 · 字樹學習園地 · wordtreegarden.com'), el('h2', '', `國小數學考卷${answers ? '　答案與評分' : ''}`),
     el('p', 'math-subtitle', `${GRADES[data.config.grade]}　${MODES[data.config.mode]}`), el('p', 'math-units', `範圍：${unitNames.join('、')}`),
-    ...(answers ? [el('p', 'math-note', '請和孩子的考卷分開列印。'),
-      el('p', 'math-note', '給分原則：算式、畫圖、數一數留下的記號和文字說明，一樣給分。每一步分開看：算對但答的位置抄錯，只扣抄錯的分數；算錯但有把結果寫到答的位置，仍給那一部分的分數。只有錯誤答案或空白，給 0 分。')] : [
+    ...(answers ? [el('p', 'math-note', '請和孩子的考卷分開列印。給分原則：算式、畫圖、數一數留下的記號和文字說明，一樣給分。每一步分開看。過程算對，只是答的位置抄錯：10 分的題目扣 2 分，5 分的題目扣 1 分。有「把結果寫在答的位置」這一項時，寫的是自己算出的結果就給分。只有錯誤答案或空白，給 0 分。')] : [
       el('p', 'math-fields', ...['班級', '座號', '姓名', '日期', '得分'].map(field)),
       el('p', 'math-note', `共 ${count} 小題，滿分 ${data.totalPoints} 分。應用題請寫出你的想法，算式、畫圖或文字都可以。`)]));
 }
@@ -137,13 +136,13 @@ function chunks(data, answers) {
     const group = data.blocks.filter(b => b.items.length && kindOf(data, b) === kind);
     const points = group.flatMap(b => b.items).reduce((n, item) => n + item.points, 0);
     const heading = el('h3', '', `${'一二三'[k]}、${SECTIONS[kind]}（每${kind === 'literacy' ? '小題' : '題'} ${group[0].items[0].points} 分，共 ${points} 分）`);
-    const make = answers ? answerItem : studentItem;
     if (kind !== 'literacy' && !answers) {
       for (let i = 0; i < group.length; i += 2) list.push({heading: i ? null : heading, nodes: () => [el('div', 'math-pair', ...group.slice(i, i + 2).map(b => el('div', '', figureFirst(studentItem(b.items[0]), b.figure))))]});
     } else for (const [i, block] of group.entries()) {
-      const many = block.items.length > 1, lead = () => answers ? null : many || block.context
+      if (answers) { block.items.forEach((item, n) => list.push({heading: i || n ? null : heading, nodes: () => [answerItem(item, block.items.length > 1 && n + 1)]})); continue; }
+      const many = block.items.length > 1, lead = () => many || block.context
         ? el('div', 'math-context', block.context ? el('p', '', block.context) : null, figure(block.figure)) : null;
-      const items = () => block.items.map((item, n) => many ? make(item, n + 1) : answers ? make(item) : figureFirst(make(item), block.figure));
+      const items = () => block.items.map((item, n) => many ? studentItem(item, n + 1) : figureFirst(studentItem(item), block.figure));
       list.push({heading: i ? null : heading, nodes: () => [lead(), ...items()].filter(Boolean), lead, split: many});
     }
   });
@@ -157,7 +156,7 @@ function kindOf(data, block) {
 // Share the free space of a page between the writing areas and the gaps.
 function fill(page) {
   const body = page.querySelector('.math-body');
-  for (let extra = 24; extra > 0; extra -= 1.5) {
+  for (let extra = 42; extra > 0; extra -= 1.5) {
     page.style.setProperty('--extra', `${extra}mm`);
     if (body.scrollHeight <= body.clientHeight) return;
   }
@@ -172,9 +171,12 @@ export async function renderMathPaper(container, data, options) {
   await document.fonts?.ready;
   container.classList.remove('math-compact');
   const pages = drawPages(container, data, options);
-  if (options.answers || pages <= 3) return pages;
-  // A long student paper gets smaller writing areas before it may use a fourth page.
+  if (pages <= (options.answers ? 2 : 3)) return pages;
+  // Tighter spacing (smaller writing areas on a student paper) is kept only when it saves a page.
   container.classList.add('math-compact');
+  const tight = drawPages(container, data, options);
+  if (tight < pages) return tight;
+  container.classList.remove('math-compact');
   return drawPages(container, data, options);
 }
 function drawPages(container, data, {answers = false, unitNames}) {

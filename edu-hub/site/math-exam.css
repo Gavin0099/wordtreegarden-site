@@ -49,6 +49,7 @@
 .math-space { padding-top:1mm; font-size:11pt; }
 .math-space-small { min-height:calc(9mm + var(--extra, 0mm)); }
 .math-space-large { min-height:calc(24mm + var(--extra, 0mm)); }
+.math-pick-coins { padding-bottom:calc(var(--extra, 0mm) * .7); }
 .math-compact .math-space-small { min-height:calc(4mm + var(--extra, 0mm)); }
 .math-compact .math-space-large { min-height:calc(13mm + var(--extra, 0mm)); }
 .math-compact .math-reason i { height:calc(7.5mm + var(--extra, 0mm) * .15); }
@@ -81,7 +82,9 @@
 .math-rows small { font-size:11pt; }
 .math-context:has(.math-figure-array) { display:flex; justify-content:space-between; align-items:center; gap:6mm; }
 .math-context { padding:1.5mm 4mm; border:.3mm solid #000; border-radius:1.5mm; }
-.math-answers { font-size:11pt; line-height:1.45; }
+.math-answers { font-size:10.5pt; line-height:1.38; }
+.math-compact .math-answers { line-height:1.28; }
+.math-compact .math-answers .math-chunk { padding-top:1mm; }
 .math-answer-prompt { color:#333; }
 .math-key { font-size:12.5pt; }
 .math-about { padding-top:2mm; border-top:.3mm solid #000; }
