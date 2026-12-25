@@ -2,17 +2,18 @@
 .ctx-sheet { color:#111; font-family:"DFKai-SB","BiauKai","BiauKaiTC","TW-Kai","標楷體","Kaiti TC","Noto Serif TC","PMingLiU",serif; }
 .ctx-page { page:ctx-a4; box-sizing:border-box; width:190mm; height:270mm; margin:0; padding:0; border:0; display:flex; flex-direction:column; break-after:page; background:white; }
 .ctx-page:last-child { break-after:auto; }
-.ctx-header { height:28mm; flex:none; }
-.ctx-exam-title { height:10mm; line-height:9mm; text-align:center; font-size:18pt; font-weight:bold; letter-spacing:.5pt; white-space:nowrap; overflow:hidden; }
+.ctx-header { height:32mm; flex:none; }
+.ctx-source { height:6mm; line-height:6mm; text-align:center; font-size:12pt; }
+.ctx-exam-title { height:9mm; line-height:9mm; text-align:center; font-size:18pt; font-weight:bold; letter-spacing:.5pt; white-space:nowrap; overflow:hidden; }
 .ctx-info { display:flex; align-items:flex-end; gap:4mm; height:10mm; font-size:12pt; }
 .ctx-field { display:flex; flex:1; align-items:flex-end; height:8mm; white-space:nowrap; }
 .ctx-field.ctx-wide { flex:1.7; }
 .ctx-field b { font-weight:normal; }
 .ctx-field i { flex:1; margin-left:1mm; border-bottom:1px solid #111; }
 .ctx-score { box-sizing:border-box; flex:none; width:30mm; height:10mm; padding-left:2mm; border:1.5px solid #111; line-height:9mm; }
-.ctx-instruction { height:8mm; line-height:9mm; font-size:11pt; }
+.ctx-instruction { height:7mm; line-height:8mm; font-size:11pt; }
 .ctx-footer { height:9mm; line-height:9mm; flex:none; text-align:center; font-size:10pt; }
-.ctx-body { writing-mode:vertical-rl; display:flex; flex:none; box-sizing:border-box; height:231.6mm; width:190mm; padding:0; border:1.5px solid #111; flex-direction:column; justify-content:flex-start; overflow:hidden; }
+.ctx-body { writing-mode:vertical-rl; display:flex; flex:none; box-sizing:border-box; height:227.6mm; width:190mm; padding:0; border:1.5px solid #111; flex-direction:column; justify-content:flex-start; overflow:hidden; }
 .ctx-column { position:relative; writing-mode:vertical-rl; display:flex; flex-direction:row; flex:none; height:100%; width:var(--ctx-w,16.6mm); }
 .ctx-column:not(:last-child)::after { content:''; position:absolute; top:0; bottom:0; left:0; border-left:1px solid #aaa; }
 .ctx-body-reading { writing-mode:horizontal-tb; }

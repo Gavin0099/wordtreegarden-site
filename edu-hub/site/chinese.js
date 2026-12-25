@@ -523,8 +523,7 @@ window.EduChinese = {
             tabDraft?.accepted(metadata);
             sourceStatus.textContent = metadata.kind === "extension" ? "已帶入所選詞語，請核對每個字的讀音。僅限本機使用。" : metadata.original ? "已帶入字樹主題練習字，請核對字音。" : "已帶入課本生字，這份內容僅限本機使用。";
             if (metadata.localPracticeNote) sourceStatus.textContent += ' ' + metadata.localPracticeNote;
-            if (!mobile.matches) input.focus({preventScroll:true});
-            input.scrollIntoView({block:"nearest"});
+            import('/lesson-ui.js').then(ui => ui.showGenerateStep($('#zh-generate'))).catch(() => input.scrollIntoView({block:"nearest"}));
             return true;
           }});
 
@@ -802,6 +801,8 @@ window.EduChinese = {
         page = 0;
         showPage();
         if (mobile.matches) preview.closest(".zh-preview")?.scrollIntoView({behavior:"smooth", block:"start"});
+        // Side by side on wide screens: keep the print button and the preview on screen together.
+        else $("#zh-print").scrollIntoView({block:"end"});
         const missing = [...new Set(characters)].filter(
           (char) =>
             !win.verifiedWorksheetStrokes(char),

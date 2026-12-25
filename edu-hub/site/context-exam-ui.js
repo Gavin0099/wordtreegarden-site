@@ -4,6 +4,7 @@ import {contextDraftKey, readLessonState, writeLessonState, onLessonScopeCheck} 
 import {validateContextExamSpec, buildContextExamSnapshot} from '/context-exam-contract.js';
 import {renderContextExamSheet} from '/context-exam-layout.js';
 import {contextExamSamples} from '/context-exam-samples.js';
+import {lessonSourceLabel} from '/lesson-ui.js';
 
 export function mountContextExam({loadReadings, phraseReadings, invalidate, editorScopeValid, getWords, getLessonCharacters, onGenerated, onLessonChange}) {
   const $ = id => document.getElementById(id), panel = $('context-exam-panel');
@@ -30,7 +31,7 @@ export function mountContextExam({loadReadings, phraseReadings, invalidate, edit
     </div>
     <details id="ctx-occurrence-editor" hidden><summary id="ctx-occurrence-summary">題項與注音</summary><div id="ctx-occurrences" role="region" aria-labelledby="ctx-occurrence-summary" tabindex="0"></div></details>
     <label for="ctx-mode">題型</label><select id="ctx-mode"><option value="writing">看注音寫國字</option><option value="zhuyin">看國字寫注音</option><option value="mixed">混合題型</option></select>
-    <label><input type="checkbox" id="ctx-body-zhuyin"> 其他字也加上注音</label>
+    <label><input type="checkbox" id="ctx-body-zhuyin" checked> 其他字也加上注音</label>
     <button type="button" id="ctx-generate">產生文章情境考卷</button><button type="button" id="ctx-confirm-partial" hidden></button>
     <p id="ctx-status" role="status" aria-live="polite"></p>
   </section>`;
@@ -123,7 +124,7 @@ export function mountContextExam({loadReadings, phraseReadings, invalidate, edit
     });
   }
   $('ctx-story-retry').addEventListener('click', loadLessonStories);
-  const payload = () => ({title:$('ctx-title').value, article:$('ctx-article').value, paragraphs:paragraphs(), targetsText:$('ctx-targets-input').value, occurrences:structuredClone(occurrences), mode:$('ctx-mode').value, bodyZhuyin:$('ctx-body-zhuyin').checked, sampleId:sample?.id || null, lessonStoryId:lessonStory?.id || restoredStoryId, id:savedId});
+  const payload = () => ({title:$('ctx-title').value, article:$('ctx-article').value, paragraphs:paragraphs(), targetsText:$('ctx-targets-input').value, occurrences:structuredClone(occurrences), mode:$('ctx-mode').value, bodyZhuyin:$('ctx-body-zhuyin').checked, bodyZhuyinChosen:true, sampleId:sample?.id || null, lessonStoryId:lessonStory?.id || restoredStoryId, id:savedId});
   function saveDraft() { if (initialized && scopeKey !== null && checkedLessonScope()?.value === owner) writeLessonState(contextDraftKey,payload(),owner); }
   function currentKey(scope) { if (!scope) return null; if (scope.mode === 'signed-in-local') return 'signed-in-local:' + scope.value; if (scope.value === null) return 'guest'; const identity=window.EduFamilyLearning?.selection?.(); return identity?.child ? 'child:' + JSON.stringify([identity.owner,identity.family,identity.child]) : null; }
   const storageKey = () => 'edu-context-exam-saved-v1:' + scopeKey;
@@ -147,14 +148,15 @@ export function mountContextExam({loadReadings, phraseReadings, invalidate, edit
     }
     $('ctx-targets-input').value = data.targetsText;
     $('ctx-mode').value = ['writing','zhuyin','mixed'].includes(data.mode) ? data.mode : 'writing';
-    $('ctx-body-zhuyin').checked = !!data.bodyZhuyin;
+    // Drafts from when this was off by default did not record a choice.
+    $('ctx-body-zhuyin').checked = !!data.bodyZhuyin || !data.bodyZhuyinChosen;
     sample = contextExamSamples.find(x => x.id === data.sampleId) || null;
     savedId = data.id || null;
     occurrences = data.occurrences;
     scan();
     sourceLabel();
   }
-  function clearEditor() { $('ctx-confirm-partial').hidden=true; $('ctx-confirm-partial').textContent=''; pendingGenerate=false; lessonMeta=null; lessonStory=null; restoredStoryId=null; articleEditedBeforeStories=false; lessonItems=null; $('ctx-use-lesson-story').hidden=true; $('ctx-title').value=''; $('ctx-article').value=''; $('ctx-targets-input').value=''; $('ctx-mode').value='writing'; $('ctx-body-zhuyin').checked=false; sample=null; savedId=null; occurrences=[]; lastTargets=[]; scan(); sourceLabel(); onLessonChange?.(false); revision++; snapshot=null; invalidate(); }
+  function clearEditor() { $('ctx-confirm-partial').hidden=true; $('ctx-confirm-partial').textContent=''; pendingGenerate=false; lessonMeta=null; lessonStory=null; restoredStoryId=null; articleEditedBeforeStories=false; lessonItems=null; $('ctx-use-lesson-story').hidden=true; $('ctx-title').value=''; $('ctx-article').value=''; $('ctx-targets-input').value=''; $('ctx-mode').value='writing'; $('ctx-body-zhuyin').checked=true; sample=null; savedId=null; occurrences=[]; lastTargets=[]; scan(); sourceLabel(); onLessonChange?.(false); revision++; snapshot=null; invalidate(); }
   function showSaved() { const root=$('ctx-saved-list'); root.replaceChildren(); root.hidden=scopeKey===null; $('ctx-save-article').disabled=$('ctx-save-copy').disabled=scopeKey===null; if(scopeKey===null) return; const rowKey=scopeKey; for(const item of records()) { const row=document.createElement('div'), open=document.createElement('button'), del=document.createElement('button'); open.type=del.type='button'; open.textContent=item.title || '未命名文章'; del.textContent='刪除'; open.addEventListener('click',()=>{if(!row.isConnected||scopeKey!==rowKey||!validScope())return; loadState(item); dirty();}); del.addEventListener('click',()=>{if(!row.isConnected||scopeKey!==rowKey||!validScope())return; try { localStorage.setItem(storageKey(),JSON.stringify(records().filter(x=>x.id!==item.id))); if(savedId===item.id) savedId=null; showSaved(); saveDraft(); } catch {} }); row.append(open,del); root.append(row); } }
   function validScope() {
     if (!editorScopeValid()) {
@@ -359,7 +361,7 @@ export function mountContextExam({loadReadings, phraseReadings, invalidate, edit
   function applyTargets(items){$('ctx-targets-input').value=items.join('、');dirty();scan();}
   const currentSnapshot = () => snapshot && snapshot.revision === revision && checkToolScope(snapshotToken).status === 'valid';
   const blocked = reason => window.wtgToolStep?.('generate_blocked', reason);
-  function render(role='child') {if(!validScope() || !currentSnapshot()) return; $('child').setAttribute('aria-pressed',String(role==='child'));$('answers').setAttribute('aria-pressed',String(role==='answers'));const sheets=snapshot.parts.map(part=>renderContextExamSheet(part.sheet,{title:part.title,onePage:part.onePage,readings:part.readings,role:role==='child'?'student':'answers',showBodyZhuyin:$('ctx-body-zhuyin').checked,bodyReadings:Object.fromEntries(Array.from(new Set(paragraphs().join(''))).map(c=>[c,readings(c)]).filter(([,r])=>r.length===1).map(([c,r])=>[c,r[0]]))}));
+  function render(role='child') {if(!validScope() || !currentSnapshot()) return; $('child').setAttribute('aria-pressed',String(role==='child'));$('answers').setAttribute('aria-pressed',String(role==='answers'));const sheets=snapshot.parts.map(part=>renderContextExamSheet(part.sheet,{title:part.title,onePage:part.onePage,source:part.source,readings:part.readings,role:role==='child'?'student':'answers',showBodyZhuyin:$('ctx-body-zhuyin').checked,bodyReadings:Object.fromEntries(Array.from(new Set(paragraphs().join(''))).map(c=>[c,readings(c)]).filter(([,r])=>r.length===1).map(([c,r])=>[c,r[0]]))}));
     const root=sheets[0]; for (const sheet of sheets.slice(1)) root.append(...sheet.children);
     const footers=[...root.querySelectorAll('.ctx-footer')]; footers.forEach((footer,i)=>{ footer.firstChild.data=`字樹花園 · ${i+1} / ${footers.length}`; });
     $('pages').replaceChildren(root);
@@ -384,7 +386,7 @@ export function mountContextExam({loadReadings, phraseReadings, invalidate, edit
     const gradeBand=sample?.gradeBand || (lessonStory ? (lessonStory.grade<=2?'low':lessonStory.grade<=4?'middle':'high') : 'middle'), all=paragraphs();
     const parts=(lessonStory?.parts || [{story:lessonStory,from:0,to:all.length}]).map(({story,from,to})=>{
       const title=lessonStory?.parts ? story.title : $('ctx-title').value.trim();
-      return {title:story ? `第 ${story.lessonNumber} 課　${title}` : title, onePage:!!story,
+      return {title:story ? `第 ${story.lessonNumber} 課　${title}` : title, onePage:!!story, source:story ? lessonSourceLabel(story) : '',
         lessonLabel:story ? `${story.publisher} ${story.grade}年級第${story.lessonNumber}課` : title || '文章情境',
         readings:story?.readings || null, spec:{version:1,id:story?.id || 'custom-context',title,gradeBand,source:(sample || story)?'original-sample':'user-pasted',paragraphs:all.slice(from,to),
           targets:selected.filter(o=>o.paragraphIndex>=from && o.paragraphIndex<to).map((o,i)=>({id:`target-${i}`,paragraphIndex:o.paragraphIndex-from,start:o.start,length:o.text.length,text:o.text,readings:o.readings,promptType:'mixed'}))}};
@@ -392,7 +394,10 @@ export function mountContextExam({loadReadings, phraseReadings, invalidate, edit
     if(!parts.length || !parts.every(part=>validateContextExamSpec(part.spec).valid)){blocked('invalid_input'); $('ctx-status').textContent='請填寫標題、文章並選擇至少一個有效題項。';return;}
     snapshotToken = captureToolScope();
     if (!snapshotToken) { blocked('other'); return; }
-    $('ctx-confirm-partial').hidden=true; snapshot={revision,parts:parts.map(({spec,...part})=>({...part,sheet:buildContextExamSnapshot(spec,$('ctx-mode').value,1,{revision,showBodyZhuyin:$('ctx-body-zhuyin').checked})}))};lastTargets=parts.flatMap(part=>part.spec.targets.map(t=>({text:t.text,readings:[...t.readings],lessonLabel:part.lessonLabel})));render();$('ctx-occurrence-editor').open=false;for(const id of ['child','answers','print']) $(id).disabled=false;$('ctx-occurrence-editor').open=false;$('ctx-status').dataset.tone='success';$('ctx-status').textContent='已產生，請核對讀音後列印。'; onGenerated?.();
+    $('ctx-confirm-partial').hidden=true; snapshot={revision,parts:parts.map(({spec,...part})=>({...part,sheet:buildContextExamSnapshot(spec,$('ctx-mode').value,1,{revision,showBodyZhuyin:$('ctx-body-zhuyin').checked})}))};lastTargets=parts.flatMap(part=>part.spec.targets.map(t=>({text:t.text,readings:[...t.readings],lessonLabel:part.lessonLabel})));render();$('ctx-occurrence-editor').open=false;for(const id of ['child','answers','print']) $(id).disabled=false;$('ctx-occurrence-editor').open=false;$('ctx-status').dataset.tone='success';
+    // Only built-in stories carry readings chosen for the context; other articles leave these blank.
+    const blank=$('ctx-body-zhuyin').checked ? new Set([...$('pages').querySelectorAll('.ctx-text')].filter(e=>/^\p{Script=Han}/u.test(e.textContent) && !e.querySelector('.ctx-body-reading')).map(e=>e.textContent)) : [];
+    $('ctx-status').textContent='已產生，請核對讀音後列印。'+(blank.size ? `另有 ${blank.size} 個字有多種讀音，沒有自動標注音：${[...blank].slice(0,12).join('、')}${blank.size>12?'等':''}。` : ''); onGenerated?.();
   }
   $('ctx-generate').addEventListener('click',()=>runGenerate());
   $('ctx-confirm-partial').addEventListener('click',()=>runGenerate(true));

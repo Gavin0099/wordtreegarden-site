@@ -50,6 +50,18 @@ try:
 
         choose(7)
         expect(page.locator('#words')).to_have_value(re.compile('胖'))
+        # Applying a lesson shows the generate button; generating shows the paper.
+        expect(page.locator('#generate')).to_be_focused()
+        expect(page.locator('#generate')).to_be_in_viewport(ratio=1)
+        page.locator('#generate').click()
+        expect(page.locator('.sheet-source').first).to_have_text('康軒版　二年級上學期　第 7 課')
+        expect(page.locator('#pages .sheet h2').first).to_be_in_viewport()
+        page.locator('#words').fill('蘋果 ㄆㄧㄥˊ ㄍㄨㄛˇ')
+        page.locator('#generate').click()
+        expect(page.locator('#pages .sheet')).to_have_count(1)
+        expect(page.locator('.sheet-source')).to_have_count(0)
+        choose(7)
+        expect(page.locator('#words')).to_have_value(re.compile('胖'))
         page.locator('[data-exam-mode=context]').click()
         expect(page.locator('#ctx-source')).to_contain_text('第 7 課')
         page.locator('#ctx-generate').click()
@@ -75,8 +87,8 @@ try:
         expect(page.locator('.ctx-page')).to_have_count(3)
         assert all('答案卷' in t for t in pdf_pages(page, tmp, 'multi-answers.pdf'))
 
-        page.locator('#ctx-body-zhuyin').check()
-        page.locator('#ctx-generate').click()
+        expect(page.locator('#ctx-body-zhuyin')).to_be_checked()
+        expect(page.locator('.ctx-source').nth(2)).to_have_text('康軒版　二年級上學期')
         missing = page.evaluate(r"() => [...document.querySelectorAll('.ctx-text')].filter(e => /^\p{Script=Han}/u.test(e.textContent) && !e.querySelector('.ctx-body-reading')).map(e => e.textContent)")
         assert not missing, missing
         pdf_pages(page, tmp, 'multi-zhuyin.pdf')
