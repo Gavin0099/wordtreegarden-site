@@ -1,17 +1,20 @@
-"""Math exam page: A4 pages, answer separation, reprint, settings, phones, in-app browsers, not listed.
+"""Math exam page: 12 textbook choices, A4 pages, answer separation, printing, phones, in-app browsers, not listed.
 
-Usage: python tests/math_exam_e2e.py <hub directory> chrome|msedge|chromium [--out directory]
+Usage: python tests/math_exam_e2e.py <hub directory> chrome|msedge|chromium [--group controls|papers|units|phones] [--out directory]
+Without --group every group runs. The groups are independent, so they can run at the same time.
 """
-import argparse, functools, http.server, json, re, tempfile, threading, unicodedata
+import argparse, functools, http.server, re, tempfile, threading, unicodedata
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 from pypdf import PdfReader
 
+GROUPS = ('controls', 'papers', 'units', 'phones')
 parser = argparse.ArgumentParser()
-parser.add_argument('hub'); parser.add_argument('channel'); parser.add_argument('--out')
+parser.add_argument('hub'); parser.add_argument('channel'); parser.add_argument('--group', choices=GROUPS); parser.add_argument('--out')
 args = parser.parse_args()
 HUB = Path(args.hub).resolve()
 OUT = Path(args.out or tempfile.mkdtemp()).resolve(); OUT.mkdir(parents=True, exist_ok=True)
+BOOKS = [(p, g, s) for p in ('kang-xuan', 'nan-yi', 'han-lin') for g in (1, 2) for s in (1, 2)]
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -33,9 +36,10 @@ LAYOUT = """() => {
     parts.forEach(([a, x], i) => parts.slice(i + 1).forEach(([b, y]) => {
       if (!a.contains(b) && Math.min(x.right, y.right) - Math.max(x.left, y.left) > 1 && Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > 1) bad.push([n, 'overlap', a.textContent.slice(0, 20), b.textContent.slice(0, 20)]);
     }));
-    for (const item of page.querySelectorAll('.math-item-body')) {
-      const r = item.getBoundingClientRect();
-      for (const child of item.querySelectorAll('svg, span, p')) { const c = child.getBoundingClientRect(); if (c.right > r.right + 1.5) bad.push([n, 'wide', item.textContent.slice(0, 30)]); }
+    for (const item of page.querySelectorAll('.math-item-body, .math-context')) {
+      const r = item.getBoundingClientRect(), rows = [...item.children].map(e => e.getBoundingClientRect());
+      for (const child of item.querySelectorAll('svg, span, p, table')) { const c = child.getBoundingClientRect(); if (c.right > r.right + 1.5 || c.bottom > r.bottom + 1.5) bad.push([n, 'wide', item.textContent.slice(0, 30)]); }
+      rows.forEach((a, i) => { if (i && a.top < rows[i - 1].bottom - 1) bad.push([n, 'rows', item.textContent.slice(0, 30)]); });
     }
   });
   return bad;
@@ -43,113 +47,139 @@ LAYOUT = """() => {
 ANSWER_WORDS = ['答案：', '答案與評分', '給分', '想法：', '也算對', '常見錯誤', '考卷種子', '學習內容']
 
 
-def choose(page, grade, mode, units=None):
-    page.locator(f'input[name=math-grade][value="{grade}"]').check()
-    page.locator(f'input[name=math-mode][value={mode}]').check()
-    if units is None:
-        page.locator('#math-all').click()
-    else:
-        for box in page.locator('#math-units input').all():
-            box.set_checked(box.get_attribute('value') in units)
+def pick(page, name, value): page.locator(f'input[name=math-{name}][value="{value}"]').check()
+
+
+def choose(page, book, scope='final', count=20, level='mixed', units=None):
+    for name, value in zip(('publisher', 'grade', 'semester'), book): pick(page, name, value)
+    pick(page, 'range', scope); pick(page, 'count', count); pick(page, 'level', level)
+    if units is not None:
+        for box in page.locator('#math-units input').all(): box.set_checked(box.get_attribute('value') in units)
 
 
 def make(page):
     page.locator('#math-generate').click()
-    expect(page.locator('#math-status')).to_contain_text('共')
-    expect(page.locator('.math-foot').last).to_contain_text('頁')
+    expect(page.locator('#math-status')).to_contain_text('學生卷共', timeout=20000)
 
 
 def show(page, part):
     page.locator(f'#math-{part}').click()
-    expect(page.locator('#math-status')).to_contain_text('答案卷共' if part == 'answers' else '學生卷共')
+    expect(page.locator('#math-status')).to_contain_text('答案卷共' if part == 'answers' else '學生卷共', timeout=20000)
 
 
-with sync_playwright() as p:
-    browser = p.chromium.launch(**({} if args.channel == 'chromium' else {'channel': args.channel}))
-    context = browser.new_context(viewport={'width': 1360, 'height': 900})
-    context.add_init_script('window.printed = 0; window.print = () => { window.printed++; };')
-    page = context.new_page()
-    errors, outside = [], []
-    page.on('pageerror', lambda e: errors.append(str(e)))
-    page.on('console', lambda m: errors.append(m.text) if m.type == 'error' and 'Content Security' in m.text else None)
-    page.on('request', lambda r: None if r.url.startswith(URL.split('/tools')[0]) or r.url.startswith(('data:', 'blob:')) else outside.append(r.url))
-    page.goto(URL, wait_until='networkidle')
+def check(page, part, where):
+    bad = page.evaluate(LAYOUT); assert not bad, (where, part, bad[:5])
+    html = page.locator('.math-paper').inner_html(); assert 'undefined' not in html and 'NaN' not in html, where
+    if part == 'answers':
+        assert '常見錯誤' in html, where
+        return
+    assert not [w for w in ANSWER_WORDS if w in html], (where, 'answer text on the student paper')
+    labels = page.locator('.math-paper [aria-label]').evaluate_all('list => list.map(e => e.getAttribute("aria-label"))')
+    assert not [x for x in labels if re.search(r'\d|undefined', x)], (where, labels)
+
+
+def controls(page, _):
     assert 'noindex' in page.locator('meta[name=robots]').get_attribute('content')
-
-    # Nothing chosen, then a range that is too small, then the suggested units.
-    page.locator('#math-generate').click()
-    expect(page.locator('#math-status')).to_contain_text('請先勾選')
-    choose(page, 1, 'unit', ['g1-money']); page.locator('#math-generate').click()
-    expect(page.locator('#math-status')).to_contain_text('題目還不夠')
-    expect(page.locator('#math-status')).to_contain_text('100 以內的數')
+    page.locator('#math-generate').click(); expect(page.locator('#math-status')).to_contain_text('請先勾選')
     expect(page.locator('#math-result')).to_be_hidden()
-
-    report = []
-    for grade in (1, 2):
-        for mode in ('unit', 'mixed'):
-            choose(page, grade, mode)
-            for sample in range(4):
-                make(page)
-                for part in ('student', 'answers'):
-                    show(page, part)
-                    bad = page.evaluate(LAYOUT); assert not bad, (grade, mode, part, bad[:5])
-                    assert not (page.locator('.math-paper').inner_html().count('undefined'))
-                    count = page.locator('.math-page').count(); assert count <= (3 if part == 'student' else 5), (grade, mode, part, count)
-                    if part == 'student':
-                        html = page.locator('.math-paper').inner_html()
-                        assert not [w for w in ANSWER_WORDS if w in html], 'answer text on the student paper'
-                        labels = page.locator('.math-paper [aria-label]').evaluate_all('list => list.map(e => e.getAttribute("aria-label"))')
-                        assert not [x for x in labels if re.search(r'\d', x)], labels
-                        smallest = page.locator('.math-prompt').first.evaluate('e => parseFloat(getComputedStyle(e).fontSize)'); assert smallest >= 18.6, smallest
-                    if sample: continue
-                    path = OUT / f'math-g{grade}-{mode}-{part}.pdf'
-                    page.pdf(path=path, prefer_css_page_size=True, print_background=False)
-                    pdf = PdfReader(path)
-                    # Chrome writes some characters as look-alike radicals; NFKC restores them.
-                    text = re.sub(r'\s+', '', unicodedata.normalize('NFKC', ''.join(x.extract_text() for x in pdf.pages)))
-                    words = [unicodedata.normalize('NFKC', w) for w in ANSWER_WORDS]
-                    assert len(pdf.pages) == count, (path.name, len(pdf.pages), count)
-                    assert all(abs(float(x.mediabox.width) - 595) < 2 and abs(float(x.mediabox.height) - 842) < 2 for x in pdf.pages)
-                    assert (not any(w in text for w in words)) if part == 'student' else all(w in text for w in words)
-                    report.append((path.name, count))
-    print('PAPERS PASS', report, flush=True)
+    seen = set()
+    for book in BOOKS:
+        choose(page, book, 'midterm')
+        boxes, marked = page.locator('#math-units input'), page.locator('#math-units input:checked'); total = boxes.count()
+        assert total >= 9 and marked.count() == (total + 1) // 2, (book, total)
+        assert all(v.startswith(f'{book[2]}-') for v in boxes.evaluate_all('l => l.map(e => e.value)')), book
+        pick(page, 'range', 'final'); assert marked.count() == total
+        seen.add(page.locator('#math-units').inner_text())
+        pick(page, 'range', 'custom'); assert marked.count() == 0 and boxes.count() > total
+        pick(page, 'range', 'unit'); assert marked.count() == 0 and boxes.count() == total
+    assert len(seen) == 12, 'every textbook shows its own unit list'
+    choose(page, BOOKS[8], 'final', 10, 'hard')
+    for word in ('翰林', '一年級', '上學期', '挑戰', '10 題'): expect(page.locator('#math-settings')).to_contain_text(word)
 
     # Printing keeps the paper, a new paper changes it, a changed setting blocks printing.
-    show(page, 'student'); before = page.locator('.math-paper').inner_text()
+    make(page); before = page.locator('.math-paper').inner_text()
     page.locator('#math-print-answers').click(); page.wait_for_function('window.printed === 1')
     assert '常見錯誤' in page.locator('.math-paper').inner_text()
     page.locator('#math-print-student').click(); page.wait_for_function('window.printed === 2')
     assert page.locator('.math-paper').inner_text() == before
     page.locator('#math-again').click(); page.wait_for_function('text => document.querySelector(".math-foot")?.innerText && document.querySelector(".math-paper").innerText !== text', arg=before)
-    page.locator('#math-units input').first.uncheck()
-    expect(page.locator('.math-page')).to_have_count(0); expect(page.locator('#math-print-student')).to_be_disabled()
-    page.locator('input[name=math-grade][value="1"]').check(); expect(page.locator('#math-units input:checked')).to_have_count(0)
+    expect(page.locator('#math-status')).to_contain_text('學生卷共')
+    for change in (lambda: page.locator('#math-units input').first.uncheck(), lambda: pick(page, 'level', 'easy'), lambda: pick(page, 'count', 20), lambda: pick(page, 'publisher', 'nan-yi'), lambda: pick(page, 'semester', 2), lambda: pick(page, 'grade', 2)):
+        change(); expect(page.locator('.math-page')).to_have_count(0); expect(page.locator('#math-print-student')).to_be_disabled(); make(page)
     assert page.evaluate('Object.keys(localStorage).filter(k => /math/i.test(k)).length + (document.cookie.includes("math") ? 1 : 0)') == 0
-    assert not errors, errors
-    assert not outside, outside
-    print('CONTROLS PASS', flush=True)
+    for name in ('sitemap.xml', 'llms.txt', 'resources.json', 'index.html', 'resources/index.html'):
+        path = HUB / name
+        if path.exists(): assert 'math-exam' not in path.read_text(encoding='utf-8'), name
 
+
+def papers(page, _):
+    levels, report = ('mixed', 'easy', 'medium', 'hard'), []
+    for i, book in enumerate(BOOKS):
+        for k, count in enumerate((10, 20, 30, 40)):
+            choose(page, book, 'midterm' if k % 2 else 'final', count, levels[(i + k) % 4]); make(page)
+            for part in ('student', 'answers'):
+                show(page, part); check(page, part, (book, count))
+                pages = page.locator('.math-page').count()
+                if part == 'student':
+                    assert page.locator('.math-item').count() == count
+                    smallest = page.locator('.math-prompt').first.evaluate('e => parseFloat(getComputedStyle(e).fontSize)'); assert smallest >= 18.6, smallest
+                if k != i % 4: continue
+                path = OUT / f'{"-".join(map(str, book))}-{count}-{part}.pdf'
+                page.pdf(path=path, prefer_css_page_size=True, print_background=False)
+                pdf = PdfReader(path)
+                # Chrome writes some characters as look-alike radicals; NFKC restores them.
+                text = re.sub(r'\s+', '', unicodedata.normalize('NFKC', ''.join(x.extract_text() for x in pdf.pages)))
+                words = [unicodedata.normalize('NFKC', w) for w in ANSWER_WORDS]
+                assert len(pdf.pages) == pages, (path.name, len(pdf.pages), pages)
+                assert all(abs(float(x.mediabox.width) - 595) < 2 and abs(float(x.mediabox.height) - 842) < 2 for x in pdf.pages)
+                assert (not any(w in text for w in words)) if part == 'student' else all(w in text for w in words), path.name
+                report.append((path.stem, pages))
+    print(report, flush=True)
+
+
+def units(page, _):
+    # Every unit alone, so every figure is measured on a real page.
+    done = 0
+    for book in BOOKS:
+        choose(page, book, 'unit', 10); ids = page.locator('#math-units input').evaluate_all('l => l.map(e => e.value)')
+        for i, unit in enumerate(ids):
+            choose(page, book, 'unit', 20 if i % 2 else 10, 'mixed', [unit]); make(page); check(page, 'student', (book, unit))
+            show(page, 'answers'); check(page, 'answers', (book, unit)); done += 1
+    print('units', done, flush=True)
+
+
+def phones(page, browser):
     for width in (360, 390):
-        page.set_viewport_size({'width': width, 'height': 800}); choose(page, 2, 'mixed'); make(page)
+        page.set_viewport_size({'width': width, 'height': 800}); choose(page, BOOKS[3], 'final', 20); make(page)
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), width
         assert page.locator('.math-page').first.evaluate('e => e.getBoundingClientRect().width <= innerWidth'), width
-        assert not page.evaluate(LAYOUT)
-        phone = OUT / f'phone-{width}.pdf'; page.pdf(path=phone, prefer_css_page_size=True)
-        assert len(PdfReader(phone).pages) == page.locator('.math-page').count()
-    context.close()
-
+        assert page.locator('.math-controls label, .math-controls button').evaluate_all('l => l.every(e => !e.offsetHeight || e.offsetHeight >= 44)'), width
+        check(page, 'student', width)
+        path = OUT / f'phone-{width}.pdf'; page.pdf(path=path, prefer_css_page_size=True)
+        assert len(PdfReader(path).pages) == page.locator('.math-page').count()
     for name, agent in {'LINE': ' Line/14.0.0', 'Facebook': ' [FBAN/FB4A;FBAV/480.0.0.0;]'}.items():
         phone = browser.new_context(viewport={'width': 390, 'height': 800}, is_mobile=True, has_touch=True,
                                     user_agent='Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/126.0 Mobile Safari/537.36' + agent)
         phone.add_init_script('window.printed = 0; window.print = () => { window.printed++; };')
-        tab = phone.new_page(); tab.goto(URL, wait_until='networkidle'); choose(tab, 1, 'unit'); make(tab)
+        tab = phone.new_page(); tab.goto(URL, wait_until='networkidle'); choose(tab, BOOKS[0], 'final', 10); make(tab)
         tab.locator('#math-print-student').click(); tab.wait_for_timeout(300)
         assert tab.evaluate('window.printed') == 0, name
         assert re.search('瀏覽器', tab.locator('body').inner_text()), name
         phone.close()
-    browser.close()
 
-for name in ('sitemap.xml', 'llms.txt', 'resources.json', 'index.html', 'resources/index.html'):
-    path = HUB / name
-    if path.exists(): assert 'math-exam' not in path.read_text(encoding='utf-8'), name
-print('PHONES, IN-APP BROWSERS AND LISTING PASS')
+
+with sync_playwright() as p:
+    browser = p.chromium.launch(**({} if args.channel == 'chromium' else {'channel': args.channel}))
+    for group in [args.group] if args.group else GROUPS:
+        context = browser.new_context(viewport={'width': 1360, 'height': 900})
+        context.add_init_script('window.printed = 0; window.print = () => { window.printed++; };')
+        page = context.new_page(); errors, outside = [], []
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        page.on('console', lambda m: errors.append(m.text) if m.type == 'error' and 'Content Security' in m.text else None)
+        page.on('request', lambda r: None if r.url.startswith(URL.split('/tools')[0]) or r.url.startswith(('data:', 'blob:')) else outside.append(r.url))
+        page.goto(URL, wait_until='networkidle')
+        globals()[group](page, browser)
+        assert not errors, errors
+        assert not outside, outside
+        context.close(); print(group.upper(), 'PASS', flush=True)
+    browser.close()

@@ -14,27 +14,34 @@
     <main id="main" class="math-exam">
       <header class="math-intro">
         <h1>數學素養考卷</h1>
-        <p>選好年級和學過的單元，就能產生一份 A4 考卷和答案卷。題目由字樹花園原創，不是出版社或官方考卷，目前只有下面列出的單元。</p>
+        <p>題目由字樹花園原創，單元順序參考各校公開的 115 學年度課程計畫，與出版社無關、未經出版社審訂；題目待教師審閱。</p>
       </header>
       <div class="math-layout">
         <section class="math-controls wtg-card" aria-label="考卷設定">
+          <fieldset><legend>1. 教材版本</legend><div id="math-publishers" class="math-choice-row"></div></fieldset>
           <fieldset>
-            <legend>1. 年級</legend>
+            <legend>2. 年級</legend>
             <div class="math-choice-row">
               <label><input type="radio" name="math-grade" value="1" checked>一年級</label>
               <label><input type="radio" name="math-grade" value="2">二年級</label>
             </div>
           </fieldset>
           <fieldset>
-            <legend>2. 已經學過的單元</legend>
-            <div id="math-units"></div>
-            <button type="button" id="math-all" class="wtg-action">這個年級的單元都學過了</button>
+            <legend>3. 學期</legend>
+            <div class="math-choice-row"><label><input type="radio" name="math-semester" value="1">上學期</label><label><input type="radio" name="math-semester" value="2">下學期</label></div>
           </fieldset>
           <fieldset>
-            <legend>3. 考卷種類</legend>
-            <label><input type="radio" name="math-mode" value="unit" checked><span><b>單元考卷</b><small>以基礎題為主，加一組素養題，共 11 小題。</small></span></label>
-            <label><input type="radio" name="math-mode" value="mixed"><span><b>綜合複習</b><small>基礎題較少，有兩組素養題，共 13 小題。</small></span></label>
+            <legend>4. 出卷範圍</legend>
+            <label><input type="radio" name="math-range" value="unit" checked>單元練習</label>
+            <label><input type="radio" name="math-range" value="midterm">期中複習</label>
+            <small>各校範圍不同，請依學校通知調整</small>
+            <label><input type="radio" name="math-range" value="final">期末複習</label>
+            <label><input type="radio" name="math-range" value="custom">自訂範圍</label>
+            <div id="math-units"></div>
           </fieldset>
+          <fieldset><legend>5. 難度</legend><div id="math-levels" class="math-choice-row"></div><small>改變的是題型比例，數字範圍一樣</small><small id="math-ratio"></small></fieldset>
+          <fieldset><legend>6. 題數</legend><div id="math-counts" class="math-choice-row"></div></fieldset>
+          <p id="math-settings" aria-live="polite"></p>
           <button type="button" id="math-generate" class="wtg-action wtg-primary" disabled>產生考卷</button>
           <p id="math-status" role="status"></p>
           <noscript><p>請啟用 JavaScript 以產生考卷。</p></noscript>

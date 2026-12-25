@@ -1,6 +1,6 @@
-import {MATH_UNITS} from './math-templates.js';
-import {generateMathExam, newMathSeed, studentView} from './math-engine.js';
-import {renderMathPaper} from './math-layout.js';
+import {MATH_PUBLISHERS, mathUnits} from './math-textbooks.js';
+import {generateMathExam, newMathSeed, studentView, MATH_LEVELS, MATH_COUNTS} from './math-engine.js';
+import {renderMathPaper, scopeText} from './math-layout.js';
 import {showPreview} from './lesson-ui.js';
 
 const $ = id => document.getElementById(id);
@@ -8,8 +8,7 @@ const PAGE_WIDTH = 210 * 96 / 25.4;
 let exam = null, part = 'student', turn = 0;
 
 const checked = name => document.querySelector(`input[name=${name}]:checked`).value;
-const unitName = id => MATH_UNITS.find(u => u.id === id).name;
-const config = () => ({grade: Number(checked('math-grade')), mode: checked('math-mode'), units: [...document.querySelectorAll('#math-units input:checked')].map(i => i.value)});
+const config = () => ({publisher: checked('math-publisher'), grade: Number(checked('math-grade')), level: checked('math-level'), count: Number(checked('math-count')), units: [...document.querySelectorAll('#math-units input:checked')].map(i => i.value)});
 
 function say(text, error = false) {
   $('math-status').textContent = text;
@@ -40,7 +39,7 @@ async function draw(next) {
   paper.className = 'math-paper';
   $('math-preview').replaceChildren(paper);
   const answers = part === 'answers';
-  const pages = await renderMathPaper(paper, answers ? exam : studentView(exam), {answers, unitNames: MATH_UNITS.filter(u => exam.config.units.includes(u.id)).map(u => u.name)});
+  const pages = await renderMathPaper(paper, answers ? exam : studentView(exam), {answers, unitNames: mathUnits(exam.config.publisher, exam.config.grade).filter(u => exam.config.units.includes(u.id)).map(u => u.title)});
   if (mine !== turn) return false;
   fit();
   say(`${answers ? '答案卷' : '學生卷'}共 ${pages} 頁。考卷編號 ${exam.examId}`);
@@ -54,30 +53,45 @@ async function generate() {
   } catch (error) {
     if (error.code === 'NO_UNITS') return say('請先勾選孩子已經學過的單元。', true);
     if (error.code !== 'NOT_ENOUGH') throw error;
-    const need = error.missing.needUnits.map(id => `「${unitName(id)}」`).join('和');
-    return say(`只用這些單元，題目還不夠出一份考卷。請確認孩子學過${need}，再一起勾選。`, true);
+    return say(`這個範圍目前最多可以出 ${error.maxCount} 題，請多選幾個單元或減少題數。`, true);
   }
   setReady(true);
   if (await draw('student')) showPreview($('math-result'));
 }
 function showUnits() {
-  const grade = Number(checked('math-grade'));
-  $('math-units').replaceChildren(...MATH_UNITS.filter(u => u.grade === grade).map(unit => {
+  const units = mathUnits(checked('math-publisher'), Number(checked('math-grade'))), semester = Number(checked('math-semester')), scope = checked('math-range');
+  const selected = units.filter(u => u.semester === semester);
+  $('math-units').replaceChildren(...units.filter(u => scope === 'custom' || u.semester === semester).map(unit => {
     const label = document.createElement('label'), box = document.createElement('input');
-    box.type = 'checkbox'; box.value = unit.id; label.append(box, unit.name);
+    box.type = 'checkbox'; box.value = unit.id;
+    box.checked = scope === 'final' || (scope === 'midterm' && selected.indexOf(unit) < Math.ceil(selected.length / 2));
+    label.append(box, `${scope === 'custom' ? unit.semester === 1 ? '上學期 ' : '下學期 ' : ''}第 ${unit.number} 單元：${unit.title}`);
     return label;
   }));
+  update();
+}
+function update() {
   clearPaper();
+  const c = config(), name = MATH_PUBLISHERS.find(p => p.id === c.publisher).name;
+  const unitText = c.units.length ? scopeText(c.units) : '還沒選單元';
+  $('math-settings').textContent = `${name}・${c.grade === 1 ? '一' : '二'}年級｜${unitText}｜${MATH_LEVELS[c.level].name}難度｜${c.count} 題`;
+  $('math-ratio').textContent = `基礎／應用／資料／推理：${MATH_LEVELS[c.level].mix.join('：')}`;
+}
+function radio(container, name, entries, initial) {
+  $(container).replaceChildren(...entries.map(([value, label]) => { const l = document.createElement('label'), i = document.createElement('input'); i.type = 'radio'; i.name = name; i.value = value; i.checked = value === initial; l.append(i, label); return l; }));
 }
 async function print(next) {
   // Safari and in-app browsers only allow printing inside the tap, so redraw only when the other part is showing.
   if (part === next || await draw(next)) window.print();
 }
 
-document.querySelectorAll('input[name=math-grade]').forEach(i => i.addEventListener('change', showUnits));
-document.querySelectorAll('input[name=math-mode]').forEach(i => i.addEventListener('change', () => clearPaper()));
-$('math-units').addEventListener('change', () => clearPaper());
-$('math-all').addEventListener('click', () => { document.querySelectorAll('#math-units input').forEach(i => { i.checked = true; }); clearPaper(); });
+radio('math-publishers', 'math-publisher', MATH_PUBLISHERS.map(p => [p.id, p.name]), 'kang-xuan');
+radio('math-levels', 'math-level', ['easy', 'medium', 'hard', 'mixed'].map(id => [id, MATH_LEVELS[id].name]), 'mixed');
+radio('math-counts', 'math-count', MATH_COUNTS.map(n => [String(n), `${n} 題`]), '20');
+document.querySelector(`input[name=math-semester][value="${[8,9,10,11,12,1].includes(new Date().getMonth() + 1) ? 1 : 2}"]`).checked = true;
+document.querySelector('.math-controls').addEventListener('change', e => {
+  if (['math-publisher', 'math-grade', 'math-semester', 'math-range'].includes(e.target.name)) showUnits(); else update();
+});
 $('math-generate').addEventListener('click', generate);
 $('math-again').addEventListener('click', generate);
 $('math-student').addEventListener('click', () => draw('student'));
