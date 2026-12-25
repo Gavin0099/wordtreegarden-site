@@ -262,13 +262,13 @@ def exam_text(reader, mode, answers):
         # Split at printed question labels and verify that both ends of each
         # question are on the expected sheet, including the ten-character row.
         rows = re.split(r'(\d+)\.(寫國字|寫注音)', text.split('共9題', 1)[0])
-        expected = EXAM[index * 8:(index + 1) * 8]
+        expected = EXAM[index * 5:(index + 1) * 5]
         assert len(rows) == 1 + 3 * len(expected), f'wrong question count on sheet {index + 1}: {rows}'
         for position, (word, readings) in enumerate(expected):
             # This fixed, conflict-free fixture alternates the mixed question types.
-            writes_char = mode == 'character' or (mode == 'mixed' and position % 2 == 0)
+            writes_char = mode == 'character' or (mode == 'mixed' and (index * 5 + position) % 2 == 0)
             number, label, body = rows[1 + 3 * position:4 + 3 * position]
-            assert int(number) == index * 8 + position + 1, number
+            assert int(number) == index * 5 + position + 1, number
             assert label == ('寫國字' if writes_char else '寫注音'), (mode, position, label)
             characters = ''.join(re.findall(HAN, body))
             sounds = ''.join(re.findall(ZHUYIN, body))
