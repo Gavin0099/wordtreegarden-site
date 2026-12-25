@@ -103,7 +103,7 @@ function answerItem(item, part) {
   return el('div', 'math-item', el('span', 'math-number', `${item.number}.`), el('div', 'math-item-body',
     el('p', 'math-answer-prompt', part ? `（${part}）` : '', short, `（${item.points} 分）`),
     el('p', 'math-key', el('b', '', '答案：'), answerText(item)),
-    row('想法', item.solution.join('　')), row('給分', item.rubric.map(r => `${r.desc} ${r.points} 分`).join('；')),
+    row('想法', item.solution.join('　')), row('給分', item.rubric.map(r => `${r.desc}（${r.points} 分）`).join('；')),
     row('也算對', item.accepts), row('常見錯誤', item.mistake)));
 }
 

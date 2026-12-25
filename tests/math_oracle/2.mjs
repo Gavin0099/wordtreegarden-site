@@ -179,7 +179,7 @@ export function solve(block) {
     if(f?.type==='table' && /每份的數量一樣多/.test(p)){let h=f.head.slice(1).map(Number), row=f.rows[0].slice(1), i=row.indexOf('★'), j=row.findIndex(x=>/^\d+$/.test(x));if(i>=0&&j>=0&&h[j])return answer(h[i]*Number(row[j])/h[j]);}
     if(f?.type==='table' && /賣出幾箱|剩下幾箱/.test(p) && f.head.join(',')==='水果,原有,賣出,剩下'){let row=f.rows.find(x=>p.startsWith(x[0]));if(row){if(row[2]==='★')return answer(Number(row[1])-Number(row[3]));if(row[3]==='◎')return answer(Number(row[1])-Number(row[2]));}}
     if(f?.type==='table' && /買 \d+ [盒串袋包]/.test(p) && f.head[1]==='一份的數量'){let row=f.rows.find(x=>p.includes(x[0]));if(row){let v=String(row[1]).match(/\d+/);if(v)return answer(n[0]*Number(v[0]));}}
-    if(f?.type==='table' && /套中「\d+ 點」/.test(p)){let j=f.head.indexOf(n[0]+' 點');if(j>=0)return answer(n[0]*parseInt(f.rows[0][j]));}
+    if(f?.type==='table' && /套中「\d+ 點」/.test(p)){if(/一共/.test(p)&&/和「/.test(p))return answer([...p.matchAll(/「(\d+) 點」/g)].reduce((t,m)=>t+m[1]*parseInt(f.rows[0][f.head.indexOf(m[1]+' 點')]),0));let j=f.head.indexOf(n[0]+' 點');if(j>=0)return answer(n[0]*parseInt(f.rows[0][j]));}
     if(f?.type==='table' && /到甲站以前/.test(p)){let row=f.rows.find(x=>x[0]==='甲站');if(row)return answer(n[0]+parseInt(row[1])-parseInt(row[2]));}
     if (/有 \d+ .+有 \d+ .+剛好是幾/.test(p)&&n.length===2) return answer(n[1]/n[0]);
     if (/一(?:袋|盒|串|包|組|排|疊|隻|輛|個星期).{0,12}\d+.{0,12}\d+ .{0,12}一共有幾/.test(p)&&n.length===2) return answer(n[0]*n[1]);
