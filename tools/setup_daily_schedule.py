@@ -3,7 +3,7 @@ import argparse
 import os
 import subprocess
 import sys
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 from growth_connectors import redact_secrets
 
@@ -38,7 +38,7 @@ def main(argv=None):
     try:
         if args.apply or args.remove or args.status:
             raw_root = os.environ.get('SystemRoot') or ''
-            root = Path(raw_root) if raw_root and Path(raw_root).is_absolute() else Path(r'C:\Windows')
+            root = Path(raw_root) if raw_root and PureWindowsPath(raw_root).is_absolute() else Path(r'C:\Windows')
             command[0] = str(root / 'System32' / 'schtasks.exe')
             result = subprocess.run(command, check=False, capture_output=True)
             message = 'Task operation succeeded' if result.returncode == 0 else 'Task operation failed or task unavailable'
