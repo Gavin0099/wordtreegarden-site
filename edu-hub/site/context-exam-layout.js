@@ -13,7 +13,18 @@ function reading(value) {
   box.append(syllable);
   return box;
 }
-const BODY_W=188.4, BODY_H=239.8, CELL_W=14.5, CELL_H=12, MAX_SCALE=2;
+const INSTRUCTIONS={writing:'看注音，在田字格裡寫出國字。', zhuyin:'看國字，在右邊空格寫出注音。', mixed:'有注音的寫國字，有國字的寫注音。'};
+function header(title, role, mode, count) {
+  const box=el('div','ctx-header'), info=el('div','ctx-info');
+  box.append(el('div','ctx-exam-title',`國語考卷　${title}${role === 'answers' ? '（答案卷）' : ''}`));
+  for (const [label,width] of [['班級',''],['座號',''],['姓名','ctx-wide'],['日期','']]) {
+    const field=el('span',`ctx-field ${width}`.trim()); field.append(el('b','',label),el('i','')); info.append(field);
+  }
+  info.append(el('span','ctx-score','得分'));
+  box.append(info,el('div','ctx-instruction',`作答說明：${INSTRUCTIONS[mode] ?? INSTRUCTIONS.mixed}（共 ${count} 格）`));
+  return box;
+}
+const BODY_W=188.6, BODY_H=230.6, CELL_W=16.6, CELL_H=11.5, MAX_SCALE=2;
 // Largest text that keeps the whole article on one page.
 function fitOnePage(split) {
   let best=null;
@@ -33,7 +44,7 @@ export function renderContextExamSheet(snapshot, options={}) {
   if (!['student','answers'].includes(role)) throw Error('invalid role');
   const root=el('div','ctx-sheet');
   const items=[];
-  snapshot.paragraphs.forEach((p,i) => { if (i) items.push({type:'plain',text:'　'}); items.push(...p); });
+  snapshot.paragraphs.forEach((p,i) => { if (i) items.push({type:'plain',text:'　'}); let at=0; for (const token of p) { items.push(token.type === 'blank' ? token : {...token, bodyReading:token.bodyReading || options.readings?.[`${i}:${at}`]}); at++; } });
   const forbidden=/^[\u3002\uff0c\u3001\uff1f\uff01\uff1b\uff1a\u300d\u300f\uff09\u300b\u3009\u3015]$/u;
   const opening=/^[\u300c\u300e\uff08\u300a\u3010\u3008\u3014]$/u;
   const split=rows=>{ const columns=[];
@@ -51,13 +62,13 @@ export function renderContextExamSheet(snapshot, options={}) {
   return columns; };
   let fit=fitOnePage(split);
   // Long pasted articles keep the normal size and continue on more pages.
-  if (fit.scale<1 && !options.onePage) fit={rows:20,cols:13,scale:1,w:CELL_W,h:CELL_H};
+  if (fit.scale<1 && !options.onePage) fit={rows:20,cols:11,scale:1,w:BODY_W/11,h:BODY_H/20};
   const columns=split(fit.rows);
   const pages=Math.max(1,Math.ceil(columns.length/fit.cols));
   for (let page=0;page<pages;page++) {
     const sheet=el('section','ctx-page');
     sheet.style.setProperty('--ctx-s',fit.scale.toFixed(4)); sheet.style.setProperty('--ctx-w',fit.w.toFixed(3)+'mm'); sheet.style.setProperty('--ctx-h',fit.h.toFixed(3)+'mm');
-    sheet.append(el('div','ctx-header',`${options.title ?? snapshot.title}（${role === 'student' ? '學生卷' : '答案卷'}）　姓名：＿＿＿＿＿　日期：＿＿＿＿＿`));
+    sheet.append(header(options.title ?? snapshot.title, role, snapshot.mode, items.filter(item=>item.type === 'blank').length));
     const body=el('div','ctx-body');
     for (let col=0;col<fit.cols;col++) {
       const column=el('div','ctx-column');
@@ -74,7 +85,7 @@ export function renderContextExamSheet(snapshot, options={}) {
           column.append(text); continue;
         }
         const cell=el('span','ctx-cell');
-        const char=el('span','ctx-char'+(role === 'answers' && !token.showChar ? ' ctx-answer' : ''), token.showChar || role === 'answers' ? token.answerChar : '');
+        const char=el('span','ctx-char'+(token.showChar ? '' : ' ctx-tian')+(role === 'answers' && !token.showChar ? ' ctx-answer' : ''), token.showChar || role === 'answers' ? token.answerChar : '');
         const phon=el('span','ctx-reading'+(role === 'answers' && !token.showZhuyin ? ' ctx-answer' : ''));
         if (token.showZhuyin || role === 'answers') phon.append(reading(token.answerZhuyin));
         cell.append(char,phon); column.append(cell);
