@@ -11,6 +11,7 @@ from pypdf import PdfReader
 GROUPS = ('controls', 'papers', 'units', 'phones')
 parser = argparse.ArgumentParser()
 parser.add_argument('hub'); parser.add_argument('channel'); parser.add_argument('--group', choices=GROUPS); parser.add_argument('--out')
+parser.add_argument('--wide', action='store_true', help='wider letters, like the fonts on some devices')
 parser.add_argument('--grade', type=int, choices=(1, 2, 3, 4), help='papers and units of one grade, so grades can run side by side')
 args = parser.parse_args()
 WEBKIT = args.channel == 'webkit'  # Playwright cannot write PDF files in WebKit; the page layout is still checked.
@@ -205,6 +206,7 @@ with sync_playwright() as p:
         page.on('console', lambda m: errors.append(m.text) if m.type == 'error' and 'Content Security' in m.text else None)
         page.on('request', lambda r: None if r.url.startswith(URL.split('/tools')[0]) or r.url.startswith(('data:', 'blob:')) else outside.append(r.url))
         page.goto(URL, wait_until='networkidle')
+        if args.wide: page.add_style_tag(content='.math-paper { letter-spacing:.05em; }')
         globals()[group](page, browser)
         assert not LAYOUT_PROBLEMS, '\n'.join(map(str, LAYOUT_PROBLEMS[:60]))
         assert not errors, errors

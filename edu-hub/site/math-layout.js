@@ -159,9 +159,9 @@ function chunks(data, answers, container) {
     if (kind === 'basic' && !answers && group.every(b => b.items.length === 1 && !b.context)) {
       for (let i = 0; i < group.length; i += 2) list.push({heading: i ? null : heading, nodes: () => {
         const pair = el('div', 'math-pair', ...group.slice(i, i + 2).map(b => el('div', '', figureFirst(studentItem({...b.items[0], hasBlockFigure: !!b.figure}), b.figure))));
-        // Two questions side by side only when both figures fit in half the page.
+        // Two questions side by side only when figures and answer lines fit in half the page; fonts differ between devices.
         const page = el('article', 'math-page', pair); container.append(page);
-        if ([...pair.querySelectorAll('.math-figure')].some(f => f.scrollWidth > f.clientWidth + 1)) pair.classList.add('math-single');
+        if ([...pair.querySelectorAll('.math-figure, .math-compare, .math-answer-line, .math-options-row')].some(f => f.scrollWidth > f.clientWidth + 1)) pair.classList.add('math-single');
         page.remove(); return [pair];
       }});
     } else for (const [i, block] of group.entries()) {
