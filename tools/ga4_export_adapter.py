@@ -11,7 +11,7 @@ from pathlib import Path
 
 import growth_weekly_report as engine
 
-TOOL_PATH = r'^/tools/(chinese-worksheet|chinese-exam|english-dictation|english-spelling|english-flashcards|english-story-exam)/$'
+TOOL_PATH = r'^/tools/(chinese-worksheet|chinese-exam|english-dictation|english-spelling|english-flashcards|english-story-exam|math-exam)/$'
 FUNNEL_DEFINITION = {'entry_event': 'first_visit', 'tool_event': 'page_view', 'tool_page_path_regex': TOOL_PATH, 'generate_event': 'tool_generate'}
 
 

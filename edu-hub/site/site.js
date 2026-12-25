@@ -66,7 +66,7 @@ function gardenHome() {
       <div class="garden-actions">
         <a class="wtg-action wtg-primary" href="/tools/chinese-exam/"><strong>國語考卷</strong><small>選課出題，含注音與生字</small></a>
         <a class="wtg-action wtg-primary" href="/tools/chinese-worksheet/"><strong>國字練習紙</strong><small>筆順、注音、田字格</small></a>
-        <a class="wtg-action" href="/tools/math-exam/"><strong>數學考卷</strong><small>一、二年級，選單元出題</small></a>
+        <a class="wtg-action" href="/tools/math-exam/"><strong>數學考卷</strong><small>一到四年級，選單元出題</small></a>
         <a class="wtg-action" href="/resources/#english"><strong>英文練習</strong><small>單字、句型、聽寫、短文</small></a>
         <a class="wtg-action" href="/reading/library/"><strong>閱讀故事</strong><small>60 篇短文與題目</small></a>
         <!-- english-trial-home -->
@@ -82,7 +82,7 @@ function gardenHome() {
         </section>
         <section class="wtg-card home-task home-task-math" aria-labelledby="home-math-title">
           <h3 id="home-math-title">數學練習</h3>
-          <ul><li><a class="wtg-text" href="/tools/math-exam/">一、二年級數學考卷</a></li></ul>
+          <ul><li><a class="wtg-text" href="/tools/math-exam/">一到四年級數學考卷</a></li></ul>
         </section>
         <section class="wtg-card home-task home-task-english" aria-labelledby="home-english-title">
           <h3 id="home-english-title">英文練習</h3>
@@ -107,6 +107,12 @@ function gardenHome() {
       <img src="/assets/garden-hero.webp" width="1056" height="792" alt="" fetchpriority="high" decoding="async">
     </div>
   </div>
+  <section class="week-plan" aria-labelledby="week-plan-title">
+    <h2 id="week-plan-title">一週練習安排</h2>
+    <p>每次一張就好，照孩子的時間調整。</p>
+    <ol>${[["1", "週一", "/tools/chinese-worksheet/", "國字練習紙"], ["3", "週三", "/tools/math-exam/", "數學單元考卷"], ["5", "週五", "/tools/english-dictation/", "英文單字聽寫"], ["0", "週日", "/reading/library/", "閱讀與綜合複習"]]
+      .map(([day, name, href, label]) => `<li data-day="${day}"><a href="${href}"><small>${name}</small><strong>${label}</strong></a></li>`).join("")}</ol>
+  </section>
   <div id="parents"><section class="week-home" id="week-home" hidden></section></div>
   <section class="home-examples" aria-labelledby="home-samples-title">
     <h2 id="home-samples-title">看看練習樣張</h2>
@@ -321,11 +327,12 @@ function workbench() {
     <div><h1>我的練習桌</h1><p id="dashboard-intro">免登入即可在本裝置保存與接續練習。</p></div>
     <a class="dashboard-start wtg-action wtg-primary" href="/teacher/vocabulary.html">班級詞庫與歷史考卷 <span aria-hidden="true">→</span></a>
   </header>
-  <section class="dashboard-empty" hidden aria-label="開始使用練習桌"><h2>一起開始今天的練習</h2><p>還沒有練習進度也沒關係，先選一個喜歡的方式開始吧。</p><nav class="workbench-links" aria-label="快速開始"><a href="/tools/chinese-worksheet/">製作國字練習紙</a><a href="/tools/chinese-exam/">製作國語考卷</a><a href="/reading/library/">逛閱讀圖書館</a></nav></section>
+  <section class="dashboard-empty" hidden aria-label="開始使用練習桌"><h2>一起開始今天的練習</h2><p>還沒有練習進度也沒關係，先選一個喜歡的方式開始吧。</p><nav class="workbench-links" aria-label="快速開始"><a href="/tools/chinese-worksheet/">製作國字練習紙</a><a href="/tools/chinese-exam/">製作國語考卷</a><a href="/tools/math-exam/">製作數學考卷</a><a href="/reading/library/">逛閱讀圖書館</a></nav></section>
   <section aria-labelledby="dashboard-continue">
     <h2 id="dashboard-continue">選擇練習</h2>
     <div class="dashboard-tasks">
       <a href="/tools/chinese-worksheet/"><strong>國語</strong><span data-subject="chinese">國字練習紙</span><small>開始國語練字 →</small></a>
+      <a href="/tools/math-exam/"><strong>數學</strong><span data-subject="math">數學單元考卷</span><small>開始出數學考卷 →</small></a>
       <a href="/tools/english-dictation/"><strong>英文</strong><span data-subject="english">英文單字聽寫卷</span><small>開始英文聽寫 →</small></a>
       <a href="/reading/library/"><strong>閱讀</strong><span data-subject="reading">查看保留進度</span><small>選擇文章 →</small></a>
     </div>
@@ -507,6 +514,8 @@ async function mountTool() {
 </p>`;
 }
 
+// The plan is drawn by this file, so its marker loads after it.
+if (document.querySelector(".week-plan")) document.head.append(Object.assign(document.createElement("script"), {src: "/week-plan.js"}));
 if (tool) mountTool();
 else window.EduWeek?.home(document.getElementById("week-home"), {workbench: isWorkbench, hideBackup: isWorkbench});
 

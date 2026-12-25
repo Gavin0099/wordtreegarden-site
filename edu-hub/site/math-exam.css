@@ -126,7 +126,7 @@
 @page { size:A4; margin:0; }
 @media print {
   body { margin:0; background:#fff; }
-  body > :not(main), .math-intro, .math-controls, .math-tools { display:none !important; }
+  body > :not(main), .math-intro, .math-controls, .math-tools, .math-exam > :not(.math-layout) { display:none !important; }
   .math-exam { width:auto; max-width:none; margin:0; padding:0; }
   .math-layout { display:block; }
   #math-preview { height:auto !important; overflow:visible; }

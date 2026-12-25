@@ -10,7 +10,7 @@
   noop.buffer = Object.freeze([]);
   noop.enabled = false;
   const path = location.pathname;
-  const PUBLIC = /^\/(?:|resources\/|app\/|privacy\/|reading\/|reading\/[a-z0-9-]+\/|tools\/(?:chinese-worksheet|chinese-exam|english-dictation|english-spelling|english-flashcards|english-story-exam)\/)$/;
+  const PUBLIC = /^\/(?:|resources\/|app\/|privacy\/|reading\/|reading\/[a-z0-9-]+\/|tools\/(?:chinese-worksheet|chinese-exam|english-dictation|english-spelling|english-flashcards|english-story-exam|math-exam)\/)$/;
   const PRIVATE = /^\/(?:account|workbench|teacher|photo|sync|english-trial|beta|api|zh-worksheet|q)(?:[/.]|$)/i;
   const optedOut = () => {
     try {
@@ -30,12 +30,12 @@
     return pathname.replace(/^\/(?:tools\/)?|\/$/g, '').replace(/-/g, '_');
   };
   const ROUTES = ['home', 'resources', 'app', 'privacy', 'reading', 'reading_library', 'reading_article',
-    'chinese_worksheet', 'chinese_exam', 'english_dictation', 'english_spelling', 'english_flashcards', 'english_story_exam'];
-  const TOOLS = ['zh_worksheet', 'zh_exam', 'en_dictation', 'en_spelling', 'en_cards', 'en_story_exam', 'reading'];
+    'chinese_worksheet', 'chinese_exam', 'english_dictation', 'english_spelling', 'english_flashcards', 'english_story_exam', 'math_exam'];
+  const TOOLS = ['zh_worksheet', 'zh_exam', 'en_dictation', 'en_spelling', 'en_cards', 'en_story_exam', 'math_exam', 'reading'];
   const tool = {
     chinese_worksheet: 'zh_worksheet', chinese_exam: 'zh_exam',
     english_dictation: 'en_dictation', english_spelling: 'en_spelling',
-    english_flashcards: 'en_cards', english_story_exam: 'en_story_exam',
+    english_flashcards: 'en_cards', english_story_exam: 'en_story_exam', math_exam: 'math_exam',
   }[routeKey(path)];
   const FUNNEL_TOOLS = TOOLS.filter(value => value !== 'reading');
   const BANDS = ['low', 'middle', 'high'];
@@ -117,6 +117,9 @@
       ],
       input: [['#zh-input, #words, #ctx-title, #ctx-article, #ctx-targets-input, .zh-reading-row input, .ctx-reading-row input', 'typed']],
       change: [['[data-field], [data-list] input, [data-kind], [data-extensions] input', 'textbook']],
+    } : tool === 'math_exam' ? {
+      click: [['#math-generate', 'textbook']],
+      change: [['.math-controls input', 'textbook']],
     } : {
       click: [['#english-example, #english-picture-words, #sentence-apply', 'example']],
       input: [['#dictation-input', 'typed']],

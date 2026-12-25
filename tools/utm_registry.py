@@ -26,7 +26,7 @@ PUBLIC_ROUTES = {
     '/reading/': 'reading', '/reading/library/': 'reading_library',
     '/tools/chinese-worksheet/': 'chinese_worksheet', '/tools/chinese-exam/': 'chinese_exam',
     '/tools/english-dictation/': 'english_dictation', '/tools/english-spelling/': 'english_spelling',
-    '/tools/english-flashcards/': 'english_flashcards', '/tools/english-story-exam/': 'english_story_exam',
+    '/tools/english-flashcards/': 'english_flashcards', '/tools/english-story-exam/': 'english_story_exam', '/tools/math-exam/': 'math_exam',
 }
 def hub_routes():
     # Load the same catalog used by build_site only when validating article paths.

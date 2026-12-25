@@ -3,7 +3,7 @@
 Usage: python tests/math_exam_e2e.py <hub directory> chrome|msedge|chromium|webkit [--group controls|papers|units|phones] [--out directory]
 Without --group every group runs. The groups are independent, so they can run at the same time.
 """
-import argparse, functools, http.server, re, tempfile, threading, unicodedata
+import argparse, functools, http.server, json, re, tempfile, threading, unicodedata
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 from pypdf import PdfReader
@@ -80,7 +80,7 @@ def check(page, part, where):
 
 
 def controls(page, _):
-    assert 'noindex' in page.locator('meta[name=robots]').get_attribute('content')
+    assert page.locator('meta[name=robots]').get_attribute('content') == 'index, follow'
     page.locator('#math-generate').click(); expect(page.locator('#math-status')).to_contain_text('請先勾選')
     expect(page.locator('#math-result')).to_be_hidden()
     seen = set()
@@ -107,12 +107,25 @@ def controls(page, _):
     expect(page.locator('#math-status')).to_contain_text('學生卷共')
     for change in (lambda: page.locator('#math-units input').first.uncheck(), lambda: pick(page, 'level', 'easy'), lambda: pick(page, 'count', 20), lambda: pick(page, 'publisher', 'nan-yi'), lambda: pick(page, 'semester', 2), lambda: pick(page, 'grade', 2)):
         change(); expect(page.locator('.math-page')).to_have_count(0); expect(page.locator('#math-print-student')).to_be_disabled(); make(page)
-    assert page.evaluate('Object.keys(localStorage).filter(k => /math/i.test(k)).length + (document.cookie.includes("math") ? 1 : 0)') == 0
-    # Linked from the home page only; search listings stay without it until a teacher has reviewed the questions.
-    assert '/tools/math-exam/' in (HUB / 'index.html').read_text(encoding='utf-8')
-    for name in ('sitemap.xml', 'llms.txt', 'resources.json', 'resources/index.html'):
-        path = HUB / name
-        if path.exists(): assert 'math-exam' not in path.read_text(encoding='utf-8'), name
+    # Only the book and the grade are remembered, never the paper.
+    assert page.evaluate("Object.entries(localStorage).filter(([k]) => /math/i.test(k)).map(([k, v]) => [k, Object.keys(JSON.parse(v)).sort().join()])") == [['wtg-math-last', 'grade,publisher']]
+    assert 'math' not in page.evaluate('document.cookie')
+    # The funnel: one start, then papers made and prints asked for. Settings and questions are not sent.
+    events = page.evaluate("window.wtgTrack.buffer.map(e => [e.name, e.props])")
+    assert events[0] == ['pageview', {'route': 'math_exam'}] and [e for e in events if e[0] == 'tool_start'] == [['tool_start', {'tool': 'math_exam', 'via': 'textbook'}]], events
+    assert [e for e in events if e[0] == 'print_request'] == [['print_request', {'tool': 'math_exam', 'method': 'print_dialog'}]] * 2
+    assert {json.dumps(p, sort_keys=True) for n, p in events if n == 'tool_generate'} == {'{"source": "textbook", "tool": "math_exam"}'}
+    assert ['generate_blocked', {'tool': 'math_exam', 'reason': 'empty'}] in events
+    page.reload(); expect(page.locator('input[name=math-publisher][value=nan-yi]')).to_be_checked(); expect(page.locator('input[name=math-grade][value="2"]')).to_be_checked()
+    # Parents and search engines can find the tool, and the page text names the units of every grade.
+    for name in ('index.html', 'sitemap.xml', 'llms.txt', 'resources.json', 'resources/index.html'):
+        assert '/tools/math-exam/' in (HUB / name).read_text(encoding='utf-8'), name
+    html = (HUB / 'tools/math-exam/index.html').read_text(encoding='utf-8')
+    assert 'content="index, follow"' in html and 'rel="canonical" href="https://wordtreegarden.com/tools/math-exam/"' in html and '"FAQPage"' in html
+    assert all(f'{g}年級數學考卷可以出的單元' in html for g in '一二三四') and '題目待教師審閱' in html
+    page.emulate_media(media='print')
+    assert page.locator('.week-plan').is_hidden() and page.locator('.tool-seo-guide').is_hidden()
+    page.emulate_media(media='screen')
 
 
 def papers(page, _):

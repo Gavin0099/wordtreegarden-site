@@ -1,5 +1,5 @@
 import {MATH_PUBLISHERS, mathUnits} from './math-textbooks.js';
-import {generateMathExam, newMathSeed, studentView, MATH_LEVELS, MATH_COUNTS} from './math-engine.js';
+import {generateMathExam, newMathSeed, studentView, MATH_LEVELS, MATH_COUNTS, MATH_GRADES} from './math-engine.js';
 import {renderMathPaper, scopeText} from './math-layout.js';
 import {showPreview} from './lesson-ui.js';
 
@@ -9,6 +9,17 @@ let exam = null, part = 'student', turn = 0;
 
 const checked = name => document.querySelector(`input[name=${name}]:checked`).value;
 const config = () => ({publisher: checked('math-publisher'), grade: Number(checked('math-grade')), level: checked('math-level'), count: Number(checked('math-count')), units: [...document.querySelectorAll('#math-units input:checked')].map(i => i.value)});
+
+const track = (name, props) => window.wtgTrack?.(name, {tool: 'math_exam', ...props});
+// Only the book and the grade are kept in this browser, so the next visit starts where the last one ended.
+const LAST = 'wtg-math-last';
+function readLast() {
+  try {
+    const last = JSON.parse(localStorage.getItem(LAST));
+    return MATH_PUBLISHERS.some(p => p.id === last?.publisher) && MATH_GRADES.includes(last.grade) ? last : null;
+  } catch { return null; }
+}
+function saveLast({publisher, grade}) { try { localStorage.setItem(LAST, JSON.stringify({publisher, grade})); } catch { /* A blocked store only means no reminder. */ } }
 
 function say(text, error = false) {
   $('math-status').textContent = text;
@@ -51,11 +62,13 @@ async function generate() {
   try {
     exam = generateMathExam(input, newMathSeed());
   } catch (error) {
-    if (error.code === 'NO_UNITS') return say('請先勾選孩子已經學過的單元。', true);
+    if (error.code === 'NO_UNITS') { window.wtgToolStep?.('generate_blocked', 'empty'); return say('請先勾選孩子已經學過的單元。', true); }
     if (error.code !== 'NOT_ENOUGH') throw error;
+    window.wtgToolStep?.('generate_blocked', 'invalid_input');
     return say(`這個範圍目前最多可以出 ${error.maxCount} 題，請多選幾個單元或減少題數。`, true);
   }
-  setReady(true);
+  setReady(true); saveLast(input);
+  track('tool_generate', {source: 'textbook'});
   if (await draw('student')) showPreview($('math-result'));
 }
 function showUnits() {
@@ -82,10 +95,12 @@ function radio(container, name, entries, initial) {
 }
 async function print(next) {
   // Safari and in-app browsers only allow printing inside the tap, so redraw only when the other part is showing.
-  if (part === next || await draw(next)) window.print();
+  if (part === next || await draw(next)) { track('print_request', {method: 'print_dialog'}); window.print(); }
 }
 
-radio('math-publishers', 'math-publisher', MATH_PUBLISHERS.map(p => [p.id, p.name]), 'kang-xuan');
+const last = readLast();
+radio('math-publishers', 'math-publisher', MATH_PUBLISHERS.map(p => [p.id, p.name]), last?.publisher ?? 'kang-xuan');
+if (last) document.querySelector(`input[name=math-grade][value="${last.grade}"]`).checked = true;
 radio('math-levels', 'math-level', ['easy', 'medium', 'hard', 'mixed'].map(id => [id, MATH_LEVELS[id].name]), 'mixed');
 radio('math-counts', 'math-count', MATH_COUNTS.map(n => [String(n), `${n} 題`]), '20');
 document.querySelector(`input[name=math-semester][value="${[8,9,10,11,12,1].includes(new Date().getMonth() + 1) ? 1 : 2}"]`).checked = true;
