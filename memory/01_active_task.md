@@ -8,4 +8,4 @@
 
 - Update this file when task state changes.
 
-- MATH-300: estimation and review rework done; teacher and real-device checks remain. <!-- memory_record_projection:active-task-summary:d99851081e5bd413041fcf35217583f00df1360826cb6dd063d5284325a13cc9 -->
+- Home page links the math exam; PR awaits owner approval. <!-- memory_record_projection:active-task-summary:0928ff301dc4e6da84cadfb9c0a4cb76c0a8b9166430413429a68ab16ff5b82b -->
