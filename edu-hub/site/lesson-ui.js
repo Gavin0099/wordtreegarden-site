@@ -10,15 +10,16 @@ export function lessonSourceLabel({publisher, grade, semester}, numbers = []) {
     `${'一二三四五六'[grade - 1] ?? grade}年級${semester === 1 ? '上' : '下'}學期`,
     lessons && `第 ${lessons} 課`].filter(Boolean).join('　');
 }
-// Wait two frames so a picker that just closed no longer moves the target.
-const settled = action => requestAnimationFrame(() => requestAnimationFrame(action));
+// Move at once, then again two frames later: a picker that is still closing shifts the target.
+function reveal(target, block) {
+  const move = () => target?.scrollIntoView({block});
+  move();
+  requestAnimationFrame(() => requestAnimationFrame(move));
+}
 export function showGenerateStep(button) {
-  settled(() => {
-    if (!button.isConnected || button.disabled) return button.scrollIntoView({block:'center'});
-    button.focus({preventScroll:true});
-    button.scrollIntoView({block:'center'});
-  });
+  if (!button.disabled) button.focus({preventScroll:true});
+  reveal(button, 'center');
 }
 export function showPreview(area) {
-  settled(() => area?.scrollIntoView({block:'start'}));
+  reveal(area, 'start');
 }
