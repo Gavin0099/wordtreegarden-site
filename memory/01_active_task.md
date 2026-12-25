@@ -8,4 +8,4 @@
 
 - Update this file when task state changes.
 
-- Home page links the math exam; PR awaits owner approval. <!-- memory_record_projection:active-task-summary:0928ff301dc4e6da84cadfb9c0a4cb76c0a8b9166430413429a68ab16ff5b82b -->
+- Grade 3-4 math PR awaits owner approval; teacher review still open. <!-- memory_record_projection:active-task-summary:3a916c61a7f0db0baefc77f7cb9ce5e97cd78370f7a3866d7d995c203d499279 -->

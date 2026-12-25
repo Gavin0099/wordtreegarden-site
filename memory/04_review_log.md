@@ -498,3 +498,14 @@
 - Validation boundary: 170000 cases and 13320 papers with independent solving, 11 unit tests, exam e2e in Chrome and Edge (Edge before the last a-money-b3 fix), build check.
 - Next action: Merge after CI and WebKit pass, deploy family-beta, check the live page. Teacher review, child trial, real phones and printer remain.
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:3a916c61a7f0db0baefc77f7cb9ce5e97cd78370f7a3866d7d995c203d499279 -->
+### Canonical memory checkpoint — cli-20261226-005740
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `3a916c61a7f0db0baefc77f7cb9ce5e97cd78370f7a3866d7d995c203d499279`
+- Commit binding: `272044ab0186f60ca705340241246de707e0077b` (bound)
+- Record: Math papers cover grades 3-4: 502 question types, 41 topics, 12 more textbooks; second reviews of grades 1-2 and 3-4; math page indexable, usage events, weekly plan.
+- Validation boundary: math_property 370800 cases and 26740 papers PASS; math_exam_e2e Chrome all groups, Edge controls and grade 3-4 papers PASS; affected site tests PASS.
+- Next action: Owner decides merge and deploy; teacher review of the questions; grades 5-6 later.
+- PLAN reconciliation: `not_applicable`

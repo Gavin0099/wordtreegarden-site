@@ -94,3 +94,5 @@ projection superseded them. History only; not current state.
 - MATH-300 第二輪：三家出版社、學期與單元選擇已完成並開 PR；待 owner 合併決定、教師審題與真機列印 <!-- memory_record_projection:active-task-summary:c469db6d361b030ce882bce9e91250cb23971348259cf5199fe1a7fcbaf110fd -->
 
 - MATH-300: estimation and review rework done; teacher and real-device checks remain. <!-- memory_record_projection:active-task-summary:d99851081e5bd413041fcf35217583f00df1360826cb6dd063d5284325a13cc9 -->
+
+- Home page links the math exam; PR awaits owner approval. <!-- memory_record_projection:active-task-summary:0928ff301dc4e6da84cadfb9c0a4cb76c0a8b9166430413429a68ab16ff5b82b -->
