@@ -23,14 +23,14 @@ export const LABELS = ['甲', '乙', '丙', '丁'];
 export const KIDS = ['小安', '小禾', '小宇', '小晴', '阿哲', '小芸'];
 
 export const whole = desc => [{points: 10, desc}];
-export const steps = [{points: 4, desc: '列式、畫圖或數數的記號能表示題意'}, {points: 4, desc: '計算正確'}, {points: 2, desc: '把結果寫在答的位置'}];
+export const steps = [{points: 4, desc: '列式、畫圖、文字或數數的記號能表示題意'}, {points: 4, desc: '計算正確'}, {points: 2, desc: '把結果寫在答的位置'}];
 export const twoSteps = [{points: 4, desc: '第一步的列式或圖示與結果正確'}, {points: 4, desc: '第二步的列式或圖示與結果正確'}, {points: 2, desc: '把結果寫在答的位置'}];
 const anyWay = '可以用算式、畫圖或數一數，方法不限。';
 
 // One number. extra: {solution:[], mistake, accepts?, rubric?, work?, figure?}
 export const numberItem = (prompt, value, unit, extra) => ({prompt, ...(extra.figure ? {figure: extra.figure} : {}),
   response: {type: 'number', unit, ...(extra.equation ? {equation: true} : {})}, answer: {kind: 'number', value},
-  points: 10, rubric: extra.rubric ?? whole('答案正確'), solution: extra.solution, accepts: extra.accepts ?? '只看答案的數是否正確。',
+  points: 10, rubric: extra.rubric ?? whole('答案正確'), solution: extra.solution, accepts: extra.accepts ?? (extra.rubric ? anyWay : '只看答案的數是否正確。'),
   mistake: extra.mistake, work: extra.work ?? 'none'});
 // A word problem with room for an equation or a drawing.
 export const wordItem = (prompt, value, unit, extra) => numberItem(prompt, value, unit, {equation: true, rubric: steps, work: 'large', accepts: anyWay, ...extra});

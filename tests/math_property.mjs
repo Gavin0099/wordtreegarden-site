@@ -45,6 +45,7 @@ for (const topic of topics) {
       looks.add(JSON.stringify([data.context, data.figure, data.items.map(x => [x.prompt, x.figure, x.response])]));
       if (!Array.isArray(data.items) || !data.items.length || data.items.length > 3) { fail(t.id, 'item count'); break; }
       if (/undefined|NaN|\bnull\b|\[object/.test(JSON.stringify([data.context ?? '', data.items.map(x => [x.prompt, x.solution, x.accepts, x.mistake, x.response, x.answer])]))) fail(t.id, 'broken text');
+      if (/-\d/.test(JSON.stringify([data.context ?? '', data.items.map(x => [x.prompt, x.solution, x.accepts, x.mistake])]))) fail(t.id, 'negative number');
       for (const x of data.items) {
         const r = x.response, a = x.answer;
         if (RESPONSES[r?.type] !== a?.kind) { fail(t.id, 'response and answer kinds'); continue; }

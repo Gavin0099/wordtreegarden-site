@@ -5,6 +5,11 @@ export function solve(block) {
   return block.items.map(item => {
     const f = item.figure ?? block.figure, p = item.prompt, r = item.response;
     const a = f?.items ?? [];
+    if (f?.type==='solids' && r.type==='choice' && /彎彎的面碰著斜坡/.test(p) && /滾下去/.test(p)) {
+      const hits=a.filter(x=>['cylinder','ball'].includes(x.solid));
+      if (r.multi || hits.length===1) return choice(r.options,v=>hits.some(x=>x.label===v));
+      return null;
+    }
     if (f?.type==='solids' && r.type==='choice') {
       let solids;
       if (/面紙盒.*樣子最像/.test(p)) solids=['cuboid'];

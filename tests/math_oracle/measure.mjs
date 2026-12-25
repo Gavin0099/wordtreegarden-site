@@ -3,6 +3,10 @@ export function solve(block) {
   const p=item.prompt, f=item.figure??block.figure, opts=item.response.options??[];
   const choice=labels=>({kind:'choice',indexes:opts.flatMap((x,i)=>labels.includes(x)?[i]:[])});
   const uniqueChoice=labels=>labels.length===1?choice(labels):null;
+  if(!f && item.response.type==='number') {
+   const m=p.match(/可以倒滿\s*(\d+)\s*個一樣大的(.+?)。已經倒滿\s*(\d+)\s*[^，。]+，還可以倒滿幾/);
+   if(m) return +m[1]>=+m[3]?{kind:'number',value:+m[1]- +m[3]}:null;
+  }
   if(f?.type==='balance' && /比較大，但是比較輕/.test(p)) {
    const premise=p.match(/([^，。\n]+)比([^，。\n]+)大/);
    const claim=p.match(/「([^，。]+)比較大，但是比較輕/);
