@@ -476,3 +476,14 @@
 - Validation boundary: 求解器 57 題型各 3000 種子與 4000 份整卷 0 失敗；盲解 285 小題一致；Chrome、Edge 紙本測試通過；L01–L12 57 種中 56 種通過，T05-a1 因原創性未比對未通過
 - Next action: 草稿 PR 供人工驗收；教師審題、原創性比對、真機列印
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:c469db6d361b030ce882bce9e91250cb23971348259cf5199fe1a7fcbaf110fd -->
+### Canonical memory checkpoint — cli-20261225-192943
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `c469db6d361b030ce882bce9e91250cb23971348259cf5199fe1a7fcbaf110fd`
+- Commit binding: `12317329e63a8fb64060e16f57148dcc5cde3369` (bound)
+- Record: MATH-300 第二輪：數學考卷可選康軒／南一／翰林、年級、學期、單元；415 種題型取代第一輪 57 種
+- Validation boundary: 166000 題與 13320 份整卷 0 失敗；獨立求解一致；Chrome、Edge 四組瀏覽器測試通過；非作者 AI 審題兩輪，未改意見列在 docs/math-300/QA-SCORES.csv
+- Next action: PR 供 owner 決定合併；教師審題、原創性比對、真機列印；N-2-4 估算未做
+- PLAN reconciliation: `not_applicable`
