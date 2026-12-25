@@ -55,6 +55,10 @@ const twoSteps = [{points: 4, desc: '第一步的列式或圖示與結果正確'
 const carryOn = '第一步算錯、第二步用錯的結果算對時，只扣第一步的分數。';
 const anyWay = '可以用算式、畫圖或數一數，方法不限。';
 const answerOnly = '只寫正確答案、沒有過程，給 6 分。', answerFull = '只寫正確答案、沒有過程，也給滿分。';
+const seenPart = '算錯但看得出這一步的算式、圖或記號，給 6 分；只有錯誤答案，給 0 分。';
+const carried = '前面的小題算錯，這一題用錯的數算對，也給滿分。';
+// Multi-select items have three options: each wrongly judged option costs two points.
+const everyOption = [{points: 5, desc: '三個選項都判斷正確'}], optionScore = '漏圈或多圈合計 1 個給 3 分，2 個給 1 分，3 個或空白給 0 分。不必寫過程。';
 
 const numberItem = (prompt, value, unit, extra = {}) => ({
   prompt, response: {type: 'number', unit, ...(extra.equation ? {equation: true} : {})}, answer: {kind: 'number', value},
@@ -115,7 +119,7 @@ const T01 = [
     const tens = rng.int(2, 9), ones = rng.int(1, 9);
     return only(numberItem(`${thing}每 10 ${unit}裝成一${pack}。桌上有 ${tens} ${pack}，還有 ${ones} ${unit}沒有裝。一共有幾${unit}${thing}？`, tens * 10 + ones, unit, {
       rubric: [{points: 6, desc: `知道 ${tens} ${pack}是 ${tens} 個十`}, {points: 4, desc: '合起來的數量正確'}],
-      accepts: anyWay + answerFull, solution: [`${tens} ${pack}是 ${tens} 個十，還有 ${ones} 個一，一共 ${tens * 10 + ones} ${unit}。`], mistake: `把 ${tens} ${pack}當成 ${tens} ${unit}。`, work: 'large'}));
+      accepts: anyWay + answerFull + seenPart, solution: [`${tens} ${pack}是 ${tens} 個十，還有 ${ones} 個一，一共 ${tens * 10 + ones} ${unit}。`], mistake: `把 ${tens} ${pack}當成 ${tens} ${unit}。`, work: 'large'}));
   }),
   template('T01-a3', 1, 'g1-number', 'applied', ['N-1-1'], [], '用數的順序找位置', rng => {
     const n = rng.int(11, 98), after = rng.pick([true, false]);
@@ -194,7 +198,7 @@ const T03 = [
     return only(word(`一${pu}${p} ${a} 元，一${qu}${q} ${b} 元。${kid}兩樣各買一${pu === qu ? pu : '份'}，一共要付多少元？`, total, '元', [`${a} ＋ ${b} ＝ ${total}`, `一共要付 ${total} 元。`], '只算其中一樣。'));
   }),
   template('T03-a3', 1, 'g1-money', 'applied', ['N-1-4'], ['N-1-1'], '判斷帶的錢夠不夠', rng => {
-    const coins = coinPile(rng, 100), have = sum(coins), price = until(() => have + rng.int(-12, 12), v => v > 5 && v <= 100), thing = rng.pick(['繪本', '跳繩', '水壺', '帽子', '拼圖']);
+    const coins = coinPile(rng, 100), have = sum(coins), price = until(() => have + rng.pick([-1, 0, 1]) * rng.int(1, 12), v => v > 5 && v <= 100), thing = rng.pick(['繪本', '跳繩', '水壺', '帽子', '拼圖']);
     return pictured({type: 'coins', coins}, choiceItem(`${rng.pick(KIDS)}帶了圖中的錢，想買一個 ${price} 元的${thing}。錢夠不夠？圈起來。`, ['夠', '不夠'], [have >= price ? 0 : 1], {
       rubric: whole('判斷正確'),
       solution: [`帶了 ${have} 元，${have >= price ? `不比 ${price} 元少，夠` : `比 ${price} 元少，不夠`}。`], mistake: '用硬幣的個數和價錢比。', work: 'small'}));
@@ -207,31 +211,34 @@ const T03 = [
     }, ({coins, prices}) => coinWays(coins, prices[0]).length >= 2 && prices.filter(p => p <= sum(coins)).length === 2 && prices.every(p => Math.abs(p - sum(coins)) >= 2));
     const {coins, prices} = draw, have = sum(coins), ways = coinWays(coins, prices[0]);
     const show = way => way.map(c => `${c} 元`).join('、');
-    const rubric = [{points: 3, desc: '圈出的錢合起來剛好'}, {points: 2, desc: '每一枚都是圖中有的硬幣'}];
+    const rubric = [{points: 5, desc: '圈出的錢合起來剛好'}];
     const shelf = rng.shuffle(names.map((name, i) => ({name, price: prices[i]})));
     return {context: `${kid}帶了一些硬幣去雜貨店。三樣東西的價錢如下。`, figure: {type: 'prices', items: shelf}, items: [
       part({prompt: `${kid}想買${names[0]}，而且付的錢要剛剛好。可以拿哪些硬幣？圈出一種拿法。`, response: {type: 'coins', coins}, answer: {kind: 'coinsum', target: prices[0], example: ways[0]}, rubric,
-        solution: [`${names[0]} ${prices[0]} 元。其中一種拿法：${show(ways[0])}。`], accepts: `合起來剛好 ${prices[0]} 元的拿法都對。`, mistake: '圈出的錢比價錢多，需要找錢。', work: 'none'}),
+        solution: [`${names[0]} ${prices[0]} 元。其中一種拿法：${show(ways[0])}。`], accepts: `合起來剛好 ${prices[0]} 元的拿法都對；不是 ${prices[0]} 元或空白，給 0 分。`, mistake: '圈出的錢比價錢多，需要找錢。', work: 'none'}),
       part({figure: {type: 'coins', coins}, ...choiceItem('帶的錢如圖。如果只買一樣，夠買哪些東西？全部圈起來。', shelf.map(s => s.name), shelf.flatMap((s, i) => s.price <= have ? [i] : []), {multi: true,
-        rubric: [{points: 2, desc: '數出一共帶了多少錢'}, {points: 3, desc: '圈出所有買得起的東西，沒有多圈'}], accepts: '沒有寫出總錢數，但圈選全對，也給滿分。',
+        rubric: everyOption, accepts: optionScore,
         solution: [`一共帶了 ${have} 元，價錢不超過 ${have} 元的都買得起。`], mistake: '只圈最便宜的一樣。', work: 'small'})}),
       part({prompt: `同樣買${names[0]}，付的錢也要剛剛好。圈出和第（1）小題不一樣的拿法。`, response: {type: 'coins', coins}, answer: {kind: 'coinsum', target: prices[0], example: ways[1], differentFromPrevious: true},
         rubric: [{points: 3, desc: '圈出的錢合起來剛好'}, {points: 2, desc: '和第一種拿法不同'}], solution: [`例如：${show(ways[1])}。`],
-        accepts: `合起來剛好 ${prices[0]} 元，而且各種硬幣的枚數和前面不同就對。只是換一枚相同的硬幣，不算另一種。`, mistake: '圈出相同面額、相同枚數的硬幣。', work: 'none'}),
+        accepts: `合起來剛好 ${prices[0]} 元，而且各種硬幣的枚數和前面不同就對。只是換一枚相同的硬幣，不算另一種，給 3 分。第（1）小題錯了，這一題的錢剛剛好就給滿分；錢不對給 0 分。`, mistake: '圈出相同面額、相同枚數的硬幣。', work: 'none'}),
     ]};
   }),
   template('T03-l2', 1, 'g1-money', 'literacy', ['N-1-4', 'N-1-2'], ['N-1-1', 'N-1-3'], '檢查別人的說法，並說明理由', rng => {
     const [x, y] = rng.sample(KIDS, 2);
-    const {a, b} = until(() => ({a: coinPile(rng, 60), b: coinPile(rng, 60)}), v => v.a.length < v.b.length && sum(v.a) > sum(v.b) && sum(v.a) - sum(v.b) <= 9 && v.b.length <= 8);
+    const small = (tens, fives, ones) => [...Array(tens).fill(10), ...Array(fives).fill(5), ...Array(ones).fill(1)];
+    const {a, b} = until(() => ({a: small(1, rng.int(0, 1), rng.int(0, 3)), b: small(0, rng.int(0, 1), rng.int(2, 9))}),
+      v => v.a.length < v.b.length && sum(v.b) <= 9 && sum(v.a) - sum(v.b) <= 9);
+    const wrong = rng.pick([true, false]);
     const A = sum(a), B = sum(b);
     return {context: `${x}和${y}各有一個存錢筒，裡面的錢如下圖。`, figure: {type: 'coinsets', sets: [{label: x, coins: a}, {label: y, coins: b}]}, items: [
       part(numberItem(`${x}的存錢筒裡有多少元？`, A, '元', {rubric: [{points: 5, desc: '錢數正確'}], accepts: '可以在圖上做記號來數。',
         solution: ['從面額大的開始數。', `一共 ${A} 元。`], mistake: '數成硬幣的個數。', work: 'small'})),
-      part(choiceItem(`${y}說：「我的硬幣比較多個，所以我的錢一定比較多。」${y}說得對嗎？圈起來，再說明理由。`, ['對', '不對'], [1], {explain: true,
+      part(choiceItem(wrong ? `${y}說：「我的硬幣比較多個，所以我的錢比較多。」${y}說得對嗎？圈起來，再說明理由。` : `${x}說：「我的硬幣比較少個，但是我的錢比較多。」${x}說得對嗎？圈起來，再說明理由。`, ['對', '不對'], [wrong ? 1 : 0], {explain: true,
         rubric: [{points: 2, desc: '判斷正確'}, {points: 3, desc: '用錢數或面額說明理由'}], accepts: '寫字、寫算式、寫出兩人的錢數或畫圖說明都可以。',
         solution: [`${x}有 ${A} 元，${y}有 ${B} 元。硬幣個數多，錢不一定多，還要看面額。`], mistake: '只比較硬幣的個數。', work: 'small'})),
-      part(numberItem(`${x}的錢比${y}多幾元？`, A - B, '元', {equation: true, rubric: [{points: 3, desc: '能用數的、畫的或算式表示兩人的差'}, {points: 2, desc: '答案正確'}], accepts: anyWay,
-        solution: [`${x}有 ${A} 元，${y}有 ${B} 元，從 ${B} 往上數到 ${A}，多 ${A - B} 元。`], mistake: '算成硬幣的個數差。', work: 'small'})),
+      part(numberItem(`${x}的錢比${y}多幾元？`, A - B, '元', {equation: true, rubric: [{points: 3, desc: '能用數的、畫的或算式表示兩人的差'}, {points: 2, desc: '答案正確'}], accepts: `${anyWay}${carried}`,
+        solution: [`${x}有 ${A} 元，${y}有 ${B} 元。`, `${A} － ${B} ＝ ${A - B}`], mistake: '算成硬幣的個數差。', work: 'small'})),
     ]};
   }),
 ];
@@ -261,7 +268,7 @@ const T04 = [
     const shortest = Math.min(...counts), team = teams[counts.indexOf(shortest)];
     return {context: `要比賽${game}了。每一隊現在的人數如下圖。`, figure: {type: 'rows', unit: '人', rows: teams.map((label, i) => ({label, count: counts[i]}))}, items: [
       part(choiceItem(`老師說每一隊至少要有 ${need} 人才能比賽。哪些隊的人數還不夠？全部圈起來。`, teams, counts.flatMap((c, i) => c < need ? [i] : []), {multi: true,
-        rubric: [{points: 5, desc: '圈出所有人數不夠的隊，沒有多圈；漏圈或多圈一隊扣 2 分'}], solution: [counts.map((c, i) => `${teams[i]} ${c} 人`).join('，') + '。', `比 ${need} 人少的就是不夠。`], mistake: '「至少」弄成要比這個數多。', work: 'small'})),
+        rubric: everyOption, accepts: optionScore, solution: [counts.map((c, i) => `${teams[i]} ${c} 人`).join('，') + '。', `比 ${need} 人少的就是不夠。`], mistake: '「至少」弄成要比這個數多。', work: 'small'})),
       part(choiceItem(`${teams[0]}和${teams[1]}要一起坐車，車上可以坐 ${limit} 人。坐得下嗎？圈起來，再說明理由。`, ['坐得下', '坐不下'], [over ? 1 : 0], {explain: true,
         rubric: [{points: 3, desc: '用算式、圖或數一數得到兩隊一共的人數'}, {points: 2, desc: '判斷正確'}], accepts: '寫字、寫算式或畫圖都可以。',
         solution: [`${counts[0]} ＋ ${counts[1]} ＝ ${counts[0] + counts[1]}`, `${over ? `比 ${limit} 人多，坐不下` : `沒有超過 ${limit} 人，坐得下`}。`], mistake: '把剛好坐滿當成坐不下。', work: 'small'})),
@@ -302,7 +309,7 @@ const T05 = [
   template('T05-a1', 2, 'g2-place', 'applied', ['N-2-1'], [], '用百、十、一數生活中的數量', rng => {
     const [thing, big, small, unit] = rng.pick([['迴紋針', '盒', '串', '個'], ['吸管', '箱', '把', '支'], ['圖畫紙', '疊', '包', '張']]), h = rng.int(1, 8), t = rng.int(1, 9), o = rng.int(1, 9), n = h * 100 + t * 10 + o;
     return only(numberItem(`${thing}一${big}有 100 ${unit}，一${small}有 10 ${unit}。現在有 ${h} ${big}、${t} ${small}，還有 ${o} ${unit}。一共有幾${unit}？`, n, unit, {
-      rubric: [{points: 6, desc: `知道一${big}是 1 個百、一${small}是 1 個十`}, {points: 4, desc: '合起來的數量正確'}], accepts: anyWay + answerFull,
+      rubric: [{points: 6, desc: `知道一${big}是 1 個百、一${small}是 1 個十`}, {points: 4, desc: '合起來的數量正確'}], accepts: anyWay + answerFull + seenPart,
       solution: [`${h} 個百、${t} 個十、${o} 個一，一共 ${n} ${unit}。`], mistake: '把三個數直接加起來。', work: 'large'}));
   }),
   template('T05-a2', 2, 'g2-place', 'applied', ['N-2-1', 'R-2-1'], [], '在生活中比較三位數', rng => {
@@ -353,7 +360,7 @@ const T06 = [
 
 const planText = (rows, each, group, unit) => `${rows} ${group}，每${group} ${each} ${unit}`;
 const T07 = [
-  template('T07-b1', 2, 'g2-times', 'basic', ['N-2-7'], [], '熟練十十乘法', rng => {
+  template('T07-b1', 2, 'g2-times', 'basic', ['N-2-7'], ['N-2-6'], '熟練十十乘法', rng => {
     const a = rng.int(2, 9), b = rng.int(1, 10);
     return only(numberItem(`${a} × ${b} ＝ （　　）`, a * b, '', {solution: [`${a} × ${b} ＝ ${a * b}`], mistake: '用加法算成兩個數的和。', work: 'small'}));
   }),
@@ -389,7 +396,7 @@ const T07 = [
     return {context: `班上要${use}，需要 ${need} ${unit}${thing}。商店有三種組合，只能選一種。`, figure: {type: 'plans', plans: plans.map(([n, e], i) => ({label: LABELS[i], text: planText(n, e, group, unit)}))}, items: [
       part(numberItem(`甲組合一共有幾${unit}？`, totals[0], unit, {equation: true, rubric: [{points: 2, desc: '列式或圖示能表示每份和份數'}, {points: 3, desc: '答案正確'}], accepts: '用乘法、連加或畫圖都可以。乘號兩邊的數交換位置，不扣分。',
         solution: [`${plans[0][1]} × ${plans[0][0]} ＝ ${totals[0]}`], mistake: '把兩個數加起來。', work: 'small'})),
-      part(choiceItem('哪些組合的數量夠用？全部圈起來。', [...LABELS], enough, {multi: true, rubric: [{points: 2, desc: '算出或畫出各組合的數量'}, {points: 3, desc: '圈出所有夠用的組合，沒有多圈'}], accepts: '剛好等於需要的數量也算夠用。沒有寫出過程，但圈選全對，也給滿分。',
+      part(choiceItem('哪些組合的數量夠用？全部圈起來。', [...LABELS], enough, {multi: true, rubric: everyOption, accepts: `剛好等於需要的數量也算夠用。${optionScore}`,
         solution: [LABELS.map((l, i) => `${l} ${totals[i]} ${unit}`).join('，') + '。', `不比 ${need} ${unit}少的就夠用。`], mistake: '只看盒數或袋數多不多。', work: 'small'})),
       part(choiceItem('想要夠用，而且剩下最少，應該選哪一個？圈起來，再說明理由。', [...LABELS], [best], {explain: true, rubric: [{points: 2, desc: '選出正確的組合'}, {points: 3, desc: '用數量比較說明夠用而且剩下最少'}], accepts: '寫字、寫算式或畫圖說明都可以。',
         solution: [`夠用的有${enough.map(i => LABELS[i]).join('、')}，其中${LABELS[best]}有 ${totals[best]} ${unit}，最接近 ${need} ${unit}。`], mistake: '選了數量最少但不夠用的組合。', work: 'small'})),
@@ -403,7 +410,7 @@ const T07 = [
         solution: [`${cols} × ${rows} ＝ ${rows * cols}`], mistake: '把排數和每排的棵數加起來。', work: 'small'})),
       part(choiceItem(`${x}說：「每一橫排都多種 1 棵，全部只會多 1 棵。」${x}說得對嗎？圈起來，再說明理由。`, ['對', '不對'], [1], {explain: true, rubric: [{points: 2, desc: '判斷正確'}, {points: 3, desc: '說出或畫出每一橫排都多 1 棵，所以不只多 1 棵'}], accepts: '在圖上補點、寫字或寫算式都可以。',
         solution: [`圖中有 ${rows} 個橫排，每排多 1 棵，全部會多 ${rows} 棵。`], mistake: '只想到其中一排。', work: 'small'})),
-      part(choiceItem(`${y}有兩個想法。甲：在最下面多種一個橫排，棵數和其他橫排一樣。乙：在最右邊多種一個直排，棵數和其他直排一樣。哪一個會多種比較多棵？圈起來，再說明理由。`, ['甲', '乙'], [moreByRow ? 0 : 1], {explain: true, rubric: [{points: 2, desc: '選出正確的想法'}, {points: 3, desc: '比較兩個想法各多幾棵'}], accepts: '在圖上補點、寫字或寫算式都可以。',
+      part(choiceItem(`${y}有兩個想法。甲：在最下面多種一個橫排，棵數和其他橫排一樣。乙：在最右邊多種一個直排，棵數和其他直排一樣。哪一個會多種比較多棵？圈起來，再說明理由。`, ['甲', '乙'], [moreByRow ? 0 : 1], {explain: true, rubric: [{points: 2, desc: '選出正確的想法'}, {points: 2, desc: '說出或畫出甲、乙各多幾棵，各 1 分'}, {points: 1, desc: '比較兩個數量'}], accepts: '在圖上補點、寫字或寫算式都可以。',
         solution: [`甲多 ${cols} 棵，乙多 ${rows} 棵，${moreByRow ? '甲' : '乙'}比較多。`], mistake: '以為多一排都一樣多。', work: 'small'})),
     ]};
   }),
@@ -447,9 +454,9 @@ const T08 = [
     return {context: `園遊會的點心價錢如下。${kid}可以用 ${budget} 元，想買兩種不同的點心，每種一份。`, figure: {type: 'prices', items: goods.map((name, i) => ({name, price: prices[i]}))}, items: [
       part(numberItem(`買${names[0]}，一共要多少元？`, totals[0], '元', {equation: true, rubric: [{points: 2, desc: '從價目牌選出正確的兩個價錢'}, {points: 3, desc: '答案正確'}], accepts: anyWay,
         solution: [`${prices[0]} ＋ ${prices[1]} ＝ ${totals[0]}`], mistake: '三種點心都加起來。', work: 'small'})),
-      part(choiceItem(`哪些買法不會超過 ${budget} 元？全部圈起來。`, names, ok, {multi: true, rubric: [{points: 2, desc: '算出或估出每種買法的錢'}, {points: 3, desc: '圈出所有買得起的組合，沒有多圈'}], accepts: '剛好用完也可以。沒有寫出過程，但圈選全對，也給滿分。',
+      part(choiceItem(`哪些買法不會超過 ${budget} 元？全部圈起來。`, names, ok, {multi: true, rubric: everyOption, accepts: `剛好用完也可以。${optionScore}`,
         solution: [names.map((n, i) => `${n} ${totals[i]} 元`).join('；') + '。'], mistake: '只找到一組就停下來。', work: 'small'})),
-      part(numberItem(`${kid}想買兩種點心，又想剩下最多錢。最多會剩下多少元？`, budget - low, '元', {equation: true, rubric: [{points: 2, desc: '選出最便宜的買法'}, {points: 3, desc: '算出剩下的錢'}], accepts: `用畫的、往上數或列式都可以。${carryOn}`,
+      part(numberItem(`${kid}想買兩種點心，又想剩下最多錢。最多會剩下多少元？`, budget - low, '元', {equation: true, rubric: [{points: 2, desc: '選出最便宜的買法'}, {points: 3, desc: '算出剩下的錢'}], accepts: `用畫的、往上數或列式都可以。選錯買法，但剩下的錢算對，給 3 分。`,
         solution: [`最便宜的買法是 ${low} 元。`, `${budget} － ${low} ＝ ${budget - low}`], mistake: '只減去一種點心的價錢。', work: 'small'})),
     ]};
   }),
@@ -463,9 +470,9 @@ const T08 = [
     return {context: `${event}有 ${v.people} 人參加，每人要拿到 1 ${unit}${thing}。老師想了兩個準備方法。`, figure: {type: 'plans', plans: [{label: '甲', text: `${planText(v.n, v.e, pack, unit)}，再加 ${v.more} ${unit}`}, {label: '乙', text: planText(v.n2, v.e2, pack, unit)}]}, items: [
       part(numberItem(`用甲方法，一共準備了幾${unit}${thing}？`, a, unit, {equation: true, rubric: [{points: 2, desc: `算出 ${v.n} ${pack}的數量`}, {points: 3, desc: '加上另外的數量，答案正確'}], accepts: `第一步用連加或畫圖也可以。${carryOn}`,
         solution: [`${v.e} × ${v.n} ＝ ${v.n * v.e}`, `${v.n * v.e} ＋ ${v.more} ＝ ${a}`], mistake: `忘了再加的 ${v.more} ${unit}。`, work: 'small'})),
-      part(choiceItem(`${kid}說：「用乙方法，每個人都拿得到。」說得對嗎？圈起來，再說明理由。`, ['對', '不對'], [enough ? 0 : 1], {explain: true, rubric: [{points: 3, desc: '算出或畫出乙方法的數量'}, {points: 2, desc: '和人數比較，判斷正確'}], accepts: '寫字、寫算式或畫圖都可以。',
+      part(choiceItem(`${kid}說：「用乙方法，每個人都拿得到。」說得對嗎？圈起來，再說明理由。`, ['對', '不對'], [enough ? 0 : 1], {explain: true, rubric: [{points: 2, desc: '算出或畫出乙方法的數量'}, {points: 1, desc: '和人數比較'}, {points: 2, desc: '判斷正確'}], accepts: '寫字、寫算式或畫圖都可以。沒寫總數，但圖或說明看得出夠不夠，也給數量的分數。',
         solution: [`${v.e2} × ${v.n2} ＝ ${b}`, `有 ${v.people} 人，${enough ? '夠，所以對' : '不夠，所以不對'}。`], mistake: `用${pack}數和人數比較。`, work: 'small'})),
-      part(numberItem(`用第一小題算出的總數想一想：甲方法每人發 1 ${unit}以後，還剩下幾${unit}？`, a - v.people, unit, {equation: true, rubric: [{points: 2, desc: '知道要從甲方法的總數減去人數'}, {points: 3, desc: '答案正確'}], accepts: `用前面算出的總數繼續算。${carryOn}`,
+      part(numberItem(`用第一小題算出的總數想一想：甲方法每人發 1 ${unit}以後，還剩下幾${unit}？`, a - v.people, unit, {equation: true, rubric: [{points: 2, desc: '知道要從甲方法的總數減去人數'}, {points: 3, desc: '答案正確'}], accepts: `用前面算出的總數繼續算。${carried}`,
         solution: [`${a} － ${v.people} ＝ ${a - v.people}`], mistake: '用乙方法的數量來減。', work: 'small'})),
     ]};
   }),

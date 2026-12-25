@@ -202,6 +202,9 @@ jobs:
           python tests/zh_print_p0.py "$RUNNER_TEMP/hub" chromium
           python tests/zh_inapp_share.py "$RUNNER_TEMP/hub" chromium
           python tests/zh_story_multi_lesson.py "$RUNNER_TEMP/hub" chromium
+          node --test tests/math_curriculum_unit.mjs tests/math_engine_unit.mjs
+          node tests/math_property.mjs --exams
+          python tests/math_exam_e2e.py "$RUNNER_TEMP/hub" chromium
           python tests/pdf_acceptance_pack.py "$RUNNER_TEMP/hub" chromium --out "$RUNNER_TEMP/pdf-pack"
           python tests/zh_pdf_glyph_ink.py "$RUNNER_TEMP/hub" chromium
           python tests/mobile_tabbar_first_tap.py "$RUNNER_TEMP/hub" chromium
