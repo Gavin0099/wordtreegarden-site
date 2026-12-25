@@ -395,7 +395,7 @@ const T07 = [
   template('T07-l2', 2, 'g2-times', 'literacy', ['N-2-6', 'N-2-7'], [], '用排列圖檢查想法，並說明理由', rng => {
     const rows = rng.int(3, 6), cols = until(() => rng.int(3, 8), v => v !== rows), [x, y] = rng.sample(KIDS, 2), [place, thing] = rng.pick([['菜園', '菜苗'], ['花圃', '花苗'], ['校園角落', '小樹苗']]);
     const moreByRow = cols > rows;
-    return {context: `${place}裡的${thing}排得很整齊，像下面的圖。一個點代表一棵。`, figure: {type: 'array', rows, cols}, items: [
+    return {context: `${place}裡的${thing}排得很整齊，像圖中這樣。一個點代表一棵。`, figure: {type: 'array', rows, cols}, items: [
       part(numberItem(`${place}裡一共有幾棵${thing}？`, rows * cols, '棵', {equation: true, rubric: [{points: 2, desc: '看出有幾排、每排幾棵'}, {points: 3, desc: '答案和單位正確'}], accepts: '用乘法、連加或數一數都可以。乘號兩邊的數交換位置，不扣分。',
         solution: [`${cols} × ${rows} ＝ ${rows * cols}`], mistake: '把排數和每排的棵數加起來。', work: 'small'})),
       part(choiceItem(`${x}說：「每一排都多種 1 棵，全部只會多 1 棵。」${x}說得對嗎？圈起來，再說明理由。`, ['對', '不對'], [1], {explain: true, rubric: [{points: 2, desc: '判斷正確'}, {points: 3, desc: '說出或畫出每一排都多 1 棵，所以不只多 1 棵'}], accepts: '在圖上補點、寫字或寫算式都可以。橫的或直的看成一排都可以，理由和自己的看法一致就給分。',

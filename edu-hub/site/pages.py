@@ -78,6 +78,7 @@ def tool_guide(subject):
             f'<p>想在家陪孩子複習時，可以用這個免費工具製作{topic}。免登入即可開始，完成後可用 A4 列印，或透過瀏覽器儲存為 PDF。家長可以依孩子目前的學習內容準備材料，先檢查預覽，再決定列印份數。</p>'
             f'<h3>快速使用</h3><ol><li>{steps[subject]}。</li><li>調整需要的設定並檢查預覽內容。</li><li>選擇列印或在列印視窗存成 PDF。</li></ol><h3>家長常見問題</h3>{faq}</section>')
 PRIVATE_PAGES = {
+    "tools/math-exam": Page("math-exam", "數學素養考卷", "依年級與學過的單元，產生一、二年級數學考卷和答案卷。"),
     "workbench": Page("workbench", "我的練習桌", "接續國語、英文與閱讀進度，選擇今天想複習的內容。"),
     "tools/chinese-curriculum": Page("curriculum", "國字課次查詢", "匯入手邊的教材，依課次準備練習。"),
     "account": Page("account", "帳號與資料", "了解訪客使用與本機資料。"),
@@ -222,7 +223,7 @@ WORD_ART_FILES = {
     f"assets/word-{word}.webp"
     for word in "apple banana cat dog fish bird book pencil chair bus sun umbrella".split()
 }
-SITE_FILES = {"common-words.js", "phonetic-fallback.js", "phonetic-fallback-data.json", "PHONETIC-NOTICE.md", "lesson-import.js", "lesson-transfer.js", "lesson-receiver.js", "lesson-session.js", "lesson-last-choice.js", "lesson-ui.js", "lesson-catalog.js", "lesson-workbook.js", "lesson-picker.css", "lesson-picker.js", "curriculum.css", "curriculum.js", "unified.css", "site.css", "site.js", "week.js", "chinese.js", "chinese.css", "dictation.js", "dictation.css", "english-word-packs.js", "english-sentence-packs.js", "resource-account.css",
+SITE_FILES = {"math-curriculum.js", "math-engine.js", "math-templates.js", "math-layout.js", "math-exam.js", "math-exam.css", "common-words.js", "phonetic-fallback.js", "phonetic-fallback-data.json", "PHONETIC-NOTICE.md", "lesson-import.js", "lesson-transfer.js", "lesson-receiver.js", "lesson-session.js", "lesson-last-choice.js", "lesson-ui.js", "lesson-catalog.js", "lesson-workbook.js", "lesson-picker.css", "lesson-picker.js", "curriculum.css", "curriculum.js", "unified.css", "site.css", "site.js", "week.js", "chinese.js", "chinese.css", "dictation.js", "dictation.css", "english-word-packs.js", "english-sentence-packs.js", "resource-account.css",
               "english-story-packs.js", "english-story-exam.js", "english-story-exam.css",
               "exam.css", "exam.js", "lesson-handoff.js", "retest-store.js", "reading.css", "reading.js", "reading-library.js", "reading-local-progress.js", "reading-helpers.js", "reading-lessons.js", "reading-progress.js", "reading-art.js",
               "print-system.css", "worksheet-print.css", "assets/brand-mark.svg", "assets/qr-wordtreegarden.svg", "assets/qr-print-e.svg", "assets/qr-print-d.svg", "assets/qr-print-s.svg", "assets/qr-print-c.svg", "assets/qr-print-r.svg", "assets/brand-180.png", "assets/brand-192.png", "assets/brand-512.png", "assets/brand-share.png", "assets/brand.webmanifest", "assets/study-desk.webp",
@@ -379,6 +380,7 @@ def render_page(site, route, origin=None, *, static=False):
         "privacy": "privacy.html",
         "credits": "credits.html",
         "english-story-exam": "english-story-exam.html",
+        "math-exam": "math-exam.html",
         "exam": "exam.html",
         "reading": "reading.html",
         "reading-library": "reading-library.html",
@@ -387,7 +389,7 @@ def render_page(site, route, origin=None, *, static=False):
     if page.subject in ("resources", "account", "curriculum", "exam", "privacy", "credits"):
         html = html.replace("<body>", '<body class="parent-surface">', 1)
     html = html.replace("<!-- page metadata -->", page_metadata(page, route, origin, static), 1)
-    if page.subject in ("curriculum", "account", "resources", "privacy", "credits", "english-story-exam"):
+    if page.subject in ("curriculum", "account", "resources", "privacy", "credits", "english-story-exam", "math-exam"):
         html = html.replace("<main>", '<main id="main">', 1).replace('<main class="curriculum">', '<main id="main" class="curriculum">', 1)
         html = html.replace("</head>", '<link rel="stylesheet" href="/unified.css">\n</head>', 1)
         return html.replace("<!-- shared header -->", shell_header(route), 1).replace("<!-- shared footer -->", SHELL_FOOTER, 1)
