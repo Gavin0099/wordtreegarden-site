@@ -10,6 +10,26 @@ export function solve(block) {
     };
     const row = f?.rows?.[0];
     const sum = a => a.reduce((x,y)=>x+y,0);
+    if (r.type==='choice' && r.multi && !f) {
+      const m=p.match(/從左邊數起，只圈第\s*(\d+)\s*個/);
+      if (m) {
+        const i=Number(m[1])-1;
+        return i>=0 && i<r.options.length ? {kind:'choice',indexes:[i]} : null;
+      }
+    }
+    if (r.type==='number' && !f) {
+      const m=p.match(/比\s*(\d+)\s*大，?比\s*(\d+)\s*小/);
+      if (m && +m[2]- +m[1]===2) return number(+m[1]+1);
+    }
+    if (r.type==='choice' && r.multi && !f && /從左邊數起，把前\s*\d+\s*個全部圈起來/.test(p)) {
+      const n=+p.match(/前\s*(\d+)\s*個/)[1];
+      if (n<=r.options.length) return {kind:'choice',indexes:Array.from({length:n},(_,i)=>i)};
+    }
+    if (r.type==='number' && f?.type==='table' && !f.head.length && f.rows.length===1 && /從左到右一號接一號，越來越大/.test(p)) {
+      const cells=f.rows[0], star=cells.indexOf('★');
+      const known=cells.map((v,i)=>({i,m:String(v).match(/^\s*(\d+)\s*號\s*$/)})).filter(x=>x.m);
+      if(star>=0 && cells.lastIndexOf('★')===star && known.length && known.every(x=>+x.m[1]-x.i===+known[0].m[1]-known[0].i)) return number(+known[0].m[1]+star-known[0].i);
+    }
     if (r.type==='number' && !f) {
       const m=p.match(/照\s*(\d+)\s*號到\s*(\d+)\s*號排隊.*?(\d+)\s*號排在最前面。\s*(\d+)\s*號的(前面|後面)一個是幾號/);
       if (m) {
@@ -55,7 +75,13 @@ export function solve(block) {
     if(r.type==='choice' && f?.type==='prices' && /最貴/.test(p)){let v=Math.max(...f.items.map(x=>x.price));return choice(f.items.filter(x=>x.price===v).map(x=>x.name));}
     if(f?.type==='coinsets'){
       let a=f.sets.map(x=>({...x,total:sum(x.coins)}));
-      if(r.type==='choice' && /哪一堆的錢比較多/.test(p)){let v=Math.max(...a.map(x=>x.total));return choice(a.filter(x=>x.total===v).map(x=>x.label));}
+      if(r.type==='choice' && /哪一堆的錢比較多/.test(p) && a.length>=2){
+        if (a.some(x => !x.coins.every(Number.isFinite))) return null;
+        const max=Math.max(...a.map(x=>x.total));
+        const winners=a.filter(x=>x.total===max);
+        // A tie has no uniquely greater pile, even for a multi-choice response.
+        return winners.length===1 ? choice([winners[0].label]) : null;
+      }
       if(r.type==='choice' && /誰帶的錢夠買/.test(p))return choice(a.filter(x=>x.total>=nums[0]).map(x=>x.label));
       if(r.type==='number' && /的錢比.*多幾元/.test(p)){let s=a.filter(x=>p.includes(x.label)).sort((x,y)=>p.indexOf(x.label)-p.indexOf(y.label));if(s.length===2)return number(s[0].total-s[1].total);}
       if(r.type==='choice' && /說：/.test(p) && a.length===2){let me=a.find(x=>p.startsWith(x.label+'說')),other=a.find(x=>x!==me);if(me&&other){let count=/比較少個/.test(p)?me.coins.length<other.coins.length:/比較多個/.test(p)?me.coins.length>other.coins.length:false;return choice([count&&me.total>other.total?'對':'不對']);}}

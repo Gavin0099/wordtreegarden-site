@@ -1,6 +1,6 @@
 """Math exam page: 12 textbook choices, A4 pages, answer separation, printing, phones, in-app browsers, not listed.
 
-Usage: python tests/math_exam_e2e.py <hub directory> chrome|msedge|chromium [--group controls|papers|units|phones] [--out directory]
+Usage: python tests/math_exam_e2e.py <hub directory> chrome|msedge|chromium|webkit [--group controls|papers|units|phones] [--out directory]
 Without --group every group runs. The groups are independent, so they can run at the same time.
 """
 import argparse, functools, http.server, re, tempfile, threading, unicodedata
@@ -12,6 +12,7 @@ GROUPS = ('controls', 'papers', 'units', 'phones')
 parser = argparse.ArgumentParser()
 parser.add_argument('hub'); parser.add_argument('channel'); parser.add_argument('--group', choices=GROUPS); parser.add_argument('--out')
 args = parser.parse_args()
+WEBKIT = args.channel == 'webkit'  # Playwright cannot write PDF files in WebKit; the page layout is still checked.
 HUB = Path(args.hub).resolve()
 OUT = Path(args.out or tempfile.mkdtemp()).resolve(); OUT.mkdir(parents=True, exist_ok=True)
 BOOKS = [(p, g, s) for p in ('kang-xuan', 'nan-yi', 'han-lin') for g in (1, 2) for s in (1, 2)]
@@ -123,7 +124,7 @@ def papers(page, _):
                 if part == 'student':
                     assert page.locator('.math-item').count() == count
                     smallest = page.locator('.math-prompt').first.evaluate('e => parseFloat(getComputedStyle(e).fontSize)'); assert smallest >= 18.6, smallest
-                if k != i % 4: continue
+                if k != i % 4 or WEBKIT: continue
                 path = OUT / f'{"-".join(map(str, book))}-{count}-{part}.pdf'
                 page.pdf(path=path, prefer_css_page_size=True, print_background=False)
                 pdf = PdfReader(path)
@@ -155,6 +156,7 @@ def phones(page, browser):
         assert page.locator('.math-page').first.evaluate('e => e.getBoundingClientRect().width <= innerWidth'), width
         assert page.locator('.math-controls label, .math-controls button').evaluate_all('l => l.every(e => !e.offsetHeight || e.offsetHeight >= 44)'), width
         check(page, 'student', width)
+        if WEBKIT: continue
         path = OUT / f'phone-{width}.pdf'; page.pdf(path=path, prefer_css_page_size=True)
         assert len(PdfReader(path).pages) == page.locator('.math-page').count()
     for name, agent in {'LINE': ' Line/14.0.0', 'Facebook': ' [FBAN/FB4A;FBAV/480.0.0.0;]'}.items():
@@ -169,7 +171,7 @@ def phones(page, browser):
 
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(**({} if args.channel == 'chromium' else {'channel': args.channel}))
+    browser = p.webkit.launch() if WEBKIT else p.chromium.launch(**({} if args.channel == 'chromium' else {'channel': args.channel}))
     for group in [args.group] if args.group else GROUPS:
         context = browser.new_context(viewport={'width': 1360, 'height': 900})
         context.add_init_script('window.printed = 0; window.print = () => { window.printed++; };')

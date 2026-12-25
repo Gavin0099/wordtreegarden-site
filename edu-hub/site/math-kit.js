@@ -23,8 +23,8 @@ export const LABELS = ['甲', '乙', '丙', '丁'];
 export const KIDS = ['小安', '小禾', '小宇', '小晴', '阿哲', '小芸'];
 
 export const whole = desc => [{points: 10, desc}];
-export const steps = [{points: 4, desc: '列式、畫圖、文字或數數的記號能表示題意'}, {points: 4, desc: '計算正確'}, {points: 2, desc: '把結果寫在答的位置'}];
-export const twoSteps = [{points: 4, desc: '第一步的列式或圖示與結果正確'}, {points: 4, desc: '第二步的列式或圖示與結果正確'}, {points: 2, desc: '把結果寫在答的位置'}];
+export const steps = [{points: 4, desc: '列式、畫圖、文字或數數的記號能表示題意'}, {points: 4, desc: '計算正確'}, {points: 2, desc: '在答的位置寫出正確的結果'}];
+export const twoSteps = [{points: 4, desc: '第一步的列式或圖示與結果正確'}, {points: 4, desc: '第二步的列式或圖示與結果正確'}, {points: 2, desc: '在答的位置寫出正確的結果'}];
 const anyWay = '可以用算式、畫圖或數一數，方法不限。';
 
 // One number. extra: {solution:[], mistake, accepts?, rubric?, work?, figure?}

@@ -3,6 +3,49 @@ export function solve(block) {
   const p=item.prompt, f=item.figure??block.figure, opts=item.response.options??[];
   const choice=labels=>({kind:'choice',indexes:opts.flatMap((x,i)=>labels.includes(x)?[i]:[])});
   const uniqueChoice=labels=>labels.length===1?choice(labels):null;
+  // A claimed half hour is false when the displayed hands do not match it.
+  if(f?.type==='clock' && item.response.type==='choice') {
+   const m=p.match(/我畫的鐘面是\s*(\d+)\s*點半/);
+   if(m && Number.isFinite(f.hourHand) && Number.isFinite(f.minuteHand) && +m[1]>=1 && +m[1]<=12 && f.hourHand>=0 && f.hourHand<=12 && f.minuteHand>=0 && f.minuteHand<=12) {
+    const correct=Math.abs(f.hourHand%12-(+m[1]%12+0.5))<1e-8 && f.minuteHand===6;
+    return uniqueChoice([correct?'對':'不對']);
+   }
+  }
+  // A clock with inconsistent hand positions cannot establish a valid time.
+  if(f?.type==='clock' && /畫的鐘面是/.test(p)) {
+   if(!Number.isFinite(f.hourHand) || !Number.isFinite(f.minuteHand)) return null;
+   if(f.hourHand<0 || f.hourHand>12 || f.minuteHand<0 || f.minuteHand>12) return null;
+   const minute=(f.minuteHand%12)*5;
+   const hour=((f.hourHand%12)+12)%12;
+   if(Math.abs((hour-Math.floor(hour))-minute/60)>1e-8) return null;
+  }
+  if (!f && item.response.type==='choice') {
+   const m=p.match(/今天是\s*(\d+)\s*月\s*(\d+)\s*日，明天是\s*(\d+)\s*月\s*(\d+)\s*日/);
+   if(m) {
+    const results=[2000,2001].map(y=>{const d=new Date(Date.UTC(y,+m[1]-1,+m[2])); if(d.getUTCMonth()!==+m[1]-1||d.getUTCDate()!==+m[2])return null; d.setUTCDate(d.getUTCDate()+1); return d.getUTCMonth()+1===+m[3]&&d.getUTCDate()===+m[4];});
+    return results[0]!==null&&results[0]===results[1]?uniqueChoice([results[0]?'對':'不對']):null;
+   }
+  }
+  if (!f && item.response.type==='choice') {
+   const m=p.match(/今天是\s*(\d+)\s*月\s*(\d+)\s*日，後天是\s*(\d+)\s*月\s*(\d+)\s*日/);
+   if(m) {
+    const results=[2001,2000].map(y=>{const d=new Date(Date.UTC(y,+m[1]-1,+m[2])); if(d.getUTCMonth()!==+m[1]-1||d.getUTCDate()!==+m[2])return null; d.setUTCDate(d.getUTCDate()+2); return d.getUTCMonth()+1===+m[3]&&d.getUTCDate()===+m[4];});
+    return results[0]!==null&&results[0]===results[1]?uniqueChoice([results[0]?'對':'不對']):null;
+   }
+  }
+  if(f?.type==='clocks' && /的時候，是哪一個鐘面/.test(p)) {
+   const target=p.match(/([^，。]+)的時候，是哪一個鐘面/); if(!target)return null;
+   const events=[...p.matchAll(/(\d+)\s*點(半)?([^，。]+)/g)].filter(x=>x[3]===target[1]);
+   if(events.length!==1)return null;
+   const h=+events[0][1]%12, min=events[0][2]?6:12;
+   return uniqueChoice(f.items.filter(x=>x.minuteHand===min && x.hourHand%12===(h+(min===6?0.5:0))%12).map(x=>x.label));
+  }
+  if(f?.type==='clock' && /我畫的鐘面是/.test(p)) {
+   const m=p.match(/我畫的鐘面是\s*(\d+)\s*點(半)?/); if(!m)return null;
+   const minute=f.minuteHand%12*5, hour=f.hourHand%12;
+   if(!Number.isFinite(minute)||!Number.isFinite(hour)||Math.abs(hour-(Math.floor(hour)+minute/60))>1e-8)return null;
+   return uniqueChoice([Math.floor(hour)===+m[1]%12 && minute===(m[2]?30:0)?'對':'不對']);
+  }
   if(!f && item.response.type==='number') {
    const m=p.match(/可以倒滿\s*(\d+)\s*個一樣大的(.+?)。已經倒滿\s*(\d+)\s*[^，。]+，還可以倒滿幾/);
    if(m) return +m[1]>=+m[3]?{kind:'number',value:+m[1]- +m[3]}:null;

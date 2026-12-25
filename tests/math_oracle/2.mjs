@@ -18,6 +18,67 @@ export function solve(block) {
     const p = item.prompt, r = item.response, f = item.figure ?? block.figure;
     const n = [...p.matchAll(/\d+/g)].map(x => Number(x[0]));
     const answer = value => Number.isInteger(value) ? {kind:'number', value} : null;
+    const round100 = x => Math.round(x / 100) * 100;
+    const choice = ids => (r.multi || ids.length === 1) ? {kind:'choice', indexes:ids} : null;
+    if (r.type === 'number' && /最接近的整百/.test(p) && /賣出/.test(p)) {
+      const sold = p.match(/賣出\s*(\d+)\s*([^，。\d]+)/);
+      const asked = p.match(/，([^，。]+?)大約還有/);
+      if (!sold || !asked) return null;
+      const quantities = [...p.slice(0, sold.index).matchAll(/(\d+)\s*([^，。\d和]+)/g)];
+      const matches = quantities.filter(x => x[2].trim() === sold[2].trim());
+      if (matches.length !== 1 || !sold[2].trim().endsWith(asked[1].trim())) return null;
+      return answer(round100(+matches[0][1]) - round100(+sold[1]));
+    }
+    if (r.type==='number' && f?.type==='prices' && /整百估算/.test(p)) {
+      const m=p.match(/買(.+?)和(.+?)，/);
+      if (!m) return null;
+      const selected=m.slice(1).map(name=>f.items.find(x=>x.name===name.trim()));
+      return selected.every(Boolean) ? answer(selected.reduce((s,x)=>s+round100(x.price),0)) : null;
+    }
+    if (r.type === 'number' && /最接近的整百/.test(p) && /想買/.test(p)) {
+      const prefix = p.split('。')[0];
+      const entries = [...prefix.matchAll(/(?:^|，)\s*([^，。\d]+?)\s*(\d+)\s*元/g)].map(m => ({name:m[1].trim(), price:+m[2]}));
+      const wanted = p.match(/想買(.+?)。/);
+      if (wanted && entries.length) {
+        const names = wanted[1].split('和').map(x=>x.trim());
+        const selected = names.map(name=>entries.find(x=>x.name===name));
+        if (names.length===2 && selected.every(Boolean)) return answer(selected.reduce((s,x)=>s+round100(x.price),0));
+      }
+      return null;
+    }
+    if (r.type === 'number' && /最接近的整百/.test(p) && /(?:發出|用掉)/.test(p)) {
+      const used = p.match(/(?:發出|用掉)\s*(\d+)\s*([^，。\d]+)/);
+      if (used) {
+        const prior = p.slice(0, used.index);
+        const quantities = [...prior.matchAll(/(\d+)\s*([^，。\d和]+(?:和(?!\s*\d)[^，。\d]+)?)/g)];
+        const matches = quantities.filter(x=>x[2].trim()===used[2].trim());
+        if (matches.length===1) return answer(round100(+matches[0][1])-round100(+used[1]));
+      }
+      return null;
+    }
+    if (r.type==='choice' && /說得對嗎/.test(p) && /還剩/.test(p) && n.length===4 && r.options.includes('對') && r.options.includes('不對'))
+      return choice([r.options.indexOf(n[0]-n[1]-n[2]===n[3] ? '對' : '不對')]);
+    if (r.type==='choice' && f?.type==='plans' && /買法買到的.+比較多/.test(p)) {
+      const totals=f.plans.map(x=>{const m=x.text.match(/^一[^\d]+\s*(\d+)\s*個.+，買\s*(\d+)\s*[^\d]+$/);return m ? +m[1]* +m[2] : NaN;});
+      if (totals.some(x=>!Number.isFinite(x))) return null;
+      const max=Math.max(...totals), ids=r.options.flatMap((o,i)=>{const j=f.plans.findIndex(x=>x.label===o);return j>=0 && totals[j]===max?[i]:[]});
+      return choice(ids);
+    }
+    if (r.type === 'choice' && /兩樣都想買/.test(p) && /不用算出剛好的錢，就知道不夠/.test(p) && n.length === 3 && r.options.includes('對') && r.options.includes('不對')) {
+      return choice([r.options.indexOf(n[0] + n[1] > n[2] ? '對' : '不對')]);
+    }
+    if (r.type==='number' && /^\d+ 最接近幾百？$/.test(p)) return answer(round100(n[0]));
+    if (r.type==='choice' && /相差不到\s*\d+/.test(p) && n.length===2) return choice(r.options.flatMap((o,i)=>/^\d+$/.test(o) && Math.abs(+o-n[0])<n[1]?[i]:[]));
+    if (r.type==='number' && /看成最接近的整百/.test(p)) {
+      if (f?.type==='prices') { const names=f.items.filter(x=>p.includes(x.name)); if(names.length===2) return answer(names.reduce((s,x)=>s+round100(x.price),0)); }
+      if(n.length===2) { if(/用掉|還有/.test(p) || /－/.test(p)) return answer(round100(n[0])-round100(n[1])); if(/＋|兩樣都買/.test(p)) return answer(round100(n[0])+round100(n[1])); }
+    }
+    if(r.type==='choice' && f?.type==='prices' && /大約\s*\d+\s*元/.test(p)) return choice(r.options.flatMap((o,i)=>{const x=f.items.find(x=>x.name===o);return x && round100(x.price)===n[0]?[i]:[]}));
+    if(r.type==='choice' && f?.type==='table' && /用整百估算.*哪兩天/.test(p)) return choice(r.options.flatMap((o,i)=>{const parts=o.split('和'), ids=parts.map(x=>f.head.indexOf(x));return ids.length===2 && ids.every(x=>x>0) && ids.reduce((s,j)=>s+round100(parseInt(f.rows[0][j])),0)===n[0]?[i]:[]}));
+    if(r.type==='choice' && /兩樣都想買/.test(p) && /就知道夠/.test(p) && n.length===3) return choice([r.options.indexOf(n[0]+n[1]<=n[2]?'對':'不對')].filter(i=>i>=0));
+    if(r.type==='choice' && /用整百估算.*結果最接近/.test(p)) {const vals=r.options.map(o=>{const m=o.match(/^\s*(\d+)\s*([＋－])\s*(\d+)\s*$/);return m ? round100(+m[1])+(m[2]==='＋'?1:-1)*round100(+m[3]):NaN});if(vals.every(Number.isFinite)){const d=vals.map(x=>Math.abs(x-n[0])), min=Math.min(...d);return choice(d.flatMap((x,i)=>x===min?[i]:[]));}return null;}
+    if(r.type==='choice' && /想了一個數/.test(p) && n.length===3 && /想的數是/.test(p)) {const m=p.match(/(?:減掉|加上)\s*\d+/);if(m){const value=m[0].startsWith('減掉')?n[1]+n[0]:n[1]-n[0];return choice([r.options.indexOf(value===n[2]?'對':'不對')].filter(i=>i>=0));}}
+    if(r.type==='number' && /^\d+\s*×\s*\d+\s*和\s*\d+\s*×\s*□/.test(p) && n.length===3 && n[2]) return answer(n[0]*n[1]/n[2]);
     if (r.type === 'number' && n.length === 2 && /後來少了一些，現在有/.test(p) && /少了幾/.test(p)) return answer(n[0] - n[1]);
     if (r.type === 'number' && n.length === 2 && /又多了一些，現在有/.test(p) && /多了幾/.test(p)) return answer(n[1] - n[0]);
     if (r.type === 'number' && f?.type === 'groups' && Number.isInteger(f.groups) && Number.isInteger(f.each) && n.length === 1 && /另外還有\s*\d+\s*個，沒有畫在圖裡/.test(p) && /一共有幾個/.test(p)) return answer(f.groups * f.each + n[0]);
