@@ -8,7 +8,7 @@ const {contextExamLessonStories:stories,findLessonStory} = await load('../edu-hu
 test('lesson stories paginate for A4 and fit lower grades on one page', async()=>{
  const {renderContextExamSheet:render}=await load('../edu-hub/site/context-exam-layout.js');
  const previous=globalThis.document;
- globalThis.document={createElement:()=>({children:[],classList:{add(){}},append(...nodes){this.children.push(...nodes);}})};
+ globalThis.document={createElement:()=>({children:[],style:{setProperty(){}},classList:{add(){}},append(...nodes){this.children.push(...nodes);}})};
  try { for(const s of stories) {
   const [key,reading]=Object.entries(s.readings)[0]; const [paragraphIndex,pos]=key.split(':').map(Number);
   const start=Array.from(s.paragraphs[paragraphIndex]).slice(0,pos).join('').length;
@@ -16,7 +16,7 @@ test('lesson stories paginate for A4 and fit lower grades on one page', async()=
   const gradeBand=s.grade<=2 ? 'low' : s.grade<=4 ? 'middle' : 'high';
   const spec={version:1,id:s.id,title:s.title,gradeBand,source:'original-sample',paragraphs:s.paragraphs,targets:[{id:'target',paragraphIndex,start,length:text.length,text,readings:[reading],promptType:'mixed'}]};
   const sheet=render(build(spec));
-  assert.ok(sheet.children.length>=1,s.id);
+  assert.ok(sheet.children.length>=1,s.id); assert.equal(render(build(spec),{onePage:true}).children.length,1,s.id);
   if (gradeBand === 'low') assert.equal(sheet.children.length,1,s.id);
   for (const page of sheet.children) assert.ok(page.children[1].children.length<=13,s.id);
  } } finally {globalThis.document=previous;}

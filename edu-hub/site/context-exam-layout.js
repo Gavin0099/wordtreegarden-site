@@ -13,6 +13,21 @@ function reading(value) {
   box.append(syllable);
   return box;
 }
+const BODY_W=188.4, BODY_H=239.8, CELL_W=14.5, CELL_H=12, MAX_SCALE=2;
+// Largest text that keeps the whole article on one page.
+function fitOnePage(split) {
+  let best=null;
+  for (let rows=6; rows<=30; rows++) {
+    const cols=split(rows).length;
+    const scale=Math.min(BODY_H/rows/CELL_H, BODY_W/cols/CELL_W);
+    if (!best || scale>best.scale) best={rows,cols,scale};
+  }
+  const capped=best.scale>MAX_SCALE;
+  if (capped) best.scale=MAX_SCALE;
+  best.w=capped ? CELL_W*MAX_SCALE : BODY_W/best.cols;
+  best.h=capped ? CELL_H*MAX_SCALE : BODY_H/best.rows;
+  return best;
+}
 export function renderContextExamSheet(snapshot, options={}) {
   const role=options.role ?? 'student';
   if (!['student','answers'].includes(role)) throw Error('invalid role');
@@ -21,9 +36,9 @@ export function renderContextExamSheet(snapshot, options={}) {
   snapshot.paragraphs.forEach((p,i) => { if (i) items.push({type:'plain',text:'　'}); items.push(...p); });
   const forbidden=/^[\u3002\uff0c\u3001\uff1f\uff01\uff1b\uff1a\u300d\u300f\uff09\u300b\u3009\u3015]$/u;
   const opening=/^[\u300c\u300e\uff08\u300a\u3010\u3008\u3014]$/u;
-  const columns=[];
+  const split=rows=>{ const columns=[];
   for (let start=0; start<items.length;) {
-    const hardEnd=Math.min(start+20,items.length);
+    const hardEnd=Math.min(start+rows,items.length);
     let end=hardEnd;
     while (end>start && end<items.length) {
       const before=items[end-1].text ?? '', after=items[end].text ?? '';
@@ -33,14 +48,20 @@ export function renderContextExamSheet(snapshot, options={}) {
     if (end<=start) end=hardEnd;
     columns.push(items.slice(start,end)); start=end;
   }
-  const pages=Math.max(1,Math.ceil(columns.length/13));
+  return columns; };
+  let fit=fitOnePage(split);
+  // Long pasted articles keep the normal size and continue on more pages.
+  if (fit.scale<1 && !options.onePage) fit={rows:20,cols:13,scale:1,w:CELL_W,h:CELL_H};
+  const columns=split(fit.rows);
+  const pages=Math.max(1,Math.ceil(columns.length/fit.cols));
   for (let page=0;page<pages;page++) {
     const sheet=el('section','ctx-page');
+    sheet.style.setProperty('--ctx-s',fit.scale.toFixed(4)); sheet.style.setProperty('--ctx-w',fit.w.toFixed(3)+'mm'); sheet.style.setProperty('--ctx-h',fit.h.toFixed(3)+'mm');
     sheet.append(el('div','ctx-header',`${options.title ?? snapshot.title}（${role === 'student' ? '學生卷' : '答案卷'}）　姓名：＿＿＿＿＿　日期：＿＿＿＿＿`));
     const body=el('div','ctx-body');
-    for (let col=0;col<13;col++) {
+    for (let col=0;col<fit.cols;col++) {
       const column=el('div','ctx-column');
-      for (const token of (columns[page*13+col] ?? [])) {
+      for (const token of (columns[page*fit.cols+col] ?? [])) {
         if (token.type !== 'blank') {
           const text=el('span','ctx-text',token.text);
           const bodyReadingValue = token.bodyReading || options.bodyReadings?.[token.text];
