@@ -14,9 +14,9 @@ function reading(value) {
   return box;
 }
 const INSTRUCTIONS={writing:'看注音，在田字格裡寫出國字。', zhuyin:'看國字，在右邊空格寫出注音。', mixed:'有注音的寫國字，有國字的寫注音。'};
-function header(title, role, mode, count) {
+function header(title, role, mode, count, source) {
   const box=el('div','ctx-header'), info=el('div','ctx-info');
-  box.append(el('div','ctx-exam-title',`國語考卷　${title}${role === 'answers' ? '（答案卷）' : ''}`));
+  box.append(el('div','ctx-exam-title',`國語考卷　${title}${role === 'answers' ? '（答案卷）' : ''}`), el('div','ctx-source',source || ''));
   for (const [label,width] of [['班級',''],['座號',''],['姓名','ctx-wide'],['日期','']]) {
     const field=el('span',`ctx-field ${width}`.trim()); field.append(el('b','',label),el('i','')); info.append(field);
   }
@@ -24,7 +24,7 @@ function header(title, role, mode, count) {
   box.append(info,el('div','ctx-instruction',`作答說明：${INSTRUCTIONS[mode] ?? INSTRUCTIONS.mixed}（共 ${count} 格）`));
   return box;
 }
-const BODY_W=188.6, BODY_H=230.6, CELL_W=16.6, CELL_H=11.5, MAX_SCALE=2;
+const BODY_W=188.6, BODY_H=226.6, CELL_W=16.6, CELL_H=11.5, MAX_SCALE=2;
 // Largest text that keeps the whole article on one page.
 function fitOnePage(split) {
   let best=null;
@@ -68,7 +68,7 @@ export function renderContextExamSheet(snapshot, options={}) {
   for (let page=0;page<pages;page++) {
     const sheet=el('section','ctx-page');
     sheet.style.setProperty('--ctx-s',fit.scale.toFixed(4)); sheet.style.setProperty('--ctx-w',fit.w.toFixed(3)+'mm'); sheet.style.setProperty('--ctx-h',fit.h.toFixed(3)+'mm');
-    sheet.append(header(options.title ?? snapshot.title, role, snapshot.mode, items.filter(item=>item.type === 'blank').length));
+    sheet.append(header(options.title ?? snapshot.title, role, snapshot.mode, items.filter(item=>item.type === 'blank').length, options.source));
     const body=el('div','ctx-body');
     for (let col=0;col<fit.cols;col++) {
       const column=el('div','ctx-column');

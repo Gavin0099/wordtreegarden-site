@@ -6,6 +6,7 @@ import { convertSingleCharsToPhrases, PHRASE_READINGS } from '/common-words.js';
 import { createPrivateSurface } from '/private-surface.js';
 import { retestId, recordWrongItems, markMasteredItems, readRetestBankResult, toExamLines } from '/retest-store.js';
 import { addLessonShare, examSeed, maxExamQuestions, mountLessonHandoff, privateLessonMessage, takeLessonHandoff } from '/lesson-handoff.js';
+import { lessonSourceLabel, showGenerateStep, showPreview } from '/lesson-ui.js';
 import { draftKey, earlyLessonDraft, readLessonState } from '/lesson-session.js';
 
 const $ = id => document.getElementById(id);
@@ -488,7 +489,7 @@ function showAppliedLesson(applied) {
 const context = mountContextExam({
   loadReadings, phraseReadings:PHRASE_READINGS, invalidate, editorScopeValid, getWords:() => $('words').value,
   getLessonCharacters:story => pickerApi?.getLessonCharacters(story) ?? null,
-  onGenerated:() => { window.wtgTrack?.('tool_generate', {tool: 'zh_exam', source: 'context'}); renderRetestPanel(context.retestItems(), false); }, onLessonChange:showAppliedLesson,
+  onGenerated:() => { showPreview($('pages').closest('.result')); window.wtgTrack?.('tool_generate', {tool: 'zh_exam', source: 'context'}); renderRetestPanel(context.retestItems(), false); }, onLessonChange:showAppliedLesson,
 });
 picker.addEventListener('change', () => { sourceRevision++; if (!context.active()) { convertRevision++; clearConversionUndo(); } summary.replaceChildren(); });
 let appliedLesson = null, tabDraft = null;
@@ -652,6 +653,7 @@ async function selectSource(button) {
         if (context.active()) {
           if (!meta.current() || !checkedLessonScope()?.ok) return false;
           context.applyLesson(meta, meta.kind === 'extension' ? text.split('\n') : Array.from(text));
+          showGenerateStep($('ctx-generate'));
           return true;
         }
         const token = captureToolScope();
@@ -661,7 +663,7 @@ async function selectSource(button) {
           appliedLesson = $('words').value;
           tabDraft?.accepted(meta);
           if (meta.localPracticeNote) $('status').textContent += ' ' + meta.localPracticeNote;
-          if (mobileLayout.matches) $('status').scrollIntoView({block:'end'});
+          showGenerateStep($('generate'));
         }
         return ok;
       },
@@ -789,6 +791,14 @@ function checkEditorScope() {
   if (!editorToken) editorToken = captureToolScope();
   return !!editorToken && checkToolScope(editorToken).status === 'valid';
 }
+// Name the lesson only while every question still comes from it.
+function examSourceLabel(questions) {
+  const selection = activeSource === 'textbook' ? tabDraft?.currentSelection() : null;
+  if (!selection) return '';
+  const chars = new Set(selection.text);
+  return questions.every(q => Array.from(q.word).some(c => chars.has(c)))
+    ? lessonSourceLabel(selection, selection.lessons.map(l => l.number)) : '';
+}
 function render() {
   $('child').setAttribute('aria-pressed', String(part === 'child'));
   $('answers').setAttribute('aria-pressed', String(part === 'answers'));
@@ -801,6 +811,7 @@ function render() {
     const page = el('article', 'sheet');
     page.append(el('div', 'print-brand', '字樹花園 · 字樹學習園地 · wordtreegarden.com'));
     page.append(el('h2', '', part === 'child' ? '國語詞語測驗' : '國語詞語測驗・答案'));
+    if (exam.source) page.append(el('p', 'sheet-source', exam.source));
     page.append(el('p', 'sheet-meta', part === 'child' ? '姓名＿＿＿＿＿＿＿＿　日期＿＿＿＿＿＿＿＿' : '家長答案　請與孩子考卷分開列印'));
     const list = el('ol', 'questions'); if (columns > 1) list.classList.add(`questions-${columns}`); list.start = offset + 1;
     for (const q of exam.questions.slice(offset, offset + perPage)) {
@@ -893,7 +904,7 @@ $('generate').addEventListener('click', () => {
       if (type === 'mixed') item.target = targets[i] === 0 ? 'character' : 'zhuyin';
       return item;
     });
-    exam = { questions, count: questions.length, examType: type };
+    exam = { questions, count: questions.length, examType: type, source: examSourceLabel(questions) };
     part = handoffAnswer ? 'answers' : 'child'; render();
     for (const id of ['child', 'answers', 'print']) $(id).disabled = false;
     const isRetest = pendingRetestFlag; pendingRetestFlag = false;
@@ -902,7 +913,7 @@ $('generate').addEventListener('click', () => {
     $('status').dataset.tone = 'success';
     window.wtgTrack?.('tool_generate', {tool: 'zh_exam', source: isRetest ? 'review' : activeSource});
     $('status').textContent = `已產生 ${exam.count} 題。${words.length !== unique.length ? `已合併 ${words.length - unique.length} 筆相同詞語與注音。` : ''}請核對注音後列印。`;
-    if (mobileLayout.matches && !isRetest) $('pages').closest('.result').scrollIntoView({block:'start'});
+    if (!isRetest) showPreview($('pages').closest('.result'));
   } catch (error) { blocked(reason); $('status').dataset.tone = 'error'; $('status').textContent = error.message; }
 });
 for (const id of ['child', 'answers']) $(id).addEventListener('click', () => {

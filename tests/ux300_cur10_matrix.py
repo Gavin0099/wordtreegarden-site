@@ -123,7 +123,7 @@ def exam_pdf(page, expected, answers):
     assert len(pdf.pages) == 3
     per_page = []
     for i, sheet in enumerate(pdf.pages):
-        title = '國語詞語測驗・答案 家長答案 請與孩子考卷分開列印' if answers else '國語詞語測驗 姓名＿＿＿＿＿＿＿＿ 日期＿＿＿＿＿＿＿＿'
+        title = '國語詞語測驗・答案 康軒版 二年級上學期 第 9 課 家長答案 請與孩子考卷分開列印' if answers else '國語詞語測驗 康軒版 二年級上學期 第 9 課 姓名＿＿＿＿＿＿＿＿ 日期＿＿＿＿＿＿＿＿'
         content = ['字樹花園 · 字樹學習園地 · wordtreegarden.com', title]
         rows = expected[i * 8:(i + 1) * 8]
         for number, (char, reading) in enumerate(rows, start=i * 8 + 1):

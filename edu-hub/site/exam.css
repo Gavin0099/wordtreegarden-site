@@ -10,6 +10,8 @@
 /* Exam paper: bounded ten-character rows and visible writing cells. */
 .sheet { padding:10mm 8mm; }
 .sheet h2 { font-size:20pt; }
+.sheet-source { margin:0; font-size:12pt; }
+.sheet-source + .sheet-meta { margin:3mm 0; }
 .sheet-meta { margin:5mm 0; }
 .questions { padding-left:8mm; }
 .question { min-height:23mm; padding:2mm 0; border-bottom:.25mm solid #bbb; }

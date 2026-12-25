@@ -201,3 +201,4 @@
 .zh-reading-options { display: flex; flex-wrap: wrap; gap: 8px; }
 .zh-reading-options button { min-height: 44px; min-width: 44px; }
 .zh-reading-options button[aria-pressed="true"] { border: 2px solid #245b43; background: #dceee3; color: #173f2e; }
+#zh-print { scroll-margin-bottom: 24px; }

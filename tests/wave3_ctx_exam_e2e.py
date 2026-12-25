@@ -95,7 +95,7 @@ try:
      import unicodedata
      text=unicodedata.normalize('NFKC',text).replace('⻑','長')
      assert ('長' in text) == (role=='answers')
-   page.locator('#ctx-body-zhuyin').check();expect(page.locator('#print')).to_be_disabled();page.locator('#ctx-body-zhuyin').uncheck()
+   page.locator('#ctx-body-zhuyin').uncheck();expect(page.locator('#print')).to_be_disabled();page.locator('#ctx-body-zhuyin').check()
   river=page.evaluate("async () => (await import('/context-exam-samples.js')).contextExamSamples.find(s => s.id === 'river')")
   page.locator('#ctx-title').fill(river['title'])
   page.locator('#ctx-article').fill('\n'.join(river['paragraphs']))
