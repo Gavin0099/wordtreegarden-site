@@ -22,7 +22,8 @@
     "/tools/english-dictation/": "english_dictation",
     "/tools/english-spelling/": "english_spelling",
     "/tools/english-flashcards/": "english_flashcards",
-    "/tools/english-story-exam/": "english_story_exam"
+    "/tools/english-story-exam/": "english_story_exam",
+    "/tools/math-exam/": "math_exam"
   },
   "channels": [
     {"channel": "站內分享", "utm_source": "site_share", "utm_medium": "share_button", "utm_campaign": "share", "utm_content": "<route key>", "applied_by": "edu-hub/site/share.js (automatic)",

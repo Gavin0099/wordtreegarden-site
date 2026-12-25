@@ -7,11 +7,11 @@ from urllib.request import build_opener, HTTPRedirectHandler, Request
 from urllib.error import HTTPError
 
 TOPICS = ('國小國字', '國小英文', '親子閱讀')
-ROUTES = ('/tools/chinese-worksheet/', '/tools/chinese-exam/', '/tools/english-dictation/', '/tools/english-spelling/', '/tools/english-flashcards/', '/tools/english-story-exam/')
+ROUTES = ('/tools/chinese-worksheet/', '/tools/chinese-exam/', '/tools/english-dictation/', '/tools/english-spelling/', '/tools/english-flashcards/', '/tools/english-story-exam/', '/tools/math-exam/')
 SOURCES = ('facebook', 'line', 'line_openchat', 'site_share', 'teacher', 'print', 'ios_app')
 MEDIUMS = ('social', 'group', 'community', 'share_button', 'referral', 'qr', 'app')
 CAMPAIGNS = ('202701_lesson_worksheet','202701_zhuyin_exam','202701_dictation_review','202612_reel_candidate','202612_english_candidate','202701_fb004_candidate','202701_geg_paper','share','teacher_share','worksheet_footer','app_link')
-CONTENTS = ('home','resources','app','reading','reading_library','chinese_worksheet','chinese_exam','english_dictation','english_spelling','english_flashcards','english_story_exam','fb004_body','fb004_comment','reel02','english_fb','geg01','zh_worksheet','zh_exam','en_dictation','en_spelling','en_cards','settings')
+CONTENTS = ('home','resources','app','reading','reading_library','chinese_worksheet','chinese_exam','english_dictation','english_spelling','english_flashcards','english_story_exam','math_exam','fb004_body','fb004_comment','reel02','english_fb','geg01','zh_worksheet','zh_exam','en_dictation','en_spelling','en_cards','settings')
 
 def redact_secrets(text, secrets):
     text = str(text)

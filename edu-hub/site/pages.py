@@ -36,7 +36,7 @@ class Page:
 
 
 PAGES = {
-    "": Page("", "每天一小步，陪孩子慢慢學習。", "字樹花園提供免費國小學習資源：國字練習紙、國語考卷、英文聽寫卷與單字卡產生器，以及分年段閱讀理解短文。輸入孩子的生字或單字，預覽後即可列印或存成 PDF，免登入。",
+    "": Page("", "每天一小步，陪孩子慢慢學習。", "字樹花園提供免費國小學習資源：國字練習紙、國語考卷、數學考卷、英文聽寫卷與單字卡產生器，以及分年段閱讀理解短文。輸入孩子的生字或單字，預覽後即可列印或存成 PDF，免登入。",
              "選擇要練習的項目，帶入自己的教材，預覽後再列印或下載 PDF。"),
     "tools/chinese-worksheet": Page("zh", "國字練習紙", "免費國字練習紙產生器：選康軒、南一、翰林一到六年級課次，或輸入自己的生字，製作有筆順和注音的國小生字簿，可列印或存 PDF。",
                                     "可貼上本週生字。需要時逐字調整讀音，確認預覽後再下載 PDF。"),
@@ -48,9 +48,11 @@ PAGES = {
                                      "每行輸入一個單字與選填的中文提示，確認卡片順序後再列印。"),
     "tools/english-story-exam": Page("english-story-exam", "英文情境短文考卷", "依年段與主題選一篇國小英文短文，預覽單字、句型與閱讀理解考卷，並可加印家長答案與解析。"),
     "tools/chinese-exam": Page("exam", "國語考卷", "免費國小國語考卷產生器：選康軒、南一、翰林一到六年級課次，或輸入自己的詞語，製作國字、注音或混合填空題，另印家長答案。"),
+    "tools/math-exam": Page("math-exam", "數學素養考卷", "免費國小數學考卷產生器：選康軒、南一或翰林的單元順序，出一到四年級的單元、期中與期末考卷，含計算、應用、看圖與推理題，附答案與評分，可列印或存 PDF。",
+                            seo_title="國小數學考卷產生器｜一到四年級免費出題列印"),
 }
 SUBJECTS = {page.subject: route for route, page in PAGES.items() if page.subject != "exam"}
-GUIDE_TOPICS = {"zh": "國小生字筆順與注音練習紙", "exam": "國小國語考卷", "en": "英文單字聽寫卷", "spelling": "英文拼字練習單", "cards": "英文單字卡"}
+GUIDE_TOPICS = {"zh": "國小生字筆順與注音練習紙", "exam": "國小國語考卷", "en": "英文單字聽寫卷", "spelling": "英文拼字練習單", "cards": "英文單字卡", "math-exam": "國小數學考卷"}
 GUIDE_FAQ = [("需要付費或登入嗎？", "這項工具免費使用，製作時不需要登入。"), ("可以存成 PDF 嗎？", "可以在瀏覽器的列印視窗選擇儲存為 PDF，實際選項依裝置而異。"), ("列印前要注意什麼？", "請先檢查內容與預覽，並在列印設定選擇 A4 紙張；需要時調整縮放。")]
 # Tool-specific questions describe only behavior that exists in each tool.
 TOOL_FAQ = {
@@ -60,6 +62,10 @@ TOOL_FAQ = {
     "exam": [("可以照課本的課次出題嗎？", "可以。按「課本教材」選康軒、南一或翰林、年級與學期，再勾選課次帶入生字；送印前請和孩子的課本核對。"),
              ("可以出國字和注音的題目嗎？", "可以。輸入詞語和注音後，可以選擇寫國字、寫注音或混合填空，答案另外列印一頁，方便家長批改。"),
              ("題目可以用自己的詞語嗎？", "可以。每行輸入一個詞語和注音即可產生考卷。")],
+    "math-exam": [("可以照學校教到的單元出題嗎？", "可以。選康軒、南一或翰林的單元順序，再勾選孩子學過的單元。單元順序參考各校公開的課程計畫，各校進度可能不同，請以孩子的課本為準。"),
+                  ("題目是課本或習作的題目嗎？", "不是。題目由字樹花園原創，沒有使用課本、習作或考古題；題目仍待教師審閱，發現問題歡迎來信告訴我們。"),
+                  ("有答案嗎？", "有。答案卷會列出答案、想法、給分方式和常見錯誤，可以和孩子的考卷分開列印。"),
+                  ("難度可以調整嗎？", "可以選基礎、進階、挑戰或混合。難度改變的是計算、應用、看圖和推理題的比例，數字範圍不會超過該年級。")],
     "en": [("家長要怎麼唸題目？", "工具會另外產生題號一致的家長朗讀表，照表唸給孩子聽，孩子寫在聽寫卷上。"),
            ("可以打亂題目順序嗎？", "可以。製作前可以選擇題數與題目順序。")],
     "spelling": [("拼字練習單怎麼練習？", "先照範例抄寫單字，再遮住範例默寫，適合複習學校的英文單字。")],
@@ -72,13 +78,31 @@ def tool_faq(subject):
 
 def tool_guide(subject):
     topic = GUIDE_TOPICS[subject]
-    steps = {"zh": "選擇教材或輸入生字，並檢查注音", "exam": "輸入詞語和注音，選擇題型", "en": "輸入單字與選填的中文提示", "spelling": "輸入或選用要練習的英文單字", "cards": "輸入英文單字與選填的中文提示"}
+    steps = {"zh": "選擇教材或輸入生字，並檢查注音", "exam": "輸入詞語和注音，選擇題型", "en": "輸入單字與選填的中文提示", "spelling": "輸入或選用要練習的英文單字", "cards": "輸入英文單字與選填的中文提示", "math-exam": "選擇教材版本、年級、學期和學過的單元"}
     faq = ''.join(f'<details><summary>{escape(q)}</summary><p>{escape(a)}</p></details>' for q, a in tool_faq(subject))
     return (f'<section class="tool-seo-guide" aria-label="使用說明與常見問題"><h2>使用說明與常見問題</h2>'
             f'<p>想在家陪孩子複習時，可以用這個免費工具製作{topic}。免登入即可開始，完成後可用 A4 列印，或透過瀏覽器儲存為 PDF。家長可以依孩子目前的學習內容準備材料，先檢查預覽，再決定列印份數。</p>'
             f'<h3>快速使用</h3><ol><li>{steps[subject]}。</li><li>調整需要的設定並檢查預覽內容。</li><li>選擇列印或在列印視窗存成 PDF。</li></ol><h3>家長常見問題</h3>{faq}</section>')
+# Shown on the resources and math pages; site.js draws the same plan on the home page.
+WEEK_PLAN = (("1", "週一", "/tools/chinese-worksheet/", "國字練習紙"), ("3", "週三", "/tools/math-exam/", "數學單元考卷"),
+             ("5", "週五", "/tools/english-dictation/", "英文單字聽寫"), ("0", "週日", "/reading/library/", "閱讀與綜合複習"))
+
+
+def week_plan():
+    items = "".join(f'<li data-day="{day}"><a href="{href}"><small>{name}</small><strong>{label}</strong></a></li>' for day, name, href, label in WEEK_PLAN)
+    return (f'<section class="week-plan" aria-labelledby="week-plan-title"><h2 id="week-plan-title">一週練習安排</h2><p>每次一張就好，照孩子的時間調整。</p><ol>{items}</ol></section>'
+            '<script defer src="/week-plan.js"></script>')
+
+
+def math_topics():
+    """Topic names by grade from math-topics.js, so the page text always matches what the tool can make."""
+    source = (Path(__file__).parent / "math-topics.js").read_text(encoding="utf-8")
+    grades = {}
+    for grade, name in re.findall(r"^  topic\('[^']+', (\d), '([^']+)'", source, re.M):
+        grades.setdefault(grade, []).append(name)
+    names = {"1": "一", "2": "二", "3": "三", "4": "四"}
+    return "".join(f'<h3>{names[grade]}年級數學考卷可以出的單元</h3><p>{escape("、".join(topics))}。</p>' for grade, topics in grades.items())
 PRIVATE_PAGES = {
-    "tools/math-exam": Page("math-exam", "數學素養考卷", "選擇教材版本、年級和單元，產生原創數學考卷與答案卷。"),
     "workbench": Page("workbench", "我的練習桌", "接續國語、英文與閱讀進度，選擇今天想複習的內容。"),
     "tools/chinese-curriculum": Page("curriculum", "國字課次查詢", "匯入手邊的教材，依課次準備練習。"),
     "account": Page("account", "帳號與資料", "了解訪客使用與本機資料。"),
@@ -223,7 +247,7 @@ WORD_ART_FILES = {
     f"assets/word-{word}.webp"
     for word in "apple banana cat dog fish bird book pencil chair bus sun umbrella".split()
 }
-SITE_FILES = {"math-topics.js", "math-textbooks.js", "math-kit.js", "math-draw.js", "math-questions-1.js", "math-questions-2.js", "math-questions-measure.js", "math-questions-shape.js", "math-figures-measure.js", "math-figures-shape.js", "math-curriculum.js", "math-engine.js", "math-templates.js", "math-layout.js", "math-exam.js", "math-exam.css", "common-words.js", "phonetic-fallback.js", "phonetic-fallback-data.json", "PHONETIC-NOTICE.md", "lesson-import.js", "lesson-transfer.js", "lesson-receiver.js", "lesson-session.js", "lesson-last-choice.js", "lesson-ui.js", "lesson-catalog.js", "lesson-workbook.js", "lesson-picker.css", "lesson-picker.js", "curriculum.css", "curriculum.js", "unified.css", "site.css", "site.js", "week.js", "chinese.js", "chinese.css", "dictation.js", "dictation.css", "english-word-packs.js", "english-sentence-packs.js", "resource-account.css",
+SITE_FILES = {"math-topics.js", "week-plan.js", "math-textbooks.js", "math-kit.js", "math-draw.js", "math-questions-1.js", "math-questions-2.js", "math-questions-measure.js", "math-questions-shape.js", "math-figures-measure.js", "math-figures-shape.js", "math-figures-upper.js", "math-questions-3-number.js", "math-questions-3-part.js", "math-questions-3-measure.js", "math-questions-4-number.js", "math-questions-4-part.js", "math-questions-4-shape.js", "math-curriculum.js", "math-engine.js", "math-templates.js", "math-layout.js", "math-exam.js", "math-exam.css", "common-words.js", "phonetic-fallback.js", "phonetic-fallback-data.json", "PHONETIC-NOTICE.md", "lesson-import.js", "lesson-transfer.js", "lesson-receiver.js", "lesson-session.js", "lesson-last-choice.js", "lesson-ui.js", "lesson-catalog.js", "lesson-workbook.js", "lesson-picker.css", "lesson-picker.js", "curriculum.css", "curriculum.js", "unified.css", "site.css", "site.js", "week.js", "chinese.js", "chinese.css", "dictation.js", "dictation.css", "english-word-packs.js", "english-sentence-packs.js", "resource-account.css",
               "english-story-packs.js", "english-story-exam.js", "english-story-exam.css",
               "exam.css", "exam.js", "lesson-handoff.js", "retest-store.js", "reading.css", "reading.js", "reading-library.js", "reading-local-progress.js", "reading-helpers.js", "reading-lessons.js", "reading-progress.js", "reading-art.js",
               "print-system.css", "worksheet-print.css", "assets/brand-mark.svg", "assets/qr-wordtreegarden.svg", "assets/qr-print-e.svg", "assets/qr-print-d.svg", "assets/qr-print-s.svg", "assets/qr-print-c.svg", "assets/qr-print-r.svg", "assets/brand-180.png", "assets/brand-192.png", "assets/brand-512.png", "assets/brand-share.png", "assets/brand.webmanifest", "assets/study-desk.webp",
@@ -392,6 +416,9 @@ def render_page(site, route, origin=None, *, static=False):
     if page.subject in ("curriculum", "account", "resources", "privacy", "credits", "english-story-exam", "math-exam"):
         html = html.replace("<main>", '<main id="main">', 1).replace('<main class="curriculum">', '<main id="main" class="curriculum">', 1)
         html = html.replace("</head>", '<link rel="stylesheet" href="/unified.css">\n</head>', 1)
+        if page.subject == "math-exam":
+            html = html.replace("<!-- math guide -->", week_plan() + tool_guide(page.subject).replace("<h3>快速使用</h3>", math_topics() + "<h3>快速使用</h3>", 1), 1)
+        html = html.replace("<!-- week plan -->", week_plan(), 1)
         return html.replace("<!-- shared header -->", shell_header(route), 1).replace("<!-- shared footer -->", SHELL_FOOTER, 1)
     if page.subject in ("reading", "reading-library", "exam"):
         html = html.replace("</head>", '<link rel="stylesheet" href="/unified.css">\n</head>', 1)
@@ -460,7 +487,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if not route:
         actions = ('<div class="garden-actions" id="learning"><a class="wtg-action wtg-primary" href="/tools/chinese-exam/"><strong>國語考卷</strong><small>選課出題，含注音與生字</small></a>'
                    '<a class="wtg-action wtg-primary" href="/tools/chinese-worksheet/"><strong>國字練習紙</strong><small>筆順、注音、田字格</small></a>'
-                   '<a class="wtg-action" href="/tools/math-exam/"><strong>數學考卷</strong><small>一、二年級，選單元出題</small></a>'
+                   '<a class="wtg-action" href="/tools/math-exam/"><strong>數學考卷</strong><small>一到四年級，選單元出題</small></a>'
                    '<a class="wtg-action" href="/resources/#english"><strong>英文練習</strong><small>單字、句型、聽寫、短文</small></a>'
                    '<a class="wtg-action" href="/reading/library/"><strong>閱讀故事</strong><small>60 篇短文與題目</small></a></div>')
         app = ('<section class="home-app" id="app-download"><h2>字樹花園 App</h2>'

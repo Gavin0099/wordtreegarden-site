@@ -58,7 +58,7 @@
 ### 取得三個工具使用比例
 
 1. 到「探索」→「漏斗探索」，關閉開放式漏斗。依序設三步，步驟間選「間接接續」，讓使用者中間可以看其他頁。日期在「變數」中選上表的前期。完成前期後複製同一份探索，只改日期為後期。
-2. 第一步設 GA4 自動收集的 `first_visit`。第二步設事件 `page_view`，加上「頁面路徑」條件，使用規則運算式 `^/tools/(chinese-worksheet|chinese-exam|english-dictation|english-spelling|english-flashcards|english-story-exam)/$`。第三步設事件 `tool_generate`。
+2. 第一步設 GA4 自動收集的 `first_visit`。第二步設事件 `page_view`，加上「頁面路徑」條件，使用規則運算式 `^/tools/(chinese-worksheet|chinese-exam|english-dictation|english-spelling|english-flashcards|english-story-exam|math-exam)/$`。第三步設事件 `tool_generate`。
 3. 在「分頁設定」用「裝置類別」篩選 `mobile`，再套用同一組「首次使用者來源／媒介」。網站分享的來源和媒介可對照 [UTM 連結清單](../../edu-hub/utm-links.json)。兩次查詢使用相同的資料來源、報表身分、漏斗步驟和觀察規則。確認每個期間的三步都發生在所選日期內。
 4. 從漏斗表讀三步各自的人數。第二步 ÷ 第一步填「看過工具頁」。第三步 ÷ 第二步填「按過產生」。第三步 ÷ 第一步填「整體首次造訪 → 按過產生」。用相同精度填百分比，實際人數只記在私人工作表。 [GA4 漏斗探索說明](https://support.google.com/analytics/answer/9327974)
 

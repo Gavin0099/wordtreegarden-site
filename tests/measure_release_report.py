@@ -169,6 +169,12 @@ def story_exam(page):
     page.locator("#story-choice").press("ArrowDown")
 
 
+def math_exam(page):
+    page.locator("#math-units input").first.check()
+    page.locator("#math-generate").click()
+    page.locator(".math-page").first.wait_for()
+
+
 def read_article(page):
     while page.locator("#story-next").is_visible():
         page.locator("#story-next").click()
@@ -220,6 +226,8 @@ def browser_report(build, channel, checks):
          [("tool_start", {"tool": "en_spelling", "via": "example"}), ("tool_generate", {"tool": "en_spelling"})]),
         ("english_story_exam", "/tools/english-story-exam/", story_exam,
          [("tool_start", {"tool": "en_story_exam", "via": "example"}), ("tool_generate", {"tool": "en_story_exam"})]),
+        ("math_exam", "/tools/math-exam/", math_exam,
+         [("tool_start", {"tool": "math_exam", "via": "textbook"}), ("tool_generate", {"tool": "math_exam", "source": "textbook"})]),
         *((f"reading_{band}", f"/reading/{band}-story/", read_article,
            [("reading_start", {"band": band}), ("reading_complete", {"band": band})]) for band in BANDS),
         ("form_input", "/tools/english-flashcards/", input_probe,

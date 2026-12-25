@@ -279,7 +279,7 @@ def build_hub(photo_assets=None, english_trial_dir=None, english_app_url=None,
                         'path': path, 'category': category, 'summary': page.description,
                         'audience': '國小學生與家長', 'free': True, 'loginRequired': False})
     files['resources.json'] = (json.dumps(catalog, ensure_ascii=False, indent=2) + '\n').encode('utf-8')
-    files['llms.txt'] = ('# 字樹花園\n\n> 免費國小國語、英文與閱讀公開工具及文章。\n\n' +
+    files['llms.txt'] = ('# 字樹花園\n\n> 免費國小國語、數學、英文與閱讀公開工具及文章。\n\n' +
                          ''.join(f"- [{item['title']}]({item['url']}): {item['summary']}\n" for item in catalog)).encode('utf-8')
     for item in catalog:
         name = (Path(item['path'].strip('/')) / 'index.html').as_posix()

@@ -3,7 +3,7 @@
 Usage: python tests/math_exam_e2e.py <hub directory> chrome|msedge|chromium|webkit [--group controls|papers|units|phones] [--out directory]
 Without --group every group runs. The groups are independent, so they can run at the same time.
 """
-import argparse, functools, http.server, re, tempfile, threading, unicodedata
+import argparse, functools, http.server, json, re, tempfile, threading, unicodedata
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 from pypdf import PdfReader
@@ -11,14 +11,18 @@ from pypdf import PdfReader
 GROUPS = ('controls', 'papers', 'units', 'phones')
 parser = argparse.ArgumentParser()
 parser.add_argument('hub'); parser.add_argument('channel'); parser.add_argument('--group', choices=GROUPS); parser.add_argument('--out')
+parser.add_argument('--wide', action='store_true', help='wider letters, like the fonts on some devices')
+parser.add_argument('--grade', type=int, choices=(1, 2, 3, 4), help='papers and units of one grade, so grades can run side by side')
 args = parser.parse_args()
 WEBKIT = args.channel == 'webkit'  # Playwright cannot write PDF files in WebKit; the page layout is still checked.
 HUB = Path(args.hub).resolve()
 OUT = Path(args.out or tempfile.mkdtemp()).resolve(); OUT.mkdir(parents=True, exist_ok=True)
-BOOKS = [(p, g, s) for p in ('kang-xuan', 'nan-yi', 'han-lin') for g in (1, 2) for s in (1, 2)]
+BOOKS = [(p, g, s) for grades in ((1, 2), (3, 4)) for p in ('kang-xuan', 'nan-yi', 'han-lin') for g in grades for s in (1, 2)]
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
+    protocol_version = 'HTTP/1.1'  # keeps connections open, so tests side by side do not run out of ports
+
     def log_message(self, *_): pass
 
 
@@ -48,6 +52,9 @@ LAYOUT = """() => {
 ANSWER_WORDS = ['答案：', '答案與評分', '給分', '想法：', '也算對', '常見錯誤', '考卷種子', '學習內容']
 
 
+LAYOUT_PROBLEMS = []  # reported together at the end of each group
+
+
 def pick(page, name, value): page.locator(f'input[name=math-{name}][value="{value}"]').check()
 
 
@@ -69,18 +76,19 @@ def show(page, part):
 
 
 def check(page, part, where):
-    bad = page.evaluate(LAYOUT); assert not bad, (where, part, bad[:5])
+    bad = page.evaluate(LAYOUT)
+    if bad: LAYOUT_PROBLEMS.append((where, part, bad[:3]))
     html = page.locator('.math-paper').inner_html(); assert 'undefined' not in html and 'NaN' not in html, where
     if part == 'answers':
         assert '常見錯誤' in html, where
         return
     assert not [w for w in ANSWER_WORDS if w in html], (where, 'answer text on the student paper')
     labels = page.locator('.math-paper [aria-label]').evaluate_all('list => list.map(e => e.getAttribute("aria-label"))')
-    assert not [x for x in labels if re.search(r'\d|undefined', x)], (where, labels)
+    assert not [x for x in labels if re.search(r'\d|undefined', x) and not re.fullmatch(r'(\d+ 又 )?\d+ 分之 \d+', x)], (where, labels)
 
 
-def controls(page, _):
-    assert 'noindex' in page.locator('meta[name=robots]').get_attribute('content')
+def controls(page, browser):
+    assert page.locator('meta[name=robots]').get_attribute('content') == 'index, follow'
     page.locator('#math-generate').click(); expect(page.locator('#math-status')).to_contain_text('請先勾選')
     expect(page.locator('#math-result')).to_be_hidden()
     seen = set()
@@ -93,7 +101,7 @@ def controls(page, _):
         seen.add(page.locator('#math-units').inner_text())
         pick(page, 'range', 'custom'); assert marked.count() == 0 and boxes.count() > total
         pick(page, 'range', 'unit'); assert marked.count() == 0 and boxes.count() == total
-    assert len(seen) == 12, 'every textbook shows its own unit list'
+    assert len(seen) == 24, 'every textbook shows its own unit list'
     choose(page, BOOKS[8], 'final', 10, 'hard')
     for word in ('翰林', '一年級', '上學期', '挑戰', '10 題'): expect(page.locator('#math-settings')).to_contain_text(word)
 
@@ -107,17 +115,33 @@ def controls(page, _):
     expect(page.locator('#math-status')).to_contain_text('學生卷共')
     for change in (lambda: page.locator('#math-units input').first.uncheck(), lambda: pick(page, 'level', 'easy'), lambda: pick(page, 'count', 20), lambda: pick(page, 'publisher', 'nan-yi'), lambda: pick(page, 'semester', 2), lambda: pick(page, 'grade', 2)):
         change(); expect(page.locator('.math-page')).to_have_count(0); expect(page.locator('#math-print-student')).to_be_disabled(); make(page)
-    assert page.evaluate('Object.keys(localStorage).filter(k => /math/i.test(k)).length + (document.cookie.includes("math") ? 1 : 0)') == 0
-    # Linked from the home page only; search listings stay without it until a teacher has reviewed the questions.
-    assert '/tools/math-exam/' in (HUB / 'index.html').read_text(encoding='utf-8')
-    for name in ('sitemap.xml', 'llms.txt', 'resources.json', 'resources/index.html'):
-        path = HUB / name
-        if path.exists(): assert 'math-exam' not in path.read_text(encoding='utf-8'), name
+    # Only the book and the grade are remembered, never the paper.
+    assert page.evaluate("Object.entries(localStorage).filter(([k]) => /math/i.test(k)).map(([k, v]) => [k, Object.keys(JSON.parse(v)).sort().join()])") == [['wtg-math-last', 'grade,publisher']]
+    assert 'math' not in page.evaluate('document.cookie')
+    # The funnel: one start, then papers made and prints asked for. Settings and questions are not sent.
+    events = page.evaluate("window.wtgTrack.buffer.map(e => [e.name, e.props])")
+    assert events[0] == ['pageview', {'route': 'math_exam'}] and [e for e in events if e[0] == 'tool_start'] == [['tool_start', {'tool': 'math_exam', 'via': 'textbook'}]], events
+    assert [e for e in events if e[0] == 'print_request'] == [['print_request', {'tool': 'math_exam', 'method': 'print_dialog'}]] * 2
+    assert {json.dumps(p, sort_keys=True) for n, p in events if n == 'tool_generate'} == {'{"source": "textbook", "tool": "math_exam"}'}
+    assert ['generate_blocked', {'tool': 'math_exam', 'reason': 'empty'}] in events
+    # A file that does not arrive leaves a message, not an empty form.
+    fresh = browser.new_context(service_workers='block'); tab = fresh.new_page(); tab.route('**/math-layout.js', lambda r: r.abort()); tab.goto(URL)
+    expect(tab.locator('#math-publishers')).to_contain_text('重新整理'); expect(tab.locator('#math-generate')).to_be_disabled(); fresh.close()
+    page.reload(); expect(page.locator('input[name=math-publisher][value=nan-yi]')).to_be_checked(); expect(page.locator('input[name=math-grade][value="2"]')).to_be_checked()
+    # Parents and search engines can find the tool, and the page text names the units of every grade.
+    for name in ('index.html', 'sitemap.xml', 'llms.txt', 'resources.json', 'resources/index.html'):
+        assert '/tools/math-exam/' in (HUB / name).read_text(encoding='utf-8'), name
+    html = (HUB / 'tools/math-exam/index.html').read_text(encoding='utf-8')
+    assert 'content="index, follow"' in html and 'rel="canonical" href="https://wordtreegarden.com/tools/math-exam/"' in html and '"FAQPage"' in html
+    assert all(f'{g}年級數學考卷可以出的單元' in html for g in '一二三四') and '題目待教師審閱' in html
+    page.emulate_media(media='print')
+    assert page.locator('.week-plan').is_hidden() and page.locator('.tool-seo-guide').is_hidden()
+    page.emulate_media(media='screen')
 
 
 def papers(page, _):
     levels, report = ('mixed', 'easy', 'medium', 'hard'), []
-    for i, book in enumerate(BOOKS):
+    for i, book in enumerate(b for b in BOOKS if args.grade in (None, b[1])):
         for k, count in enumerate((10, 20, 30, 40)):
             choose(page, book, 'midterm' if k % 2 else 'final', count, levels[(i + k) % 4]); make(page)
             for part in ('student', 'answers'):
@@ -143,7 +167,7 @@ def papers(page, _):
 def units(page, _):
     # Every unit alone, so every figure is measured on a real page.
     done = 0
-    for book in BOOKS:
+    for book in [b for b in BOOKS if args.grade in (None, b[1])]:
         choose(page, book, 'unit', 10); ids = page.locator('#math-units input').evaluate_all('l => l.map(e => e.value)')
         for i, unit in enumerate(ids):
             choose(page, book, 'unit', 20 if i % 2 else 10, 'mixed', [unit]); make(page); check(page, 'student', (book, unit))
@@ -182,7 +206,9 @@ with sync_playwright() as p:
         page.on('console', lambda m: errors.append(m.text) if m.type == 'error' and 'Content Security' in m.text else None)
         page.on('request', lambda r: None if r.url.startswith(URL.split('/tools')[0]) or r.url.startswith(('data:', 'blob:')) else outside.append(r.url))
         page.goto(URL, wait_until='networkidle')
+        if args.wide: page.add_style_tag(content='.math-paper { letter-spacing:.05em; }')
         globals()[group](page, browser)
+        assert not LAYOUT_PROBLEMS, '\n'.join(map(str, LAYOUT_PROBLEMS[:60]))
         assert not errors, errors
         assert not outside, outside
         context.close(); print(group.upper(), 'PASS', flush=True)
