@@ -5,7 +5,7 @@ import { checkedLessonScope, captureToolScope, checkToolScope, readToolScope, to
 import { convertSingleCharsToPhrases, PHRASE_READINGS } from '/common-words.js';
 import { createPrivateSurface } from '/private-surface.js';
 import { retestId, recordWrongItems, markMasteredItems, readRetestBankResult, toExamLines } from '/retest-store.js';
-import { addLessonShare, examSeed, mountLessonHandoff, privateLessonMessage, takeLessonHandoff } from '/lesson-handoff.js';
+import { addLessonShare, examSeed, maxExamQuestions, mountLessonHandoff, privateLessonMessage, takeLessonHandoff } from '/lesson-handoff.js';
 import { draftKey, earlyLessonDraft, readLessonState } from '/lesson-session.js';
 
 const $ = id => document.getElementById(id);
@@ -184,7 +184,7 @@ importButton.addEventListener('click', () => {
     $('words').value = recipe.readings.map(item => `${item.char}${item.zhuyin ? ' ' + item.zhuyin : ''}`).join('\n');
     invalidate();
     const missing = recipe.readings.filter(item => !item.zhuyin).length;
-    $('status').textContent = `已將 ${recipe.readings.length} 個字各帶入一行，尚未組成詞語；可自行編輯成詞語並逐字校對注音。${missing ? `其中 ${missing} 個缺注音，請補齊後產生。` : '請核對注音後產生。'}${recipe.readings.length > 60 ? ' 一次最多 60 題，請刪減。' : ''}`;
+    $('status').textContent = `已將 ${recipe.readings.length} 個字各帶入一行，尚未組成詞語；可自行編輯成詞語並逐字校對注音。${missing ? `其中 ${missing} 個缺注音，請補齊後產生。` : '請核對注音後產生。'}${recipe.readings.length > maxExamQuestions ? ` 一次最多 ${maxExamQuestions} 題，請刪減。` : ''}`;
   } catch (_) { $('status').textContent = '無法讀取已保留的國語教材，原有輸入未變更。'; }
 });
 const validReading = value => /^(?:˙[\u3105-\u312f\u31a0-\u31bf]{1,3}|[\u3105-\u312f\u31a0-\u31bf]{1,3}[ˊˇˋ˙]?)$/.test(value);
@@ -269,7 +269,7 @@ async function applyReadings(readings, label, expectedScope = checkedLessonScope
   $('words').value = formatExamWords(prompts, resolved);
   editRevision++; invalidate();
   const missing = resolved.filter(item => !item.zhuyin).length;
-  $('status').textContent = `已帶入${label}，每${words ? '詞' : '字'}一題。${failed ? '注音資料載入失敗；' : ''}${missing ? `有 ${missing} 字需補注音；` : ''}請核對內容與注音後產生。${prompts.length > 60 ? '一次最多 60 題，請刪減。' : ''}`;
+  $('status').textContent = `已帶入${label}，每${words ? '詞' : '字'}一題。${failed ? '注音資料載入失敗；' : ''}${missing ? `有 ${missing} 字需補注音；` : ''}請核對內容與注音後產生。${prompts.length > maxExamQuestions ? `一次最多 ${maxExamQuestions} 題，請刪減。` : ''}`;
   return true;
 }
 const RETEST_IDENTITY_UNKNOWN = '目前使用身分無法確認，未能保存錯題，請重新整理或登入後再試。';
@@ -487,6 +487,7 @@ function showAppliedLesson(applied) {
 }
 const context = mountContextExam({
   loadReadings, phraseReadings:PHRASE_READINGS, invalidate, editorScopeValid, getWords:() => $('words').value,
+  getLessonCharacters:story => pickerApi?.getLessonCharacters(story) ?? null,
   onGenerated:() => { window.wtgTrack?.('tool_generate', {tool: 'zh_exam', source: 'context'}); renderRetestPanel(context.retestItems(), false); }, onLessonChange:showAppliedLesson,
 });
 picker.addEventListener('change', () => { sourceRevision++; if (!context.active()) { convertRevision++; clearConversionUndo(); } summary.replaceChildren(); });
@@ -792,13 +793,16 @@ function render() {
   $('child').setAttribute('aria-pressed', String(part === 'child'));
   $('answers').setAttribute('aria-pressed', String(part === 'answers'));
   const pages = $('pages'); pages.replaceChildren();
-  const perPage = 8;
+  // Long lists of short words use several columns so they do not take a page per eight questions.
+  const longest = Math.max(...exam.questions.map(q => Array.from(q.word).length));
+  const columns = exam.count <= 60 || longest > 3 ? 1 : longest === 1 ? 3 : 2;
+  const perPage = 8 * columns;
   for (let offset = 0; offset < exam.questions.length; offset += perPage) {
     const page = el('article', 'sheet');
     page.append(el('div', 'print-brand', '字樹花園 · 字樹學習園地 · wordtreegarden.com'));
     page.append(el('h2', '', part === 'child' ? '國語詞語測驗' : '國語詞語測驗・答案'));
     page.append(el('p', 'sheet-meta', part === 'child' ? '姓名＿＿＿＿＿＿＿＿　日期＿＿＿＿＿＿＿＿' : '家長答案　請與孩子考卷分開列印'));
-    const list = el('ol', 'questions'); list.start = offset + 1;
+    const list = el('ol', 'questions'); if (columns > 1) list.classList.add(`questions-${columns}`); list.start = offset + 1;
     for (const q of exam.questions.slice(offset, offset + perPage)) {
       const row = el('li', 'question');
       const target = exam.examType === 'mixed' ? q.target : (exam.examType || 'character');
@@ -870,7 +874,7 @@ $('generate').addEventListener('click', () => {
   try {
     const lines = $('words').value.split(/\r?\n/u).map((s, i) => ({text:s.trim(), line:i+1})).filter(x => x.text);
     if (!lines.length) reason = 'empty';
-    if (!lines.length || lines.length > 60) throw new Error('請輸入 1 至 60 個詞語。');
+    if (!lines.length || lines.length > maxExamQuestions) throw new Error(lines.length ? `一次最多 ${maxExamQuestions} 題，目前有 ${lines.length} 題，請減少課次或刪減詞語。` : '請先輸入詞語，或從課本選課。');
     const words = lines.map(({text, line}, i) => {
       const [word, ...reading] = text.split(/\s+/u);
       try { return {...makeWord({ id: String(i), bookId: 'custom', lesson: 1, word, pronunciation: reading.join(' '), blanks: photoEntries?.[i]?.word === word && photoEntries[i].pronunciation.join(' ') === reading.join(' ') ? photoEntries[i].blanks : Array.from(word, (_, j) => j + 1), confirmed: true }), line}; }

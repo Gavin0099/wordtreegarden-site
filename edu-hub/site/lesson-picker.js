@@ -1017,5 +1017,12 @@ export function mountLessonPicker(container, { onApply, applyPendingMessage, man
     return ['gardenWords', 'pediaWords', 'extensions'].flatMap(key =>
       lessons.flatMap(lesson => Array.isArray(lesson[key]) ? lesson[key] : []));
   }
-  return {restoreSelection, getSelection, getLessonTerms, clearSelection, refreshLastChoice: renderLastChoice, ready};
+  // Characters of one selected lesson, or null when the picker no longer shows that course.
+  function getLessonCharacters({publisher, grade, semester, lessonNumber}) {
+    const kind = q('[data-kind]').value;
+    if (kind === 'extension' || chosen?.publisher !== publisher || chosen.grade !== grade || chosen.semester !== semester) return null;
+    const lesson = safeLessons(chosen).find(l => l.number === lessonNumber);
+    return lesson ? selectionFrom(chosen, [lesson], kind, []).text : null;
+  }
+  return {restoreSelection, getSelection, getLessonCharacters, getLessonTerms, clearSelection, refreshLastChoice: renderLastChoice, ready};
 }

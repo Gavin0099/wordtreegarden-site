@@ -53,7 +53,7 @@ function parse(hash, target) {
     semester:Number(values.term), catalogId, lessons, contentKind:values.kind};
   record.editionId = 'included:' + courseKey({...record, sourceVersion:record.catalogId});
   if (target === 'exam') {
-    if (!types.includes(values.type) || !/^(?:[1-9]|[1-5]\d|60)$/.test(values.count) ||
+    if (!types.includes(values.type) || !/^[1-9]\d{0,2}$/.test(values.count) || Number(values.count) > maxExamQuestions ||
         !/^[01]$/.test(values.answers) || values.seed !== examSeed) return null;
     return {record, options:{type:values.type, count:Number(values.count), answers:values.answers === '1'}};
   }
@@ -62,6 +62,7 @@ function parse(hash, target) {
   return {record, options:{grid:values.grid, paper:values.paper, showZhuyin:values.zhuyin === '1', largeStrokes:values.strokes === '1'}};
 }
 
+export const maxExamQuestions = 300;
 const questionCount = selection => selection.contentKind === 'extension' ? selection.extensions.length : [...selection.text].length;
 
 export async function resolveIncludedLesson(record) {
