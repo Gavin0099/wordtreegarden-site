@@ -14,7 +14,7 @@ const PLAIN = {
   open: () => [['polyline', {points: '13,4 3,4 3,16 17,16 17,9', fill: 'none'}]], curved: () => [['path', {d: 'M3 16 L3 5 L17 5 L17 16 Q10 9 3 16 Z'}]],
 };
 const shape = item => PLAIN[item.shape]?.() ?? [poly(turn(SHAPE_POINTS[item.shape], item.turn ?? 0))];
-const icon = (item, size, {svg}) => { const root = svg(size, size, shape(item).map(([t, a]) => [t, {'stroke-width': .5, ...(item.dark ? {fill: '#bbb'} : {}), ...a}])); root.setAttribute('viewBox', '0 0 20 20'); return root; };
+const icon = (item, size, {svg}) => { const root = svg(size, size, shape(item).map(([t, a]) => [t, {'stroke-width': .5, ...(item.dark ? {fill: '#bbb'} : {}), ...a}])); root.setAttribute('viewBox', '-2.5 -2.5 25 25'); return root; };
 // Solids in simple parallel projection. width, height and depth are in millimetres.
 const block = (w, h, d) => { const k = d * .45; return [poly([[.5, .5 + k + h], [.5 + w, .5 + k + h], [.5 + w, .5 + k], [.5, .5 + k]]), poly([[.5, .5 + k], [.5 + k, .5], [.5 + k + w, .5], [.5 + w, .5 + k]], {fill: '#eee'}), poly([[.5 + w, .5 + k], [.5 + w + k, .5], [.5 + w + k, .5 + h], [.5 + w, .5 + k + h]], {fill: '#ddd'})]; };
 const SOLIDS = {
@@ -43,11 +43,11 @@ const parts = (item, {svg}) => {
 const many = (el, items, draw) => el('div', 'math-shapes', ...items.map(item => el('div', 'math-shape-item', draw(item), item.label ? el('b', '', item.label) : null)));
 
 export const FIGURES = {
-  shapes: (f, tools) => many(tools.el, f.items, item => icon(item, f.items.length > 6 ? 11 : 16, tools)),
+  shapes: (f, tools) => many(tools.el, f.items, item => icon(item, f.items.length > 6 ? 13 : 18, tools)),
   // A picture put together from shapes placed at [x, y] with a size in millimetres.
   picture: (f, {svg}) => svg(f.width, f.height, f.items.flatMap(item => (item.shape === 'circle' ? [round(item.x + item.w / 2, item.y + item.h / 2, item.w / 2)] : [poly(item.shape === 'triangle' ? [[item.x + item.w / 2, item.y], [item.x + item.w, item.y + item.h], [item.x, item.y + item.h]] : [[item.x, item.y], [item.x + item.w, item.y], [item.x + item.w, item.y + item.h], [item.x, item.y + item.h]])]).map(([t, a]) => [t, {...a, 'stroke-width': .5}]))),
   // Shapes repeating in a row; null is a blank to fill in.
-  pattern: (f, tools) => tools.el('div', 'math-shapes math-pattern', ...f.items.map(item => tools.el('div', 'math-shape-item', item ? icon(item, 11, tools) : tools.svg(11, 11, [['line', {x1: 1, y1: 10, x2: 10, y2: 10, 'stroke-width': .5}]])))),
+  pattern: (f, tools) => tools.el('div', 'math-shapes math-pattern', ...f.items.map(item => tools.el('div', 'math-shape-item', item ? icon(item, 13, tools) : tools.svg(13, 13, [['line', {x1: 1.5, y1: 11, x2: 11.5, y2: 11, 'stroke-width': .5}]])))),
   solids: (f, tools) => many(tools.el, f.items, item => solid(item, tools)),
   cubes: (f, tools) => many(tools.el, f.items, item => cubes(item.cells, tools)),
   // Sides with their lengths in centimetres written beside them.

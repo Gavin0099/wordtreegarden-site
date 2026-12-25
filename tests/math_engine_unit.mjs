@@ -1,87 +1,76 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {MATH_UNITS} from '../edu-hub/site/math-templates.js';
-import {generateMathExam, checkMathExam, studentView, MathExamError, newMathSeed} from '../edu-hub/site/math-engine.js';
+import {generateMathExam, checkMathExam, studentView, pointsFor, scaleRubric, newMathSeed, MathExamError, MATH_LEVELS, MATH_COUNTS} from '../edu-hub/site/math-engine.js';
+import {MATH_TEMPLATES} from '../edu-hub/site/math-templates.js';
+import {MATH_TEXTBOOKS, mathUnits} from '../edu-hub/site/math-textbooks.js';
 
 const seed = n => n.toString(16).padStart(8, '0');
+const base = {publisher: 'kang-xuan', grade: 1, level: 'mixed', count: 20, units: ['1-1', '1-3']};
 const deepFrozen = x => !x || typeof x !== 'object' || (Object.isFrozen(x) && Object.values(x).every(deepFrozen));
-const banned = new Set(['answer', 'solution', 'rubric', 'accepts', 'mistake', 'evidence', 'seed']);
+const banned = new Set(['answer', 'solution', 'rubric', 'accepts', 'mistake', 'evidence', 'seed', 'templateId', 'topic']);
 function noSecrets(x) {
   if (!x || typeof x !== 'object') return;
-  for (const [k, v] of Object.entries(x)) { assert(!banned.has(k)); noSecrets(v); }
+  for (const [k, v] of Object.entries(x)) { assert(!banned.has(k), k); noSecrets(v); }
 }
-test('all grade, mode and unit subsets', () => {
-  for (const grade of [1, 2]) {
-    const units = MATH_UNITS.filter(u => u.grade === grade).map(u => u.id);
-    for (const mode of ['unit', 'mixed']) for (let mask = 1; mask < 2 ** units.length; mask++) {
-      const selected = units.filter((_, i) => mask & 2 ** i);
-      const config = {grade, mode, units: selected};
-      let first;
-      try { first = generateMathExam(config, seed(0)); } catch (e) {
-        assert(e instanceof MathExamError); assert.equal(e.code, 'NOT_ENOUGH');
-        assert(e.missing && typeof e.missing.kind === 'string');
-        assert(e.missing.needUnits.length > 0);
-        assert.doesNotThrow(() => generateMathExam({...config, units: [...selected, ...e.missing.needUnits]}, seed(0)));
-        const remaining = units.filter(u => !selected.includes(u));
-        for (let other = 0; other < 2 ** remaining.length; other++) {
-          const extra = remaining.filter((_, i) => other & 2 ** i);
-          if (extra.length >= e.missing.needUnits.length) continue;
-          assert.throws(() => generateMathExam({...config, units: [...selected, ...extra]}, seed(0)), err => err.code === 'NOT_ENOUGH');
-        }
-        continue;
-      }
-      assert.deepEqual(checkMathExam(first), []);
-      assert(deepFrozen(first));
-      const view = studentView(first); assert(deepFrozen(view)); noSecrets(view);
-      assert.equal(JSON.stringify(first), JSON.stringify(generateMathExam({...config, units: [...selected].reverse()}, seed(0))));
-      assert.notEqual(JSON.stringify(first), JSON.stringify(generateMathExam(config, seed(1))));
-      for (let i = 1; i < 50; i++) {
-        const exam = generateMathExam(config, seed(i));
-        assert.deepEqual(checkMathExam(exam), []);
-        assert.equal(JSON.stringify(exam), JSON.stringify(generateMathExam(config, seed(i))));
-      }
+test('invalid settings and seeds are refused', () => {
+  for (const value of [null, [], {}, {...base, extra: 1}, {...base, publisher: 'x'}, {...base, grade: 3}, {...base, level: 'x'}, {...base, level: 'toString'}, {...base, count: 11}, {...base, units: ['1-1', '1-1']}, {...base, units: ['9-1']}, {...base, units: Array(1)}, {...base, units: '1-1'}, Object.assign(Object.create({bad: true}), base, {x: 1})]) {
+    assert.throws(() => generateMathExam(value, seed(0)), e => e instanceof MathExamError && e.code === 'BAD_CONFIG', JSON.stringify(value));
+  }
+  assert.throws(() => generateMathExam({...base, units: []}, seed(0)), e => e.code === 'NO_UNITS');
+  for (const s of ['ABCDEF12', '123', 1, '123456789']) assert.throws(() => generateMathExam(base, s), e => e.code === 'BAD_SEED');
+  assert.match(newMathSeed(), /^[0-9a-f]{8}$/);
+});
+test('points add up to 100 and a scaled rubric keeps the points', () => {
+  for (const n of MATH_COUNTS) {
+    const points = pointsFor(n);
+    assert.equal(points.length, n); assert.equal(points.reduce((a, b) => a + b, 0), 100);
+    assert(Math.max(...points) - Math.min(...points) <= 1);
+    for (const x of points) for (const parts of [[10], [4, 6], [5, 5], [3, 3, 4]]) {
+      const scaled = scaleRubric(parts.map((p, i) => ({points: p, desc: String(i)})), x);
+      assert.equal(scaled.reduce((a, b) => a + b.points, 0), x); assert(scaled.every(r => r.points > 0));
     }
   }
 });
-test('invalid inputs and seed', () => {
-  const good = {grade: 1, mode: 'unit', units: ['g1-number']};
-  for (const value of [null, [], {}, {...good, extra: 1}, {...good, grade: 3}, {...good, mode: 'x'}, {...good, units: ['g1-number', 'g1-number']}, {...good, units: Array(1)}, {...good, units: ['x'.repeat(1000)]}, JSON.parse('{"grade":1,"mode":"unit","units":["g1-number"],"__proto__":{}}'), Object.assign(Object.create({bad: true}), good)]) {
-    assert.throws(() => generateMathExam(value, seed(0)), e => e.code === 'BAD_CONFIG');
+test('every book, length and level makes a checked, repeatable paper without answers', () => {
+  for (const b of MATH_TEXTBOOKS) for (const count of MATH_COUNTS) for (const level of Object.keys(MATH_LEVELS)) {
+    const config = {publisher: b.publisher, grade: b.grade, units: b.units.map(u => u.id), count, level}, exam = generateMathExam(config, seed(count));
+    assert.deepEqual(checkMathExam(exam), []); assert(deepFrozen(exam));
+    assert.equal(JSON.stringify(exam), JSON.stringify(generateMathExam({...config, units: [...config.units].reverse()}, seed(count))));
+    assert.notEqual(JSON.stringify(exam), JSON.stringify(generateMathExam(config, seed(count + 1))));
+    const view = studentView(exam); assert(deepFrozen(view)); noSecrets(view);
+    const allowed = new Set(b.units.flatMap(u => u.topics)); assert(exam.blocks.every(x => allowed.has(x.topic)));
+    assert.deepEqual(Object.keys(MATH_LEVELS.mixed.mix).map(i => exam.blocks.filter(x => x.kind === ['basic', 'applied', 'data', 'reason'][i]).reduce((n, x) => n + x.items.length, 0)), MATH_LEVELS[level].mix.map(n => n * count / 10));
   }
-  assert.throws(() => generateMathExam({...good, units: []}, seed(0)), e => e.code === 'NO_UNITS');
-  for (const s of ['ABCDEF12', '123', 1, '123456789']) assert.throws(() => generateMathExam(good, s), e => e.code === 'BAD_SEED');
-  assert.match(newMathSeed(), /^[0-9a-f]{8}$/);
+});
+test('questions come only from the chosen units, and both semesters can be mixed', () => {
+  for (const b of MATH_TEXTBOOKS) for (const unit of b.units) {
+    const exam = generateMathExam({publisher: b.publisher, grade: b.grade, units: [unit.id], count: 10, level: 'mixed'}, seed(3));
+    assert(exam.blocks.every(x => unit.topics.includes(x.topic)), `${b.publisher} ${unit.id}`);
+  }
+  const all = mathUnits('nan-yi', 2).map(u => u.id), exam = generateMathExam({publisher: 'nan-yi', grade: 2, units: all, count: 40, level: 'mixed'}, seed(5));
+  assert.deepEqual(checkMathExam(exam), []);
 });
 test('tampering is detected', () => {
-  const original = generateMathExam({grade: 1, mode: 'unit', units: ['g1-number', 'g1-addsub', 'g1-money']}, seed(12));
+  const original = generateMathExam({...base, units: mathUnits('kang-xuan', 1).map(u => u.id)}, seed(12));
+  const first = e => e.blocks[0].items[0];
   const mutations = [
-    e => e.totalPoints = 99,
-    e => e.mix.basic++,
-    e => e.blocks.pop(),
-    e => e.blocks[0].items[0].number = 9,
-    e => e.blocks[0].items[0].id = 'q2',
-    e => e.blocks[0].items[0].points = -1,
-    e => e.blocks[0].items[0].rubric[0].points++,
-    e => e.blocks[0].items[0].answer.kind = 'bogus',
-    e => e.blocks[0].curriculumCodes.push('N-6-1'),
-    e => e.blocks[0].items[0].response = {type: 'choice', options: ['a'], multi: false},
-    e => e.blocks[0].items[0].answer = {kind: 'number', value: 1.5},
-    e => e.blocks[0].templateId = 'invalid'
+    e => { e.totalPoints = 99; }, e => { e.mix.basic++; }, e => { e.blocks.pop(); }, e => { e.blocks.reverse(); },
+    e => { first(e).number = 9; }, e => { first(e).id = 'q2'; }, e => { first(e).points = -1; }, e => { first(e).rubric[0].points++; },
+    e => { first(e).answer.kind = 'bogus'; }, e => { e.blocks[0].curriculumCodes.push('N-6-1'); }, e => { first(e).prompt = ''; }, e => { first(e).accepts = ''; },
+    e => { first(e).response = {type: 'choice', options: ['a'], multi: false}; }, e => { first(e).answer = {kind: 'number', value: 1.5}; },
+    e => { e.blocks[0].templateId = 'invalid'; }, e => { e.config.units = ['1-1']; }, e => { e.config.grade = 2; },
   ];
-  for (const change of mutations) { const exam = structuredClone(original); change(exam); assert(checkMathExam(exam).length); }
-  const money = structuredClone(Array.from({length: 40}, (_, i) => generateMathExam({grade: 1, mode: 'mixed', units: ['g1-number', 'g1-addsub', 'g1-money']}, seed(i)))
-    .find(exam => exam.blocks.some(b => b.items.some(item => item.answer.kind === 'coinsum'))));
-  const coin = money.blocks.flatMap(b => b.items).find(i => i.answer.kind === 'coinsum');
-  assert(coin);
-  coin.answer.example.push(1000);
-  assert(checkMathExam(money).length);
+  for (const change of mutations) { const exam = structuredClone(original); change(exam); assert(checkMathExam(exam).length, String(change)); }
+  const money = Array.from({length: 40}, (_, i) => generateMathExam({...base, units: ['2-7']}, seed(i))).find(e => e.blocks.some(b => b.items.some(x => x.answer.kind === 'coinsum')));
+  const bad = structuredClone(money); bad.blocks.flatMap(b => b.items).find(x => x.answer.kind === 'coinsum').answer.example.push(1000);
+  assert(checkMathExam(bad).length);
 });
-test('a new paper changes the question types, and ids separate every setting', () => {
-  for (const grade of [1, 2]) for (const mode of ['unit', 'mixed']) {
-    const units = MATH_UNITS.filter(u => u.grade === grade).map(u => u.id);
-    const papers = Array.from({length: 20}, (_, i) => generateMathExam({grade, mode, units}, seed(i)));
-    assert(new Set(papers.map(e => e.blocks.map(b => b.templateId).join())).size > 15);
+test('new papers differ, and paper numbers separate every setting', () => {
+  for (const b of MATH_TEXTBOOKS) {
+    const papers = Array.from({length: 20}, (_, i) => generateMathExam({publisher: b.publisher, grade: b.grade, units: b.units.map(u => u.id), count: 20, level: 'mixed'}, seed(i)));
+    assert(new Set(papers.map(e => e.blocks.map(x => x.templateId).join())).size > 15);
   }
-  const one = units => generateMathExam({grade: 2, mode: 'unit', units}, seed(7)).examId;
-  assert.notEqual(one(['g2-place', 'g2-addsub', 'g2-unknown', 'g2-times']), one(['g2-place', 'g2-addsub', 'g2-times', 'g2-twostep']));
+  const ids = [base, {...base, publisher: 'han-lin'}, {...base, units: ['1-1']}, {...base, level: 'hard'}, {...base, count: 10}].map(c => generateMathExam(c, seed(7)).examId);
+  assert.equal(new Set(ids).size, ids.length);
 });
+test('template ids are unique', () => assert.equal(new Set(MATH_TEMPLATES.map(t => t.id)).size, MATH_TEMPLATES.length));

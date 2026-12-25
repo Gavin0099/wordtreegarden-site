@@ -42,9 +42,9 @@ const order = [
     return pictured(line(names), choiceItem(`從${left ? '左' : '右'}邊數起，第 ${k} 個是誰？圈起來。`, options, [options.indexOf(who)], {solution: [`從${left ? '左' : '右'}邊開始數 ${k} 個，是${who}。`], mistake: `從${left ? '右' : '左'}邊開始數。`})); }),
   q('a-order-b2', '說出排在第幾個', rng => { const names = rng.sample(KIDS, 6), k = rng.int(2, 5), left = rng.pick([true, false]);
     return pictured(line(names), numberItem(`從${left ? '左' : '右'}邊數起，${names[k - 1]}是第幾個？`, left ? k : 7 - k, '個', {solution: [`從${left ? '左' : '右'}邊一個一個數，數到第 ${left ? k : 7 - k} 個。`], mistake: '數的方向相反。'})); }),
-  q('a-order-b3', '分辨「幾個」和「第幾個」', rng => { const names = rng.sample(['▲', '●', '■', '◆', '★', '○', '□', '△'].filter(s => s !== '□'), 6), k = rng.int(2, 5), all = rng.pick([true, false]);
+  q('a-order-b3', '分辨「幾個」和「第幾個」', rng => { const names = rng.sample(['貓', '狗', '兔', '鳥', '魚', '馬', '羊', '牛'], 6), k = rng.int(2, 5), all = rng.pick([true, false]);
     const wanted = all ? names.slice(0, k) : [names[k - 1]];
-    return pictured(line(names), choiceItem(all ? `從左邊數起，把前 ${k} 個全部圈起來。` : `從左邊數起，只圈第 ${k} 個。`, names, names.flatMap((n, i) => wanted.includes(n) ? [i] : []), {multi: true, solution: [all ? `前 ${k} 個，一共要圈 ${k} 個。` : `第 ${k} 個只有 1 個。`], mistake: all ? `只圈了第 ${k} 個。` : `把前面 ${k} 個全部圈起來。`, accepts: '直接圈在上面的圖上也可以。'})); }),
+    return only(choiceItem(all ? `從左邊數起，把前 ${k} 個全部圈起來。` : `從左邊數起，只圈第 ${k} 個。`, names, names.flatMap((n, i) => wanted.includes(n) ? [i] : []), {multi: true, solution: [all ? `前 ${k} 個，一共要圈 ${k} 個。` : `第 ${k} 個只有 1 個。`], mistake: all ? `只圈了第 ${k} 個。` : `把前面 ${k} 個全部圈起來。`})); }),
   q('a-order-a1', '由前面的人數知道排第幾', rng => { const n = rng.int(1, 8), who = rng.pick(KIDS), place = rng.pick(['等公車', '買麵包', '還書', '玩盪鞦韆']);
     return only(numberItem(`大家排隊${place}。${who}的前面有 ${n} 個人。${who}排第幾個？`, n + 1, '個', {solution: [`前面 ${n} 個人，下一個就是第 ${n + 1} 個。`], mistake: `忘了算${who}自己，寫成第 ${n} 個。`, work: 'large', accepts: '可以畫圖數一數。'})); }),
   q('a-order-a2', '用一個對一個比多少', rng => { const [a, b, au, bu] = rng.pick([['兔子', '紅蘿蔔', '隻', '根'], ['小朋友', '雨傘', '個', '把'], ['花盆', '種子', '個', '顆']]), x = rng.int(3, 8), y = until(() => rng.int(2, 10), n => n !== x);

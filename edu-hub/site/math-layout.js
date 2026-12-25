@@ -1,32 +1,12 @@
 // Draws a math paper as fixed-size A4 pages. The student paper receives studentView() data only.
-const SVG = 'http://www.w3.org/2000/svg';
-const GRADES = {1: '一年級', 2: '二年級'}, MODES = {unit: '單元考卷', mixed: '綜合複習考卷'};
-const SECTIONS = {basic: '基礎題', applied: '應用題', literacy: '素養題組'};
-const FIGURE_NAMES = {blocks: '積木圖', coins: '錢幣圖', coinsets: '兩堆錢幣圖', rows: '數量圖', groups: '圈圈圖', array: '排列圖', prices: '價目牌', plans: '方案卡'};
+import {el, svg, repeat} from './math-draw.js';
+import {FIGURES as MEASURE, FIGURE_NAMES as MEASURE_NAMES} from './math-figures-measure.js';
+import {FIGURES as SHAPE, FIGURE_NAMES as SHAPE_NAMES} from './math-figures-shape.js';
+import {MATH_PUBLISHERS} from './math-textbooks.js';
+const GRADES = {1: '一年級', 2: '二年級'};
+const SECTIONS = {basic: '基礎題', applied: '生活應用題', data: '看圖與資料題', reason: '推理題'};
+const FIGURE_NAMES = {blocks: '積木圖', coins: '錢幣圖', coinsets: '兩堆錢幣圖', rows: '數量圖', groups: '圈圈圖', array: '排列圖', prices: '價目牌', plans: '方案卡', table: '資料表', ...MEASURE_NAMES, ...SHAPE_NAMES};
 const SIGNS = {'>': '＞', '<': '＜', '=': '＝', '+': '＋', '-': '－'};
-
-function el(tag, className, ...children) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  node.append(...children.filter(child => child != null));
-  return node;
-}
-function svg(width, height, shapes) {
-  const root = document.createElementNS(SVG, 'svg');
-  root.setAttribute('viewBox', `0 0 ${width} ${height}`);
-  root.setAttribute('width', `${width}mm`);
-  root.setAttribute('height', `${height}mm`);
-  root.setAttribute('aria-hidden', 'true');
-  for (const [tag, attributes, text] of shapes) {
-    const shape = document.createElementNS(SVG, tag);
-    const defaults = tag === 'text' ? {fill: '#000', 'text-anchor': 'middle', 'font-family': 'system-ui, "Noto Sans TC", sans-serif'} : {fill: '#fff', stroke: '#000', 'stroke-width': .3};
-    for (const [name, value] of Object.entries({...defaults, ...attributes})) shape.setAttribute(name, value);
-    if (text != null) shape.textContent = text;
-    root.append(shape);
-  }
-  return root;
-}
-const repeat = (count, make) => Array.from({length: count}, (_, i) => make(i));
 
 function money(value) {
   if (value >= 100) return svg(25, 13, [
@@ -65,10 +45,12 @@ const FIGURES = {
   array: f => svg(f.cols * 8, f.rows * 7, repeat(f.rows * f.cols, i => dot((i % f.cols) * 8 + 4, Math.floor(i / f.cols) * 7 + 3.5, 1.7))),
   prices: f => el('div', 'math-cards', ...f.items.map(item => el('div', 'math-box', el('b', '', item.name), el('span', '', `${item.price} 元`)))),
   plans: f => el('div', 'math-cards', ...f.plans.map(plan => el('div', 'math-box', el('b', '', plan.label), el('span', '', plan.text)))),
+  table: f => el('table', 'math-table', f.head.length ? el('thead', '', el('tr', '', ...f.head.map(x => el('th', '', String(x))))) : null, el('tbody', '', ...f.rows.map(row => el('tr', '', ...row.map(x => el('td', '', String(x))))))),
+  ...MEASURE, ...SHAPE,
 };
 function figure(data) {
   if (!data) return null;
-  const node = el('div', `math-figure math-figure-${data.type}`, FIGURES[data.type](data));
+  const node = el('div', `math-figure math-figure-${data.type}`, FIGURES[data.type](data, {el, svg, repeat}));
   node.setAttribute('role', 'img');
   node.setAttribute('aria-label', FIGURE_NAMES[data.type]);
   return node;
@@ -87,11 +69,14 @@ function response(item) {
     if (r.equation) parts.push(space('算式或畫圖：')); else if (item.work !== 'none') parts.push(space(''));
     if (!item.prompt.includes('（　　）')) parts.push(el('p', 'math-answer-line', '答：', blank(), r.unit));
   } else if (r.type === 'vertical') parts.push(vertical(r));
+  else if (r.type === 'numbers') { if (r.equation) parts.push(space('算式或畫圖：')); else if (item.work !== 'none') parts.push(space('')); parts.push(el('p', 'math-answer-line', '答：', ...r.units.flatMap(unit => [blank('math-blank-short'), unit]))); }
+  else if (r.type === 'fraction') { if (item.work !== 'none') parts.push(space('')); parts.push(el('p', 'math-answer-line', '答：', el('span', 'math-fraction', el('span', ''), el('span', '')))); }
+  else if (r.type === 'draw' && !item.figure && !item.hasBlockFigure) parts.push(space(''));
   else if (r.type === 'compare') parts.push(el('p', 'math-compare', String(r.left), el('span', 'math-circle'), String(r.right)));
   else if (r.type === 'order') parts.push(el('p', 'math-answer-line', '答：', ...repeat(r.count, i => [i ? '、' : '', blank('math-blank-short')]).flat()));
   else if (r.type === 'coins') parts.push(el('div', 'math-pick-coins', moneyRow(r.coins)));
   else if (r.type === 'choice') {
-    parts.push(el('p', 'math-options', ...r.options.map(option => el('span', '', option))));
+    parts.push(el('p', `math-options${r.options.length > 4 && r.options.every(o => o.length < 3) ? ' math-options-row' : ''}`, ...r.options.map(option => el('span', '', option))));
     if (r.explain) parts.push(el('div', 'math-reason', '我的理由：', el('i', ''), el('i', '')));
     else if (item.work !== 'none') parts.push(space(''));
   }
@@ -99,7 +84,7 @@ function response(item) {
 }
 function studentItem(item, part) {
   return el('div', 'math-item', el('span', 'math-number', `${item.number}.`),
-    el('div', 'math-item-body', el('p', 'math-prompt', part ? `（${part}）` : '', ...item.prompt.split(/(□)/).map(text => text === '□' ? el('span', 'math-unknown', text) : text)), figure(item.figure), ...response(item)));
+    el('div', 'math-item-body', el('p', 'math-prompt', part ? `（${part}）` : '', ...item.prompt.split(/(□)/).map(text => text === '□' ? el('span', 'math-unknown', text) : text), el('span', 'math-points', `（${item.points} 分）`)), figure(item.figure), ...response(item)));
 }
 
 function answerText({answer, response: r}) {
@@ -107,6 +92,9 @@ function answerText({answer, response: r}) {
   if (answer.kind === 'order') return answer.values.join('、');
   if (answer.kind === 'compare') return `${r.left} ${SIGNS[answer.value]} ${r.right}`;
   if (answer.kind === 'coinsum') return `例如 ${answer.example.map(c => `${c} 元`).join('、')}（合起來 ${answer.target} 元）`;
+  if (answer.kind === 'numbers') return answer.values.map((v, i) => `${v} ${r.units[i]}`).join(' ');
+  if (answer.kind === 'fraction') return `${answer.numerator}／${answer.denominator}`;
+  if (answer.kind === 'draw') return answer.example;
   return `${answer.value}${r.unit ? ` ${r.unit}` : ''}`;
 }
 function answerItem(item, part) {
@@ -119,39 +107,52 @@ function answerItem(item, part) {
     row('也算對', item.accepts), row('常見錯誤', item.mistake)));
 }
 
+// Unit names when there are few, otherwise the unit numbers with runs joined: 上學期第 1～5、7 單元.
+export function scopeText(units, names = []) {
+  const term = s => s === '1' ? '上學期' : '下學期';
+  if (units.length <= 2 && names.length === units.length) return units.map((u, i) => `${term(u[0])}第 ${u.slice(2)} 單元「${names[i]}」`).join('、');
+  return ['1', '2'].map(s => {
+    const runs = [];
+    for (const n of units.filter(u => u[0] === s).map(u => Number(u.slice(2)))) { if (runs.at(-1)?.[1] === n - 1) runs.at(-1)[1] = n; else runs.push([n, n]); }
+    return runs.length ? `${term(s)}第 ${runs.map(([a, b]) => a === b ? a : b === a + 1 ? `${a}、${b}` : `${a}～${b}`).join('、')} 單元` : '';
+  }).filter(Boolean).join('，');
+}
 function header(data, answers, unitNames) {
   const field = name => el('span', '', name, blank());
   const count = data.blocks.reduce((n, b) => n + b.items.length, 0);
   return el('header', 'math-head', el('p', 'print-brand', '字樹花園 · 字樹學習園地 · wordtreegarden.com'), el('h2', '', `國小數學考卷${answers ? '　答案與評分' : ''}`),
-    el('p', 'math-subtitle', `${GRADES[data.config.grade]}　${MODES[data.config.mode]}`), el('p', 'math-units', `範圍：${unitNames.join('、')}`),
-    ...(answers ? [el('p', 'math-note', '請和孩子的考卷分開列印。給分原則：算式、畫圖、數一數留下的記號和文字說明，一樣給分。每一步分開看。過程算對，只是答的位置抄錯：10 分的題目扣 2 分，5 分的題目扣 1 分。有「把結果寫在答的位置」這一項時，寫的是自己算出的結果就給分。只有錯誤答案或空白，給 0 分。')] : [
+    el('p', 'math-subtitle', `${GRADES[data.config.grade]}（單元順序參考${MATH_PUBLISHERS.find(p => p.id === data.config.publisher)?.name || ''}版）`), el('p', 'math-units', `範圍：${scopeText(data.config.units, unitNames)}`),
+    ...(answers ? [el('p', 'math-note', '請和孩子的考卷分開列印。給分原則：算式、畫圖、記號和文字說明都可給分，依各題給分項目評分。只有錯誤答案或空白，給 0 分。')] : [
       el('p', 'math-fields', ...['班級', '座號', '姓名', '日期', '得分'].map(field)),
       el('p', 'math-note', `共 ${count} 小題，滿分 ${data.totalPoints} 分。應用題請寫出你的想法，算式、畫圖或文字都可以。`)]));
 }
 
 // Each chunk stays on one page. A literacy group may split between questions only when it is taller than a page.
-function chunks(data, answers) {
+function chunks(data, answers, container) {
   const list = [];
   Object.keys(SECTIONS).forEach((kind, k) => {
-    const group = data.blocks.filter(b => b.items.length && kindOf(data, b) === kind);
+    const group = data.blocks.filter(b => b.items.length && b.kind === kind);
+    if (!group.length) return;
     const points = group.flatMap(b => b.items).reduce((n, item) => n + item.points, 0);
-    const heading = el('h3', '', `${'一二三'[k]}、${SECTIONS[kind]}（每${kind === 'literacy' ? '小題' : '題'} ${group[0].items[0].points} 分，共 ${points} 分）`);
-    if (kind !== 'literacy' && !answers) {
-      for (let i = 0; i < group.length; i += 2) list.push({heading: i ? null : heading, nodes: () => [el('div', 'math-pair', ...group.slice(i, i + 2).map(b => el('div', '', figureFirst(studentItem(b.items[0]), b.figure))))]});
+    const scores = new Set(group.flatMap(b => b.items.map(item => item.points)));
+    const heading = el('h3', '', `${'一二三四'[k]}、${SECTIONS[kind]}（${scores.size === 1 ? `每題 ${[...scores][0]} 分，` : ''}共 ${points} 分）`);
+    if (kind === 'basic' && !answers && group.every(b => b.items.length === 1 && !b.context)) {
+      for (let i = 0; i < group.length; i += 2) list.push({heading: i ? null : heading, nodes: () => {
+        const pair = el('div', 'math-pair', ...group.slice(i, i + 2).map(b => el('div', '', figureFirst(studentItem({...b.items[0], hasBlockFigure: !!b.figure}), b.figure))));
+        // Two questions side by side only when both figures fit in half the page.
+        const page = el('article', 'math-page', pair); container.append(page);
+        if ([...pair.querySelectorAll('.math-figure')].some(f => f.scrollWidth > f.clientWidth + 1)) pair.classList.add('math-single');
+        page.remove(); return [pair];
+      }});
     } else for (const [i, block] of group.entries()) {
       if (answers) { block.items.forEach((item, n) => list.push({heading: i || n ? null : heading, nodes: () => [answerItem(item, block.items.length > 1 && n + 1)]})); continue; }
       const many = block.items.length > 1, lead = () => many || block.context
         ? el('div', 'math-context', block.context ? el('p', '', block.context) : null, figure(block.figure)) : null;
-      const items = () => block.items.map((item, n) => many ? studentItem(item, n + 1) : figureFirst(studentItem(item), block.figure));
+      const items = () => block.items.map((item, n) => many || block.context ? studentItem({...item, hasBlockFigure: !!block.figure}, many && n + 1) : figureFirst(studentItem({...item, hasBlockFigure: !!block.figure}), block.figure));
       list.push({heading: i ? null : heading, nodes: () => [lead(), ...items()].filter(Boolean), lead, split: many});
     }
   });
   return list;
-}
-// The student data carries no block kind, so it comes from the fixed order basic, applied, literacy.
-function kindOf(data, block) {
-  const index = data.blocks.indexOf(block), {basic, applied} = data.mix;
-  return index < basic ? 'basic' : index < basic + applied ? 'applied' : 'literacy';
 }
 // Share the free space of a page between the writing areas and the gaps.
 function fill(page) {
@@ -199,7 +200,7 @@ function drawPages(container, data, {answers = false, unitNames}) {
   };
   newPage();
   body.append(header(data, answers, unitNames));
-  for (const chunk of chunks(data, answers)) {
+  for (const chunk of chunks(data, answers, container)) {
     if (place([chunk.heading, ...chunk.nodes()])) continue;
     if (body.childElementCount) newPage();
     if (place([chunk.heading, ...chunk.nodes()])) continue;

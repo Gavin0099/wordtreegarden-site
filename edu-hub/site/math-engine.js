@@ -75,7 +75,7 @@ function normalize(c) {
   if (!MATH_PUBLISHERS.some(p => p.id === publisher) || ![1, 2].includes(grade) || !Object.hasOwn(MATH_LEVELS, level) || !MATH_COUNTS.includes(count) || !Array.isArray(units)) bad();
   if (!units.length) throw new MathExamError('NO_UNITS');
   const known = mathUnits(publisher, grade).map(u => u.id);
-  if (new Set(units).size !== units.length || units.some(u => !known.includes(u))) bad();
+  if (new Set(units).size !== units.length || [...units].some(u => !known.includes(u))) bad();
   return {publisher, grade, level, count, units: known.filter(u => units.includes(u))};
 }
 const topicsOf = config => [...new Set(mathUnits(config.publisher, config.grade).filter(u => config.units.includes(u.id)).flatMap(u => u.topics))];
