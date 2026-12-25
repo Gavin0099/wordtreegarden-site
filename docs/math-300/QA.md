@@ -46,7 +46,7 @@
 - WebKit（Safari 的引擎）在 GitHub 上用 Linux 執行同一套測試，不含 PDF 輸出；見 `.github/workflows/math-webkit.yml`。這不等於真的 iPhone。
 - 國語列印、列印提示、LINE／Facebook 分享、英文考卷、PWA、搜尋資料的既有測試通過。
 
-頁面仍是 noindex，不在首頁、導覽或 sitemap。
+首頁有入口（2026-12-25 起）；頁面仍是 noindex，不在學習資源頁或 sitemap。
 
 ```text
 python -X utf8 tools/build_site.py --out <新資料夾> --mode hub

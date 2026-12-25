@@ -12,7 +12,7 @@ with loopback(Path(sys.argv[1]).resolve()) as base, sync_playwright() as pw:
           for (const e of list.getEntries()) if (!e.hadRecentInput) window.homeCLS += e.value;
         }).observe({type:'layout-shift', buffered:true});""")
         page.goto(base + '/', wait_until='networkidle')
-        for selector in ('.garden-actions a:nth-child(1)', '.garden-actions a:nth-child(2)', '.garden-actions a:nth-child(3)', '.garden-actions a:nth-child(4)'):
+        for selector in ('.garden-actions a:nth-child(1)', '.garden-actions a:nth-child(2)', '.garden-actions a:nth-child(3)', '.garden-actions a:nth-child(4)', '.garden-actions a:nth-child(5)'):
             box = page.locator(selector).bounding_box()
             assert box and box['y'] >= 0 and box['y'] + box['height'] <= height - (57 if width < 768 else 0), (width, selector, box)
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
@@ -29,16 +29,16 @@ with loopback(Path(sys.argv[1]).resolve()) as base, sync_playwright() as pw:
               const s = getComputedStyle(e), a = lum(rgb(s.color)), b = lum(rgb(s.backgroundColor));
               return (Math.max(a,b)+.05)/(Math.min(a,b)+.05) >= 4.5;
             }""")
-        boxes = [page.locator(f'.garden-actions a:nth-child({n})').bounding_box() for n in (1, 2, 3, 4)]
-        assert boxes[0]['y'] == boxes[1]['y'] < boxes[2]['y'] == boxes[3]['y'], boxes
-        assert max(b['width'] for b in boxes) - min(b['width'] for b in boxes) < 2, boxes
+        boxes = [page.locator(f'.garden-actions a:nth-child({n})').bounding_box() for n in (1, 2, 3, 4, 5)]
+        assert boxes[0]['y'] == boxes[1]['y'] < boxes[2]['y'] == boxes[3]['y'] < boxes[4]['y'], boxes
+        assert max(b['width'] for b in boxes[:4]) - min(b['width'] for b in boxes[:4]) < 2, boxes
         if width < 768:
             assert all(a.bounding_box()['height'] >= 44 for a in page.locator('.garden-actions a, .home-task li a').all())
-        for index, route in enumerate(('/tools/chinese-exam/', '/tools/chinese-worksheet/', '/resources/#english', '/reading/library/'), 1):
+        for index, route in enumerate(('/tools/chinese-exam/', '/tools/chinese-worksheet/', '/tools/math-exam/', '/resources/#english', '/reading/library/'), 1):
             page.goto(base + '/')
             page.locator(f'.garden-actions a:nth-child({index})').click()
             assert page.url.startswith(base + route), page.url
-            if index == 3:
+            if index == 4:
                 # wait_for_function re-evaluates its string in the page, which the site CSP
                 # blocks unless the first check already passes. Poll from here instead.
                 for _ in range(100):
@@ -52,7 +52,7 @@ with loopback(Path(sys.argv[1]).resolve()) as base, sync_playwright() as pw:
                   const top = document.elementFromPoint(r.left + r.width / 2, r.top + 2);
                   return r.top >= 0 && e.contains(top);
                 }'''), 'English heading is covered'
-            if index == 4:
+            if index == 5:
                 assert page.locator('[data-grade]').count() == 60
         page.close()
     browser.close()
