@@ -30,7 +30,7 @@ export function mountContextExam({loadReadings, phraseReadings, invalidate, edit
     </div>
     <details id="ctx-occurrence-editor" hidden><summary id="ctx-occurrence-summary">題項與注音</summary><div id="ctx-occurrences" role="region" aria-labelledby="ctx-occurrence-summary" tabindex="0"></div></details>
     <label for="ctx-mode">題型</label><select id="ctx-mode"><option value="writing">看注音寫國字</option><option value="zhuyin">看國字寫注音</option><option value="mixed">混合題型</option></select>
-    <label><input type="checkbox" id="ctx-body-zhuyin"> 正文顯示注音</label>
+    <label><input type="checkbox" id="ctx-body-zhuyin"> 其他字也加上注音</label>
     <button type="button" id="ctx-generate">產生文章情境考卷</button><button type="button" id="ctx-confirm-partial" hidden></button>
     <p id="ctx-status" role="status" aria-live="polite"></p>
   </section>`;
@@ -359,7 +359,7 @@ export function mountContextExam({loadReadings, phraseReadings, invalidate, edit
   function applyTargets(items){$('ctx-targets-input').value=items.join('、');dirty();scan();}
   const currentSnapshot = () => snapshot && snapshot.revision === revision && checkToolScope(snapshotToken).status === 'valid';
   const blocked = reason => window.wtgToolStep?.('generate_blocked', reason);
-  function render(role='child') {if(!validScope() || !currentSnapshot()) return; $('child').setAttribute('aria-pressed',String(role==='child'));$('answers').setAttribute('aria-pressed',String(role==='answers'));const sheets=snapshot.parts.map(part=>renderContextExamSheet(part.sheet,{title:part.title,onePage:part.onePage,role:role==='child'?'student':'answers',showBodyZhuyin:$('ctx-body-zhuyin').checked,bodyReadings:Object.fromEntries(Array.from(new Set(paragraphs().join(''))).map(c=>[c,readings(c)]).filter(([,r])=>r.length===1).map(([c,r])=>[c,r[0]]))}));
+  function render(role='child') {if(!validScope() || !currentSnapshot()) return; $('child').setAttribute('aria-pressed',String(role==='child'));$('answers').setAttribute('aria-pressed',String(role==='answers'));const sheets=snapshot.parts.map(part=>renderContextExamSheet(part.sheet,{title:part.title,onePage:part.onePage,readings:part.readings,role:role==='child'?'student':'answers',showBodyZhuyin:$('ctx-body-zhuyin').checked,bodyReadings:Object.fromEntries(Array.from(new Set(paragraphs().join(''))).map(c=>[c,readings(c)]).filter(([,r])=>r.length===1).map(([c,r])=>[c,r[0]]))}));
     const root=sheets[0]; for (const sheet of sheets.slice(1)) root.append(...sheet.children);
     const footers=[...root.querySelectorAll('.ctx-footer')]; footers.forEach((footer,i)=>{ footer.firstChild.data=`字樹花園 · ${i+1} / ${footers.length}`; });
     $('pages').replaceChildren(root);
@@ -386,7 +386,7 @@ export function mountContextExam({loadReadings, phraseReadings, invalidate, edit
       const title=lessonStory?.parts ? story.title : $('ctx-title').value.trim();
       return {title:story ? `第 ${story.lessonNumber} 課　${title}` : title, onePage:!!story,
         lessonLabel:story ? `${story.publisher} ${story.grade}年級第${story.lessonNumber}課` : title || '文章情境',
-        spec:{version:1,id:story?.id || 'custom-context',title,gradeBand,source:(sample || story)?'original-sample':'user-pasted',paragraphs:all.slice(from,to),
+        readings:story?.readings || null, spec:{version:1,id:story?.id || 'custom-context',title,gradeBand,source:(sample || story)?'original-sample':'user-pasted',paragraphs:all.slice(from,to),
           targets:selected.filter(o=>o.paragraphIndex>=from && o.paragraphIndex<to).map((o,i)=>({id:`target-${i}`,paragraphIndex:o.paragraphIndex-from,start:o.start,length:o.text.length,text:o.text,readings:o.readings,promptType:'mixed'}))}};
     }).filter(part=>part.spec.targets.length);
     if(!parts.length || !parts.every(part=>validateContextExamSpec(part.spec).valid)){blocked('invalid_input'); $('ctx-status').textContent='請填寫標題、文章並選擇至少一個有效題項。';return;}

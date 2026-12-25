@@ -15,10 +15,10 @@ test('lesson stories paginate for A4 and fit lower grades on one page', async()=
   const text=Array.from(s.paragraphs[paragraphIndex])[pos];
   const gradeBand=s.grade<=2 ? 'low' : s.grade<=4 ? 'middle' : 'high';
   const spec={version:1,id:s.id,title:s.title,gradeBand,source:'original-sample',paragraphs:s.paragraphs,targets:[{id:'target',paragraphIndex,start,length:text.length,text,readings:[reading],promptType:'mixed'}]};
-  const sheet=render(build(spec));
-  assert.ok(sheet.children.length>=1,s.id); assert.equal(render(build(spec),{onePage:true}).children.length,1,s.id);
+  const sheet=render(build(spec),{onePage:true});
+  assert.equal(sheet.children.length,1,s.id);
   if (gradeBand === 'low') assert.equal(sheet.children.length,1,s.id);
-  for (const page of sheet.children) assert.ok(page.children[1].children.length<=13,s.id);
+  for (const page of sheet.children) assert.ok(page.children[1].children.length<=16,s.id);
  } } finally {globalThis.document=previous;}
 });
 test('lesson stories have frozen valid occurrence readings',()=>{

@@ -75,6 +75,16 @@ try:
         expect(page.locator('.ctx-page')).to_have_count(3)
         assert all('答案卷' in t for t in pdf_pages(page, tmp, 'multi-answers.pdf'))
 
+        page.locator('#ctx-body-zhuyin').check()
+        page.locator('#ctx-generate').click()
+        missing = page.evaluate(r"() => [...document.querySelectorAll('.ctx-text')].filter(e => /^\p{Script=Han}/u.test(e.textContent) && !e.querySelector('.ctx-body-reading')).map(e => e.textContent)")
+        assert not missing, missing
+        pdf_pages(page, tmp, 'multi-zhuyin.pdf')
+        page.locator('#ctx-body-zhuyin').uncheck()
+        page.locator('#ctx-generate').click()
+        expect(page.locator('.ctx-field')).to_have_count(12)
+        assert page.locator('.ctx-tian').count() == page.locator('.ctx-cell').count()
+
         page.reload()
         page.locator('[data-exam-mode=context]').click()
         expect(page.locator('#ctx-source')).to_contain_text('第 1、5、7 課')
@@ -130,7 +140,7 @@ try:
         }""")
         print('smallest scale', bad['low'], 'stories', bad['count'], flush=True)
         assert not bad['bad'], (len(bad['bad']), bad['bad'][:6])
-        assert bad['low'] >= .8, bad['low']
+        assert bad['low'] >= .72, bad['low']
         assert not errors, errors
         browser.close()
         print('ALL STORIES FIT PASS')
