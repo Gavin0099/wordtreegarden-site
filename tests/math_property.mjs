@@ -5,27 +5,31 @@ import {existsSync} from 'node:fs';
 import {MATH_TEMPLATES} from '../edu-hub/site/math-templates.js';
 import {MATH_TOPICS} from '../edu-hub/site/math-topics.js';
 import {MATH_TEXTBOOKS} from '../edu-hub/site/math-textbooks.js';
-import {generateMathExam, checkMathExam, studentView, random, MATH_KINDS, MATH_LEVELS, MATH_COUNTS} from '../edu-hub/site/math-engine.js';
+import {answerKind, generateMathExam, checkMathExam, studentView, random, MATH_KINDS, MATH_LEVELS, MATH_COUNTS} from '../edu-hub/site/math-engine.js';
 
 const at = process.argv.indexOf('--topics'), only = at > 0 ? process.argv[at + 1].split(',') : null;
 const topics = MATH_TOPICS.filter(t => !only || only.includes(t.id)), NEED = {basic: 3, applied: 2, data: 2, reason: 2};
 const problems = new Map();
 const fail = (where, what) => { const key = `${where}: ${what}`; problems.set(key, (problems.get(key) || 0) + 1); };
 const seedOf = i => (Math.imul(i + 1, 2654435761) >>> 0).toString(16).padStart(8, '0');
-const RESPONSES = {number: 'number', vertical: 'number', numbers: 'numbers', compare: 'compare', choice: 'choice', order: 'order', coins: 'coinsum', fraction: 'fraction', draw: 'draw'};
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const SOLVERS = {};
-if (!only) for (const name of ['1', '2', 'measure', 'shape']) {
+if (!only) for (const name of ['1', '2', 'measure', 'shape', '3-number', '3-part', '3-measure', '4-number', '4-part', '4-shape']) {
   const file = new URL(`./math_oracle/${name}.mjs`, import.meta.url);
   if (existsSync(file)) SOLVERS[name] = (await import(file)).solve; else fail('solver', `${name} missing`);
 }
 const MEASURE = ['a-len', 'a-len2', 'a-clock', 'a-calendar', 'b-cm', 'b-metre', 'b-time', 'b-date', 'b-area', 'b-capacity', 'b-weight'];
 const SHAPE = ['a-shape', 'a-figure', 'a-sort', 'b-shape', 'b-solid', 'b-share', 'b-fraction'];
-const solverFor = topic => MEASURE.includes(topic) ? 'measure' : SHAPE.includes(topic) ? 'shape' : topic[0] === 'a' ? '1' : '2';
+const UPPER = {
+  '3-number': ['c-n10000', 'c-line', 'c-add4', 'c-mul1', 'c-div1', 'c-div2', 'c-twostep'], '3-part': ['c-frac', 'c-fracadd', 'c-dec', 'c-inverse', 'c-rule', 'c-table'],
+  '3-measure': ['c-mm', 'c-angle', 'c-area', 'c-ml', 'c-kg', 'c-circle', 'c-time'], '4-number': ['d-big', 'd-mul', 'd-div', 'd-muldiv', 'd-mix', 'd-simple', 'd-round'],
+  '4-part': ['d-frac', 'd-fracadd', 'd-eqfrac', 'd-dec2', 'd-decmul', 'd-pattern', 'd-chart'], '4-shape': ['d-angle', 'd-tri', 'd-quad', 'd-area', 'd-volume', 'd-km', 'd-time'],
+};
+const solverFor = topic => Object.keys(UPPER).find(name => UPPER[name].includes(topic)) ?? (MEASURE.includes(topic) ? 'measure' : SHAPE.includes(topic) ? 'shape' : topic[0] === 'a' ? '1' : '2');
 
 // Numbers in the visible text and answers that go past what children have learned by then.
 function numbersIn(value, out = []) {
-  if (typeof value === 'string') out.push(...(value.match(/\d+/g) || []).map(Number));
+  if (typeof value === 'string') out.push(...(value.match(/\d+(\.\d+)?/g) || []).map(Number));
   return out;
 }
 let cases = 0;
@@ -48,7 +52,7 @@ for (const topic of topics) {
       if (/-\d/.test(JSON.stringify([data.context ?? '', data.items.map(x => [x.prompt, x.solution, x.accepts, x.mistake])]))) fail(t.id, 'negative number');
       for (const x of data.items) {
         const r = x.response, a = x.answer;
-        if (RESPONSES[r?.type] !== a?.kind) { fail(t.id, 'response and answer kinds'); continue; }
+        if (answerKind(r) !== a?.kind) { fail(t.id, 'response and answer kinds'); continue; }
         if (x.points !== 10 || x.rubric.reduce((n, y) => n + y.points, 0) !== 10) fail(t.id, 'rubric is not 10 points');
         if (/\d+ ?分(?!鐘|成|裝|別|類|給|到|在|的|一|公)/.test([x.accepts, x.mistake].join()) && !/clock|time/.test(topic.id)) fail(t.id, 'points written in accepts or mistake');
         if (a.kind === 'choice') {
@@ -56,12 +60,14 @@ for (const topic of topics) {
           if (!a.indexes.length || a.indexes.some(k => !(k in r.options)) || (!r.multi && a.indexes.length !== 1)) fail(t.id, 'choice answer');
         }
         const values = a.kind === 'number' ? [a.value] : a.kind === 'numbers' || a.kind === 'order' ? a.values : [];
-        if (values.some(v => !Number.isSafeInteger(v) || v < 0)) fail(t.id, 'answer is not a whole number');
-        if (topic.id !== 'b-date' && values.some(v => v > topic.limit)) fail(t.id, `answer past ${topic.limit}`);
+        if (values.some(v => typeof v === 'string' ? !(Number(v) >= 0) : !Number.isSafeInteger(v) || v < 0)) fail(t.id, 'answer is not a whole number');
+        if (topic.id !== 'b-date' && [...values, ...(a.kind === 'decimal' ? [a.value] : [])].some(v => v > topic.limit)) fail(t.id, `answer past ${topic.limit}`);
         const text = [data.context, x.prompt, ...(r.options ?? [])].filter(Boolean);
         if (!['b-date'].includes(topic.id) && text.flatMap(s => numbersIn(s)).some(v => v > topic.limit)) fail(t.id, `number past ${topic.limit}`);
         if (topic.grade === 1 && /[□＞＜<>]/.test(text.join())) fail(t.id, 'grade 1 symbol');
-        if (/除以|除法|÷|他|她|康軒|南一|翰林|課本|習作/.test(text.join().replaceAll('其他', ''))) fail(t.id, 'word not allowed');
+        if (topic.grade < 3 && /除以|除法|÷/.test(text.join())) fail(t.id, 'division is taught later');
+        if (/\[(?!(\d+ )?\d+\/\d+\])/.test([...text, ...x.solution, x.accepts, x.mistake].join())) fail(t.id, 'broken fraction markup');
+        if (/他|她|康軒|南一|翰林|課本|習作/.test(text.join().replaceAll('其他', ''))) fail(t.id, 'word not allowed');
       }
       if (!only && SOLVERS[solverFor(topic.id)]) {
         const block = structuredClone({context: data.context, figure: data.figure, items: data.items.map(({prompt, figure, response}) => ({prompt, ...(figure ? {figure} : {}), response}))});

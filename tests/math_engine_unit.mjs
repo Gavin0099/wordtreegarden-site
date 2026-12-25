@@ -13,7 +13,7 @@ function noSecrets(x) {
   for (const [k, v] of Object.entries(x)) { assert(!banned.has(k), k); noSecrets(v); }
 }
 test('invalid settings and seeds are refused', () => {
-  for (const value of [null, [], {}, {...base, extra: 1}, {...base, publisher: 'x'}, {...base, grade: 3}, {...base, level: 'x'}, {...base, level: 'toString'}, {...base, count: 11}, {...base, units: ['1-1', '1-1']}, {...base, units: ['9-1']}, {...base, units: Array(1)}, {...base, units: '1-1'}, Object.assign(Object.create({bad: true}), base, {x: 1})]) {
+  for (const value of [null, [], {}, {...base, extra: 1}, {...base, publisher: 'x'}, {...base, grade: 5}, {...base, level: 'x'}, {...base, level: 'toString'}, {...base, count: 11}, {...base, units: ['1-1', '1-1']}, {...base, units: ['9-1']}, {...base, units: Array(1)}, {...base, units: '1-1'}, Object.assign(Object.create({bad: true}), base, {x: 1})]) {
     assert.throws(() => generateMathExam(value, seed(0)), e => e instanceof MathExamError && e.code === 'BAD_CONFIG', JSON.stringify(value));
   }
   assert.throws(() => generateMathExam({...base, units: []}, seed(0)), e => e.code === 'NO_UNITS');

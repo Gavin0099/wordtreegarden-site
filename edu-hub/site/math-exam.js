@@ -74,7 +74,7 @@ function update() {
   clearPaper();
   const c = config(), name = MATH_PUBLISHERS.find(p => p.id === c.publisher).name;
   const unitText = c.units.length ? scopeText(c.units) : '還沒選單元';
-  $('math-settings').textContent = `${name}・${c.grade === 1 ? '一' : '二'}年級｜${unitText}｜${MATH_LEVELS[c.level].name}難度｜${c.count} 題`;
+  $('math-settings').textContent = `${name}・${'一二三四'[c.grade - 1]}年級｜${unitText}｜${MATH_LEVELS[c.level].name}難度｜${c.count} 題`;
   $('math-ratio').textContent = `基礎／應用／資料／推理：${MATH_LEVELS[c.level].mix.join('：')}`;
 }
 function radio(container, name, entries, initial) {

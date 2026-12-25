@@ -46,13 +46,15 @@
 .math-table { border-collapse:collapse; }
 .math-table th, .math-table td { border:.25mm solid #000; padding:.8mm 3mm; text-align:center; font-size:13pt; white-space:nowrap; }
 .math-answer-line:has(.math-fraction) { align-items:center; }
-.math-fraction { display:grid; gap:1.2mm; width:14mm; margin-left:2mm; }
+.math-fraction { display:grid; gap:1.2mm; width:14mm; margin:0 2mm; }
 .math-fraction span { height:9mm; border:.2mm dotted #666; }
 .math-fraction span:first-child { position:relative; }
 .math-fraction span:first-child::after { content:''; position:absolute; left:-1mm; right:-1mm; bottom:-.95mm; border-bottom:.4mm solid #000; }
 .math-stack { display:grid; grid-template-columns:max-content max-content; align-items:center; gap:2.5mm 3mm; }
 .math-stack > div, .math-rows > div { display:contents; }
 .math-stack b, .math-rows b { white-space:nowrap; }
+.math-chart { display:grid; justify-items:center; width:max-content; }
+.math-chart b { font-size:12pt; }
 .math-shapes { display:flex; flex-wrap:wrap; align-items:flex-end; gap:3mm 5mm; }
 .math-figure-shapes .math-shapes, .math-pattern { gap:2mm; }
 .math-points { white-space:nowrap; }
@@ -78,13 +80,22 @@
 .math-compare { display:flex; align-items:center; justify-content:center; gap:4mm; padding:2mm 0; font-size:16pt; white-space:nowrap; }
 .math-circle { flex:none; width:13mm; height:13mm; border:.3mm solid #000; border-radius:50%; }
 .math-options { display:flex; flex-wrap:wrap; gap:2mm 6mm; padding:2mm 0 1mm; }
-.math-options span { padding:1mm 4mm; white-space:nowrap; }
+.math-options > span { padding:1mm 4mm; white-space:nowrap; }
 .math-options-row { flex-wrap:nowrap; gap:3mm; }
-.math-options-row span { padding:1mm 2mm; }
+.math-options-row > span { padding:1mm 2mm; }
 .math-reason i { display:block; height:calc(9mm + var(--extra, 0mm) * .15); border-bottom:.2mm solid #555; }
-.math-vertical { display:grid; grid-template-columns:repeat(4, 12mm); width:max-content; margin:2mm 0 2mm 6mm; text-align:center; font-size:16pt; line-height:10mm; }
+.math-vertical { display:grid; grid-template-columns:repeat(var(--columns, 4), minmax(0, 12mm)); width:max-content; margin:2mm 0 2mm 6mm; text-align:center; font-size:16pt; line-height:10mm; }
 .math-vertical small { font-size:9pt; line-height:5mm; }
 .math-vertical span { height:10.5mm; border:.15mm dotted #888; }
+.math-vertical-long span { height:8.6mm; line-height:8.6mm; }
+.math-vertical .math-none { border-color:transparent; }
+.math-vertical .math-top { border-top:.5mm solid #000; }
+.math-vertical .math-left { border-left:.5mm solid #000; }
+.math-frac { display:inline-flex; align-items:center; vertical-align:middle; margin:0 .8mm; gap:.6mm; line-height:1.15; }
+.math-frac b { font-weight:inherit; }
+.math-frac > span { display:inline-grid; text-align:center; font-size:.86em; }
+.math-frac > span > span:first-child { padding:0 .6mm; border-bottom:.3mm solid #000; }
+.math-whole { margin-left:2mm; width:11mm; height:13mm; border:.2mm dotted #666; }
 .math-vertical i { grid-column:1 / -1; border-top:.5mm solid #000; }
 .math-figure { margin:2mm 0; }
 .math-figure svg { display:block; flex:none; }

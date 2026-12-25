@@ -3,8 +3,9 @@ import {MATH_TOPICS} from './math-topics.js';
 import {MATH_PUBLISHERS, mathUnits} from './math-textbooks.js';
 import {MATH_CURRICULUM} from './math-curriculum.js';
 
-export const MATH_ENGINE_VERSION = 'math-r2.0';
+export const MATH_ENGINE_VERSION = 'math-r3.0';
 export const MATH_KINDS = Object.freeze({basic: '基礎題', applied: '生活應用題', data: '看圖與資料題', reason: '推理題'});
+export const MATH_GRADES = Object.freeze([1, 2, 3, 4]);
 export const MATH_COUNTS = Object.freeze([10, 20, 30, 40]);
 // Share of each kind out of 10. Difficulty changes the mix of question kinds, not the number range of the grade.
 export const MATH_LEVELS = Object.freeze({
@@ -72,7 +73,7 @@ function normalize(c) {
   const bad = () => { throw new MathExamError('BAD_CONFIG'); };
   if (!c || typeof c !== 'object' || Array.isArray(c) || JSON.stringify(Object.keys(c).sort()) !== JSON.stringify(KEYS)) bad();
   const {publisher, grade, level, count, units} = c;
-  if (!MATH_PUBLISHERS.some(p => p.id === publisher) || ![1, 2].includes(grade) || !Object.hasOwn(MATH_LEVELS, level) || !MATH_COUNTS.includes(count) || !Array.isArray(units)) bad();
+  if (!MATH_PUBLISHERS.some(p => p.id === publisher) || !MATH_GRADES.includes(grade) || !Object.hasOwn(MATH_LEVELS, level) || !MATH_COUNTS.includes(count) || !Array.isArray(units)) bad();
   if (!units.length) throw new MathExamError('NO_UNITS');
   const known = mathUnits(publisher, grade).map(u => u.id);
   if (new Set(units).size !== units.length || [...units].some(u => !known.includes(u))) bad();
@@ -152,16 +153,27 @@ export function generateMathExam(input, seed) {
   return freeze(exam);
 }
 
-const ANSWER_FOR = {number: 'number', vertical: 'number', numbers: 'numbers', compare: 'compare', choice: 'choice', order: 'order', coins: 'coinsum', fraction: 'fraction', draw: 'draw'};
+const ANSWER_FOR = {number: 'number', decimal: 'decimal', numbers: 'numbers', compare: 'compare', choice: 'choice', order: 'order', coins: 'coinsum', fraction: 'fraction', draw: 'draw'};
+// The kind of answer each response needs. Written division gives a quotient and a remainder; decimals are kept as text ('3.5').
+export const answerKind = r => r?.type === 'vertical' ? (r.op === '÷' ? 'numbers' : `${r.a}${r.b}`.includes('.') ? 'decimal' : 'number') : ANSWER_FOR[r?.type];
+const DECIMAL = /^(0|[1-9]\d*)(\.\d*[1-9])?$/;
+const scaled = x => Math.round(Number(x) * 100);
 const natural = n => Number.isSafeInteger(n) && n >= 0;
 function checkAnswer({response: r, answer: a}) {
-  if (!r || !a || ANSWER_FOR[r.type] !== a.kind) return false;
-  if (a.kind === 'number') return natural(a.value) && (r.type !== 'vertical' || a.value === (r.op === '+' ? r.a + r.b : r.a - r.b));
+  if (!r || !a || answerKind(r) !== a.kind) return false;
+  if (r.type === 'vertical') {
+    const [x, y] = [scaled(r.a), scaled(r.b)];
+    if (r.op === '÷') return a.values.length === 2 && a.values.every(natural) && r.b > a.values[1] && a.values[0] * r.b + a.values[1] === r.a;
+    const got = a.kind === 'decimal' ? DECIMAL.test(a.value) : natural(a.value);
+    return got && scaled(a.value) === (r.op === '+' ? x + y : r.op === '×' ? Math.round(x * Number(r.b)) : x - y);
+  }
+  if (a.kind === 'decimal') return DECIMAL.test(a.value);
+  if (a.kind === 'number') return natural(a.value);
   if (a.kind === 'numbers') return a.values.length === r.units.length && a.values.length > 1 && a.values.every(natural);
   if (a.kind === 'compare') return ['>', '<', '='].includes(a.value);
   if (a.kind === 'choice') return new Set(r.options).size === r.options.length && a.indexes.length > 0 && a.indexes.every((x, i) => natural(x) && x < r.options.length && (!i || x > a.indexes[i - 1])) && (r.multi || a.indexes.length === 1);
-  if (a.kind === 'order') return a.values.length === r.count && a.values.every(natural);
-  if (a.kind === 'fraction') return a.numerator === 1 && natural(a.denominator) && a.denominator > 1;
+  if (a.kind === 'order') return a.values.length === r.count && a.values.every(v => typeof v === 'string' ? DECIMAL.test(v) : natural(v));
+  if (a.kind === 'fraction') return natural(a.numerator) && a.numerator > 0 && natural(a.denominator) && a.denominator > 1 && (r.form === 'mixed' ? natural(a.whole) && a.whole > 0 && a.numerator < a.denominator : a.whole === undefined);
   if (a.kind === 'draw') return typeof a.example === 'string' && a.example.length > 0;
   const coins = [...r.coins];
   return a.example.every(x => { const i = coins.indexOf(x); if (i < 0) return false; coins.splice(i, 1); return true; }) && a.example.reduce((s, x) => s + x, 0) === a.target;

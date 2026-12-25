@@ -23,3 +23,11 @@ export function svg(width, height, shapes) {
   return root;
 }
 export const repeat = (count, make) => Array.from({length: count}, (_, i) => make(i));
+// Text with stacked fractions: '[3/4]' and '[1 3/4]'. Returns strings and nodes.
+export const rich = text => String(text).split(/(\[(?:\d+ )?\d+\/\d+\])/).filter(Boolean).map(part => {
+  const m = /^\[(?:(\d+) )?(\d+)\/(\d+)\]$/.exec(part);
+  if (!m) return part;
+  const node = el('span', 'math-frac', m[1] ? el('b', '', m[1]) : null, el('span', '', el('span', '', m[2]), el('span', '', m[3])));
+  node.setAttribute('role', 'img'); node.setAttribute('aria-label', `${m[1] ? `${m[1]} 又 ` : ''}${m[3]} 分之 ${m[2]}`);
+  return node;
+});
