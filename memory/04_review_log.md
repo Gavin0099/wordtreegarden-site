@@ -465,3 +465,14 @@
 - Validation boundary: 以正式站頁面實跑並攔截 Google 請求，舊連結只剩 source 與 content，registry 連結四項齊全；105 項單元測試通過
 - Next action: owner 決定是否修改貼文連結
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:d15239e52cf3481ff86a424cb7641d8c460a221f92d64d806d40d5ce2bd123a3 -->
+### Canonical memory checkpoint — cli-20261225-152735
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `d15239e52cf3481ff86a424cb7641d8c460a221f92d64d806d40d5ce2bd123a3`
+- Commit binding: `a6cf6e2102dd84fac34f7dd5853ffe6728a1e960` (bound)
+- Record: MATH-300 第一輪：一、二年級數學考卷產生器（不公開頁面）、131 課綱碼目錄、獨立求解器與 QA 報告
+- Validation boundary: 求解器 57 題型各 3000 種子與 4000 份整卷 0 失敗；盲解 285 小題一致；Chrome、Edge 紙本測試通過；L01–L12 57 種中 56 種通過，T05-a1 因原創性未比對未通過
+- Next action: 草稿 PR 供人工驗收；教師審題、原創性比對、真機列印
+- PLAN reconciliation: `not_applicable`
