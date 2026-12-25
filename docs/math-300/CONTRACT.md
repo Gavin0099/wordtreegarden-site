@@ -31,6 +31,7 @@
 | `math-engine.js` | 亂數、組卷、配分、檢查、學生版資料 |
 | `math-draw.js`、`math-layout.js`、`math-exam.{js,css,html}` | 繪圖、版面、操作 |
 | `tests/math_oracle/*.mjs` | 獨立求解，只讀學生看得到的資料；不得 import 題目檔或引擎 |
+| `tests/math_oracle/upper/<主題>.mjs` | 三、四年級每個主題一個求解檔 |
 
 ## 題目範本
 
@@ -78,11 +79,11 @@ Response → Answer：
 - `fractionbars`／`fractioncircles {items:[{label, wholes, of, shaded}]}`；`hundred {items:[{label, shaded}]}` 百格圖
 - `mmruler {from, to, items:[{label, from, to}]}`：尺的頭尾是公分，物品頭尾是毫米；實際大小
 - `angles {items:[{label, degrees, turn?, arm?}]}`；`protractor {from, to}`：兩邊的方向，從右邊逆時針的度數
-- `polygons {items:[{label, points, sides:[{at,text}], ticks:[[at,條數]], right:[頂點], angles:[{at,text}]}]}`：`at` 邊是頂點 at 到 at+1
+- `polygons {items:[{label, points, sides:[{at,text,inside?}], ticks:[[at,條數]], right:[頂點], angles:[{at,text}]}]}`：`at` 邊是頂點 at 到 at+1
 - `lines {items:[{label, width, height, lines:[{from,to,name,dx,dy}], right:[[x,y,方向]]}]}`；`circles {items:[{label, r, lines:[{kind, angle, to?, name?}], center?, text?}]}`
 - `beakers {items:[{label, max, step, major, amount}]}`（毫升）；`scales {items:[{label, max, step, major, value}]}`（公克）
 - `barchart`／`linechart {title, unit, step, max, start?, items:[{label, value}]}`；`value:null` 留給孩子畫
-- `route {places, sizes, texts}`；`tape {rows:[{label, parts:[{size, text, shade?}]}]}`；`tilepattern {items:[{label, cells, dark?, size?}]}`
+- `route {places, sizes, texts}`；`tape {rows:[{label, parts:[{size, text, shade?}]}]}`；`tilepattern {items:[{label, cells, half?, dark?, size?}]}`；`half` 是只畫半格（三角形）的位置
 - 也可用既有的 `cubes {items:[{label, cells:[[x,y,z]]}]}`、`clock`、`clocks`、`array`、`table`、`prices`、`plans`、`blocks`
 
 ## 範圍界線

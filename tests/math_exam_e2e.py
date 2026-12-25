@@ -11,11 +11,12 @@ from pypdf import PdfReader
 GROUPS = ('controls', 'papers', 'units', 'phones')
 parser = argparse.ArgumentParser()
 parser.add_argument('hub'); parser.add_argument('channel'); parser.add_argument('--group', choices=GROUPS); parser.add_argument('--out')
+parser.add_argument('--grade', type=int, choices=(1, 2, 3, 4), help='papers and units of one grade, so grades can run side by side')
 args = parser.parse_args()
 WEBKIT = args.channel == 'webkit'  # Playwright cannot write PDF files in WebKit; the page layout is still checked.
 HUB = Path(args.hub).resolve()
 OUT = Path(args.out or tempfile.mkdtemp()).resolve(); OUT.mkdir(parents=True, exist_ok=True)
-BOOKS = [(p, g, s) for p in ('kang-xuan', 'nan-yi', 'han-lin') for g in (1, 2) for s in (1, 2)]
+BOOKS = [(p, g, s) for grades in ((1, 2), (3, 4)) for p in ('kang-xuan', 'nan-yi', 'han-lin') for g in grades for s in (1, 2)]
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -48,6 +49,9 @@ LAYOUT = """() => {
 ANSWER_WORDS = ['答案：', '答案與評分', '給分', '想法：', '也算對', '常見錯誤', '考卷種子', '學習內容']
 
 
+LAYOUT_PROBLEMS = []  # reported together at the end of each group
+
+
 def pick(page, name, value): page.locator(f'input[name=math-{name}][value="{value}"]').check()
 
 
@@ -69,14 +73,15 @@ def show(page, part):
 
 
 def check(page, part, where):
-    bad = page.evaluate(LAYOUT); assert not bad, (where, part, bad[:5])
+    bad = page.evaluate(LAYOUT)
+    if bad: LAYOUT_PROBLEMS.append((where, part, bad[:3]))
     html = page.locator('.math-paper').inner_html(); assert 'undefined' not in html and 'NaN' not in html, where
     if part == 'answers':
         assert '常見錯誤' in html, where
         return
     assert not [w for w in ANSWER_WORDS if w in html], (where, 'answer text on the student paper')
     labels = page.locator('.math-paper [aria-label]').evaluate_all('list => list.map(e => e.getAttribute("aria-label"))')
-    assert not [x for x in labels if re.search(r'\d|undefined', x)], (where, labels)
+    assert not [x for x in labels if re.search(r'\d|undefined', x) and not re.fullmatch(r'(\d+ 又 )?\d+ 分之 \d+', x)], (where, labels)
 
 
 def controls(page, _):
@@ -93,7 +98,7 @@ def controls(page, _):
         seen.add(page.locator('#math-units').inner_text())
         pick(page, 'range', 'custom'); assert marked.count() == 0 and boxes.count() > total
         pick(page, 'range', 'unit'); assert marked.count() == 0 and boxes.count() == total
-    assert len(seen) == 12, 'every textbook shows its own unit list'
+    assert len(seen) == 24, 'every textbook shows its own unit list'
     choose(page, BOOKS[8], 'final', 10, 'hard')
     for word in ('翰林', '一年級', '上學期', '挑戰', '10 題'): expect(page.locator('#math-settings')).to_contain_text(word)
 
@@ -130,7 +135,7 @@ def controls(page, _):
 
 def papers(page, _):
     levels, report = ('mixed', 'easy', 'medium', 'hard'), []
-    for i, book in enumerate(BOOKS):
+    for i, book in enumerate(b for b in BOOKS if args.grade in (None, b[1])):
         for k, count in enumerate((10, 20, 30, 40)):
             choose(page, book, 'midterm' if k % 2 else 'final', count, levels[(i + k) % 4]); make(page)
             for part in ('student', 'answers'):
@@ -156,7 +161,7 @@ def papers(page, _):
 def units(page, _):
     # Every unit alone, so every figure is measured on a real page.
     done = 0
-    for book in BOOKS:
+    for book in [b for b in BOOKS if args.grade in (None, b[1])]:
         choose(page, book, 'unit', 10); ids = page.locator('#math-units input').evaluate_all('l => l.map(e => e.value)')
         for i, unit in enumerate(ids):
             choose(page, book, 'unit', 20 if i % 2 else 10, 'mixed', [unit]); make(page); check(page, 'student', (book, unit))
@@ -196,6 +201,7 @@ with sync_playwright() as p:
         page.on('request', lambda r: None if r.url.startswith(URL.split('/tools')[0]) or r.url.startswith(('data:', 'blob:')) else outside.append(r.url))
         page.goto(URL, wait_until='networkidle')
         globals()[group](page, browser)
+        assert not LAYOUT_PROBLEMS, '\n'.join(map(str, LAYOUT_PROBLEMS[:60]))
         assert not errors, errors
         assert not outside, outside
         context.close(); print(group.upper(), 'PASS', flush=True)

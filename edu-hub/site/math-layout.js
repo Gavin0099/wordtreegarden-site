@@ -62,7 +62,7 @@ const blank = (className = '') => el('span', `math-blank ${className}`);
 const PLACES = ['個', '十', '百', '千', '萬', '十萬', '百萬', '千萬'];
 function vertical({op, a, b}) {
   const cell = (text = '', className = '') => el('span', className, text), bar = () => el('i', ''), digits = x => String(x).replace('.', '').length;
-  const box = (columns, ...cells) => { const node = el('div', 'math-vertical', ...cells); node.style.setProperty('--columns', columns); return node; };
+  const box = (columns, ...cells) => { const node = el('div', 'math-vertical', ...cells); node.style.setProperty('--columns', columns); if (columns > 6) node.classList.add('math-vertical-narrow'); return node; };
   if (op === '÷') {
     const left = digits(b), right = digits(a), rows = 2 * digits(Math.floor(a / b)), none = () => cell('', 'math-none');
     const long = box(left + right, ...repeat(left, none), ...repeat(right, () => cell()), ...repeat(left, () => cell('', 'math-divisor')), ...repeat(right, i => cell('', i ? 'math-top' : 'math-top math-left')),
@@ -88,11 +88,11 @@ function response(item) {
     if (!item.prompt.includes('（　　）')) parts.push(el('p', 'math-answer-line', '答：', blank(), r.unit));
   } else if (r.type === 'vertical') { parts.push(vertical(r)); if (r.op === '÷') parts.push(el('p', 'math-answer-line', '商：', blank('math-blank-short'), '　餘數：', blank('math-blank-short'))); }
   else if (r.type === 'decimal') { if (r.equation) parts.push(space('算式或畫圖：')); else if (item.work !== 'none') parts.push(space('')); if (!item.prompt.includes('（　　）')) parts.push(el('p', 'math-answer-line', '答：', blank(), r.unit)); }
-  else if (r.type === 'numbers') { if (r.equation) parts.push(space('算式或畫圖：')); else if (item.work !== 'none') parts.push(space('')); parts.push(el('p', 'math-answer-line', '答：', ...r.units.flatMap((unit, i) => [r.labels ? `${i ? '，' : ''}${r.labels[i]} ` : '', blank('math-blank-short'), unit]))); }
+  else if (r.type === 'numbers') { if (r.equation) parts.push(space('算式或畫圖：')); else if (item.work !== 'none') parts.push(space('')); if (item.prompt.split('（　　）').length - 1 !== r.units.length) parts.push(el('p', 'math-answer-line', '答：', ...r.units.flatMap((unit, i) => [r.labels ? `${i ? '，' : ''}${r.labels[i]} ` : '', blank('math-blank-short'), unit]))); }
   else if (r.type === 'fraction') { if (r.equation) parts.push(space('算式或畫圖：')); else if (item.work !== 'none') parts.push(space('')); parts.push(el('p', 'math-answer-line', '答：', r.form === 'mixed' ? el('span', 'math-whole') : null, el('span', 'math-fraction', el('span', ''), el('span', '')), r.unit ?? '')); }
   else if (r.type === 'draw' && !item.figure && !item.hasBlockFigure) parts.push(space(''));
   else if (r.type === 'compare') parts.push(el('p', 'math-compare', el('span', '', ...rich(r.left)), el('span', 'math-circle'), el('span', '', ...rich(r.right))));
-  else if (r.type === 'order') parts.push(el('p', 'math-answer-line', '答：', ...repeat(r.count, i => [i ? '、' : '', blank('math-blank-short')]).flat()));
+  else if (r.type === 'order') parts.push(el('p', `math-answer-line${r.count > 3 ? ' math-order-long' : ''}`, '答：', ...repeat(r.count, i => [i ? '、' : '', blank('math-blank-short')]).flat()));
   else if (r.type === 'coins') parts.push(el('div', 'math-pick-coins', moneyRow(r.coins)));
   else if (r.type === 'choice') {
     parts.push(el('p', `math-options${r.options.length > 4 && r.options.every(o => o.length < 3) ? ' math-options-row' : ''}`, ...r.options.map(option => el('span', '', ...rich(option)))));

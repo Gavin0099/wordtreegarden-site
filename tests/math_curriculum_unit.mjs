@@ -44,7 +44,7 @@ test('metadata, boundaries, status and nested values are valid', () => {
 });
 
 test('textbook topics have matching curriculum grades', () => {
-  assert.equal(MATH_TEXTBOOKS.length, 12);
+  assert.equal(MATH_TEXTBOOKS.length, 24);
   for (const book of MATH_TEXTBOOKS) for (const unit of book.units) for (const id of unit.topics) {
     const topic = MATH_TOPICS.find(t => t.id === id);
     assert.ok(topic, id); assert.equal(topic.grade, book.grade);

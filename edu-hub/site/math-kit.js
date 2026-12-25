@@ -35,7 +35,7 @@ export const numberItem = (prompt, value, unit, extra) => ({prompt, ...(extra.fi
 // A word problem with room for an equation or a drawing.
 export const wordItem = (prompt, value, unit, extra) => numberItem(prompt, value, unit, {equation: true, rubric: steps, work: 'large', accepts: anyWay, ...extra});
 // Several blanks with their own units: parts = [{unit, value}]
-export const numbersItem = (prompt, parts, extra) => ({...numberItem(prompt, 0, '', extra), response: {type: 'numbers', units: parts.map(p => p.unit), ...(extra.equation ? {equation: true} : {})}, answer: {kind: 'numbers', values: parts.map(p => p.value)}, accepts: extra.accepts ?? '每一格都要對。'});
+export const numbersItem = (prompt, parts, extra) => ({...numberItem(prompt, 0, '', extra), response: {type: 'numbers', units: parts.map(p => p.unit), ...(parts[0].label ? {labels: parts.map(p => p.label)} : {}), ...(extra.equation ? {equation: true} : {})}, answer: {kind: 'numbers', values: parts.map(p => p.value)}, accepts: extra.accepts ?? '每一格都要對。'});
 const SIGN = {'+': '＋', '-': '－', '×': '×', '÷': '÷'};
 // Decimals are exact text: dec(35, 1) is '3.5'; dec(40, 1) is '4'.
 export const dec = (scaled, places = 1) => { const s = String(scaled).padStart(places + 1, '0'); return places ? `${s.slice(0, -places)}.${s.slice(-places)}`.replace(/\.?0+$/, '') : s; };
