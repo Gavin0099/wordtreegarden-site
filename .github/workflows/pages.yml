@@ -211,6 +211,7 @@ jobs:
           python tests/zh_pdf_glyph_ink.py "$RUNNER_TEMP/hub" chromium
           python tests/mobile_tabbar_first_tap.py "$RUNNER_TEMP/hub" chromium
           node --test tests/ctx01_05_unit.mjs
+          node --test tests/story_quality.mjs
           node --test tests/retest_store_unit.mjs
           node --test tests/tool_scope_unit.mjs
           node --test tests/private_surface_unit.mjs
