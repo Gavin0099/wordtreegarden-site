@@ -21,7 +21,12 @@ if OUT.exists(): sys.exit(f'{OUT} already exists')
 git = lambda *a: subprocess.run(['git', '-C', str(ROOT), *a], check=True, capture_output=True, text=True).stdout.strip()
 if git('status', '--porcelain'): sys.exit('Commit first: the pack names one exact version.')
 SHA = git('rev-parse', 'HEAD')
-subprocess.run([sys.executable, '-X', 'utf8', str(ROOT / 'tools/math_review_pack.py'), str(args.hub), '--out', str(OUT), '--channel', args.channel], check=True)
+math_pack = subprocess.run(
+    [sys.executable, '-X', 'utf8', str(ROOT / 'tools/math_review_pack.py'), str(args.hub),
+     '--out', str(OUT), '--channel', args.channel],
+)
+if math_pack.returncode:
+    sys.exit(math_pack.returncode)
 
 DATA = json.loads(subprocess.run(['node', '--input-type=module', '-e', """
 const at = p => import(new URL(p, process.argv[1]).href);

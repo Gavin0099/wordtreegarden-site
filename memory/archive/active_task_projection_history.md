@@ -121,3 +121,5 @@ projection superseded them. History only; not current state.
 - Idiom bank grown to 120 in a PR; not teacher reviewed; merge and deploy need owner approval <!-- memory_record_projection:active-task-summary:f7d5a6b08f59d73fa6d9e7ea3867f3e270e5f96ffe857bea51e726291926d50a -->
 
 - PR 170 merged and deployed; 120 idioms live, not teacher reviewed <!-- memory_record_projection:active-task-summary:cbb23f962d30c2d8cd97617ca2b4aa268c85b580c25423361bc5453dc1cfccc4 -->
+
+- Idiom entry on the home page; owner accepted the 120 idioms, no formal teacher review <!-- memory_record_projection:active-task-summary:b260dea4ba3546b2517d3bda533cefb5ba921a35919a191fb20467ad1b26b720 -->
