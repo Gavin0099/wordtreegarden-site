@@ -216,7 +216,30 @@ class CloudRunnerTests(unittest.TestCase):
         self.assertIn('retention-days: 7', text)
         self.assertIn('${{ secrets.FB_ACCESS_TOKEN }}', text)
         self.assertIn('${{ secrets.THREADS_ACCESS_TOKEN }}', text)
-        self.assertNotRegex(text, r'(?m)^\s+(?:FB_ACCESS_TOKEN|THREADS_ACCESS_TOKEN):\s*["\']?(?!\$\{\{)[A-Za-z0-9_-]{8,}')
+        self.assertIn('${{ secrets.GA4_SERVICE_ACCOUNT_JSON }}', text)
+        self.assertIn('os.chmod(sa_path, 0o600)', text)
+        self.assertNotRegex(text, r'(?m)^\s+(?:FB_ACCESS_TOKEN|THREADS_ACCESS_TOKEN|GA4_SERVICE_ACCOUNT_JSON):\s*["\']?(?!\$\{\{)[A-Za-z0-9_-]{8,}')
+
+    def test_private_summary_opt_in_and_allowlist(self):
+        with tempfile.TemporaryDirectory() as d:
+            fix = Path(d) / 'f.json'
+            fix.write_text(json.dumps({'facebook': {'followers': 94, 'posts_7d': 4, 'clicks_7d': 12, 'views_7d': 565},
+                                       'threads': {'posts_7d': 2},
+                                       'ga4': {'tool_generate_7d': 90, 'views_7d': {'/tools/chinese-exam/': 120}}}), encoding='utf-8')
+            out_off = Path(d) / 'off'
+            rc, stdout, _ = self.run_cli('--date', '2026-12-26', '--out-dir', str(out_off), '--mode', 'offline', '--fixture', str(fix))
+            self.assertEqual(rc, 0)
+            self.assertNotIn('private_aggregate_signals', json.loads(stdout))
+            out_on = Path(d) / 'on'
+            rc, stdout, _ = self.run_cli('--date', '2026-12-26', '--out-dir', str(out_on), '--mode', 'offline', '--fixture', str(fix), '--include-private-summary')
+            self.assertEqual(rc, 0)
+            sig = json.loads(stdout)['private_aggregate_signals']
+            self.assertEqual(sig['fb_followers'], 94)
+            self.assertEqual(sig['fb_posts_7d'], 4)
+            self.assertEqual(sig['threads_posts_7d'], 2)
+            self.assertEqual(sig['ga4_tool_generate_7d'], 90)
+            self.assertEqual(sig['ga4_views_7d_total'], 120)
+            self.assertIsNone(sig['ga4_tool_generate_yesterday'])
 
 if __name__ == '__main__':
     unittest.main()
