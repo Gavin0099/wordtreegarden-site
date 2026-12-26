@@ -11,7 +11,9 @@ const read=c=>({result:c.querySelector('input[type=radio]:checked')?.value||'',l
 const count=()=>{document.querySelector('#done').textContent=cards.filter(c=>read(c).result).length+'／'+cards.length};
 for(const c of cards){const s=saved[c.id];if(s){const r=c.querySelector(`input[value="${s.result}"]`);if(r)r.checked=true;c.querySelector('select').value=s.level;c.querySelector('textarea').value=s.note}
 c.addEventListener('input',()=>{saved[c.id]=read(c);try{localStorage.setItem(key,JSON.stringify(saved))}catch{}count()})}count();
+const who=document.querySelector('#who');try{who.value=localStorage.getItem(key+'-who')||''}catch{}who.onchange=()=>{try{localStorage.setItem(key+'-who',who.value)}catch{}};
 document.querySelector('#show').onchange=e=>cards.forEach(c=>c.hidden=e.target.value==='first'&&!c.dataset.first||e.target.value==='open'&&!!read(c).result);
 document.querySelector('#save').onclick=()=>{const q=v=>'"'+String(v).replace(/^[=+\-@]/,"'$&").replaceAll('"','""')+'"';
-const rows=[['編號','內容版本','審查者身分','結果','難度','意見','AI 審查（不算老師審查）'],...cards.map(c=>{const r=read(c);return[c.id,c.dataset.version||'',document.querySelector('#who')?.value||'',r.result,r.level,r.note,c.dataset.ai||'']})];const a=document.createElement('a');
+const rows=[['編號','內容版本','審查者身分','結果','難度','意見','AI 審查（不算老師審查）'],...cards.map(c=>{const r=read(c);return[c.id,c.dataset.version||'',who.value,r.result,r.level,r.note,c.dataset.ai||'']})];const a=document.createElement('a');
 a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'}));a.download=key+'.csv';a.click()};"""
+WHO = '<label>我是 <select id="who"><option value="">請選</option><option>老師</option><option>家長</option></select></label>'

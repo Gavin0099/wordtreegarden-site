@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
-from review_form import SCRIPT, STYLE  # noqa: E402
+from review_form import SCRIPT, STYLE, WHO  # noqa: E402
 
 parser = argparse.ArgumentParser(); parser.add_argument('hub', type=Path); parser.add_argument('--out', type=Path, required=True); parser.add_argument('--channel', default='chrome')
 args = parser.parse_args()
@@ -31,7 +31,6 @@ console.log(JSON.stringify({idioms: IDIOM_BANK, idiomVersion: IDIOM_BANK_VERSION
 record = lambda path, name, key: {r[key]: r for r in json.loads((ROOT / path).read_text(encoding='utf-8'))[name]}
 GRADES, BANDS = '零一二三四五六', {'low': '低年級', 'middle': '中年級', 'high': '高年級'}
 esc = html.escape
-WHO = '<label>我是 <select id="who"><option value="">請選</option><option>老師</option><option>家長</option></select></label>'
 P = lambda label, text: f'<p><b>{label}</b>　{esc(text)}</p>'
 
 
@@ -42,9 +41,8 @@ def card(key, version, title, body, ai, answer=''):
 
 
 def write(name, title, cards, ask):
-    script = SCRIPT.replace("document.querySelector('#show').onchange", "document.querySelector('#who').onchange=e=>{try{localStorage.setItem(key+'-who',e.target.value)}catch{}};try{document.querySelector('#who').value=localStorage.getItem(key+'-who')||''}catch{}\ndocument.querySelector('#show').onchange", 1)
     doc = f"""<!DOCTYPE html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title><style>{STYLE}</style><body data-key="{name}-{SHA[:8]}"><div class="bar"><strong>{title}</strong>{WHO}<span>已審 <b id="done"></b></span><select id="show" aria-label="顯示"><option value="all">全部 {len(cards)} 筆</option><option value="open">還沒審的</option></select><button id="save">匯出結果 CSV</button></div>
-<main><p>{ask}結果只存在這台電腦的瀏覽器，請按「匯出結果 CSV」交回。版本 {SHA[:8]}。</p>{''.join(cards)}</main><script>{script}</script></body></html>"""
+<main><p>{ask}結果只存在這台電腦的瀏覽器，請按「匯出結果 CSV」交回。版本 {SHA[:8]}。</p>{''.join(cards)}</main><script>{SCRIPT}</script></body></html>"""
     (OUT / f'{name}.html').write_text(doc, encoding='utf-8', newline='\n')
     print(f'{name}.html', len(cards))
     return f'<li><a href="{name}.html">{title}</a>：{len(cards)} 筆</li>'
