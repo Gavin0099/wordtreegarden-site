@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <!-- page metadata -->
+    <link rel="stylesheet" href="/print-system.css">
+    <link rel="stylesheet" href="/idiom-exam.css">
+    <script type="module" src="/idiom-exam.js"></script>
+  </head>
+  <body>
+    <!-- shared header -->
+    <main id="main" class="idiom-exam">
+      <header class="idiom-intro">
+        <h1>成語練習單</h1>
+        <p>題目由字樹花園原創，待教師審閱。課綱沒有指定成語清單，年段是字樹花園的建議，與出版社無關。</p>
+      </header>
+      <div class="idiom-layout">
+        <section class="idiom-controls wtg-card" aria-label="練習單設定">
+          <div id="idiom-settings">
+            <fieldset><legend>1. 年段</legend><div id="idiom-bands" class="idiom-choices"><p>題庫載入中。如果一直停在這裡，請重新整理頁面。</p></div></fieldset>
+            <fieldset><legend>2. 題型（可複選）</legend><div id="idiom-kinds"></div></fieldset>
+            <fieldset><legend>3. 主題（可複選，不選就是全部）</legend><div id="idiom-themes" class="idiom-choices"></div></fieldset>
+            <fieldset><legend>4. 題數</legend><div id="idiom-counts" class="idiom-choices"></div></fieldset>
+          </div>
+          <button type="button" id="idiom-generate" class="wtg-action wtg-primary" disabled>產生練習單</button>
+          <p id="idiom-status" role="status"></p>
+          <details>
+            <summary>用編號重印同一份</summary>
+            <label for="idiom-code">練習單編號</label>
+            <input id="idiom-code" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="例如 C1-M710ff-0a1b2c3d">
+            <button type="button" id="idiom-reprint" class="wtg-action" disabled>找回這份練習單</button>
+          </details>
+          <noscript><p>請啟用 JavaScript 以產生練習單。</p></noscript>
+        </section>
+        <section id="idiom-result" aria-label="練習單預覽" hidden>
+          <div class="idiom-tools">
+            <div role="group" aria-label="預覽">
+              <button type="button" id="idiom-student" class="wtg-action" aria-pressed="true">看學生卷</button>
+              <button type="button" id="idiom-answers" class="wtg-action" aria-pressed="false">看答案卷</button>
+              <button type="button" id="idiom-again" class="wtg-action">重新出一份</button>
+            </div>
+            <div data-line-output-actions>
+              <button type="button" id="idiom-print-student" class="wtg-action wtg-primary" data-line-output>列印學生卷</button>
+              <button type="button" id="idiom-print-answers" class="wtg-action wtg-primary" data-line-output>列印答案卷</button>
+            </div>
+          </div>
+          <div id="idiom-preview"></div>
+        </section>
+      </div>
+    </main>
+    <!-- shared footer -->
+  </body>
+</html>
