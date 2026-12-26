@@ -75,32 +75,32 @@ def fetch_facebook_daily(date_str, http_get=None, env=None):
         params = {'access_token': token}
         p = _get(base, quote(page, safe=''), dict(params, fields='followers_count'), http_get)
         since, until = _window(end)
-        posts = _get(base, quote(page, safe='') + '/posts', dict(params, fields='id,created_time,shares,reactions.summary(true),comments.summary(true)', since=since, until=until, limit=100), http_get)
+        posts = _get(base, quote(page, safe='') + '/posts', dict(params, fields='id,created_time', since=since, until=until, limit=100), http_get)
         if posts.get('paging', {}).get('next'): return {'status': 'API_ERROR'}
         rows = posts.get('data')
         if not isinstance(rows, list): raise ValueError()
-        engagement = 0
         for row in rows:
             if not isinstance(row, dict): raise ValueError()
-            vals = [row.get('shares', {}).get('count'), row.get('reactions', {}).get('summary', {}).get('total_count'), row.get('comments', {}).get('summary', {}).get('total_count')]
-            if any(_count(v) is None for v in vals): engagement = None; break
-            engagement += sum(vals)
         post_metrics = []
         totals = {'post_clicks': 0, 'post_media_view': 0}
+        engagement = 0
         insight_status = 'OK'
         for row in rows:
             post_id = row.get('id')
             if not isinstance(post_id, str) or not re.fullmatch(r'[0-9]+_[0-9]+', post_id):
-                totals = dict.fromkeys(totals); insight_status = 'API_ERROR'; break
+                totals = dict.fromkeys(totals); engagement = None; insight_status = 'API_ERROR'; break
             try:
-                insights = _get(base, post_id + '/insights', dict(params, metric='post_clicks,post_media_view', period='lifetime'), http_get)
+                insights = _get(base, post_id + '/insights', dict(params, metric='post_clicks,post_media_view,post_reactions_by_type_total', period='lifetime'), http_get)
                 values = {x.get('name'): x.get('values', [{}])[-1].get('value') for x in insights.get('data', []) if isinstance(x, dict) and isinstance(x.get('values'), list) and x['values']}
-                post_metrics.append({'clicks_lifetime': _count(values.get('post_clicks')), 'views_lifetime': _count(values.get('post_media_view'))})
+                raw_reactions = values.get('post_reactions_by_type_total')
+                reactions = sum(raw_reactions.values()) if isinstance(raw_reactions, dict) and all(_count(v) is not None for v in raw_reactions.values()) else None
+                post_metrics.append({'clicks_lifetime': _count(values.get('post_clicks')), 'views_lifetime': _count(values.get('post_media_view')), 'reactions_lifetime': reactions})
+                engagement = engagement + reactions if engagement is not None and reactions is not None else None
                 for metric in totals:
                     n = _count(values.get(metric))
                     totals[metric] = totals[metric] + n if totals[metric] is not None and n is not None else None
             except Exception as exc:
-                insight_status = _error(exc)['status']; totals = dict.fromkeys(totals); break
+                insight_status = _error(exc)['status']; totals = dict.fromkeys(totals); engagement = None; break
         if not rows: totals = dict.fromkeys(totals)
         status = 'AUTH_ERROR' if insight_status == 'AUTH_ERROR' else 'OK'
         return {'status': status, 'followers': _count(p.get('followers_count')), 'posts_7d': len(rows), 'engagement_7d': engagement, 'clicks_7d': totals['post_clicks'], 'views_7d': totals['post_media_view'], 'posts': post_metrics, 'insights_status': insight_status, 'insights_window': 'lifetime_for_posts_published_7d'}
