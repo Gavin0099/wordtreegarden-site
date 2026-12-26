@@ -155,17 +155,49 @@ class Connectors(unittest.TestCase):
         modules = self.ga_sdk(client, mock.Mock())
         api = modules['google.api_core.exceptions']
         auth = modules['google.auth.exceptions']
-        for stage, error in (
-            ('load', auth.DefaultCredentialsError), ('load', ValueError), ('load', PermissionError),
-            ('report', api.PermissionDenied), ('report', api.Unauthenticated), ('report', auth.RefreshError),
-            ('report', ValueError),
+        for stage, error, expected_reason in (
+            ('load', auth.DefaultCredentialsError, 'default_credentials_error'),
+            ('load', ValueError, 'credentials_load_error'),
+            ('load', PermissionError, 'credentials_load_error'),
+            ('report', api.PermissionDenied, 'permission_denied'),
+            ('report', api.Unauthenticated, 'unauthenticated'),
+            ('report', auth.RefreshError, 'refresh_error'),
+            ('report', ValueError, None),
         ):
             with self.subTest(stage=stage, error=error.__name__), mock.patch.dict(sys.modules, modules):
                 client.from_service_account_file.side_effect = error('private') if stage == 'load' else None
                 client.from_service_account_file.return_value = client
                 client.run_report.side_effect = error('private') if stage == 'report' else None
-                expected = 'API_ERROR' if stage == 'report' and error is ValueError else 'AUTH_ERROR'
-                self.assertEqual(c.fetch_ga4_daily('2026-12-25', env), {'status': expected})
+                expected = {'status': 'API_ERROR'} if stage == 'report' and error is ValueError else {'status': 'AUTH_ERROR', 'auth_reason': expected_reason}
+                result = c.fetch_ga4_daily('2026-12-25', env)
+                self.assertEqual(result, expected)
+                self.assertNotIn('private', json.dumps(result))
+
+    def test_ga_bom_credentials_uses_service_account_info(self):
+        import types
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / 'bom-sa.json'
+            p.write_bytes(b'\xef\xbb\xbf' + json.dumps({'type': 'service_account', 'client_email': 'a@b.iam.gserviceaccount.com'}).encode('utf-8'))
+            seen = {}
+            class Value:
+                def __init__(self, value): self.value = value
+            class Row:
+                def __init__(self, dimensions, metric): self.dimension_values = [Value(x) for x in dimensions]; self.metric_values = [Value(str(metric))]
+            class Request:
+                def __init__(self, **kw): self.__dict__.update(kw)
+            class Client:
+                @classmethod
+                def from_service_account_info(cls, info):
+                    seen['info'] = info
+                    return cls()
+                def run_report(self, request):
+                    dim = request.dimensions[0].name
+                    entries = {'pagePath': Row(['/tools/chinese-exam/'], 3), 'eventName': Row(['tool_generate'], 2), 'sessionSource': Row(['facebook', 'social', '202701_fb004_candidate', 'fb004_body'], 4)}
+                    return types.SimpleNamespace(rows=[entries[dim]], row_count=1, metadata=None)
+            with mock.patch.dict(sys.modules, self.ga_sdk(Client, Request)):
+                result = c.fetch_ga4_daily('2026-12-25', {'GOOGLE_APPLICATION_CREDENTIALS': str(p), 'GA4_PROPERTY_ID': '123'})
+            self.assertEqual(result['status'], 'OK')
+            self.assertEqual(seen['info']['type'], 'service_account')
     def test_insights_missing_is_unknown(self):
         rows=iter([{'followers_count':1},{'data':[{'id':'1_2'}]}, {'data':[]}])
         result=c.fetch_facebook_daily('2026-12-25',lambda u, headers, timeout:next(rows),{'FB_ACCESS_TOKEN':'a','FB_PAGE_ID':'1'})

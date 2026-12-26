@@ -95,6 +95,9 @@ def main(argv=None):
             diagnostics = {}
             for k in SOURCES:
                 entry = {f: providers[k][f] for f in ('http_status', 'meta_error_code') if type(providers[k].get(f)) is int}
+                auth_reason = providers[k].get('auth_reason')
+                if isinstance(auth_reason, str) and auth_reason in connectors.GA4_AUTH_REASONS:
+                    entry['auth_reason'] = auth_reason
                 if entry:
                     diagnostics[k] = entry
             if a.mode == 'live':
