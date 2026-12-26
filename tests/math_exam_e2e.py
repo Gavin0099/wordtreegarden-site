@@ -87,6 +87,53 @@ def check(page, part, where):
     assert not [x for x in labels if re.search(r'\d|undefined', x) and not re.fullmatch(r'(\d+ 又 )?\d+ 分之 \d+', x)], (where, labels)
 
 
+# Replay the seed printed on the answer sheet and compare both rendered papers.
+PAPER_ROWS = """answers => {
+  const clean = value => value.normalize('NFKC').replace(/\\s+/g, '');
+  const paper = document.querySelector('.math-paper');
+  const rows = [...paper.querySelectorAll('.math-item')].map(row => ({
+    number: row.querySelector('.math-number').textContent,
+    ...(answers ? {
+      answer: clean(row.querySelector('.math-key').textContent),
+      solution: clean(row.querySelector('.math-key + p').textContent),
+    } : {prompt: clean(row.querySelector('.math-prompt').textContent)}),
+  }));
+  return {rows, id: paper.querySelector('.math-foot span').textContent};
+}"""
+
+
+def check_pair(page, student, where):
+    model = page.evaluate(r"""async () => {
+      const {generateMathExam} = await import('/math-engine.js');
+      const {answerText} = await import('/math-layout.js');
+      const {rich} = await import('/math-draw.js');
+      const checked = name => document.querySelector('[name=math-' + name + ']:checked').value;
+      const seed = document.querySelector('.math-paper').textContent.match(/考卷種子：([0-9a-f]{8})/)[1];
+      const units = [...document.querySelectorAll('#math-units input:checked')].map(input => input.value);
+      const exam = generateMathExam({
+        publisher: checked('publisher'), grade: Number(checked('grade')),
+        level: checked('level'), count: Number(checked('count')), units,
+      }, seed);
+      const clean = value => {
+        const fragment = document.createElement('span');
+        fragment.append(...rich(value));
+        return fragment.textContent.normalize('NFKC').replace(/\s+/g, '');
+      };
+      const studentRows = [], answerRows = [];
+      for (const {items} of exam.blocks) items.forEach((item, i) => {
+        const number = item.number + '.';
+        const sub = items.length > 1 ? '（' + (i + 1) + '）' : '';
+        studentRows.push({number, prompt: clean(sub + item.prompt + '（' + item.points + ' 分）')});
+        answerRows.push({number, answer: clean('答案：' + answerText(item)), solution: clean('想法：' + item.solution.join('　'))});
+      });
+      return {id: '考卷編號 ' + exam.examId, studentRows, answerRows};
+    }""")
+    answers = page.evaluate(PAPER_ROWS, True)
+    assert student['id'] == answers['id'] == model['id'], (where, 'paper number mismatch')
+    assert student['rows'] == model['studentRows'], (where, 'student question mismatch')
+    assert answers['rows'] == model['answerRows'], (where, 'answer or solution mismatch')
+
+
 def controls(page, browser):
     assert page.locator('meta[name=robots]').get_attribute('content') == 'index, follow'
     page.locator('#math-generate').click(); expect(page.locator('#math-status')).to_contain_text('請先勾選')
@@ -149,7 +196,31 @@ def papers(page, _):
                 pages = page.locator('.math-page').count()
                 if part == 'student':
                     assert page.locator('.math-item').count() == count
+                    student = page.evaluate(PAPER_ROWS, False)
+                    if i == 0 and k == 0:
+                        page.locator('.math-paper').evaluate("paper => { const leak = document.createElement('span'); leak.id = 'r5-injected-leak'; leak.hidden = true; leak.textContent = '答案：8'; paper.append(leak); }")
+                        try:
+                            check(page, 'student', (book, count))
+                        except AssertionError as exc:
+                            assert 'answer text on the student paper' in str(exc), exc
+                        else:
+                            raise AssertionError('an answer embedded in student HTML passed the check')
+                        finally:
+                            page.locator('#r5-injected-leak').evaluate('el => el.remove()')
                     smallest = page.locator('.math-prompt').first.evaluate('e => parseFloat(getComputedStyle(e).fontSize)'); assert smallest >= 18.6, smallest
+                else:
+                    check_pair(page, student, (book, count))
+                    if i == 0 and k == 0:
+                        key = page.locator('.math-key').first
+                        original = key.evaluate("el => { const html = el.innerHTML; el.textContent = '答案：0'; return html; }")
+                        try:
+                            check_pair(page, student, (book, count))
+                        except AssertionError as exc:
+                            assert 'answer or solution mismatch' in str(exc), exc
+                        else:
+                            raise AssertionError('a substituted answer passed the paper pair check')
+                        finally:
+                            key.evaluate('(el, html) => { el.innerHTML = html; }', original)
                 if k != i % 4 or WEBKIT: continue
                 path = OUT / f'{"-".join(map(str, book))}-{count}-{part}.pdf'
                 page.pdf(path=path, prefer_css_page_size=True, print_background=False)

@@ -1,3 +1,4 @@
+import {R5_TEMPLATES} from './math-g56-r5.mjs';
 // 五、六年級離線候選（Issue #152 R3-S04）：不在正式題庫、不會發布，未經教師審閱。說明見 docs/math-300/G56-CANDIDATES.md。
 import {TEMPLATES as five} from './math-g56-five.mjs';
 import {TEMPLATES as six} from './math-g56-six.mjs';
@@ -128,7 +129,8 @@ const pies = [
   }),
 ];
 
-export const TEMPLATES = [...fractions, ...ratios, ...areas, ...proportions, ...speeds, ...pies, ...five, ...six];
+export const R4_TEMPLATES = [...fractions, ...ratios, ...areas, ...proportions, ...speeds, ...pies, ...five, ...six];
+export const TEMPLATES = [...R4_TEMPLATES, ...R5_TEMPLATES];
 
 export const FIGURES = {
   ...shapes,
