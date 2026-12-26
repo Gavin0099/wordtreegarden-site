@@ -4,27 +4,51 @@ import {IDIOM_BANDS, IDIOM_KINDS} from './idiom-engine.js';
 const HOW = {fill: '看注音，在格子裡寫出國字。', meaning: '把正確意思的編號寫在（　）裡。', context: '把最適合的成語編號寫在（　）裡，讓句子說得通。'};
 const MARKS = ['①', '②', '③'], blank = () => el('i', 'idiom-blank');
 
-// One character with its zhuyin on the right. The tone sits beside the last symbol.
-function cell(character, zhuyin, write = false) {
-  const [, symbols, tone] = /^([ㄅ-ㄩ]+)([ˊˇˋ]?)$/.exec(zhuyin);
-  const sound = el('span', 'idiom-zhuyin', ...[...symbols].map((c, i) => el('span', '', c, i === symbols.length - 1 && tone ? el('b', '', tone) : null)));
+// One character with its zhuyin on the right. The tone sits beside the last symbol; the light tone sits on top.
+export function cell(character, zhuyin, write = false) {
+  const [, light, symbols, tone] = /^(˙?)([ㄅ-ㄩ]+)([ˊˇˋ]?)$/.exec(zhuyin);
+  const sound = el('span', 'idiom-zhuyin', light ? el('i', '', light) : null, ...[...symbols].map((c, i) => el('span', '', c, i === symbols.length - 1 && tone ? el('b', '', tone) : null)));
   return el('span', write ? 'idiom-cell idiom-write' : 'idiom-cell', el('span', 'idiom-character', character ?? ''), sound);
 }
 // Grades 1–2 see zhuyin beside every idiom; older children only beside the characters they write.
 const word = (term, zhuyin, low) => low ? el('span', 'idiom-word', ...[...term].map((c, i) => cell(c, zhuyin[i]))) : term;
 
+// Fixed sentences of the paper, with the readings grades 1–2 see. '-' stands for punctuation.
+const SOUNDS = {
+  "看注音，在格子裡寫出國字。": "ㄎㄢˋ ㄓㄨˋ ㄧㄣ - ㄗㄞˋ ㄍㄜˊ ˙ㄗ ㄌㄧˇ ㄒㄧㄝˇ ㄔㄨ ㄍㄨㄛˊ ㄗˋ -",
+  "把正確意思的編號寫在（　）裡。": "ㄅㄚˇ ㄓㄥˋ ㄑㄩㄝˋ ㄧˋ ˙ㄙ ˙ㄉㄜ ㄅㄧㄢ ㄏㄠˋ ㄒㄧㄝˇ ㄗㄞˋ - - - ㄌㄧˇ -",
+  "把最適合的成語編號寫在（　）裡，讓句子說得通。": "ㄅㄚˇ ㄗㄨㄟˋ ㄕˋ ㄏㄜˊ ˙ㄉㄜ ㄔㄥˊ ㄩˇ ㄅㄧㄢ ㄏㄠˋ ㄒㄧㄝˇ ㄗㄞˋ - - - ㄌㄧˇ - ㄖㄤˋ ㄐㄩˋ ˙ㄗ ㄕㄨㄛ ˙ㄉㄜ ㄊㄨㄥ -",
+  "看注音寫國字": "ㄎㄢˋ ㄓㄨˋ ㄧㄣ ㄒㄧㄝˇ ㄍㄨㄛˊ ㄗˋ",
+  "選出正確的意思": "ㄒㄩㄢˇ ㄔㄨ ㄓㄥˋ ㄑㄩㄝˋ ˙ㄉㄜ ㄧˋ ˙ㄙ",
+  "選出適合的成語": "ㄒㄩㄢˇ ㄔㄨ ㄕˋ ㄏㄜˊ ˙ㄉㄜ ㄔㄥˊ ㄩˇ",
+  "是什麼意思？": "ㄕˋ ㄕㄣˊ ˙ㄇㄜ ㄧˋ ˙ㄙ -"
+};
+const sounds = text => SOUNDS[text].split(' ').map(z => z === '-' ? '' : z);
+// Text with zhuyin beside every character. A mark stays with the character it belongs to, so no line starts with a comma.
+export function spell(text, zhuyin) {
+  const pieces = [], opens = '「『（';
+  let waiting = '';
+  [...text].forEach((c, i) => {
+    if (zhuyin[i]) { pieces.push(el('span', 'idiom-word', waiting || null, cell(c, zhuyin[i]))); waiting = ''; }
+    else if (waiting || opens.includes(c) || !pieces.length) waiting += c;
+    else pieces.at(-1).append(c);
+  });
+  return waiting ? [...pieces, waiting] : pieces;
+}
+const fixed = (text, low) => low ? spell(text, sounds(text)) : [text];
+
 // The gap is one piece, so it never breaks over two lines.
-function gap(prompt) {
-  const [before, after] = prompt.split('（　　）');
-  return [before, el('i', 'idiom-gap'), after];
+function gap(prompt, zhuyin) {
+  const at = prompt.indexOf('（　　）'), part = (from, to) => zhuyin ? spell(prompt.slice(from, to), zhuyin.slice(from, to)) : [prompt.slice(from, to)];
+  return [...part(0, at), el('i', 'idiom-gap'), ...part(at + 4)];
 }
 
 function studentItem(item, kind, low) {
   const lines = {
-    fill: () => [el('p', 'idiom-sentence', item.before, el('span', 'idiom-word', ...item.characters.map((c, i) => c && !low ? el('span', 'idiom-cell', el('span', 'idiom-character', c)) : cell(c, item.zhuyin[i], !c))), item.after)],
-    meaning: () => [el('p', 'idiom-lead', el('span', 'idiom-pick', '（　　）'), '「', word(item.term, item.zhuyin, low), '」是什麼意思？'),
-      el('p', 'idiom-options', ...item.options.map((o, i) => el('span', '', `${MARKS[i]} ${o}`)))],
-    context: () => [el('p', 'idiom-lead', el('span', 'idiom-pick', '（　　）'), ...gap(item.prompt)),
+    fill: () => [el('p', 'idiom-sentence', ...low ? spell(item.before, item.beforeZhuyin) : [item.before], el('span', 'idiom-word', ...item.characters.map((c, i) => c && !low ? el('span', 'idiom-cell', el('span', 'idiom-character', c)) : cell(c, item.zhuyin[i], !c))), ...low ? spell(item.after, item.afterZhuyin) : [item.after])],
+    meaning: () => [el('p', 'idiom-lead', el('span', 'idiom-pick', '（　　）'), '「', word(item.term, item.zhuyin, low), ...low ? ['」', ...fixed('是什麼意思？', true)] : ['」是什麼意思？']),
+      el('p', 'idiom-options', ...item.options.map((o, i) => el('span', '', `${MARKS[i]} `, ...low ? spell(o, item.optionZhuyin[i]) : [o])))],
+    context: () => [el('p', 'idiom-lead', el('span', 'idiom-pick', '（　　）'), ...gap(item.prompt, low && item.textZhuyin)),
       el('p', 'idiom-options idiom-short', ...item.options.map((o, i) => el('span', '', `${MARKS[i]} `, word(o, item.optionZhuyin[i], low))))],
   };
   return el('div', 'idiom-item', el('span', 'idiom-number', `${item.number}.`), el('div', '', ...lines[kind]()));
@@ -43,7 +67,7 @@ function header(data, answers) {
       : el('p', 'idiom-fields', ...['班級', '座號', '姓名', '日期', '得分'].map(name => el('span', '', name, blank()))));
 }
 // Share the empty space of a page between its questions.
-function fill(page) {
+export function fill(page) {
   const body = page.querySelector('.idiom-body');
   for (let extra = 16; extra > 0; extra -= 1) {
     page.style.setProperty('--idiom-extra', `${extra}mm`);
@@ -71,7 +95,7 @@ export async function renderIdiomPaper(container, data, {answers = false} = {}) 
   };
   newPage(); body.append(header(data, answers));
   data.sections.forEach(({kind, items}, k) => items.forEach((item, i) => {
-    const nodes = () => [i ? null : el('h3', '', `${'一二三'[k]}、${IDIOM_KINDS[kind]}`, answers ? null : el('small', '', HOW[kind])), answers ? answerItem(item, kind) : studentItem(item, kind, low)];
+    const nodes = () => [i ? null : el('h3', '', `${'一二三'[k]}、`, ...fixed(IDIOM_KINDS[kind], low && !answers), answers ? null : el('small', '', ...fixed(HOW[kind], low))), answers ? answerItem(item, kind) : studentItem(item, kind, low)];
     if (place(...nodes())) return;
     newPage();
     if (!place(...nodes())) throw new Error('A question is taller than one page');

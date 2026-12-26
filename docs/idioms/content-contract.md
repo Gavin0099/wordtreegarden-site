@@ -1,6 +1,6 @@
 # 成語題庫資料合約
 
-版本：1（2026-12-26，Issue #161 CH-02）。題庫在 `edu-hub/site/idiom-bank.js`，審查紀錄在 `docs/idioms/reviews.json`。檢查程式是 `idiom-engine.js` 的 `validateBank` 與 `tests/idiom_content.mjs`。
+版本：2（2026-12-26，Issue #161 CH-02；版本 2 加入低年級全文注音）。題庫在 `edu-hub/site/idiom-bank.js`，審查紀錄在 `docs/idioms/reviews.json`。檢查程式是 `idiom-engine.js` 的 `validateBank` 與 `tests/idiom_content.mjs`。
 
 ## 每則成語的欄位
 
@@ -18,6 +18,10 @@
 | `curriculumRefs` | 相關的課綱代碼 |
 | `difficulty` | 1 到 3，只在同一年段裡比較 |
 | `questionTemplates` | 三題，各一種題型，每題有固定 `id` |
+
+低年級的題目另有 `zhuyin`：題幹、選項每個字一個注音，標點填空字串，長度和文字相同，用本調，輕聲寫成 `˙ㄉㄜ`。寫國字的格子只給注音，不給國字。中、高年級不能有這個欄位。
+
+「言行一致」放在高年級，適不適合仍等老師決定。
 
 `recommendedGrade` 是選填欄位，第一版不填。課綱沒有指定成語清單，也沒有逐年級分配，現在沒有依據填到單一年級。
 

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <!-- page metadata -->
+    <link rel="stylesheet" href="/print-system.css">
+    <link rel="stylesheet" href="/idiom-exam.css">
+    <script type="module" src="/character-exam.js"></script>
+  </head>
+  <body>
+    <!-- shared header -->
+    <main id="main" class="idiom-exam">
+      <header class="idiom-intro">
+        <h1>認字練習單</h1>
+        <p>部首、部件與相似字，每個年段 3 題。題目由字樹花園原創，待教師審閱。</p>
+      </header>
+      <div class="idiom-layout">
+        <section class="idiom-controls wtg-card" aria-label="練習單設定">
+          <div id="character-settings">
+            <fieldset><legend>1. 年段</legend>
+              <label><input type="radio" name="character-band" value="low" checked>低年級</label>
+              <label><input type="radio" name="character-band" value="middle">中年級</label>
+              <label><input type="radio" name="character-band" value="high">高年級</label>
+            </fieldset>
+            <fieldset><legend>2. 要看哪一份</legend>
+              <label><input type="radio" name="character-part" value="student" checked>學生卷</label>
+              <label><input type="radio" name="character-part" value="answers">答案卷</label>
+            </fieldset>
+          </div>
+          <button type="button" id="character-print" class="wtg-action wtg-primary" data-line-output>列印這一份</button>
+          <noscript><p>請啟用 JavaScript 以產生練習單。</p></noscript>
+        </section>
+        <section id="idiom-result" aria-label="練習單預覽"><div id="idiom-preview"></div></section>
+      </div>
+    </main>
+    <!-- shared footer -->
+  </body>
+</html>

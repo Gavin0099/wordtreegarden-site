@@ -95,15 +95,16 @@ export function generateIdiomPaper(bank, bankVersion, config, seed) {
       const item = {number: ++number, idiomId: entry.idiomId, contentVersion: entry.contentVersion, questionId: t.id, term: entry.term, zhuyin: entry.zhuyin.slice(), explanation: t.explanation, meaning: entry.originalMeaning};
       if (kind === 'fill') {
         const blanks = t.blanks.slice().sort();
-        return {...item, sentence: t.sentence, blanks, answer: blanks.map(i => entry.term[i]), answerText: blanks.map(i => entry.term[i]).join('、')};
+        return {...item, sentence: t.sentence, ...t.zhuyin && {textZhuyin: t.zhuyin.slice()}, blanks, answer: blanks.map(i => entry.term[i]), answerText: blanks.map(i => entry.term[i]).join('、')};
       }
       const order = shuffle(t.options.map((_, i) => i));
-      return {...item, ...kind === 'context' && {prompt: t.prompt}, options: order.map(i => t.options[i]), answer: order.indexOf(t.answer), answerText: t.options[t.answer]};
+      return {...item, ...kind === 'context' && {prompt: t.prompt}, ...t.zhuyin && (kind === 'context' ? {textZhuyin: t.zhuyin.slice()} : {optionZhuyin: order.map(i => t.zhuyin[i].slice())}), options: order.map(i => t.options[i]), answer: order.indexOf(t.answer), answerText: t.options[t.answer]};
     });
     // Three or more questions never all have the same answer position.
     if (kind !== 'fill' && items.length > 2 && items.every(x => x.answer === items[0].answer)) {
       const last = items.at(-1), to = (last.answer + 1) % 3;
-      [last.options[last.answer], last.options[to]] = [last.options[to], last.options[last.answer]]; last.answer = to;
+      for (const list of [last.options, last.optionZhuyin]) if (list) [list[last.answer], list[to]] = [list[to], list[last.answer]];
+      last.answer = to;
     }
     if (kind === 'context') for (const item of items) item.optionZhuyin = item.options.map(o => reading.get(o).slice());
     return {kind, items};
@@ -114,16 +115,23 @@ export function generateIdiomPaper(bank, bankVersion, config, seed) {
 // Only what the child needs. Answers, explanations, meanings and idiom ids stay out.
 export function studentView(paper) {
   const item = {
-    fill: ({number, sentence, term, zhuyin, blanks}) => {
+    fill: ({number, sentence, term, zhuyin, blanks, textZhuyin}) => {
       const [before, after] = sentence.split(term);
-      return {number, before, after, characters: [...term].map((c, i) => blanks.includes(i) ? null : c), zhuyin};
+      return {number, before, after, characters: [...term].map((c, i) => blanks.includes(i) ? null : c), zhuyin, ...textZhuyin && {beforeZhuyin: textZhuyin.slice(0, before.length), afterZhuyin: textZhuyin.slice(before.length + 4)}};
     },
-    meaning: ({number, term, zhuyin, options}) => ({number, term, zhuyin, options}),
-    context: ({number, prompt, options, optionZhuyin}) => ({number, prompt, options, optionZhuyin}),
+    meaning: ({number, term, zhuyin, options, optionZhuyin}) => ({number, term, zhuyin, options, ...optionZhuyin && {optionZhuyin}}),
+    context: ({number, prompt, options, optionZhuyin, textZhuyin}) => ({number, prompt, options, optionZhuyin, ...textZhuyin && {textZhuyin}}),
   };
   return freeze(structuredClone({paperId: paper.paperId, config: paper.config, sections: paper.sections.map(s => ({kind: s.kind, items: s.items.map(item[s.kind])}))}));
 }
 
+// Grades 1–2 read every word with zhuyin beside it: one reading for each character, '' for punctuation.
+const SOUND = /^˙?[ㄅ-ㄩ]{1,3}[ˊˇˋ]?$/;
+function readingsFit(entry, value, zhuyin) {
+  const at = String(value).indexOf(entry.term);
+  return Array.isArray(zhuyin) && zhuyin.length === value.length && [...value].every((c, i) => /\p{Script=Han}/u.test(c) ? SOUND.test(zhuyin[i]) : zhuyin[i] === '')
+    && (at < 0 || entry.zhuyin.every((z, i) => zhuyin[at + i] === z));
+}
 const pairs = term => [0, 1, 2].map(i => term.slice(i, i + 2));
 const text = value => typeof value === 'string' && value.trim() !== '' && !/[A-Za-z0-9<>]/.test(value);
 // Lists every problem in the bank. An empty list means it can be used. `known` holds the idioms that choices may use.
@@ -135,7 +143,7 @@ export function validateBank(bank, known = bank) {
     if (!/^idm-\d{3}$/.test(e.idiomId)) add('bad id');
     unique(e.idiomId, add, 'duplicate id'); unique(term, add, 'duplicate term');
     if (!/^\p{Script=Han}{4}$/u.test(term)) add('term is not four characters');
-    if (e.zhuyin?.length !== 4 || e.zhuyin.some(z => !/^˙?[ㄅ-ㄩ]{1,3}[ˊˇˋ]?$/.test(z))) add('bad zhuyin');
+    if (e.zhuyin?.length !== 4 || e.zhuyin.some(z => !SOUND.test(z))) add('bad zhuyin');
     if (!Number.isInteger(e.contentVersion) || e.contentVersion < 1) add('bad version');
     if (!BANDS.includes(e.gradeBand)) add('bad band');
     if (!listOf(e.themeTags, IDIOM_THEMES) || !e.themeTags.length) add('bad theme');
@@ -148,6 +156,8 @@ export function validateBank(bank, known = bank) {
     for (const t of e.questionTemplates) {
       unique(t.id, add, 'duplicate question id');
       if (!text(t.explanation)) add('bad explanation');
+      const [texts, sounds] = t.type === 'meaning' ? [t.options, t.zhuyin] : [[t.sentence ?? t.prompt], [t.zhuyin]];
+      if (e.gradeBand === 'low' ? !Array.isArray(sounds) || sounds.length !== texts?.length || !texts.every((x, i) => typeof x === 'string' && readingsFit(e, x, sounds[i])) : t.zhuyin !== undefined) add('zhuyin does not fit the text');
       if (t.type === 'fill') {
         if (!text(t.sentence) || t.sentence.split(term).length !== 2) add('fill sentence needs the idiom once');
         if (t.blanks?.length !== 2 || t.blanks.some(i => ![0, 1, 2, 3].includes(i)) || term[t.blanks[0]] === term[t.blanks[1]]) add('bad blanks');

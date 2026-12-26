@@ -38,10 +38,13 @@ with loopback(site) as base, sync_playwright() as pw:
         assert field('grade').locator('option').evaluate_all('o => o.map(x => x.value)') == ['', '2']
         expect(field('semester')).to_have_value('1')
         expect(page.locator('[data-list] input[value="1"]').first).to_be_visible()
+        assert '暫不提供' not in page.locator('[data-status]').first.inner_text()
         # An older year is one choice away and survives a publisher change.
         field('year').select_option('114')
         expect(field('semester')).to_have_value('2')
         expect(page.locator('[data-list] input[value="3"]').first).to_be_visible()
+        # Lessons 1 and 2 are not in this edition: the list says so instead of just being short.
+        expect(page.locator('[data-status]').first).to_contain_text('第 1、2 課還沒有練習詞，暫不提供')
         field('publisher').select_option('南一')
         expect(field('year')).to_have_value('114')
         expect(page.locator('[data-list] input:checked')).to_have_count(0)

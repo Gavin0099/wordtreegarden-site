@@ -8,4 +8,4 @@
 
 - Update this file when task state changes.
 
-- CHINESE-300 首輪草稿 PR 待審；main 含數學與短文，尚未部署 <!-- memory_record_projection:active-task-summary:6706ef741dd9298bc2f0a496f271d70451cb7256bf3b93184fcaebc1ba486ce2 -->
+- R3 candidates ready in draft PR; human review pending <!-- memory_record_projection:active-task-summary:22e7c2490a68499fbf0ea292a5b98eb51fc652ae25c4ccb33b4e24028e92b690 -->

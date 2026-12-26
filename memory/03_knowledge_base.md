@@ -67,3 +67,11 @@
 - fix: 搖搖蝸牛改為真蝸牛用「牠」、紙蝸牛用「它」；看大象改為「曹老師說」；Skill 補兩條代名詞規則
 - fix_commit: 57e4202
 - test_evidence: 兩篇重新盲審與校音；story_quality、涵蓋率 194 篇 3276 字、出卷列印與課次流程測試皆 exit 0；兩課學生卷與答案卷各一頁。NOT CLAIMED：教師或孩子試讀、真機與印表機
+
+### 內建教材缺課沒有說明
+
+- status: CANDIDATE / UNREVIEWED
+- root_cause: 115 上有 8 課因兩份來源的生字不一致，被 tools/include_115_catalog.py 的 EXCLUDED 刻意排除（PR 14）；114 下有 11 課沒有練習詞。程式沒有壞，但選課畫面只對匯入教材說明缺課
+- fix: lesson-picker.js 的 missingNote 列出缺的課次與原因；沒有補造課文或生字
+- fix_commit: 62be0d0
+- test_evidence: tests/picker_default_year.py；用正式站教材目錄在本機核對 8 個冊別。NOT CLAIMED：缺課的生字已核對

@@ -57,7 +57,12 @@
 .idiom-zhuyin { display:grid; justify-items:start; box-sizing:border-box; width:5.4mm; padding-left:.4mm; font-size:8.5pt; line-height:1; }
 .idiom-zhuyin span { position:relative; display:block; }
 .idiom-zhuyin b { position:absolute; left:calc(100% - .3em); top:-.3em; font-size:1.1em; font-weight:700; }
+.idiom-zhuyin i { height:.35em; line-height:.8em; font-style:normal; font-weight:700; }
 .idiom-lead .idiom-character, .idiom-short .idiom-character { font-size:16pt; }
+.idiom-chunk:has(.idiom-lead) .idiom-lead, .idiom-options { line-height:1.75; }
+.idiom-chunk h3 .idiom-character { font-size:14pt; }
+.idiom-chunk h3 small .idiom-character { font-size:11pt; }
+.idiom-chunk h3 small .idiom-zhuyin { width:4.4mm; font-size:7pt; }
 .idiom-sentence .idiom-zhuyin { width:8mm; padding-left:.8mm; font-size:11pt; }
 .idiom-answers { font-size:12.5pt; line-height:1.5; }
 .idiom-answers .idiom-chunk { padding-top:1.6mm; }

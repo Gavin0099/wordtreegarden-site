@@ -10,6 +10,11 @@ const WORKBOOK = 'edu-r11p-workbook-1151-v1';
 const publishers = new Map([['kang-xuan','康軒'], ['nan-yi','南一'], ['han-lin','翰林']]);
 const han = text => [...text].filter(c => /^\p{Script=Han}$/u.test(c));
 const unique = chars => [...new Set(chars)].join('');
+// Lesson numbers skipped inside a built-in edition, so parents know the list is short on purpose.
+function missingNote(lessons, reason) {
+  const have = new Set(lessons.map(l => l.number)), gaps = Array.from({length: Math.max(...have)}, (_, i) => i + 1).filter(n => !have.has(n));
+  return gaps.length ? `第 ${gaps.join('、')} 課${reason}` : '';
+}
 
 function selectionFrom(course, lessons, contentKind, extensions) {
   if (!course || !lessons.length) return null;
@@ -369,8 +374,8 @@ export function mountLessonPicker(container, { onApply, applyPendingMessage, man
       const skipped = chosen.expectedLessons.filter(n => !lessons.some(l => l.number === n));
       status.textContent = `部分課次缺漏或尚未核對：可用 ${lessons.length} 課，暫不提供第 ${skipped.join("、")} 課。`;
     }
-    else if (original) status.textContent = '可選 ' + lessons.length + ' 課。每課 5 個練習詞，課名來源見選課下方。';
-    else if (chosen.id.startsWith('included:')) status.textContent = chosen.label;
+    else if (original) status.textContent = '可選 ' + lessons.length + ' 課。每課 5 個練習詞，課名來源見選課下方。' + missingNote(lessons, '還沒有練習詞，暫不提供。');
+    else if (chosen.id.startsWith('included:')) status.textContent = [chosen.label, missingNote(lessons, '的生字來源不一致，還沒核對好，暫不提供。需要時可以自行輸入課本生字。')].filter(Boolean).join('。');
     else status.textContent = chosen.safe ? '僅顯示匯入資料中比對一致的課次。' :
       '家長自行提供的內容，未經官方核對。';
     q('[data-filters]').hidden = !hasSources;

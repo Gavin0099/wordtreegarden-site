@@ -553,3 +553,14 @@
 - Validation boundary: idiom_engine 與 idiom_content 9/9；idiom_e2e Chrome 連續 12 次通過（12 份 PDF）；六輪獨立盲審，最後 P0/P1 為 0，另有 1 件讀音與辭典不同已註明；短文、數學、閱讀、英文、列印回歸通過
 - Next action: 等老師與孩子試用；WebKit 由 CI 檢查；owner 決定是否合併
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:22e7c2490a68499fbf0ea292a5b98eb51fc652ae25c4ccb33b4e24028e92b690 -->
+### Canonical memory checkpoint — cli-20261226-172922
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `22e7c2490a68499fbf0ea292a5b98eb51fc652ae25c4ccb33b4e24028e92b690`
+- Commit binding: `3ffe689faccc2bcd2eb0f16c33ed416d359ec1fa` (bound)
+- Record: EDU-NEXT-10H-R3 S01-S07: picker explains missing lessons; full zhuyin for 20 low-grade idioms (bank v2); offline grade 5-6 maths candidates (18) with 46-code mapping; 9 character questions candidate; human review pack tool; read-only GA4/GSC check. Nothing published.
+- Validation boundary: node tests/*.mjs 206/206 (ux300_cur_wave1 needs CUR_BUILD_DIR), idiom_e2e and character_e2e chrome PASS, picker/lesson regressions PASS, check_site_build PASS, review pack 14 forms PASS; WebKit in CI; teacher, device and printer checks NOT done
+- Next action: Teacher and parent review with the pack; owner decides on merge and sitemap resubmission
+- PLAN reconciliation: `not_applicable`

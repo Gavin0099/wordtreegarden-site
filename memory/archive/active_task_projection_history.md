@@ -105,3 +105,7 @@ projection superseded them. History only; not current state.
 
 - CTX-QUALITY-R2：194 篇短文通過 AI 獨立複審，owner 核准 CI 過後合併、不部署；教師試閱 WAIT_OWNER <!-- memory_record_projection:active-task-summary:0f7fa6b3fcd61bdf35b94f4c5396e7f3821ebebcf44f61523ba25a4eb368e473 -->
 - CH-G0：AGF 6cdb9e21 更新草稿 PR 待合併；CHINESE-300 首輪成語候選進行中 <!-- memory_record_projection:active-task-summary:072338e3d989b7729581472191f52ccc4c4c7e77a207f7389b1de5d937253188 -->
+
+- CHINESE-300 首輪草稿 PR 待審；main 含數學與短文，尚未部署 <!-- memory_record_projection:active-task-summary:6706ef741dd9298bc2f0a496f271d70451cb7256bf3b93184fcaebc1ba486ce2 -->
+
+- main 0bb8b1ab 已部署正式站並實測；成語候選等老師審閱，未公開 <!-- memory_record_projection:active-task-summary:17814ec9d4afa0b187b4a741f7d69793224c496dbf7cf16c03f10f4a9e4c1754 -->
