@@ -38,9 +38,11 @@ export function problems(list, entries) {
     if (!entry) { add('no review'); continue; }
     if (entry.text !== textHash(story)) add('text changed after review');
     if (entry.readings !== readingHash(story)) add('readings changed after check');
+    if (typeof entry.writer !== 'string' || !entry.writer.trim()) add('no writer identity');
     if (!entry.reviews?.length) add('no reviewer');
     for (const review of entry.reviews || []) {
-      if (review.by === entry.writer) add('writer approved own text');
+      if (typeof review.by !== 'string' || !review.by.trim()) add('no reviewer identity');
+      if (typeof review.by === 'string' && typeof entry.writer === 'string' && review.by.trim() && review.by.trim() === entry.writer.trim()) add('writer approved own text');
       for (const dimension of DIMENSIONS) if (review.fail?.includes(dimension) || !review.pass?.includes(dimension)) add(`${dimension} not passed`);
     }
     if (entry.open?.some(issue => issue.sev !== 'P2')) add('open P0 or P1');
@@ -69,6 +71,8 @@ test('the gate rejects stale, missing and self-approved reviews', () => {
   fails(s => { delete s.readings[Object.keys(s.readings)[0]]; }, same, /readings changed|no reading/);
   fails(same, e => { e.reviews[0].by = e.writer = 'x'; }, /own text/);
   fails(same, e => { e.reviews = []; }, /no reviewer/);
+  fails(same, e => { delete e.writer; }, /no writer identity/);
+  fails(same, e => { delete e.reviews[0].by; }, /no reviewer identity/);
   fails(same, e => { e.reviews[0].pass = e.reviews[0].pass.slice(1); }, /natural not passed/);
   fails(same, e => { e.open = [{sev: 'P1'}]; }, /open P0 or P1/);
   assert.match(problems([story], []).join(), /no review/);

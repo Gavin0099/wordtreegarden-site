@@ -575,3 +575,25 @@
 - Validation boundary: math_g56_candidates 5 項、每種 1000 組獨立求解一致；math_g56_paper、idiom_e2e、character_e2e、math_exam_e2e 在 Chrome 通過；26 組回歸通過；成長測試 123 項通過。未驗證：WebKit 等 PR CI、教師、孩子、真機、印表機
 - Next action: 擁有者決定合併與部署；老師用審閱包審題
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:fb3151fba2dc73e546bc3ccef8d6a442c0abd699b7654dd3f54cd5768898408e -->
+### Canonical memory checkpoint — cli-20261227-013531
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `fb3151fba2dc73e546bc3ccef8d6a442c0abd699b7654dd3f54cd5768898408e`
+- Commit binding: `e1e156676b881b3ea684dadb28391b9b16e53af9` (bound)
+- Record: EDU-NEXT-10H-R5 完成教材關卡、離線候選與真人資料包。獨立審查發現舊 Hub 可能錯標版本，已修正並以舊 Hub 及正常產包複驗。候選覆蓋 46 碼，新增 24 種仍列 DRAFT。
+- Validation boundary: artifacts/runtime/edu-next-r5/s07-independent-review.md；24,000 組獨立求解相符、181 項 Node 檢查及雙引擎紙本版面檢查。正向產包與舊 Hub 反例通過。
+- Next action: Draft PR 驗證整合 CI，將資料包交由擁有者安排真人審閱。
+- PLAN reconciliation: `updated`
+
+<!-- memory_record_projection:review-log:915c1b57a90b7249cf95d8529b0e4f674270ecc9efedc7187f3caeaf985cbc40 -->
+### Canonical memory checkpoint — cli-20261227-020653
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `915c1b57a90b7249cf95d8529b0e4f674270ecc9efedc7187f3caeaf985cbc40`
+- Commit binding: `fed678395ca1a46be821f18c93d9cb6a606bf63e` (bound)
+- Record: EDU-NEXT-10H-R5 六種高年級候選依獨立補審更新為版本 2。修正首輪 CI 的答案卷反例。獨立差異複審未發現新的 P0 或 P1。24 種新增候選維持 DRAFT。
+- Validation boundary: N-5-2 到 R-6-4 相關題型仍按逐題門檻裁定。24,000 組獨立求解與 181 項 Node 檢查通過，Chromium 和 WebKit 三輪驗證通過，種子 0000005d 重現舊測試失敗並通過修正版本。
+- Next action: 以最終提交重驗離線包和 Draft PR CI，保留候選狀態。
+- PLAN reconciliation: `not_applicable`

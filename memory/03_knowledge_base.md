@@ -4,6 +4,14 @@
 
 - Record troubleshooting notes, anti-patterns, and fixes here.
 
+### 數學答案卷反例可能沒有替換到答案
+
+- status: CANDIDATE / UNREVIEWED
+- root_cause: 答案卷配對測試固定把第一題答案改成 0。隨機考卷的首題也可能是 0，導致反例實際上沒有變更答案。
+- fix: 以和配對檢查相同的 NFKC 及空白規則讀取原答案。原答案為 0 時改成 1，其餘改成 0，再驗證錯置答案確實被拒絕。
+- fix_commit: fed678395ca1a46be821f18c93d9cb6a606bf63e
+- test_evidence: GitHub Actions #51983704532 記錄首輪失敗。本機 Chrome 以種子 `0000005d` 重現，更新後攔截錯置答案並保留正常配對。`tests/math_exam_e2e.py` 的一年級 `papers` 組通過。
+
 ### 安裝提示印進英文情境短文考卷
 
 - status: CANDIDATE / UNREVIEWED
