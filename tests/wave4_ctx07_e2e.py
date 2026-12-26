@@ -49,7 +49,7 @@ try:
   ctx09.add_init_script("""localStorage.setItem('edu-r11p-parent-lessons-v1', JSON.stringify([
    {publisher:'康軒',academicYear:115,grade:2,semester:1,number:1,writing:'故事',recognition:''},
    {publisher:'南一',academicYear:115,grade:3,semester:1,number:13,writing:'花水',recognition:''},
-   {publisher:'康軒',academicYear:115,grade:2,semester:1,number:5,writing:'假南鄉識划',recognition:''}
+   {publisher:'康軒',academicYear:115,grade:2,semester:1,number:11,writing:'好海北',recognition:''}
   ]));""")
   c = ctx09.new_page(); c.goto(base+'/tools/chinese-exam/')
   c.on('dialog', lambda dialog: dialog.accept())
@@ -60,7 +60,7 @@ try:
    picker09.locator('[data-field=grade]').select_option(str(grade))
    picker09.locator(f'[data-list] input[value="{number}"]').check()
    picker09.locator('[data-apply]').click()
-   expect(c.locator('#words')).to_have_value(re.compile({('康軒',2,1):'故',('南一',3,13):'花',('康軒',2,5):'假'}[(publisher,grade,number)]))
+   expect(c.locator('#words')).to_have_value(re.compile({('康軒',2,1):'故',('南一',3,13):'花',('康軒',2,11):'好'}[(publisher,grade,number)]))
   choose('康軒',2,1); c.locator('[data-exam-mode=context]').click()
   expect(c.locator('#ctx-source')).to_contain_text('本課原創短文')
   c.locator('[data-exam-mode=words]').click(); choose('南一',3,13); c.locator('[data-exam-mode=context]').click()
@@ -78,21 +78,22 @@ try:
   assert bb['height'] >= 44 and gap >= 8, (aa, bb, gap)
   confirm.click(); expect(c.locator('#print')).to_be_enabled()
   print('CTX-09C PASS', flush=True)
-  c.locator('[data-exam-mode=words]').click(); choose('康軒',2,5); c.locator('[data-exam-mode=context]').click()
+  c.locator('[data-exam-mode=words]').click(); choose('康軒',2,11); c.locator('[data-exam-mode=context]').click()
   expect(c.locator('#ctx-title')).to_have_value('小小花園')
   c.locator('#ctx-use-lesson-story').click()
   expect(c.locator('#ctx-source')).to_be_visible()
   c.locator('#ctx-generate').click(); expect(c.locator('#print')).to_be_enabled()
   pdf = c.pdf(format='A4')
   assert len(re.findall(rb'/Type\s*/Page\b', pdf)) == 1
-  c.locator('#answers').click(); expect(c.locator('#pages')).to_contain_text('ㄐㄧㄚˋ'); expect(c.locator('#pages')).to_contain_text('ㄐㄧㄚˇ')
+  c.locator('#answers').click(); expect(c.locator('#pages')).to_contain_text('ㄏㄠˇ'); expect(c.locator('#pages')).to_contain_text('ㄏㄠˋ')
   article = c.locator('#ctx-article').input_value()
   c.locator('#ctx-title').fill('改名後的暑假故事'); open_article_library(c); c.locator('#ctx-save-article').click()
   c.locator('#ctx-saved-list button', has_text='改名後的暑假故事').click()
-  c.locator('#ctx-article').fill(article.replace('\u5047\u88dd\u8981', '\u5047\u671f\u8981'))
-  jia_inputs = c.locator('#ctx-occurrences fieldset').filter(has_text='\u300c\u5047\u300d').locator('input[data-index="0"]')
-  expect(jia_inputs.nth(0)).to_have_value('')
-  expect(jia_inputs.nth(1)).to_have_value('')
+  edited = article.replace('拉緊衣服', '拉緊外套'); assert edited != article
+  c.locator('#ctx-article').fill(edited)
+  polyphone_inputs = c.locator('#ctx-occurrences fieldset').filter(has_text='「好」').locator('input[data-index="0"]')
+  expect(polyphone_inputs.nth(0)).to_have_value('')
+  expect(polyphone_inputs.nth(1)).to_have_value('')
   c.locator('#ctx-title').fill('test'); c.locator('#ctx-article').fill('\u9577\u5927\u3002'); c.locator('#ctx-targets-input').fill('\u9577\u3001\u9577\u5927')
   expect(c.locator('#ctx-coverage')).to_contain_text('2 / 2')
   c.locator('#ctx-generate').click(); expect(c.locator('#ctx-confirm-partial')).to_be_hidden()
@@ -130,7 +131,7 @@ try:
   picker=lp.locator('#exam-picker'); expect(picker.locator('[data-field=grade]')).to_be_visible()
   picker.locator('[data-field=publisher]').select_option('康軒'); picker.locator('[data-field=grade]').select_option('2')
   picker.locator('[data-list] input[value="1"]').check(); picker.locator('[data-apply]').click()
-  lp.locator('[data-exam-mode=context]').click(); expect(lp.locator('#ctx-title')).to_have_value('新學期的第一本故事書')
+  lp.locator('[data-exam-mode=context]').click(); expect(lp.locator('#ctx-title')).to_have_value('一起聽故事')
   expect(lp.locator('#ctx-source')).to_contain_text('本課原創短文'); expect(lp.locator('#ctx-coverage')).to_contain_text('2 / 2')
   lp.locator('#ctx-generate').click(); expect(lp.locator('#print')).to_be_enabled()
   expect(picker).to_be_hidden()

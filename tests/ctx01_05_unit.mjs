@@ -36,7 +36,12 @@ test('lesson stories have frozen valid occurrence readings',()=>{
    assert.match(value,/^[\u3105-\u312fˊˇˋ˙]+$/u);
   }
  }
- const s=stories.find(s=>s.id==='g2s1-kangxuan-05'); assert.equal(s.readings['0:2'],'ㄐㄧㄚˋ'); assert.equal(s.readings['0:69'],'ㄐㄧㄚˇ');
+ // The reading follows the word: each phrase below must occur, and always with this reading.
+ for(const [phrase,at,reading] of [['暑假',1,'ㄐㄧㄚˋ'],['假裝',0,'ㄐㄧㄚˇ'],['跌倒',0,'ㄉㄧㄝˊ'],['睡著',1,'ㄓㄠˊ'],['音樂',1,'ㄩㄝˋ'],['角色',0,'ㄐㄩㄝˊ'],['爸爸',1,'˙ㄅㄚ'],['一會兒',1,'ㄏㄨㄟˇ']]) {
+  let seen=0;
+  for(const s of stories) s.paragraphs.forEach((p,pi)=>{ for(let i=p.indexOf(phrase);i>=0;i=p.indexOf(phrase,i+1)) { seen++; assert.equal(s.readings[`${pi}:${i+at}`],reading,`${s.id}: ${phrase}`); } });
+  assert.ok(seen,phrase);
+ }
  const lesson = {publisher:'康軒', academicYear:115, grade:1, semester:1, lessonNumber:6};
  assert.equal(findLessonStory(lesson)?.title,'紙花生日禮物');
  assert.equal(findLessonStory({...lesson,academicYear:114}),null);

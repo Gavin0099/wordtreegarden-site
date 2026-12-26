@@ -188,7 +188,7 @@ def run(browser, base):
         page.locator('#answers').click()
         expect(page.locator('#pages .character')).to_have_text('行')
         page.locator('[data-exam-mode=context]').click()
-        expect(page.locator('#ctx-title')).to_have_value('公園裡的白雲噴泉')
+        expect(page.locator('#ctx-title')).to_have_value('畫噴泉')
         expect(page.locator('#ctx-targets-input')).to_have_value('行')
         expect(exam_picker).to_be_hidden()
         page.reload()
