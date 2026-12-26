@@ -67,6 +67,27 @@ class Connectors(unittest.TestCase):
         def get(url, headers, timeout): return {'data':[{},{}]}
         r=c.fetch_threads_daily('2026-12-25',get,{'THREADS_ACCESS_TOKEN':'a','THREADS_USER_ID':'1'})
         self.assertEqual(r['topic_counts']['國小國字'],2)
+    def test_threads_keyword_search_disabled_by_config(self):
+        calls = []
+        def get(url, headers, timeout):
+            calls.append(url); return {'data': [{}]}
+        r = c.fetch_threads_daily('2026-12-25', get, {'THREADS_ACCESS_TOKEN': 'a', 'THREADS_USER_ID': '1', 'THREADS_KEYWORD_SEARCH_ENABLED': 'false'})
+        self.assertEqual(r['status'], 'OK'); self.assertEqual(r['posts_7d'], 1); self.assertEqual(r['keyword_search_status'], 'DISABLED_BY_CONFIG')
+        self.assertFalse(any('/keyword_search?' in u for u in calls))
+    def test_env_credentials_strip_crlf(self):
+        fb_urls = []
+        fb_rows = iter([{'followers_count': 94}, {'data': []}])
+        def fb_get(u, headers, timeout):
+            fb_urls.append(u); return next(fb_rows)
+        fb = c.fetch_facebook_daily('2026-12-25', fb_get, {'FB_ACCESS_TOKEN': 'tok\r\n', 'FB_PAGE_ID': '1331407710053174\r\n'})
+        self.assertEqual(fb['status'], 'OK'); self.assertEqual(fb['followers'], 94)
+        self.assertTrue(all('%0D' not in u and '%0A' not in u for u in fb_urls))
+        th_urls = []
+        def th_get(u, headers, timeout):
+            th_urls.append(u); return {'data': []}
+        th = c.fetch_threads_daily('2026-12-25', th_get, {'THREADS_ACCESS_TOKEN': 'th\r\n', 'THREADS_USER_ID': '29710563498562507\r\n', 'THREADS_KEYWORD_SEARCH_ENABLED': 'false\r\n'})
+        self.assertEqual(th['status'], 'OK')
+        self.assertTrue(all('%0D' not in u and '%0A' not in u for u in th_urls))
     def test_threads_403_auth(self):
         def get(url, headers, timeout):
             raise HTTPError(url, 403, 'private', {}, None)

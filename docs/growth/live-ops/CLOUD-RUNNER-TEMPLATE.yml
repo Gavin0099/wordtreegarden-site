@@ -45,6 +45,7 @@ jobs:
           FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
           THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
           THREADS_USER_ID: ${{ secrets.THREADS_USER_ID }}
+          THREADS_KEYWORD_SEARCH_ENABLED: ${{ vars.THREADS_KEYWORD_SEARCH_ENABLED }}
           GA4_PROPERTY_ID: ${{ secrets.GA4_PROPERTY_ID }}
           # Provision GOOGLE_APPLICATION_CREDENTIALS via a separately reviewed private setup.
         run: |
