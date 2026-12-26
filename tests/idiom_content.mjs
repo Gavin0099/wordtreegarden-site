@@ -25,6 +25,7 @@ function reviewProblems(bank, {bankHash, idioms}) {
     if (row.open?.some(x => x.level !== 'P2')) add('open P0 or P1');
     if (row.open?.some(x => !x.reason)) add('open point without a reason');
     if (!['PENDING', 'APPROVED'].includes(row.humanReview)) add('no human review state');
+    if (row.secondQa?.scores !== '2,2,2,2,2' || !row.secondQa.reviewer || [row.author, row.reviewer].includes(row.secondQa.reviewer)) add('no full second review');
   }
   for (const id of rows.keys()) if (!bank.some(e => e.idiomId === id)) out.push(`${id}: review without an idiom`);
   return out;
@@ -56,6 +57,8 @@ test('every kind of broken entry is refused', () => {
   refuses((e, bank) => { bank[1].term = e.term; }, /duplicate term/);
   refuses((e, bank) => { q(bank[1], 'fill').id = q(e, 'fill').id; }, /duplicate question id/);
   refuses(e => { e.idiomId = '1'; }, /bad id/);
+  refuses((e, bank) => { const t = q(bank.at(-1), 'fill'), {term} = bank.at(-1); t.sentence += `「${term[t.blanks[0]]}」字要寫好。`; }, /printed in its own sentence/);
+  refuses(e => { const t = q(e, 'fill'), i = t.sentence.indexOf('哥哥'); t.zhuyin[i + 1] = 'ㄍㄜ'; }, /neutral tone/);
   refuses(e => { e.term = '一心'; }, /four characters/);
   refuses(e => { e.zhuyin[0] = 'yi'; }, /bad zhuyin/);
   refuses(e => { e.contentVersion = 0; }, /bad version/);
@@ -92,11 +95,15 @@ test('missing, stale and self-approved reviews are refused', () => {
   refuses(r => { r.open = [{level: 'P1', reason: 'x'}]; }, /open P0 or P1/);
   refuses(r => { r.open = [{level: 'P2'}]; }, /without a reason/);
   refuses(r => { delete r.humanReview; }, /human review/);
+  refuses(r => { r.secondQa.scores = '2,2,2,1,2'; }, /second review/);
 });
 
-test('the idiom page stays out of the published site', async () => {
-  const [pages, build, sitemapTest] = await Promise.all(['../edu-hub/site/pages.py', '../tools/build_site.py', '../edu-hub/site/site.js'].map(read));
-  for (const source of [pages, build, sitemapTest]) assert.ok(!/chinese-idioms|idiom-/.test(source));
+test('the idiom page says a teacher has not reviewed it, and it stores, sends and measures nothing', async () => {
+  const [html, pages, resources, measure, home] = await Promise.all(['idiom-exam.html', 'pages.py', 'resources.html', 'measure.js', 'site.js'].map(f => read(`../edu-hub/site/${f}`)));
+  const waiting = register.idioms.some(r => r.humanReview === 'PENDING');
+  if (waiting) for (const source of [html, pages.match(/"tools\/chinese-idioms": Page\([\s\S]*?\),\n/)[0], resources.match(/\/tools\/chinese-idioms\/[\s\S]*?<\/a/)[0]]) assert.match(source, /待教師審閱/);
+  // Measuring this page and an entry on the home page each need the owner's approval.
+  for (const source of [measure, home]) assert.ok(!/chinese-idioms|idiom/.test(source));
   const page = await read('../edu-hub/site/idiom-exam.js') + await read('../edu-hub/site/idiom-layout.js') + await read('../edu-hub/site/idiom-engine.js');
   assert.ok(!/wtgTrack|wtgToolStep|localStorage|sessionStorage|fetch\(|XMLHttpRequest|sendBeacon/.test(page));
 });

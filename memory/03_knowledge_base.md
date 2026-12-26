@@ -75,3 +75,19 @@
 - fix: lesson-picker.js 的 missingNote 列出缺的課次與原因；沒有補造課文或生字
 - fix_commit: 62be0d0
 - test_evidence: tests/picker_default_year.py；用正式站教材目錄在本機核對 8 個冊別。NOT CLAIMED：缺課的生字已核對
+
+### 數學答案卷標籤印錯，第三個答案不見
+
+- status: CANDIDATE / UNREVIEWED
+- root_cause: math-layout.js 的答案文字固定用「商、餘數」兩個標籤，沒有讀題目自己的 labels；測試只比對答案值，沒有比對印出來的字
+- fix: answerText 改用題目的 labels，每個答案都印；影響正式站 c-frac-b1、c-frac-d1、c-inverse-d1、c-rule-d1、d-angle-d2、d-area-b4
+- fix_commit: 2cb772b
+- test_evidence: tests/math_engine_unit.mjs 新增標籤檢查，8 項通過；math_exam_e2e.py 通過。NOT CLAIMED：正式站已修好（還沒部署）
+
+### 成語題印出要寫的字，稱謂沒標輕聲
+
+- status: CANDIDATE / UNREVIEWED
+- root_cause: 第一輪審查只查成語本身的讀音與答案；沒有檢查同一句的其他字，也沒有套用短文的稱謂輕聲規則
+- fix: 改 2 則句子、7 則稱謂讀音；題庫驗證拒絕這兩種情況；60 則都補第二次全文審查
+- fix_commit: c5eaf96
+- test_evidence: tests/idiom_content.mjs 含反例、idiom_e2e.py 通過。NOT CLAIMED：老師已審

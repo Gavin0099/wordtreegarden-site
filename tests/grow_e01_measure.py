@@ -46,6 +46,7 @@ catalog = json.loads((site / 'resources.json').read_text(encoding='utf-8'))
 public_pages = [item['path'].strip('/') + '/index.html' if item['path'] != '/' else 'index.html' for item in catalog]
 measurement_exclusions = {
     '/credits/': 'Attribution reference only, outside the measured tool and reading flows.',
+    '/tools/chinese-idioms/': 'New GA4 collection needs the owner\'s approval; none was given for this page.',
 }
 measurement_paths = []
 for file in sorted(site.rglob('*.html')):

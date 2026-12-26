@@ -1,6 +1,9 @@
 .idiom-exam { width:min(100% - 2rem, 78rem); margin:clamp(1.25rem, 3vw, 2.5rem) auto; font-family:var(--wtg-site-font, system-ui, sans-serif); }
+.idiom-exam > .public-share { margin-top:1.5rem; }
+.idiom-exam > .public-share button { min-height:44px; padding:.4rem 1rem; font:inherit; }
 .idiom-intro h1 { margin:0 0 .4rem; }
 .idiom-intro p { margin:0 0 1.25rem; max-width:46rem; color:var(--wtg-muted); line-height:1.6; }
+.idiom-intro strong { color:var(--wtg-ink, #173c34); }
 .idiom-layout { display:grid; grid-template-columns:minmax(16rem, 20rem) minmax(0, 1fr); align-items:start; gap:1.25rem; }
 .idiom-controls { padding:1rem; }
 .idiom-controls fieldset { min-width:0; margin:0 0 1rem; padding:0; border:0; }

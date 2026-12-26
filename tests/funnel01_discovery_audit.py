@@ -43,7 +43,7 @@ link_entries = [angle or plain for angle, plain in re.findall(r'\]\(\s*(?:<([^>]
 sitemap, links = set(sitemap_entries_urls), set(link_entries)
 fixed_paths = ('/', '/tools/chinese-worksheet/', '/tools/english-dictation/',
                '/tools/english-spelling/', '/tools/english-flashcards/',
-               '/tools/english-story-exam/', '/tools/chinese-exam/', '/tools/math-exam/', '/resources/',
+               '/tools/english-story-exam/', '/tools/chinese-exam/', '/tools/math-exam/', '/tools/chinese-idioms/', '/resources/',
                '/privacy/', '/credits/', '/reading/', '/reading/library/', '/app/')
 expected = {origin + path for path in fixed_paths} | {
     origin + '/reading/' + slug + '/' for slug in site_pages.READING_LESSONS

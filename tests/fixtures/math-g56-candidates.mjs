@@ -1,18 +1,8 @@
 // 五、六年級離線候選（Issue #152 R3-S04）：不在正式題庫、不會發布，未經教師審閱。說明見 docs/math-300/G56-CANDIDATES.md。
-import {template, only, pictured, numberItem, wordItem, numbersItem, choiceItem, fracItem, F, KIDS, steps, twoSteps, until, sum} from '../../edu-hub/site/math-kit.js';
-
-const q = (id, kind, codes, evidence, build) => template(id, id.slice(0, id.lastIndexOf('-')), kind, evidence, build, codes);
-const gcd = (a, b) => b ? gcd(b, a % b) : a;
-const lcm = (a, b) => a / gcd(a, b) * b;
-const claim = (who, text, right, solution, mistake) => choiceItem(`${who}說：「${text}」說得對嗎？圈起來，再寫出理由。`, ['對', '不對'], [right ? 0 : 1], {explain: true, solution, mistake, work: 'small'});
-const share = (a, b) => a % b ? F(a, b) : a / b;
-const EQUAL = '通分、約分或寫成帶分數，只要一樣大都算對。';
-// Two proper fractions in lowest terms with different denominators and a common denominator up to 60.
-const unlike = (rng, ok = () => true) => until(() => {
-  const [b, d] = [rng.int(2, 12), rng.int(2, 12)];
-  return {a: rng.int(1, b - 1), b, c: rng.int(1, d - 1), d, m: lcm(b, d)};
-}, x => x.b !== x.d && x.m <= 60 && gcd(x.a, x.b) === 1 && gcd(x.c, x.d) === 1 && ok(x, x.a * x.m / x.b, x.c * x.m / x.d));
-const top = (x, whole = 0) => (whole * x.b + x.a) * x.m / x.b;
+import {TEMPLATES as five} from './math-g56-five.mjs';
+import {TEMPLATES as six} from './math-g56-six.mjs';
+import {FIGURES as shapes, FIGURE_NAMES as names} from './math-g56-figures.mjs';
+import {q, gcd, claim, share, unlike, top, EQUAL, only, pictured, numberItem, wordItem, numbersItem, fracItem, F, KIDS, steps, twoSteps, until, sum} from './math-g56-kit.mjs';
 
 const fractions = [
   q('e-fracunlike-b1', 'basic', ['N-5-4'], '異分母分數相加並進位', rng => {
@@ -69,7 +59,7 @@ const areas = [
   q('e-area-r1', 'reason', ['S-5-2'], '由梯形面積倒推高', rng => {
     const a = rng.int(3, 9), b = until(() => rng.int(5, 15), b => b > a + 1), h = until(() => rng.int(3, 10), h => (a + b) * h % 2 === 0), area = (a + b) * h / 2, left = rng.int(1, b - a);
     return pictured(shape([[0, 0], [b, 0], [left + a, h], [left, h]], {foot: left, height: h, hide: true, labels: [{from: 0, to: 1, text: `${b} 公分`}, {from: 2, to: 3, text: `${a} 公分`}]}), numberItem(`圖中梯形的面積是 ${area} 平方公分。虛線畫的高是多少公分？`, h, '公分', {
-      solution: [`面積乘以 2 是 ${area * 2}。`, `上底加下底是 ${a} ＋ ${b} ＝ ${a + b}。`, `${area * 2} ÷ ${a + b} ＝ ${h}。`], rubric: twoSteps, mistake: '沒有先把面積乘以 2 就除。', accepts: '圖上的比例只供參考，要用算的；列式方法不限。', work: 'small'}));
+      solution: [`梯形面積是（上底 ＋ 下底）× 高 ÷ 2，所以（上底 ＋ 下底）× 高 ＝ ${area} × 2 ＝ ${area * 2}。`, `上底加下底是 ${a} ＋ ${b} ＝ ${a + b}，高是 ${area * 2} ÷ ${a + b} ＝ ${h}。`], rubric: twoSteps, mistake: '沒有先把面積乘以 2 就除。', accepts: '圖上的比例只供參考，要用算的；列式方法不限。', work: 'small'}));
   }),
 ];
 
@@ -77,7 +67,7 @@ const proportions = [
   q('f-ratio-b1', 'basic', ['N-6-6'], '化成最簡整數比', rng => {
     const [a, b] = until(() => [rng.int(2, 9), rng.int(2, 9)], ([a, b]) => a !== b && gcd(a, b) === 1), k = rng.int(3, 12);
     return only(numbersItem(`把 ${a * k}：${b * k} 化成最簡單整數比。`, [{label: '前項', unit: '', value: a}, {label: '後項', unit: '', value: b}], {
-      solution: [`${a * k} 和 ${b * k} 的最大公因數是 ${k}。`, `同時除以 ${k}，得到 ${a}：${b}。`], mistake: '只約分一次，沒有約到不能再約。', accepts: '兩個數都要對，而且要是最簡單整數比。', work: 'small'}));
+      solution: [`${a * k} 和 ${b * k} 的最大公因數是 ${k}。`, `同時除以 ${k}，得到 ${a}：${b}。`], mistake: '前項和後項沒有除以同一個數，或沒有約到最簡單。', accepts: '兩個數都要對，而且要是最簡單整數比。', work: 'small'}));
   }),
   q('f-ratio-a1', 'applied', ['N-6-6', 'N-6-9'], '按比分配', rng => {
     const [a, b] = until(() => [rng.int(2, 7), rng.int(2, 7)], ([a, b]) => a !== b && gcd(a, b) === 1), k = rng.int(4, 12), n = (a + b) * k;
@@ -89,7 +79,7 @@ const proportions = [
     const [a, b, c, d] = until(() => [rng.int(2, 6), rng.int(8, 20), rng.int(2, 7), rng.int(8, 24)], ([a, b, c, d]) => c > a && d > b && a * d !== b * c && Math.abs(a * d - b * c) <= 20);
     const [s, t] = rng.sample(KIDS, 2), sweeter = a * d > b * c ? s : t, says = rng.pick([s, t]);
     return only(claim('小傑', `泡糖水時，${s}用 ${a} 匙糖配 ${b} 匙水，${t}用 ${c} 匙糖配 ${d} 匙水，湯匙一樣大。${says}的糖水比較甜。`, sweeter === says,
-      [`${s}的糖和水的比值是 ${F(a, b)}，${t}的是 ${F(c, d)}。`, `通分比較後，${sweeter}的比值比較大，比較甜。`], '只比糖的匙數，沒有看水有多少。'));
+      [`${s}的糖和水的比值是 ${F(a, b)}，${t}的是 ${F(c, d)}。`, `通分後是 ${F(a * d, b * d)} 和 ${F(c * b, b * d)}，${sweeter}的比值比較大。平均每匙水配到的糖比較多，所以比較甜。`], '只比糖的匙數，沒有看水有多少。'));
   }),
 ];
 
@@ -106,14 +96,14 @@ const speeds = [
   }),
   q('f-speed-r1', 'reason', ['N-6-7'], '平均速度不是兩個速度的平均', rng => {
     // The same distance both ways, so the average speed is never the middle of the two speeds.
-    const [v, w, d, mean] = rng.pick([[60, 40, 120, 48], [60, 30, 60, 40], [80, 48, 240, 60], [30, 20, 60, 24], [70, 30, 210, 42], [40, 60, 120, 48], [30, 60, 60, 40], [48, 80, 240, 60], [20, 30, 60, 24], [40, 24, 120, 30], [72, 36, 72, 48], [84, 60, 420, 70]]), middle = (v + w) / 2, right = rng.int(0, 2) === 0;
+    const [v, w, d, mean] = rng.pick([[60, 40, 120, 48], [60, 30, 60, 40], [80, 48, 240, 60], [90, 60, 180, 72], [70, 30, 210, 42], [40, 60, 120, 48], [30, 60, 60, 40], [48, 80, 240, 60], [42, 84, 84, 56], [56, 42, 168, 48], [72, 36, 72, 48], [84, 60, 420, 70]]), middle = (v + w) / 2, right = rng.int(0, 1) === 0;
     const says = right ? mean : middle;
     return only(claim(rng.pick(KIDS), `甲、乙兩地相距 ${d} 公里。汽車去的時候每小時 ${v} 公里，回來每小時 ${w} 公里，來回的平均速度是每小時 ${says} 公里。`, right,
-      [`去要 ${d} ÷ ${v} ＝ ${share(d, v)} 小時，回來要 ${d} ÷ ${w} ＝ ${share(d, w)} 小時。`, `來回共 ${d * 2} 公里，共 ${2 * d / mean} 小時。`, `平均速度是 ${d * 2} ÷ ${2 * d / mean} ＝ ${mean}。`], '把兩個速度相加再除以 2。'));
+      [`去要 ${d} ÷ ${v} ＝ ${share(d, v)} 小時，回來要 ${d} ÷ ${w} ＝ ${share(d, w)} 小時。`, `來回共 ${d * 2} 公里，共 ${2 * d / mean} 小時。`, `平均速度是 ${d * 2} ÷ ${2 * d / mean} ＝ ${mean}，每小時 ${mean} 公里。`], '把兩個速度相加再除以 2。'));
   }),
 ];
 
-const SURVEYS = [['最喜歡的球類', ['籃球', '足球', '羽球', '桌球']], ['上學的方式', ['走路', '公車', '汽車', '腳踏車']], ['借最多的書', ['故事', '科學', '漫畫', '歷史']]];
+const SURVEYS = [['最喜歡的球類', ['籃球', '足球', '羽球', '桌球']], ['上學的方式', ['走路', '公車', '汽車', '腳踏車']], ['最喜歡看的書', ['故事', '科學', '漫畫', '歷史']]];
 const pie = rng => {
   const parts = until(() => [rng.int(2, 9), rng.int(2, 9), rng.int(2, 9), rng.int(2, 9)], p => sum(p) === 20 && new Set(p).size === 4).map(x => x * 5), [title, names] = rng.pick(SURVEYS);
   return {title, names, parts, total: rng.pick([100, 200, 300, 400, 500]), figure: {type: 'piechart', title, items: names.map((label, i) => ({label, percent: parts[i]}))}};
@@ -129,17 +119,19 @@ const pies = [
     return pictured(p.figure, numberItem(`學校調查 ${p.total} 位學生「${p.title}」，每人選一種，結果如圖。選「${p.names[i]}」的比選「${p.names[j]}」的多幾人？`, n, '人', {rubric: twoSteps,
       solution: [`相差 ${p.parts[i]}% － ${p.parts[j]}% ＝ ${gap}%。`, `${p.total} × ${F(gap, 100)} ＝ ${n}。`], mistake: '算出相差的百分率就停下來，沒有換成人數。', work: 'small'}));
   }),
-  q('f-pie-r1', 'reason', ['D-6-1'], '兩張圖的全部人數不同，不能只比百分率', rng => {
-    const [x, y, m, n] = until(() => [rng.int(4, 12) * 5, rng.int(4, 12) * 5, rng.int(1, 5) * 100, rng.int(1, 5) * 100], ([x, y, m, n]) => x > y && m !== n && m * x !== n * y);
-    const a = m * x / 100, b = n * y / 100, says = rng.pick(['甲', '乙']);
-    return only(claim(rng.pick(KIDS), `甲校有 ${m} 位學生，${x}% 走路上學；乙校有 ${n} 位學生，${y}% 走路上學。走路上學的人數是${says}校比較多。`, (a > b ? '甲' : '乙') === says,
-      [`甲校有 ${m} × ${F(x, 100)} ＝ ${a} 人。`, `乙校有 ${n} × ${F(y, 100)} ＝ ${b} 人。`, `${a > b ? '甲' : '乙'}校走路上學的人數比較多。`], '只比百分率，沒有看全校有幾人。'));
+  q('f-pie-r1', 'reason', ['D-6-1'], '全部人數不同時，不能只比百分率', rng => {
+    // Either the same number of children, or fewer children behind the larger percentage.
+    const same = rng.int(0, 2) === 0, [p, i, n, y] = until(() => [pie(rng), rng.int(0, 3), rng.int(1, 5) * 100, rng.int(2, 12) * 5], ([p, i, n, y]) => p.total !== n && (same ? p.total * p.parts[i] === n * y : p.total * p.parts[i] !== n * y && (p.parts[i] > y) !== (p.total * p.parts[i] > n * y) && p.parts[i] !== y));
+    const name = p.names[i], x = p.parts[i], a = p.total * x / 100, b = n * y / 100, all = ['甲校比較多', '乙校比較多', '兩校一樣多'], truth = a > b ? 0 : a < b ? 1 : 2, right = rng.int(0, 1) === 1, says = right ? truth : rng.pick([0, 1, 2].filter(k => k !== truth));
+    const item = claim(rng.pick(KIDS), `選「${name}」的人數，${all[says]}。`, right, [`甲校選「${name}」的占 ${x}%，${p.total} × ${F(x, 100)} ＝ ${a} 人。`, `乙校有 ${n} × ${F(y, 100)} ＝ ${b} 人，所以${all[truth]}。`], '只比百分率，沒有看全校有幾人。');
+    return pictured(p.figure, {...item, prompt: `甲校全校 ${p.total} 位學生都回答了「${p.title}」，結果如圖。乙校全校 ${n} 位學生也都回答了，選「${name}」的占 ${y}%。${item.prompt}`});
   }),
 ];
 
-export const TEMPLATES = [...fractions, ...ratios, ...areas, ...proportions, ...speeds, ...pies];
+export const TEMPLATES = [...fractions, ...ratios, ...areas, ...proportions, ...speeds, ...pies, ...five, ...six];
 
 export const FIGURES = {
+  ...shapes,
   // points: the corners in centimetres; the dashed height runs from the top corner down to `foot` on the base line.
   areafigure({points, foot, height, hide, labels}, {svg}) {
     const xs = points.map(p => p[0]), left = Math.min(...xs, foot), wide = Math.max(...xs, foot) - left, k = Math.min(56 / wide, 38 / height, 7);
@@ -169,4 +161,4 @@ export const FIGURES = {
     return svg(78, 57, shapes);
   },
 };
-export const FIGURE_NAMES = {areafigure: '標有長度的平面圖形', piechart: '圓形百分圖'};
+export const FIGURE_NAMES = {...names, areafigure: '標有長度的平面圖形', piechart: '圓形百分圖'};

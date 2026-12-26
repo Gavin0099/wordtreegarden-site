@@ -1,7 +1,7 @@
-"""Add the unpublished Chinese practice pages (idioms, characters) to a copy of a built hub, for local review only.
+"""Add the unpublished character practice page to a copy of a built hub, for local review only.
 
 Usage: python tools/build_idiom_candidate.py --hub <built hub> --out <new directory>
-The pages are not in pages.py, so no release build contains them. They carry noindex, and the home page, sitemap,
+The page is not in pages.py, so no release build contains it. It carries noindex, and the home page, sitemap,
 navigation and service worker of the copy stay exactly as built.
 """
 import argparse, shutil, sys
@@ -13,8 +13,6 @@ import pages  # noqa: E402
 
 # route, source folder, page name, title, files copied to the site root
 PAGES = (
-    ("tools/chinese-idioms", ROOT / "edu-hub/site", "idiom-exam", "成語練習單（候選）",
-     ("idiom-bank.js", "idiom-engine.js", "idiom-layout.js", "idiom-exam.js", "idiom-exam.css")),
     ("tools/chinese-characters", ROOT / "edu-hub/candidates/characters", "character-exam", "認字練習單（候選）",
      ("character-bank.js", "character-paper.js", "character-exam.js")),
 )

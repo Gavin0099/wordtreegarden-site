@@ -1,8 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {generateMathExam, checkMathExam, studentView, pointsFor, scaleRubric, newMathSeed, MathExamError, MATH_LEVELS, MATH_COUNTS} from '../edu-hub/site/math-engine.js';
+import {generateMathExam, checkMathExam, studentView, pointsFor, scaleRubric, newMathSeed, random, MathExamError, MATH_LEVELS, MATH_COUNTS} from '../edu-hub/site/math-engine.js';
 import {MATH_TEMPLATES} from '../edu-hub/site/math-templates.js';
 import {MATH_TEXTBOOKS, mathUnits} from '../edu-hub/site/math-textbooks.js';
+import {answerText} from '../edu-hub/site/math-layout.js';
 
 const seed = n => n.toString(16).padStart(8, '0');
 const base = {publisher: 'kang-xuan', grade: 1, level: 'mixed', count: 20, units: ['1-1', '1-3']};
@@ -74,3 +75,14 @@ test('new papers differ, and paper numbers separate every setting', () => {
   assert.equal(new Set(ids).size, ids.length);
 });
 test('template ids are unique', () => assert.equal(new Set(MATH_TEMPLATES.map(t => t.id)).size, MATH_TEMPLATES.length));
+
+test('the answer key prints every value under the name shown on the student paper', () => {
+  assert.equal(answerText({response: {type: 'numbers', labels: ['鉛筆', '蠟筆', '相差'], units: ['枝', '枝', '枝']}, answer: {kind: 'numbers', values: [8, 5, 3]}}), '鉛筆 8 枝，蠟筆 5 枝，相差 3 枝');
+  assert.equal(answerText({response: {type: 'vertical', op: '÷', a: 17, b: 5}, answer: {kind: 'numbers', values: [3, 2]}}), '商 3，餘數 2');
+  let named = 0;
+  for (const t of MATH_TEMPLATES) for (let i = 0; i < 40; i++) for (const x of t.build(random(String(i).padStart(8, '0'), t.id)).items) if (x.response.labels) {
+    const text = answerText(x); named++;
+    x.response.labels.forEach((name, k) => assert.ok(text.includes(`${name} ${x.answer.values[k]}`), `${t.id}: ${text}`));
+  }
+  assert.ok(named > 100);
+});
