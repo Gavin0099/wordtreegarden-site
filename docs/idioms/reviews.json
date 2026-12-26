@@ -2,6 +2,7 @@
   "rubric": "IDIOM-REVIEW-v1",
   "note": "作者與審稿者都是 AI，分開的工作階段，審稿者先盲答。這不是老師核准。",
   "bankHash": "685a854e9b0a69b8",
+  "ownerReview": {"by": "site owner", "at": "2026-12-27", "bankHash": "685a854e9b0a69b8", "result": "accepted", "note": "擁有者看過 120 則，不是教師審查"},
   "idioms": [
     {"idiomId":"idm-001","term":"一心一意","contentVersion":3,"hash":"3b39280d592fabff","author":"codex-writer, edited by claude","reviewer":"codex-blind-reviewer","rounds":2,"reviewedAt":"2026-12-26","blindAnswers":"match","humanReview":"PENDING","zhuyin":{"annotator":"codex-zhuyin, settled by claude with the MOE dictionary","reviewer":"codex-zhuyin-reviewer","reviewedAt":"2026-12-26"},"secondQa":{"reviewer":"codex-second-qa","scores":"2,2,2,2,2","changed":"context rewritten, family word reading"}},
     {"idiomId":"idm-002","term":"七上八下","contentVersion":2,"hash":"832ff61aa38aec07","author":"codex-writer, edited by claude","reviewer":"codex-blind-reviewer","rounds":1,"reviewedAt":"2026-12-26","blindAnswers":"match","humanReview":"PENDING","zhuyin":{"annotator":"codex-zhuyin, settled by claude with the MOE dictionary","reviewer":"codex-zhuyin-reviewer","reviewedAt":"2026-12-26"},"secondQa":{"reviewer":"codex-second-qa","scores":"2,2,2,2,2"}},

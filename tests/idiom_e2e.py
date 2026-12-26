@@ -1,4 +1,4 @@
-"""Idiom page: A4 pages, answer separation, reprinting, limits, phones, how people find it, and that it is marked as not reviewed by a teacher.
+"""Idiom page: A4 pages, answer separation, reprinting, limits, phones, how people find it, and that it does not claim a teacher review.
 
 Usage: python tests/idiom_e2e.py <built hub> chrome|chromium|webkit [--out directory]
 """
@@ -69,7 +69,7 @@ def check(page, count, part):
     text = page.locator('.idiom-paper').inner_text(); html = page.locator('.idiom-paper').inner_html()
     assert 'undefined' not in html and 'NaN' not in html
     if part == 'student': assert not [w for w in ANSWERS if w in html], page.locator('#idiom-status').inner_text()
-    else: assert text.count('答案：') == count and text.count('解析：') == count and '待教師審閱' in text
+    else: assert text.count('答案：') == count and text.count('解析：') == count and '題目由字樹花園原創' in text and '待教師審閱' not in text
 
 
 # Grades 1–2: every sentence and choice, with its zhuyin removed, is still exactly the text of the bank.
@@ -148,12 +148,11 @@ def phones(browser):
 def listed(browser):
     read = lambda name: (HUB / name).read_text(encoding='utf-8')
     for name in ('sitemap.xml', 'llms.txt', 'resources.json', 'resources/index.html', 'sw.js'): assert ROUTE in read(name), name
-    # The home page stays as it is until its check on 2026-12-31.
-    assert 'chinese-idioms' not in read('index.html')
+    assert read('index.html').count('chinese-idioms') == 2  # its card and the tool list
     html = read('tools/chinese-idioms/index.html')
     assert 'content="index, follow"' in html and f'rel="canonical" href="https://wordtreegarden.com{ROUTE}"' in html and '"FAQPage"' in html
     assert all(f'{band}年級成語' in html for band in '低中高') and '東張西望' in html and '未雨綢繆' in html
-    assert '題目由字樹花園原創，<strong>待教師審閱</strong>' in html and '還沒有。' in html and '題目待教師審閱' in read('resources/index.html')
+    assert '題目由字樹花園原創' in html and '沒有請學校老師正式審查' in html and '待教師審閱' not in html
     # No characters or grade 5-6 questions come along, and nothing on this page is measured until the owner approves it.
     assert not [p.name for p in HUB.rglob('character-*')] and 'chinese-characters' not in read('sitemap.xml')
     page = browser.new_page(); page.goto(BASE + '/resources/')
@@ -176,4 +175,4 @@ with sync_playwright() as p:
     papers(page); controls(page); phones(browser); listed(browser)
     assert problems == [], problems[:5]
     browser.close()
-print(f'PASS idiom page: 12 papers{"" if WEBKIT else " as PDF"}, reprint, limits, 360/390/1280, listed as not teacher reviewed ({args.channel}) -> {OUT}')
+print(f'PASS idiom page: 12 papers{"" if WEBKIT else " as PDF"}, reprint, limits, 360/390/1280, listed without claiming a teacher review ({args.channel}) -> {OUT}')
