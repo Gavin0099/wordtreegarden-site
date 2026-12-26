@@ -116,6 +116,8 @@ class Connectors(unittest.TestCase):
                 result = c.fetch_threads_daily('2026-12-25', get, {'THREADS_ACCESS_TOKEN': 'a', 'THREADS_USER_ID': '1'})
                 self.assertEqual(result['status'], 'AUTH_ERROR')
                 self.assertEqual(result['posts_7d'], 1)
+                self.assertEqual(result.get('http_status'), 403 if status == 200 else status)
+                self.assertEqual(result.get('meta_error_code'), code)
     def test_taipei_window(self):
         from urllib.parse import urlsplit, parse_qs
         calls = []
@@ -184,6 +186,8 @@ class Connectors(unittest.TestCase):
                 result = c.fetch_facebook_daily('2026-12-25', get, {'FB_ACCESS_TOKEN': 'a', 'FB_PAGE_ID': '1'})
                 self.assertEqual(result['status'], 'AUTH_ERROR')
                 self.assertEqual(result['insights_status'], 'AUTH_ERROR')
+                self.assertEqual(result.get('http_status'), 403 if status == 200 else status)
+                self.assertEqual(result.get('meta_error_code'), code)
                 self.assertEqual(result['followers'], 1)
                 self.assertIsNone(result['views_7d'])
     def test_ga_live_mock(self):

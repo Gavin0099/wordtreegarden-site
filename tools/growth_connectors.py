@@ -109,6 +109,7 @@ def fetch_facebook_daily(date_str, http_get=None, env=None):
         totals = {'post_clicks': 0, 'post_media_view': 0}
         engagement = 0
         insight_status = 'OK'
+        insight_diag = {}
         for row in rows:
             post_id = row.get('id')
             if not isinstance(post_id, str) or not re.fullmatch(r'[0-9]+_[0-9]+', post_id):
@@ -124,10 +125,13 @@ def fetch_facebook_daily(date_str, http_get=None, env=None):
                     n = _count(values.get(metric))
                     totals[metric] = totals[metric] + n if totals[metric] is not None and n is not None else None
             except Exception as exc:
-                insight_status = _error(exc)['status']; totals = dict.fromkeys(totals); engagement = None; break
+                err = _error(exc)
+                insight_status = err['status']
+                insight_diag = {k: err[k] for k in ('http_status', 'meta_error_code') if k in err}
+                totals = dict.fromkeys(totals); engagement = None; break
         if not rows: totals = dict.fromkeys(totals)
         status = 'AUTH_ERROR' if insight_status == 'AUTH_ERROR' else 'OK'
-        return {'status': status, 'followers': _count(p.get('followers_count')), 'posts_7d': len(rows), 'engagement_7d': engagement, 'clicks_7d': totals['post_clicks'], 'views_7d': totals['post_media_view'], 'posts': post_metrics, 'insights_status': insight_status, 'insights_window': 'lifetime_for_posts_published_7d'}
+        return {'status': status, **insight_diag, 'followers': _count(p.get('followers_count')), 'posts_7d': len(rows), 'engagement_7d': engagement, 'clicks_7d': totals['post_clicks'], 'views_7d': totals['post_media_view'], 'posts': post_metrics, 'insights_status': insight_status, 'insights_window': 'lifetime_for_posts_published_7d'}
     except Exception as exc: return _error(exc)
 
 def fetch_threads_daily(date_str, http_get=None, env=None):
@@ -153,8 +157,9 @@ def fetch_threads_daily(date_str, http_get=None, env=None):
                 data = _get(base, 'keyword_search', dict(common, q=topic, search_type='TOP', fields='id', limit=100), http_get)
                 signals[topic] = len(data['data']) if isinstance(data.get('data'), list) and not data.get('paging', {}).get('next') else None
             except HTTPError as exc:
-                if _error(exc)['status'] == 'AUTH_ERROR':
-                    return {'status': 'AUTH_ERROR', 'posts_7d': len(posts['data']), 'topic_counts': signals}
+                err = _error(exc)
+                if err['status'] == 'AUTH_ERROR':
+                    return {**err, 'posts_7d': len(posts['data']), 'topic_counts': signals}
                 signals[topic] = None
             except Exception: signals[topic] = None
         return {'status': 'OK', 'posts_7d': len(posts['data']), 'topic_counts': signals}
