@@ -61,6 +61,8 @@ export function solve(block) {
     if (r.type === "number") {
       m = match(p, "^\\s*" + N + "\\s*日是幾時");
       if (m) return answer(num(m[1]) * 24);
+      m = match(p, "^\\s*" + N + "\\s*日\\s*" + N + "\\s*時是幾時");
+      if (m) return answer(num(m[1]) * 24 + num(m[2]));
       m = match(p, "經過\\s*" + N + "\\s*小時\\s*" + N + "\\s*分鐘，是幾分鐘");
       if (m) return answer(num(m[1]) * 60 + num(m[2]));
       m = match(p, "共\\s*" + N + "\\s*分鐘[，,].*?用了\\s*" + N + "\\s*分鐘[，,].*?用了\\s*" + N + "\\s*分鐘.*扣掉");

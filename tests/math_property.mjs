@@ -55,6 +55,7 @@ function wrongSum(line) {
   return Boolean(said) && Number(said[1]) !== said[2] * said[3] + Number(said[4]);
 }
 let cases = 0, sums = 0;
+const blindHits = new Map();
 const ids = new Set();
 for (const topic of topics) {
   const ours = MATH_TEMPLATES.filter(t => t.topic === topic.id);
@@ -95,6 +96,11 @@ for (const topic of topics) {
       if (!only && SOLVERS[solverFor(topic.id)]) {
         const block = structuredClone({context: data.context, figure: data.figure, items: data.items.map(({prompt, figure, response}) => ({prompt, ...(figure ? {figure} : {}), response}))});
         let found; try { found = SOLVERS[solverFor(topic.id)](block); } catch (error) { found = null; fail(t.id, `solver error ${error.message}`); }
+        // A question about a picture or table must need it: without the picture the solver may not find the answer.
+        if (t.kind === 'data' && i < 60) {
+          let blind; try { blind = SOLVERS[solverFor(topic.id)]({...block, figure: null, items: block.items.map(({figure, ...x}) => x)}); } catch { blind = null; }
+          data.items.forEach((x, k) => { if (same(blind?.[k], x.answer)) blindHits.set(`${t.id}#${k + 1}`, (blindHits.get(`${t.id}#${k + 1}`) || 0) + 1); });
+        }
         data.items.forEach((x, k) => {
           const got = found?.[k];
           if (!got) return fail(t.id, 'solver does not know this question');
@@ -108,6 +114,7 @@ for (const topic of topics) {
     else if (looks.size < 12) console.log(`note ${t.id}: ${looks.size} different questions`);
   }
 }
+for (const [where, n] of blindHits) if (n > 48) fail(where, `answered without its picture or table ${n} of 60 times`);
 console.log(`templates ${ids.size}, cases ${cases}, sums checked ${sums}`);
 
 if (!only) {

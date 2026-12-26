@@ -7,8 +7,8 @@ const table = (head, rows) => ({type: 'table', head, rows});
 
 // d-frac
 const dFrac = (() => {
-  const fracData = rng => {
-    const d = rng.int(3, 20);
+  const fracData = (rng, max = 20) => {
+    const d = rng.int(3, max);
     const w = rng.int(1, 5);
     const n = rng.int(1, d - 1);
     return {d, w, n, improper: w * d + n};
@@ -16,7 +16,7 @@ const dFrac = (() => {
 
   const TEMPLATES = [
     q('d-frac-b1', '把假分數化成帶分數', rng => {
-      const {d, w, n, improper} = fracData(rng);
+      const {d, w, n, improper} = fracData(rng, 9);
       return only(fracItem(
         `把 ${F(improper, d)} 化成帶分數，分母保持 ${d}。`,
         'mixed', {whole: w, numerator: n, denominator: d}, '', {
@@ -60,7 +60,7 @@ const dFrac = (() => {
     }),
 
     q('d-frac-b4', '把假分數化成整數', rng => {
-      const d = rng.int(2, 20);
+      const d = rng.int(2, 9);
       const w = rng.int(1, 8);
       const numerator = d * w;
       return only(numberItem(
@@ -73,7 +73,7 @@ const dFrac = (() => {
     }),
 
     q('d-frac-a1', '把測量結果改寫成帶分數', rng => {
-      const {d, w, n, improper} = fracData(rng);
+      const {d, w, n, improper} = fracData(rng, 9);
       const [thing, unit, measure] = rng.pick([
         ['緞帶', '公尺', '長'],
         ['繩子', '公尺', '長'],
@@ -97,16 +97,16 @@ const dFrac = (() => {
       const [a, b] = rng.sample(range(1, d - 1), 2);
       const [x, y] = rng.sample(KIDS, 2);
       const [activity, unit] = rng.pick([
-        ['跑步', '公里'], ['游泳', '公里'],
-        ['步行', '公里'], ['划船', '公里']
+        ['的緞帶長', '公尺'], ['的繩子長', '公尺'],
+        ['的紙條長', '公尺'], ['的彩帶長', '公尺']
       ]);
       return only(choiceItem(
-        `${x}${activity} ${F(a, d)} ${unit}，${y}${activity} ${F(b, d)} ${unit}。誰的距離比較長？圈起來，再說明理由。`,
+        `${x}${activity} ${F(a, d)} ${unit}，${y}${activity} ${F(b, d)} ${unit}。誰的比較長？圈起來，再說明理由。`,
         [x, y], [a > b ? 0 : 1], {
           explain: true, rubric: steps, work: 'large',
           solution: [
             `分母相同，${a} 和 ${b} 中，${Math.max(a, b)} 較大。`,
-            `${a > b ? x : y}的距離比較長。`
+            `${a > b ? x : y}的比較長。`
           ],
           mistake: '分母相同時，選了分子較小的人。',
           accepts: '可以用算式、畫圖或文字說明比較的方法。'
@@ -115,7 +115,7 @@ const dFrac = (() => {
     }),
 
     q('d-frac-a3', '決定是否需要另一個容器', rng => {
-      const d = rng.int(3, 20);
+      const d = rng.int(3, 9);
       const w = rng.int(1, 3);
       const n = rng.int(1, d - 1);
       const count = w * d + n;
@@ -189,18 +189,18 @@ const dFrac = (() => {
       const d = rng.int(2, 8);
       const w = rng.int(1, 2);
       const n = w * d;
-      const other = until(() => rng.int(1, 3 * d - 1), v => v !== n && v % d !== 0);
+      const other = until(() => rng.int(1, 3 * d - 1), v => v !== n && v % d !== 0), first = rng.pick([true, false]);
       const figure = {
         type: 'fractionbars',
         items: [
-          {label: '甲', wholes: 3, of: d, shaded: n},
-          {label: '乙', wholes: 3, of: d, shaded: other}
+          {label: '甲', wholes: 3, of: d, shaded: first ? n : other},
+          {label: '乙', wholes: 3, of: d, shaded: first ? other : n}
         ]
       };
       return pictured(figure, numberItem(
-        `每一條長條代表 1。甲的塗色部分是 ${F(n, d)}，也可以用整數幾表示？`,
+        '每一條長條代表 1。甲、乙之中，有一個的塗色部分剛好可以用整數表示。這個整數是幾？',
         w, '', {
-          solution: [`每 ${d} 格合成 1。`, `甲塗了 ${n} 格，合成 ${w} 個 1。`],
+          solution: [`每 ${d} 格合成 1。`, `${first ? '甲' : '乙'}塗了 ${n} 格，合成 ${w} 個 1；${first ? '乙' : '甲'}塗了 ${other} 格，不能剛好合成幾個 1。`],
           mistake: '把塗色的小格數直接當成整數。',
           work: 'small'
         }
@@ -693,23 +693,24 @@ const dEqfrac = (() => {
         const other = rng.int(1, d * k - 1);
         return {d, k, n, other};
       }, v => v.n * 2 > v.d && v.other * 2 > v.d * v.k && v.other !== v.n * v.k);
-      const candidates = rng.shuffle([
-        {label: '乙', wholes: 1, of: d * k, shaded: n * k},
-        {label: '丙', wholes: 1, of: d * k, shaded: other},
-        {label: '丁', wholes: 1, of: d * k, shaded: rng.int(1, Math.floor(d * k / 2))}
-      ]);
+      const [right, near, small] = rng.shuffle(['乙', '丙', '丁']);
+      const candidates = [
+        {label: right, wholes: 1, of: d * k, shaded: n * k},
+        {label: near, wholes: 1, of: d * k, shaded: other},
+        {label: small, wholes: 1, of: d * k, shaded: rng.int(1, Math.floor(d * k / 2))}
+      ].sort((x, y) => '乙丙丁'.indexOf(x.label) - '乙丙丁'.indexOf(y.label));
       const figure = {
         type: 'fractionbars',
         items: [{label: '甲', wholes: 1, of: d, shaded: n}, ...candidates]
       };
-      const options = rng.shuffle(['乙', '丙', '丁']);
+      const options = ['乙', '丙', '丁'];
       return pictured(figure, choiceItem(
         '四個長條一樣長。在乙、丙、丁之中，找出塗色超過全長一半，而且塗色部分和甲一樣多的長條。圈起來。',
-        options, [options.indexOf('乙')],
+        options, [options.indexOf(right)],
         {
           solution: [
             `甲塗了 ${F(n, d)}，等於 ${F(n * k, d * k)}，超過全長的一半。`,
-            `乙塗了 ${F(n * k, d * k)}，符合兩個條件。`
+            `${right}塗了 ${F(n * k, d * k)}，符合兩個條件。`
           ],
           mistake: '只看塗色超過一半，沒有再和甲比較。',
           work: 'small'
@@ -894,11 +895,11 @@ const dDec2 = (() => {
         () => ({a: rng.int(110, 180), b: rng.int(110, 180), c: rng.int(200, 280)}),
         v => v.a + v.b > v.c && new Set([v.a, v.b, v.c]).size === 3
       );
-      return pictured(table(['姓名', '走的距離（公里）'], [[names[0], dec(a, 2)], [names[1], dec(b, 2)], [names[2], dec(c, 2)]]),
-        decimalItem(`表中記錄三人今天走的距離。${names[0]}和${names[1]}合走的距離比${names[2]}多幾公里？`, dec(a + b - c, 2), '公里', {
+      return pictured(table(['姓名', '緞帶的長度（公尺）'], [[names[0], dec(a, 2)], [names[1], dec(b, 2)], [names[2], dec(c, 2)]]),
+        decimalItem(`表中是三人的緞帶長度。${names[0]}和${names[1]}的緞帶合起來，比${names[2]}的長幾公尺？`, dec(a + b - c, 2), '公尺', {
           equation: true, rubric: twoSteps, work: 'large',
-          solution: [`${names[0]}和${names[1]}合走 ${dec(a, 2)} ＋ ${dec(b, 2)} ＝ ${dec(a + b, 2)} 公里。`, `再比較：${dec(a + b, 2)} － ${dec(c, 2)} ＝ ${dec(a + b - c, 2)} 公里。`],
-          mistake: '只比較其中一人和第三人的距離，忘了先合併兩人的距離。'
+          solution: [`${names[0]}和${names[1]}合起來 ${dec(a, 2)} ＋ ${dec(b, 2)} ＝ ${dec(a + b, 2)} 公尺。`, `再比較：${dec(a + b, 2)} － ${dec(c, 2)} ＝ ${dec(a + b - c, 2)} 公尺。`],
+          mistake: '只比較其中一人和第三人的距離，忘了先合併兩人的長度。'
         }));
     }),
     q('d-dec2-d2', '判讀數線上的二位小數', rng => {
@@ -1167,7 +1168,7 @@ const dPattern = (() => {
       const a = rng.int(8, 20), d = rng.int(2, 5), n = rng.int(5, 8);
       const answer = a + (n - 1) * d;
       return only(wordItem(`${who}觀察${place}的座位。第 1 排有 ${a} 個座位，往後每排比前一排多 ${d} 個。第 ${n} 排有幾個座位？`, answer, '個', {
-        solution: [`從第 1 排到第 ${n} 排，增加了 ${n - 1} 次。`, `${a} ＋ ${d} × ${n - 1} ＝ ${answer}。`],
+        solution: [`從第 1 排到第 ${n} 排，增加了 ${n - 1} 次。`, `${d} × ${n - 1} ＝ ${d * (n - 1)}，一共多 ${d * (n - 1)} 個。`, `${a} ＋ ${d * (n - 1)} ＝ ${answer}。`],
         mistake: `把排數 ${n} 當成增加的次數。`
       }));
     }),
@@ -1175,7 +1176,7 @@ const dPattern = (() => {
       const who = rng.pick(KIDS), [activity, unit] = rng.pick([['摺紙鶴', '隻'], ['製作書籤', '張'], ['摺紙船', '艘']]);
       const a = rng.int(4, 15), d = rng.int(2, 5), day = rng.int(4, 7), result = a + (day - 1) * d;
       return only(wordItem(`${who}每天${activity}。第 1 天完成 ${a} ${unit}，之後每天都比前一天多完成 ${d} ${unit}。第 ${day} 天完成幾${unit}？`, result, unit, {
-        solution: [`從第 1 天到第 ${day} 天，增加了 ${day - 1} 次。`, `${a} ＋ ${d} × ${day - 1} ＝ ${result}。`],
+        solution: [`從第 1 天到第 ${day} 天，增加了 ${day - 1} 次。`, `${d} × ${day - 1} ＝ ${d * (day - 1)}，一共多 ${d * (day - 1)} ${unit}。`, `${a} ＋ ${d * (day - 1)} ＝ ${result}。`],
         mistake: '把每天完成的數量加總，求成前幾天的總數。'
       }));
     }),
@@ -1187,7 +1188,7 @@ const dPattern = (() => {
       const unused = rng.int(5, 7);
       return only(wordItem(`${who}參加 ${unused} 天的${thing}${action}活動。第 1 天${action} ${a} ${unit}，每天比前一天多${action} ${d} ${unit}。第 3 天和第 4 天合起來${action}幾${unit}？`, first + second, unit, {
         rubric: twoSteps,
-        solution: [`第 3 天有 ${a} ＋ ${d} × 2 ＝ ${first} ${unit}。`, `第 4 天有 ${first} ＋ ${d} ＝ ${second} ${unit}。`, `${first} ＋ ${second} ＝ ${first + second}。`],
+        solution: [`第 3 天比第 1 天多 ${d} × 2 ＝ ${d * 2} ${unit}，有 ${a} ＋ ${d * 2} ＝ ${first} ${unit}。`, `第 4 天有 ${first} ＋ ${d} ＝ ${second} ${unit}。`, `${first} ＋ ${second} ＝ ${first + second}。`],
         mistake: '只算出第 4 天的數量，忘了加上第 3 天。'
       }));
     }),
@@ -1230,7 +1231,7 @@ const dPattern = (() => {
       const last = a + days * d, middle = rng.int(2, days - 1), answer = a + middle * d;
       const [thing, unit] = rng.pick([['彈珠', '顆'], ['積木', '個'], ['紙卡', '張']]);
       return only(numberItem(`袋裡原來有一些${thing}。每天放入 ${d} ${unit}，放了 ${days} 天後共有 ${last} ${unit}。第 ${middle} 天放完後有幾${unit}？`, answer, unit, {
-        solution: [`原來有 ${last} － ${d} × ${days} ＝ ${a} ${unit}。`, `第 ${middle} 天放完後有 ${a} ＋ ${d} × ${middle} ＝ ${answer} ${unit}。`],
+        solution: [`${days} 天放入 ${d} × ${days} ＝ ${d * days} ${unit}，原來有 ${last} － ${d * days} ＝ ${a} ${unit}。`, `前 ${middle} 天放入 ${d} × ${middle} ＝ ${d * middle} ${unit}，第 ${middle} 天放完後有 ${a} ＋ ${d * middle} ＝ ${answer} ${unit}。`],
         mistake: '求出原來的數量後，忘了加上前幾天放入的數量。',
         work: 'large'
       }));
@@ -1238,9 +1239,9 @@ const dPattern = (() => {
     q('d-pattern-r3', '比較兩種延伸規律的做法', rng => {
       const a = rng.int(20, 120), d = rng.int(3, 15), n = rng.int(5, 8);
       const result = a + (n - 1) * d;
-      const names = rng.sample(KIDS, 2);
-      const options = [names[0], names[1]];
-      return only(choiceItem(`一列數的第 1 個數是 ${a}，之後每次加 ${d}。要求第 ${n} 個數。\n${names[0]}：用 ${a} ＋ ${d} × ${n - 1}。\n${names[1]}：用 ${a} ＋ ${d} × ${n}。\n誰的做法正確？圈起來，再說明理由。`, options, [0], {
+      const names = rng.sample(KIDS, 2), options = rng.shuffle(names);
+      const lines = {[names[0]]: `先算 ${d} × ${n - 1}，再加 ${a}`, [names[1]]: `先算 ${d} × ${n}，再加 ${a}`};
+      return only(choiceItem(`一列數的第 1 個數是 ${a}，之後每次加 ${d}。要求第 ${n} 個數。\n${options.map(name => `${name}：${lines[name]}。`).join('\n')}\n誰的做法正確？圈起來，再說明理由。`, options, [options.indexOf(names[0])], {
         explain: true,
         solution: [`從第 1 個數到第 ${n} 個數，只增加 ${n - 1} 次。`, `${names[0]}的做法正確，第 ${n} 個數是 ${result}。`],
         mistake: '把第幾個數直接當成增加的次數。',

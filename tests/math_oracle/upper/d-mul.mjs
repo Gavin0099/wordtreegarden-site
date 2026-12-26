@@ -141,6 +141,9 @@ function solveItem(block, item) {
       return numberAnswer(BigInt(m[1].replace(/,/g, "")) * BigInt(m[2].replace(/,/g, "")) - BigInt(m[3].replace(/,/g, "")));
     }
 
+    m = prompt.match(/有\s*(\d+)\s*盒[^，]*，每盒\s*(\d+)[^。]*散裝的。[^。]*共有\s*(\d+)[^。]*。散裝的有幾/);
+    if (m) return numberAnswer(BigInt(m[3]) - BigInt(m[1]) * BigInt(m[2]));
+
     m = text.match(/每盒\s*([\d,]+)[^，,。]*[，,]\s*另有\s*([\d,]+)[^。]*散裝[^。]*。[^。]*共有\s*([\d,]+)/);
     if (m && /幾盒/.test(prompt)) {
       const each = BigInt(m[1].replace(/,/g, ""));
@@ -187,6 +190,11 @@ function solveItem(block, item) {
     const quote = prompt.match(/[「“]([^」”]+)[」”]/);
     if (quote && /說得對嗎/.test(prompt)) {
       const claim = quote[1];
+      const split = claim.match(/算\s*(\d+)\s*×\s*(\d+)\s*時，可以先算\s*(\d+)\s*×\s*(\d+)\s*和\s*(\d+)\s*×\s*(\d+)，再把兩個結果加起來/);
+      if (split) {
+        const [a, b, c, d, e, g] = split.slice(1).map(Number), stated = claim.match(/答案是\s*(\d+)/);
+        const ok = a * b === c * d + e * g && (!stated || Number(stated[1]) === a * b), index = response.options.indexOf(ok ? '對' : '不對'); return index < 0 ? null : {kind: 'choice', indexes: [index]};
+      }
       const parts = claim.split(/可以算成|等於|＝|=/);
       if (parts.length >= 2) {
         const leftMatch = parts[0].match(/[\d,]+\s*[×*＋+\-－]\s*[\d,]+/);

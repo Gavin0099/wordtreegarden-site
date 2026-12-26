@@ -57,7 +57,7 @@ const figure = [
   q('a-figure-d1', '比較積木作品的數量', rng => { const b = builds(rng, 3, 3, 9), ns = b.map(x => x.n), k = best(ns, true), s = best(ns, false); return group('三個人用一樣大的積木堆出作品。', {type: 'cubes', items: label(b.map(x => ({cells: x.cells})))}, [
       choiceItem('哪一個作品用的積木最多？圈起來。', letters(3), [k], {solution: [`甲 ${ns[0]} 個，乙 ${ns[1]} 個，丙 ${ns[2]} 個。`], mistake: '選了最高的作品，沒有數一數。'}),
       numberItem(`${LABELS[k]}比${LABELS[s]}多用幾個積木？`, ns[k] - ns[s], '個', {equation: true, solution: [`${ns[k]} － ${ns[s]} ＝ ${ns[k] - ns[s]}`], mistake: '數錯其中一個作品。', work: 'small'})]); }),
-  q('a-figure-d2', '從拼圖中比較形狀的數量', rng => { const s = until(() => scene(rng), v => v.count('triangle') !== v.count('circle')), t = s.count('triangle'), c = s.count('circle'), sq = s.count('square'); return group('用形狀拼出一間房子和風景。', s.figure, [
+  q('a-figure-d2', '從拼圖中比較形狀的數量', rng => { const more = rng.pick([true, false]), s = until(() => scene(rng), v => v.count('triangle') !== v.count('circle') && v.count('triangle') > v.count('circle') === more), t = s.count('triangle'), c = s.count('circle'), sq = s.count('square'); return group('用形狀拼出一間房子和風景。', s.figure, [
       choiceItem('三角形和圓形，哪一種比較多？圈起來。', ['三角形', '圓形'], [t > c ? 0 : 1], {solution: [`三角形 ${t} 個，圓形 ${c} 個。`], mistake: '忘了屋頂也是三角形。', work: 'small'}),
       numberItem('圖中大大小小的正方形，一共有幾個？', sq, '個', {solution: [`房子的牆是 1 個大正方形，窗戶有 ${sq - 1} 個，共 ${sq} 個。`], mistake: '只數窗戶，忘了牆也是正方形。'})]); }),
   q('a-figure-r1', '數出被擋住的積木', rng => { const b = until(() => heap(rng, rng.int(2, 3), 2, 6, 14), v => true); return pictured({type: 'cubes', items: [{cells: b.cells}]}, numberItem('積木沒有懸空，上面的積木下面一定有積木。後面沒有藏別的積木。圖中一共用了幾個積木？', b.n, '個', {solution: ['先數下面一層，再數上面一層，被擋住的也要算。', `一共 ${b.n} 個。`], mistake: '只數看得到的積木。', work: 'small'})); }),

@@ -241,20 +241,20 @@ const dMul = (() => {
       const right = rng.pick([true, false]), tens = Math.floor(b / 10), ones = b % 10;
       const wrong = a * (tens + ones);
       const text = right
-        ? `${a} × ${b} 可以算成 ${a} × ${ones} ＋ ${a} × ${tens * 10}。`
-        : `${a} × ${b} 可以算成 ${a} × ${ones} ＋ ${a} × ${tens}，答案是 ${wrong}。`;
+        ? `算 ${a} × ${b} 時，可以先算 ${a} × ${ones} 和 ${a} × ${tens * 10}，再把兩個結果加起來。`
+        : `算 ${a} × ${b} 時，可以先算 ${a} × ${ones} 和 ${a} × ${tens}，再把兩個結果加起來，答案是 ${wrong}。`;
       return only(claim(rng.pick(KIDS), text, right,
-        [`${b} 的十位表示 ${tens * 10}。`, `${a} × ${ones} ＋ ${a} × ${tens * 10} ＝ ${a * b}。`, right ? '所以說得對。' : '所以說得不對，十位要算成幾個十。'],
+        [`${b} 的十位表示 ${tens * 10}。`, `${a} × ${ones} ＝ ${a * ones}，${a} × ${tens * 10} ＝ ${a * tens * 10}。`, `${a * ones} ＋ ${a * tens * 10} ＝ ${a * b}。`, right ? '所以說得對。' : '所以說得不對，十位要算成幾個十。'],
         '把十位的數字當成個位來乘。'));
     }),
-    q('d-mul-r2', '從總數扣除零散數量後倒推盒數', rng => {
+    q('d-mul-r2', '從總數倒推零散的數量', rng => {
       const a = rng.int(12, 35), b = rng.int(12, 35), extra = rng.int(2, 9);
       const [thing, unit] = rng.pick([['鉛筆', '枝'], ['貼紙', '張'], ['色紙', '張'], ['彈珠', '顆']]);
       const total = a * b + extra;
-      return only(wordItem(`${rng.pick(KIDS)}有幾盒${thing}，每盒 ${a} ${unit}，另有 ${extra} ${unit}散裝的。盒裝和散裝合起來共有 ${total} ${unit}。有幾盒${thing}？`, b, '盒', {
+      return only(wordItem(`${rng.pick(KIDS)}有 ${b} 盒${thing}，每盒 ${a} ${unit}，還有一些散裝的。盒裝和散裝合起來共有 ${total} ${unit}。散裝的有幾${unit}？`, extra, unit, {
         rubric: twoSteps,
-        solution: [`盒裝的有 ${total} － ${extra} ＝ ${a * b} ${unit}。`, `${a * b} ÷ ${a} ＝ ${b} 盒。`],
-        mistake: '沒有先扣除散裝的數量，就用總數除以每盒的數量。'
+        solution: [`盒裝的有 ${a} × ${b} ＝ ${a * b} ${unit}。`, `散裝的有 ${total} － ${a * b} ＝ ${extra} ${unit}。`],
+        mistake: '用總數減去一盒的數量，忘了先算全部盒裝的數量。'
       }));
     }),
     q('d-mul-r3', '比較兩種排列並說明理由', rng => {
@@ -390,8 +390,8 @@ const dDiv = (() => {
       const shownC = right ? c : c - 1, shownR = right ? r : r + b;
       return only(claim(rng.pick(KIDS), `${a} ÷ ${b} 的商是 ${shownC}，餘數是 ${shownR}。`, right,
         right
-          ? [`${b} × ${c} ＋ ${r} ＝ ${a}，而且 ${r} 比 ${b} 小，所以說得對。`]
-          : [`雖然 ${b} × ${shownC} ＋ ${shownR} ＝ ${a}，但是餘數 ${shownR} 不比 ${b} 小。`, `還可以再分一組，商是 ${c}，餘數是 ${r}。`],
+          ? [`${b} × ${c} ＝ ${b * c}，${b * c} ＋ ${r} ＝ ${a}。`, `而且 ${r} 比 ${b} 小，所以說得對。`]
+          : [`雖然 ${b} × ${shownC} ＝ ${b * shownC}，${b * shownC} ＋ ${shownR} ＝ ${a}，但是餘數 ${shownR} 不比 ${b} 小。`, `還可以再分一組，商是 ${c}，餘數是 ${r}。`],
         right ? '沒有檢查乘回去的結果，就認為說法不對。' : '只檢查乘回去是否等於被除數，沒有檢查餘數。'));
     }),
     q('d-div-r2', '從分裝結果倒推原有數量', rng => {
@@ -704,14 +704,15 @@ const dMix = (() => {
     }),
 
     q('d-mix-r3', '比較兩個材料準備方案', rng => {
+      const more = rng.pick([true, false]);
       const {a, b, c, d} = until(
         () => ({
           a: rng.int(12, 30),
-          b: rng.int(3, 12),
-          c: rng.int(3, 8),
-          d: rng.int(2, 18)
+          b: rng.int(3, 8),
+          c: rng.int(3, 6),
+          d: rng.int(10, 40)
         }),
-        v => v.d !== v.b && v.a * v.c + v.d !== (v.a + v.b) * v.c
+        v => v.d !== v.b && v.d !== v.b * v.c && (v.b * v.c > v.d) === more
       );
       const first = (a + b) * c, second = a * c + d;
       const options = ['甲方案', '乙方案', '一樣多'];

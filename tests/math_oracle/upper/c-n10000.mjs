@@ -145,6 +145,10 @@ export function solve(block) {
     }
     if ((m = p.match(/比前一張多\s*([\d,]+).*?拿到\s*([\d,]+)\s*號，接著發出/))) return number(num(m[1]) + num(m[2]));
     if ((m = p.match(/第一箱有\s*([\d,]+).*?第二箱有\s*([\d,]+).*?第三箱有\s*([\d,]+).*?第一箱和第二箱合起來/))) return number(num(m[1]) + num(m[2]));
+    if (f?.type === 'table' && (m = p.match(/比\s*(\d+)\s*人多，又比\s*(\d+)\s*人少的入口有幾個/))) {
+      const counts = f.rows.map(row => num(String(row[1]).replace(/\s*人$/, '')));
+      return number(counts.filter(n => n > num(m[1]) && n < num(m[2])).length);
+    }
     if (f?.type === 'numberline' && (m = p.match(/數線上(.+?)指的是多少/))) {
       const marks = (f.marks || []).filter(x => String(x.text) === m[1]);
       const labels = (f.labels || []).map(x => ({ at: Number(x.at), value: num(x.text) })).filter(x => Number.isFinite(x.at) && Number.isFinite(x.value));
