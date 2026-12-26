@@ -34,6 +34,7 @@ jobs:
           REPO: ${{ github.repository }}
           REVIEWED_SHA: ${{ vars.GROWTH_REVIEWED_PUBLIC_SHA }}
           OPT_IN: ${{ vars.GROWTH_RECEIPT_OPT_IN }}
+          PRIVATE_SUMMARY_OPT_IN: ${{ vars.GROWTH_PRIVATE_SUMMARY_OPT_IN }}
           MODE: ${{ inputs.mode || (github.event_name == 'schedule' && 'live') || 'offline' }}
           EVENT_NAME: ${{ github.event_name }}
           REF_NAME: ${{ github.ref }}
@@ -47,7 +48,7 @@ jobs:
           THREADS_USER_ID: ${{ secrets.THREADS_USER_ID }}
           THREADS_KEYWORD_SEARCH_ENABLED: ${{ vars.THREADS_KEYWORD_SEARCH_ENABLED }}
           GA4_PROPERTY_ID: ${{ secrets.GA4_PROPERTY_ID }}
-          # Provision GOOGLE_APPLICATION_CREDENTIALS via a separately reviewed private setup.
+          GA4_SERVICE_ACCOUNT_JSON: ${{ secrets.GA4_SERVICE_ACCOUNT_JSON }}
         run: |
           set -euo pipefail
           python3 - <<'PY'
@@ -107,9 +108,18 @@ jobs:
                   fixture = pathlib.Path(env['RUNNER_TEMP']) / 'growth-synthetic.json'
                   fixture.write_text(json.dumps({'facebook': {'followers': 10}, 'threads': {'posts_7d': 1}, 'ga4': {'tool_generate_7d': 2}}), encoding='utf-8')
                   args += ['--fixture', str(fixture)]
+              elif env.get('PRIVATE_SUMMARY_OPT_IN') == 'true':
+                  args += ['--include-private-summary']
               args += quota_args
               child_env = dict(env)
               child_env.pop('GH_TOKEN', None)
+              ga4_json = child_env.pop('GA4_SERVICE_ACCOUNT_JSON', '')
+              if mode == 'live' and ga4_json.strip() and child_env.get('GA4_PROPERTY_ID', '').strip():
+                  sa_path = pathlib.Path(env['RUNNER_TEMP']) / 'ga4-sa.json'
+                  sa_path.write_text(ga4_json, encoding='utf-8')
+                  os.chmod(sa_path, 0o600)
+                  child_env['GOOGLE_APPLICATION_CREDENTIALS'] = str(sa_path)
+                  cmd([sys.executable, '-m', 'pip', 'install', '--quiet', '--disable-pip-version-check', 'google-analytics-data'])
               run = subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=child_env)
               if run.returncode == 3:
                   print('Run status: WAIT_OWNER_QUOTA', file=sys.stderr)
