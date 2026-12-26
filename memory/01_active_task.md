@@ -8,4 +8,4 @@
 
 - Update this file when task state changes.
 
-- CHINESE-300 首輪草稿 PR 待審；main 含數學與短文，尚未部署 <!-- memory_record_projection:active-task-summary:6706ef741dd9298bc2f0a496f271d70451cb7256bf3b93184fcaebc1ba486ce2 -->
+- main 0bb8b1ab 已部署正式站並實測；成語候選等老師審閱，未公開 <!-- memory_record_projection:active-task-summary:17814ec9d4afa0b187b4a741f7d69793224c496dbf7cf16c03f10f4a9e4c1754 -->
