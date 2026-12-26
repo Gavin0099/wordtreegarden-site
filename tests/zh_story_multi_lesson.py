@@ -17,7 +17,7 @@ threading.Thread(target=server.serve_forever, daemon=True).start()
 base = f'http://127.0.0.1:{server.server_port}'
 # Synthetic lessons: the characters come from this site's own stories, not from a textbook list.
 lessons = [dict(publisher='康軒', academicYear=115, grade=2, semester=1, number=n, writing=w, recognition='')
-           for n, w in ((1, '故事開'), (5, '假南鄉識划'), (7, '胖街'), (99, '鑫'))]
+           for n, w in ((1, '故事家'), (5, '假南鄉識划'), (7, '胖街'), (99, '鑫'))]
 characters = ''.join(chr(c) for c in range(0x4e00, 0x4e00 + 130))
 
 
@@ -65,7 +65,7 @@ try:
         page.locator('[data-exam-mode=context]').click()
         expect(page.locator('#ctx-source')).to_contain_text('第 7 課')
         page.locator('#ctx-generate').click()
-        expect(page.locator('.ctx-header')).to_contain_text('第 7 課　聰明的小裁縫師')
+        expect(page.locator('.ctx-header')).to_contain_text('第 7 課　衣服破了')
         single = page.locator('.ctx-body').inner_text()
         pages = pdf_pages(page, tmp, 'single.pdf')
         assert len(pages) == 1 and '第7課' in pages[0], pages
@@ -109,7 +109,7 @@ try:
         page.locator('#ctx-confirm-partial').click()
         expect(page.locator('.ctx-page')).to_have_count(2)
         choose(7)
-        expect(page.locator('#ctx-title')).to_have_value('聰明的小裁縫師')
+        expect(page.locator('#ctx-title')).to_have_value('衣服破了')
         expect(page.locator('#ctx-article')).to_have_js_property('readOnly', False)
         print('STORY LESSONS PASS', flush=True)
 
