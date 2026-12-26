@@ -40,9 +40,20 @@ class Connectors(unittest.TestCase):
     def test_threads_missing(self): self.assertEqual(c.fetch_threads_daily('2026-12-25',env={})['status'],'WAIT_OWNER_AUTH')
     def test_ga_missing(self): self.assertEqual(c.fetch_ga4_daily('2026-12-25',env={})['status'],'WAIT_OWNER_CREDENTIALS')
     def test_fb_success(self):
-        rows=iter([{'followers_count':5},{'data':[{'id':'1_2','shares':{'count':1},'reactions':{'summary':{'total_count':2}},'comments':{'summary':{'total_count':3}}}]}, {'data':[{'name':'post_clicks','values':[{'value':4}]},{'name':'post_media_view','values':[{'value':8}]}]}])
+        urls = []
+        rows=iter([{'followers_count':5},{'data':[{'id':'1_2'}]}, {'data':[{'name':'post_clicks','values':[{'value':4}]},{'name':'post_media_view','values':[{'value':8}]},{'name':'post_reactions_by_type_total','values':[{'value':{'like':2,'love':4}}]}]}])
+        def get(u, headers, timeout):
+            urls.append(u); return next(rows)
+        r=c.fetch_facebook_daily('2026-12-25',get,{'FB_ACCESS_TOKEN':'a','FB_PAGE_ID':'1'})
+        self.assertEqual(r['status'],'OK'); self.assertEqual(r['engagement_7d'],6); self.assertEqual(r['clicks_7d'],4); self.assertEqual(r['views_7d'],8)
+        self.assertNotIn('reactions.summary', urls[1]); self.assertNotIn('comments.summary', urls[1])
+    def test_fb_reactions_empty_and_invalid(self):
+        rows=iter([{'followers_count':5},{'data':[{'id':'1_2'}]}, {'data':[{'name':'post_clicks','values':[{'value':1}]},{'name':'post_media_view','values':[{'value':2}]},{'name':'post_reactions_by_type_total','values':[{'value':{}}]}]}])
         r=c.fetch_facebook_daily('2026-12-25',lambda u, headers, timeout:next(rows),{'FB_ACCESS_TOKEN':'a','FB_PAGE_ID':'1'})
-        self.assertEqual(r['engagement_7d'],6); self.assertEqual(r['clicks_7d'],4); self.assertEqual(r['views_7d'],8)
+        self.assertEqual(r['engagement_7d'],0)
+        rows=iter([{'followers_count':5},{'data':[{'id':'1_2'}]}, {'data':[{'name':'post_clicks','values':[{'value':1}]},{'name':'post_media_view','values':[{'value':2}]},{'name':'post_reactions_by_type_total','values':[{'value':{'like':'bad'}}]}]}])
+        r=c.fetch_facebook_daily('2026-12-25',lambda u, headers, timeout:next(rows),{'FB_ACCESS_TOKEN':'a','FB_PAGE_ID':'1'})
+        self.assertIsNone(r['engagement_7d'])
     def test_fb_auth(self):
         def get(url, headers, timeout): raise HTTPError(url,403,'secret',{},None)
         self.assertEqual(c.fetch_facebook_daily('2026-12-25',get,{'FB_ACCESS_TOKEN':'a','FB_PAGE_ID':'1'})['status'],'AUTH_ERROR')
