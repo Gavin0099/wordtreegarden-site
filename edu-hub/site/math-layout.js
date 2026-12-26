@@ -106,12 +106,12 @@ function studentItem(item, part) {
     el('div', 'math-item-body', el('p', 'math-prompt', part ? `（${part}）` : '', ...item.prompt.split(/(□)/).flatMap(text => text === '□' ? [el('span', 'math-unknown', text)] : rich(text)), el('span', 'math-points', `（${item.points} 分）`)), figure(item.figure), ...response(item)));
 }
 
-function answerText({answer, response: r}) {
+export function answerText({answer, response: r}) {
   if (answer.kind === 'choice') return answer.indexes.map(i => r.options[i]).join('、');
   if (answer.kind === 'order') return answer.values.join('、');
   if (answer.kind === 'compare') return `${r.left} ${SIGNS[answer.value]} ${r.right}`;
   if (answer.kind === 'coinsum') return `例如 ${answer.example.map(c => `${c} 元`).join('、')}（合起來 ${answer.target} 元）`;
-  if (answer.kind === 'numbers' && (r.labels || r.op)) return ['商', '餘數'].map((name, i) => `${name} ${answer.values[i]}${r.units?.[i] ? ` ${r.units[i]}` : ''}`).join('，');
+  if (answer.kind === 'numbers' && (r.labels || r.op)) return (r.labels ?? ['商', '餘數']).map((name, i) => `${name} ${answer.values[i]}${r.units?.[i] ? ` ${r.units[i]}` : ''}`).join('，');
   if (answer.kind === 'numbers') return answer.values.map((v, i) => `${v} ${r.units[i]}`).join(' ');
   if (answer.kind === 'fraction') return `[${answer.whole ? `${answer.whole} ` : ''}${answer.numerator}/${answer.denominator}]${r.unit ? ` ${r.unit}` : ''}`;
   if (answer.kind === 'draw') return answer.example;

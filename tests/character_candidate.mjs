@@ -1,4 +1,4 @@
-// The nine character questions keep their contract, have an independent review of exactly this text, and stay unpublished.
+// The thirty character questions keep their contract, have an independent review of exactly this text, and stay unpublished.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -24,8 +24,12 @@ function reviewProblems(bank, {bankHash, questions}) {
   return out;
 }
 
-test('nine questions: each band has one radical, one component and one word choice', () => {
-  for (const band of ['low', 'middle', 'high']) assert.deepEqual(BANK.filter(e => e.gradeBand === band).map(e => e.type), ['radical', 'component', 'choose']);
+test('thirty questions: each band has four radicals, three components and three word choices', () => {
+  for (const band of ['low', 'middle', 'high']) {
+    const types = BANK.filter(e => e.gradeBand === band).map(e => e.type);
+    assert.deepEqual(['radical', 'component', 'choose'].map(t => types.filter(x => x === t).length), [4, 3, 3], band);
+  }
+  assert.equal(new Set(BANK.map(e => e.focus)).size, BANK.length);
   assert.deepEqual(validateCharacters(BANK), []);
   assert.deepEqual(reviewProblems(BANK, register), []);
 });
@@ -34,15 +38,18 @@ test('a paper repeats exactly and the child sees no answer', () => {
   for (const band of ['low', 'middle', 'high']) {
     const paper = characterPaper(BANK, VERSION, band), view = characterStudentView(paper);
     assert.deepEqual(paper, characterPaper(BANK, VERSION, band));
-    assert.equal(new Set(paper.items.map(i => i.answer)).size, 3);
-    for (const [i, e] of BANK.filter(e => e.gradeBand === band).entries()) assert.equal(paper.items[i].options[paper.items[i].answer], e.options[e.answer]);
-    assert.ok(!/answer|explanation|chr-/.test(JSON.stringify(view)));
+    const places = paper.items.map(i => i.answer).join('');
+    assert.ok([0, 1, 2].every(k => places.split(k).length - 1 >= 3), places); assert.ok(!/^(\d{3})\1/.test(places), 'a pattern a child could follow');
+    for (const item of paper.items) { const e = BANK.find(x => x.id === item.id); assert.equal(item.options[item.answer], e.options[e.answer]); }
+    // The right choice is not always the longest or the shortest one.
+    assert.ok(paper.items.every(i => new Set(i.options.map(o => o.length)).size === 1));
+    assert.ok(!/answer|explanation|distractor|chr-/.test(JSON.stringify(view)));
   }
   assert.throws(() => characterPaper(BANK, VERSION, 'all'), /BAD_BAND/);
 });
 
 test('broken questions and stale reviews are refused', () => {
-  const refuses = (change, pattern) => { const bank = structuredClone(BANK); change(bank); assert.ok(validateCharacters(bank).some(p => pattern.test(p)), String(pattern)); };
+  const refuses = (change, pattern) => { const bank = structuredClone(['chr-l1', 'chr-l2', 'chr-l3', 'chr-m1', 'chr-m2', 'chr-m3'].map(id => BANK.find(e => e.id === id))); change(bank); assert.ok(validateCharacters(bank).some(p => pattern.test(p)), String(pattern)); };
   refuses(b => { b[0].options = ['口部', '足部', '手部']; }, /radical differs/);
   refuses(b => { b[3].options[0] = '相部'; }, /radical differs/);
   refuses(b => { b[4].options[1] = b[4].options[0]; }, /three different/);
@@ -52,6 +59,8 @@ test('broken questions and stale reviews are refused', () => {
   refuses(b => { b[5].prompt = '沒有空格。'; }, /one gap/);
   refuses(b => { b[5].checks.pop(); }, /not looked up/);
   refuses(b => { delete b[3].checks; }, /check missing/);
+  refuses(b => { delete b[3].checks[0].url; }, /check missing/);
+  refuses(b => { b[3].distractors.pop(); }, /no reason/);
   refuses(b => { delete b[3].sourceRef; }, /no source/);
   refuses(b => { b[3].explanation = ''; }, /missing text/);
   refuses(b => { b[3].curriculumRefs = []; }, /curriculum/);

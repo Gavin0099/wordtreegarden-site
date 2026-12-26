@@ -1,18 +1,8 @@
 // 五、六年級離線候選（Issue #152 R3-S04）：不在正式題庫、不會發布，未經教師審閱。說明見 docs/math-300/G56-CANDIDATES.md。
-import {template, only, pictured, numberItem, wordItem, numbersItem, choiceItem, fracItem, F, KIDS, steps, twoSteps, until, sum} from '../../edu-hub/site/math-kit.js';
-
-const q = (id, kind, codes, evidence, build) => template(id, id.slice(0, id.lastIndexOf('-')), kind, evidence, build, codes);
-const gcd = (a, b) => b ? gcd(b, a % b) : a;
-const lcm = (a, b) => a / gcd(a, b) * b;
-const claim = (who, text, right, solution, mistake) => choiceItem(`${who}說：「${text}」說得對嗎？圈起來，再寫出理由。`, ['對', '不對'], [right ? 0 : 1], {explain: true, solution, mistake, work: 'small'});
-const share = (a, b) => a % b ? F(a, b) : a / b;
-const EQUAL = '通分、約分或寫成帶分數，只要一樣大都算對。';
-// Two proper fractions in lowest terms with different denominators and a common denominator up to 60.
-const unlike = (rng, ok = () => true) => until(() => {
-  const [b, d] = [rng.int(2, 12), rng.int(2, 12)];
-  return {a: rng.int(1, b - 1), b, c: rng.int(1, d - 1), d, m: lcm(b, d)};
-}, x => x.b !== x.d && x.m <= 60 && gcd(x.a, x.b) === 1 && gcd(x.c, x.d) === 1 && ok(x, x.a * x.m / x.b, x.c * x.m / x.d));
-const top = (x, whole = 0) => (whole * x.b + x.a) * x.m / x.b;
+import {TEMPLATES as five} from './math-g56-five.mjs';
+import {TEMPLATES as six} from './math-g56-six.mjs';
+import {FIGURES as shapes} from './math-g56-figures.mjs';
+import {q, gcd, claim, share, unlike, top, EQUAL, only, pictured, numberItem, wordItem, numbersItem, fracItem, F, KIDS, steps, twoSteps, until, sum} from './math-g56-kit.mjs';
 
 const fractions = [
   q('e-fracunlike-b1', 'basic', ['N-5-4'], '異分母分數相加並進位', rng => {
@@ -106,7 +96,7 @@ const speeds = [
   }),
   q('f-speed-r1', 'reason', ['N-6-7'], '平均速度不是兩個速度的平均', rng => {
     // The same distance both ways, so the average speed is never the middle of the two speeds.
-    const [v, w, d, mean] = rng.pick([[60, 40, 120, 48], [60, 30, 60, 40], [80, 48, 240, 60], [30, 20, 60, 24], [70, 30, 210, 42], [40, 60, 120, 48], [30, 60, 60, 40], [48, 80, 240, 60], [20, 30, 60, 24], [40, 24, 120, 30], [72, 36, 72, 48], [84, 60, 420, 70]]), middle = (v + w) / 2, right = rng.int(0, 2) === 0;
+    const [v, w, d, mean] = rng.pick([[60, 40, 120, 48], [60, 30, 60, 40], [80, 48, 240, 60], [30, 20, 60, 24], [70, 30, 210, 42], [40, 60, 120, 48], [30, 60, 60, 40], [48, 80, 240, 60], [20, 30, 60, 24], [40, 24, 120, 30], [72, 36, 72, 48], [84, 60, 420, 70]]), middle = (v + w) / 2, right = rng.int(0, 1) === 0;
     const says = right ? mean : middle;
     return only(claim(rng.pick(KIDS), `甲、乙兩地相距 ${d} 公里。汽車去的時候每小時 ${v} 公里，回來每小時 ${w} 公里，來回的平均速度是每小時 ${says} 公里。`, right,
       [`去要 ${d} ÷ ${v} ＝ ${share(d, v)} 小時，回來要 ${d} ÷ ${w} ＝ ${share(d, w)} 小時。`, `來回共 ${d * 2} 公里，共 ${2 * d / mean} 小時。`, `平均速度是 ${d * 2} ÷ ${2 * d / mean} ＝ ${mean}。`], '把兩個速度相加再除以 2。'));
@@ -137,9 +127,10 @@ const pies = [
   }),
 ];
 
-export const TEMPLATES = [...fractions, ...ratios, ...areas, ...proportions, ...speeds, ...pies];
+export const TEMPLATES = [...fractions, ...ratios, ...areas, ...proportions, ...speeds, ...pies, ...five, ...six];
 
 export const FIGURES = {
+  ...shapes,
   // points: the corners in centimetres; the dashed height runs from the top corner down to `foot` on the base line.
   areafigure({points, foot, height, hide, labels}, {svg}) {
     const xs = points.map(p => p[0]), left = Math.min(...xs, foot), wide = Math.max(...xs, foot) - left, k = Math.min(56 / wide, 38 / height, 7);
