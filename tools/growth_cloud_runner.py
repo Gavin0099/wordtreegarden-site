@@ -91,6 +91,11 @@ def main(argv=None):
                 brief.atomic_write(out / name, content)
                 evidence[ext] = {'filename': name, 'sha256': hashlib.sha256(content.encode('utf-8')).hexdigest()}
             statuses = {k: providers[k]['status'] for k in SOURCES}
+            diagnostics = {}
+            for k in SOURCES:
+                entry = {f: providers[k][f] for f in ('http_status', 'meta_error_code') if type(providers[k].get(f)) is int}
+                if entry:
+                    diagnostics[k] = entry
             if a.mode == 'live':
                 if statuses['facebook'] == 'OK' and providers['facebook'].get('insights_status') not in (None, 'OK'):
                     statuses['facebook'] = 'PARTIAL'
@@ -100,6 +105,7 @@ def main(argv=None):
             status = 'OK' if successes == 3 else 'PARTIAL' if successes or 'PARTIAL' in statuses.values() else 'BLOCKED'
         else:
             statuses = dict.fromkeys(SOURCES, 'WAIT_OWNER_QUOTA')
+            diagnostics = {}
             status = 'WAIT_OWNER_QUOTA'
         elapsed = max(0, time.monotonic() - started)
         minutes = max(1, math.ceil(elapsed / 60))
@@ -108,6 +114,8 @@ def main(argv=None):
                    'duration_seconds':round(elapsed, 3), 'billed_minutes_estimate':minutes,
                    'cost_usd_estimate':round(minutes * .006, 4), 'quota_verified':a.quota_verified,
                    'dedup_skipped':False, 'publish_performed':False, 'write_api_called':False}
+        if diagnostics:
+            receipt['sources_diagnostics'] = diagnostics
         if not quota_ok:
             receipt['message'] = QUOTA_MESSAGE
         receipt = brief.scrub_value(receipt, _secret_values())

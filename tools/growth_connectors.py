@@ -27,36 +27,60 @@ class _NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
 
+USER_AGENT = 'WordtreeGarden-Growth-ReadOnly/1.0'
+
+def _clean_env(env, key):
+    return re.sub(r'[\x00-\x1f\x7f\ufeff]', '', env.get(key) or '').strip()
+
 def _request(url, http_get):
+    headers = {'Accept': 'application/json', 'User-Agent': USER_AGENT}
     if http_get:
-        result = http_get(url, {'Accept': 'application/json'}, 20)
+        result = http_get(url, headers, 20)
         if isinstance(result, dict): return result
         return json.loads(result.read().decode('utf-8'))
-    with build_opener(_NoRedirect()).open(Request(url, headers={'Accept': 'application/json'}, method='GET'), timeout=20) as response:
+    with build_opener(_NoRedirect()).open(Request(url, headers=headers, method='GET'), timeout=20) as response:
         return json.load(response)
 
 META_AUTH_CODES = (190, 102, 10, 200)
 
-def _is_meta_auth_error(data):
+def _meta_error_code(data):
     error = data.get('error') if isinstance(data, dict) else None
-    return isinstance(error, dict) and error.get('code') in META_AUTH_CODES
+    code = error.get('code') if isinstance(error, dict) else None
+    return code if type(code) is int and 0 <= code <= 10**6 else None
+
+def _is_meta_auth_error(data):
+    return _meta_error_code(data) in META_AUTH_CODES
 
 def _error(exc):
-    code = getattr(exc, 'code', None)
-    if isinstance(exc, HTTPError) and exc.fp is not None and code not in (401, 403):
+    raw_http = getattr(exc, 'code', None)
+    http_status = raw_http if type(raw_http) is int and 100 <= raw_http <= 599 else None
+    meta_code = getattr(exc, 'meta_error_code', None)
+    code = http_status
+    if isinstance(exc, HTTPError) and exc.fp is not None:
         try:
-            if _is_meta_auth_error(json.load(exc)):
+            body = json.load(exc)
+            parsed = _meta_error_code(body)
+            if parsed is not None:
+                meta_code = parsed
+            if code not in (401, 403) and _is_meta_auth_error(body):
                 code = 403
         except (OSError, ValueError, TypeError):
             pass
-    return {'status': 'AUTH_ERROR' if code in (401, 403) else 'API_ERROR'}
+    out = {'status': 'AUTH_ERROR' if code in (401, 403) else 'API_ERROR'}
+    if http_status is not None:
+        out['http_status'] = http_status
+    if type(meta_code) is int and 0 <= meta_code <= 10**6:
+        out['meta_error_code'] = meta_code
+    return out
 
 def _get(base, path, params, get):
     data = _request(base + path + '?' + urlencode(params), get)
     if not isinstance(data, dict): raise ValueError()
     if 'error' in data:
         if _is_meta_auth_error(data):
-            raise HTTPError('', 403, '', {}, None)
+            err = HTTPError('', 403, '', {}, None)
+            err.meta_error_code = _meta_error_code(data)
+            raise err
         raise ValueError()
     return data
 
@@ -66,8 +90,8 @@ def _window(day):
 
 def fetch_facebook_daily(date_str, http_get=None, env=None):
     env = os.environ if env is None else env
-    token = (env.get('FB_ACCESS_TOKEN') or env.get('META_ACCESS_TOKEN') or '').strip()
-    page = (env.get('FB_PAGE_ID') or '').strip()
+    token = _clean_env(env, 'FB_ACCESS_TOKEN') or _clean_env(env, 'META_ACCESS_TOKEN')
+    page = _clean_env(env, 'FB_PAGE_ID')
     if not token or not page: return {'status': 'WAIT_OWNER_CREDENTIALS'}
     try:
         end = date.fromisoformat(date_str)
@@ -85,6 +109,7 @@ def fetch_facebook_daily(date_str, http_get=None, env=None):
         totals = {'post_clicks': 0, 'post_media_view': 0}
         engagement = 0
         insight_status = 'OK'
+        insight_diag = {}
         for row in rows:
             post_id = row.get('id')
             if not isinstance(post_id, str) or not re.fullmatch(r'[0-9]+_[0-9]+', post_id):
@@ -100,16 +125,19 @@ def fetch_facebook_daily(date_str, http_get=None, env=None):
                     n = _count(values.get(metric))
                     totals[metric] = totals[metric] + n if totals[metric] is not None and n is not None else None
             except Exception as exc:
-                insight_status = _error(exc)['status']; totals = dict.fromkeys(totals); engagement = None; break
+                err = _error(exc)
+                insight_status = err['status']
+                insight_diag = {k: err[k] for k in ('http_status', 'meta_error_code') if k in err}
+                totals = dict.fromkeys(totals); engagement = None; break
         if not rows: totals = dict.fromkeys(totals)
         status = 'AUTH_ERROR' if insight_status == 'AUTH_ERROR' else 'OK'
-        return {'status': status, 'followers': _count(p.get('followers_count')), 'posts_7d': len(rows), 'engagement_7d': engagement, 'clicks_7d': totals['post_clicks'], 'views_7d': totals['post_media_view'], 'posts': post_metrics, 'insights_status': insight_status, 'insights_window': 'lifetime_for_posts_published_7d'}
+        return {'status': status, **insight_diag, 'followers': _count(p.get('followers_count')), 'posts_7d': len(rows), 'engagement_7d': engagement, 'clicks_7d': totals['post_clicks'], 'views_7d': totals['post_media_view'], 'posts': post_metrics, 'insights_status': insight_status, 'insights_window': 'lifetime_for_posts_published_7d'}
     except Exception as exc: return _error(exc)
 
 def fetch_threads_daily(date_str, http_get=None, env=None):
     env = os.environ if env is None else env
-    token = (env.get('THREADS_ACCESS_TOKEN') or '').strip()
-    uid = (env.get('THREADS_USER_ID') or '').strip()
+    token = _clean_env(env, 'THREADS_ACCESS_TOKEN')
+    uid = _clean_env(env, 'THREADS_USER_ID')
     if not token or not uid: return {'status': 'WAIT_OWNER_AUTH'}
     try:
         end = date.fromisoformat(date_str)
@@ -129,8 +157,9 @@ def fetch_threads_daily(date_str, http_get=None, env=None):
                 data = _get(base, 'keyword_search', dict(common, q=topic, search_type='TOP', fields='id', limit=100), http_get)
                 signals[topic] = len(data['data']) if isinstance(data.get('data'), list) and not data.get('paging', {}).get('next') else None
             except HTTPError as exc:
-                if _error(exc)['status'] == 'AUTH_ERROR':
-                    return {'status': 'AUTH_ERROR', 'posts_7d': len(posts['data']), 'topic_counts': signals}
+                err = _error(exc)
+                if err['status'] == 'AUTH_ERROR':
+                    return {**err, 'posts_7d': len(posts['data']), 'topic_counts': signals}
                 signals[topic] = None
             except Exception: signals[topic] = None
         return {'status': 'OK', 'posts_7d': len(posts['data']), 'topic_counts': signals}
@@ -168,8 +197,8 @@ def fetch_ga4_daily(date_str, env=None, fallback_json_path=None):
         if fallback_json_path:
             with open(fallback_json_path, encoding='utf-8') as f: data = json.load(f)
             return {'status': 'OK', 'data': sanitize_ga4(data), 'source': 'local_aggregate'}
-        credentials_path = (env.get('GOOGLE_APPLICATION_CREDENTIALS') or '').strip()
-        property_id = (env.get('GA4_PROPERTY_ID') or '').strip()
+        credentials_path = _clean_env(env, 'GOOGLE_APPLICATION_CREDENTIALS')
+        property_id = _clean_env(env, 'GA4_PROPERTY_ID')
         if not credentials_path or not property_id:
             return {'status': 'WAIT_OWNER_CREDENTIALS'}
         try:

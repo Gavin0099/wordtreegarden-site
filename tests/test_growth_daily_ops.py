@@ -58,8 +58,17 @@ class Connectors(unittest.TestCase):
         def get(url, headers, timeout): raise HTTPError(url,403,'secret',{},None)
         self.assertEqual(c.fetch_facebook_daily('2026-12-25',get,{'FB_ACCESS_TOKEN':'a','FB_PAGE_ID':'1'})['status'],'AUTH_ERROR')
     def test_fb_400_auth(self):
-        def get(url, headers, timeout): raise HTTPError(url,400,'secret',{},io.BytesIO(b'{"error":{"code":190}}'))
-        self.assertEqual(c.fetch_facebook_daily('2026-12-25',get,{'FB_ACCESS_TOKEN':'a','FB_PAGE_ID':'1'})['status'],'AUTH_ERROR')
+        def get(url, headers, timeout): raise HTTPError(url,400,'secret',{},io.BytesIO(b'{"error":{"code":190,"message":"secret"}}'))
+        r = c.fetch_facebook_daily('2026-12-25',get,{'FB_ACCESS_TOKEN':'a','FB_PAGE_ID':'1'})
+        self.assertEqual(r, {'status': 'AUTH_ERROR', 'http_status': 400, 'meta_error_code': 190})
+    def test_bom_and_user_agent_sent(self):
+        seen_headers = []
+        rows = iter([{'followers_count': 94}, {'data': []}])
+        def get(url, headers, timeout):
+            seen_headers.append(headers); return next(rows)
+        r = c.fetch_facebook_daily('2026-12-25', get, {'FB_ACCESS_TOKEN': '\ufefftok\x00\r\n', 'FB_PAGE_ID': '\ufeff1331407710053174\r\n'})
+        self.assertEqual(r['status'], 'OK')
+        self.assertEqual(seen_headers[0]['User-Agent'], c.USER_AGENT)
     def test_fb_no_error_leak(self):
         def get(url, headers, timeout): raise ValueError('secret')
         self.assertNotIn('secret',str(c.fetch_facebook_daily('2026-12-25',get,{'FB_ACCESS_TOKEN':'secret','FB_PAGE_ID':'1'})))
@@ -107,6 +116,8 @@ class Connectors(unittest.TestCase):
                 result = c.fetch_threads_daily('2026-12-25', get, {'THREADS_ACCESS_TOKEN': 'a', 'THREADS_USER_ID': '1'})
                 self.assertEqual(result['status'], 'AUTH_ERROR')
                 self.assertEqual(result['posts_7d'], 1)
+                self.assertEqual(result.get('http_status'), 403 if status == 200 else status)
+                self.assertEqual(result.get('meta_error_code'), code)
     def test_taipei_window(self):
         from urllib.parse import urlsplit, parse_qs
         calls = []
@@ -175,6 +186,8 @@ class Connectors(unittest.TestCase):
                 result = c.fetch_facebook_daily('2026-12-25', get, {'FB_ACCESS_TOKEN': 'a', 'FB_PAGE_ID': '1'})
                 self.assertEqual(result['status'], 'AUTH_ERROR')
                 self.assertEqual(result['insights_status'], 'AUTH_ERROR')
+                self.assertEqual(result.get('http_status'), 403 if status == 200 else status)
+                self.assertEqual(result.get('meta_error_code'), code)
                 self.assertEqual(result['followers'], 1)
                 self.assertIsNone(result['views_7d'])
     def test_ga_live_mock(self):
