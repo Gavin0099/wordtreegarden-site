@@ -8,4 +8,4 @@
 
 - Update this file when task state changes.
 
-- CH-G0：AGF 6cdb9e21 更新草稿 PR 待合併；CHINESE-300 首輪成語候選進行中 <!-- memory_record_projection:active-task-summary:072338e3d989b7729581472191f52ccc4c4c7e77a207f7389b1de5d937253188 -->
+- CHINESE-300 首輪草稿 PR 待審；main 含數學與短文，尚未部署 <!-- memory_record_projection:active-task-summary:6706ef741dd9298bc2f0a496f271d70451cb7256bf3b93184fcaebc1ba486ce2 -->

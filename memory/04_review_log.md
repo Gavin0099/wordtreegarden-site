@@ -542,3 +542,14 @@
 - Validation boundary: 兩篇重新盲審通過並重新校音；story_quality、ctx01_05、涵蓋率 194/3276、出卷列印與課次流程測試皆 exit 0
 - Next action: CI 通過後合併 PR 160，不部署；教師與孩子試讀尚未進行
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:6706ef741dd9298bc2f0a496f271d70451cb7256bf3b93184fcaebc1ba486ce2 -->
+### Canonical memory checkpoint — cli-20261226-141853
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `6706ef741dd9298bc2f0a496f271d70451cb7256bf3b93184fcaebc1ba486ce2`
+- Commit binding: `274b7c8` (bound)
+- Record: Issue 161 首輪：課綱 212 碼對照、60 則成語題庫（低中高各 20）、未公開的 A4 成語練習單候選、五類國語規格；PR 160 已合併到 main（e3d782b8），未部署
+- Validation boundary: idiom_engine 與 idiom_content 9/9；idiom_e2e Chrome 連續 12 次通過（12 份 PDF）；六輪獨立盲審，最後 P0/P1 為 0，另有 1 件讀音與辭典不同已註明；短文、數學、閱讀、英文、列印回歸通過
+- Next action: 等老師與孩子試用；WebKit 由 CI 檢查；owner 決定是否合併
+- PLAN reconciliation: `not_applicable`
