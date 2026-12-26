@@ -49,6 +49,7 @@ def main(argv=None):
         p.add_argument('--quota-verified', action='store_true')
         p.add_argument('--force-rerun', action='store_true')
         p.add_argument('--allow-in-repo', action='store_true')
+        p.add_argument('--include-private-summary', action='store_true')
         a = p.parse_args(argv)
         day = date.fromisoformat(a.date)
         if day.isoformat() != a.date or not re.fullmatch(r'[A-Za-z0-9_.-]{1,100}', a.run_id): raise ValueError()
@@ -116,6 +117,28 @@ def main(argv=None):
                    'dedup_skipped':False, 'publish_performed':False, 'write_api_called':False}
         if diagnostics:
             receipt['sources_diagnostics'] = diagnostics
+        if quota_ok and a.include_private_summary:
+            fb_p = providers.get('facebook', {})
+            th_p = providers.get('threads', {})
+            ga_d = providers.get('ga4', {}).get('data') or {}
+            def _sum_map(m):
+                if not isinstance(m, dict) or not m: return None
+                vals = [v for v in m.values() if type(v) is int and v >= 0]
+                return sum(vals) if len(vals) == len(m) else None
+            def _int_or_none(v):
+                return v if type(v) is int and 0 <= v <= 10**15 else None
+            receipt['private_aggregate_signals'] = {
+                'fb_followers': _int_or_none(fb_p.get('followers')),
+                'fb_posts_7d': _int_or_none(fb_p.get('posts_7d')),
+                'fb_engagement_7d': _int_or_none(fb_p.get('engagement_7d')),
+                'fb_clicks_7d': _int_or_none(fb_p.get('clicks_7d')),
+                'fb_views_7d': _int_or_none(fb_p.get('views_7d')),
+                'threads_posts_7d': _int_or_none(th_p.get('posts_7d')),
+                'ga4_tool_generate_yesterday': _int_or_none(ga_d.get('tool_generate_yesterday')),
+                'ga4_tool_generate_7d': _int_or_none(ga_d.get('tool_generate_7d')),
+                'ga4_views_yesterday_total': _sum_map(ga_d.get('views_yesterday')),
+                'ga4_views_7d_total': _sum_map(ga_d.get('views_7d')),
+            }
         if not quota_ok:
             receipt['message'] = QUOTA_MESSAGE
         receipt = brief.scrub_value(receipt, _secret_values())
