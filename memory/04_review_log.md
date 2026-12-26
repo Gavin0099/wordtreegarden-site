@@ -520,3 +520,14 @@
 - Validation boundary: math_property 370800 cases, math_content, math_exam_e2e Chrome all groups and Edge controls and phones, math_live_check --local PASS.
 - Next action: Teacher review, real phones and printer; owner decides merge and deploy.
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:c28526d8fc951d47e5dc67192d6f90fc798e0291bf6295bc572e89b26cdb2454 -->
+### Canonical memory checkpoint — cli-20261226-115303
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `c28526d8fc951d47e5dc67192d6f90fc798e0291bf6295bc572e89b26cdb2454`
+- Commit binding: `1dd9a33` (bound)
+- Record: 國語原創短文 194 篇盲審，179 篇修訂，全部多音字重標；新增審查紀錄與 CI 檢查（Issue 15）
+- Validation boundary: story_quality、ctx01_05、涵蓋率 194/3276、wave3、wave4、zh_story_multi_lesson、ctx05_vertical_layout、r11p、cat300_synthetic、retest_exam、zh_pdf_glyph_ink 皆 exit 0；抽看 18 課 36 份 PDF
+- Next action: 等 owner 決定合併；教師與孩子試讀尚未進行
+- PLAN reconciliation: `not_applicable`
