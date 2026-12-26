@@ -72,6 +72,20 @@ def check(page, count, part):
     else: assert text.count('答案：') == count and text.count('解析：') == count and '待教師審閱' in text
 
 
+# Grades 1–2: every sentence and choice, with its zhuyin removed, is still exactly the text of the bank.
+WORDS = """async () => {
+  const {IDIOM_BANK: bank} = await import('/idiom-bank.js'), copy = document.querySelector('.idiom-paper').cloneNode(true), known = new Set();
+  copy.querySelectorAll('.idiom-zhuyin').forEach(e => e.remove());
+  for (const e of bank) for (const t of e.questionTemplates) {
+    if (t.type === 'fill') known.add([...t.sentence].filter((c, i) => !t.blanks.includes(i - t.sentence.indexOf(e.term))).join(''));
+    if (t.type === 'meaning') { known.add(`「${e.term}」是什麼意思？`); t.options.forEach(o => known.add(o)); }
+    if (t.type === 'context') { known.add(t.prompt.replace('（　　）', '')); t.options.forEach(o => known.add(o)); }
+  }
+  const seen = [...copy.querySelectorAll('.idiom-sentence, .idiom-lead')].map(e => e.textContent.replace(/^（　　）/, '')).concat([...copy.querySelectorAll('.idiom-options > span')].map(e => e.textContent.slice(1).trim()));
+  return seen.filter(x => !known.has(x));
+}"""
+
+
 def papers(page):
     names = ('fill', 'meaning', 'context')
     for i, band in enumerate(('low', 'middle', 'high')):
@@ -80,6 +94,8 @@ def papers(page):
             sheets = {}
             for part in ('student', 'answers'):
                 show(page, part); check(page, count, part)
+                if part == 'student': assert page.evaluate(WORDS) == [], (band, label, page.evaluate(WORDS)[:3])
+                if part == 'student' and band == 'low': assert page.evaluate("[...document.querySelectorAll('.idiom-item .idiom-character')].every(c => c.nextElementSibling?.matches('.idiom-zhuyin'))")
                 sheets[part] = page.locator('.idiom-paper').inner_text()
                 pages = page.locator('.idiom-page').count()
                 if WEBKIT: continue

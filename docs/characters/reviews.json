@@ -1,0 +1,15 @@
+{
+  "note": "作者與審稿者都是 AI，分開的工作階段，審稿者先盲答。這不是老師核准。",
+  "bankHash": "a1be5358f947dbba",
+  "questions": [
+    {"id":"chr-l1","contentVersion":1,"hash":"be585c7d57787676","author":"codex-writer, edited by claude","reviewer":"codex-blind-reviewer","reviewedAt":"2026-12-26","blindAnswers":"match","open":[],"humanReview":"PENDING"},
+    {"id":"chr-l2","contentVersion":1,"hash":"f11c74378561c950","author":"codex-writer, edited by claude","reviewer":"codex-blind-reviewer","reviewedAt":"2026-12-26","blindAnswers":"match","open":[],"humanReview":"PENDING"},
+    {"id":"chr-l3","contentVersion":1,"hash":"4d206d34373243c3","author":"codex-writer, edited by claude","reviewer":"codex-blind-reviewer","reviewedAt":"2026-12-26","blindAnswers":"match","open":[],"humanReview":"PENDING"},
+    {"id":"chr-m1","contentVersion":1,"hash":"03c327e37959e26c","author":"codex-writer, edited by claude","reviewer":"codex-blind-reviewer","reviewedAt":"2026-12-26","blindAnswers":"match","open":[],"humanReview":"PENDING"},
+    {"id":"chr-m2","contentVersion":1,"hash":"2d4cd42ad602e6fb","author":"codex-writer, edited by claude","reviewer":"codex-blind-reviewer","reviewedAt":"2026-12-26","blindAnswers":"match","open":[],"humanReview":"PENDING"},
+    {"id":"chr-m3","contentVersion":1,"hash":"8a383cef2916115c","author":"codex-writer, edited by claude","reviewer":"codex-blind-reviewer","reviewedAt":"2026-12-26","blindAnswers":"match","open":[],"humanReview":"PENDING"},
+    {"id":"chr-h1","contentVersion":1,"hash":"1843cc38bf2419fc","author":"codex-writer, edited by claude","reviewer":"codex-blind-reviewer","reviewedAt":"2026-12-26","blindAnswers":"match","open":[],"humanReview":"PENDING"},
+    {"id":"chr-h2","contentVersion":1,"hash":"98fb7a8d6c9cabd6","author":"codex-writer, edited by claude","reviewer":"codex-blind-reviewer","reviewedAt":"2026-12-26","blindAnswers":"match","open":[],"humanReview":"PENDING"},
+    {"id":"chr-h3","contentVersion":1,"hash":"844e081dbac80474","author":"codex-writer, edited by claude","reviewer":"codex-blind-reviewer","reviewedAt":"2026-12-26","blindAnswers":"match","open":[],"humanReview":"PENDING"}
+  ]
+}
