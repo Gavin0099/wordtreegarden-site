@@ -31,8 +31,8 @@ function reviewProblems(bank, {bankHash, idioms}) {
   return out;
 }
 
-test('60 idioms, 20 for each band, keep the contract and have a valid review', () => {
-  assert.deepEqual(['low', 'middle', 'high'].map(b => BANK.filter(e => e.gradeBand === b).length), [20, 20, 20]);
+test('120 idioms, 40 for each band, keep the contract and have a valid review', () => {
+  assert.deepEqual(['low', 'middle', 'high'].map(b => BANK.filter(e => e.gradeBand === b).length), [40, 40, 40]);
   assert.deepEqual(validateBank(BANK), []);
   assert.deepEqual(reviewProblems(BANK, register), []);
   assert.ok(Object.isFrozen(BANK) && Object.isFrozen(BANK[0].questionTemplates[0]));
