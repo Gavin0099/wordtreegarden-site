@@ -531,3 +531,14 @@
 - Validation boundary: story_quality、ctx01_05、涵蓋率 194/3276、wave3、wave4、zh_story_multi_lesson、ctx05_vertical_layout、r11p、cat300_synthetic、retest_exam、zh_pdf_glyph_ink 皆 exit 0；抽看 18 課 36 份 PDF
 - Next action: 等 owner 決定合併；教師與孩子試讀尚未進行
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:0f7fa6b3fcd61bdf35b94f4c5396e7f3821ebebcf44f61523ba25a4eb368e473 -->
+### Canonical memory checkpoint — cli-20261226-132046
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `0f7fa6b3fcd61bdf35b94f4c5396e7f3821ebebcf44f61523ba25a4eb368e473`
+- Commit binding: `57e4202` (bound)
+- Record: 試讀後修兩篇短文的代名詞指涉（搖搖蝸牛、看大象），Skill 補代名詞規則（Issue 15）
+- Validation boundary: 兩篇重新盲審通過並重新校音；story_quality、ctx01_05、涵蓋率 194/3276、出卷列印與課次流程測試皆 exit 0
+- Next action: CI 通過後合併 PR 160，不部署；教師與孩子試讀尚未進行
+- PLAN reconciliation: `not_applicable`

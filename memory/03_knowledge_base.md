@@ -59,3 +59,11 @@
 - fix: 194 篇盲審，179 篇修訂到六個面向全過；多音字全部依上下文重標；CI 新增 tests/story_quality.mjs，文字或注音改過就要重審
 - fix_commit: 1dd9a33
 - test_evidence: story_quality、ctx01_05、涵蓋率 194 篇 3276 字、多課列印、課次流程、注音 PDF 皆通過；抽看 36 份考卷。NOT CLAIMED：教師或孩子試讀、真機與印表機
+
+### 國語短文的同音代名詞與說話者指涉不清
+
+- status: CANDIDATE / UNREVIEWED
+- root_cause: 盲審只讀文章，看不到「它／牠」都是考格且只給注音；中間換了人物後仍用「他說」
+- fix: 搖搖蝸牛改為真蝸牛用「牠」、紙蝸牛用「它」；看大象改為「曹老師說」；Skill 補兩條代名詞規則
+- fix_commit: 57e4202
+- test_evidence: 兩篇重新盲審與校音；story_quality、涵蓋率 194 篇 3276 字、出卷列印與課次流程測試皆 exit 0；兩課學生卷與答案卷各一頁。NOT CLAIMED：教師或孩子試讀、真機與印表機
