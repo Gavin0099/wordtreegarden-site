@@ -66,8 +66,8 @@ def _window(day):
 
 def fetch_facebook_daily(date_str, http_get=None, env=None):
     env = os.environ if env is None else env
-    token = env.get('FB_ACCESS_TOKEN') or env.get('META_ACCESS_TOKEN')
-    page = env.get('FB_PAGE_ID')
+    token = (env.get('FB_ACCESS_TOKEN') or env.get('META_ACCESS_TOKEN') or '').strip()
+    page = (env.get('FB_PAGE_ID') or '').strip()
     if not token or not page: return {'status': 'WAIT_OWNER_CREDENTIALS'}
     try:
         end = date.fromisoformat(date_str)
@@ -108,7 +108,8 @@ def fetch_facebook_daily(date_str, http_get=None, env=None):
 
 def fetch_threads_daily(date_str, http_get=None, env=None):
     env = os.environ if env is None else env
-    token, uid = env.get('THREADS_ACCESS_TOKEN'), env.get('THREADS_USER_ID')
+    token = (env.get('THREADS_ACCESS_TOKEN') or '').strip()
+    uid = (env.get('THREADS_USER_ID') or '').strip()
     if not token or not uid: return {'status': 'WAIT_OWNER_AUTH'}
     try:
         end = date.fromisoformat(date_str)
@@ -117,6 +118,8 @@ def fetch_threads_daily(date_str, http_get=None, env=None):
         since, until = _window(end)
         posts = _get(base, quote(uid, safe='') + '/threads', dict(common, fields='timestamp', since=since, until=until, limit=100), http_get)
         if posts.get('paging', {}).get('next') or not isinstance(posts.get('data'), list): raise ValueError()
+        if (env.get('THREADS_KEYWORD_SEARCH_ENABLED') or 'true').strip().lower() == 'false':
+            return {'status': 'OK', 'posts_7d': len(posts['data']), 'topic_counts': {}, 'keyword_search_status': 'DISABLED_BY_CONFIG'}
         configured = env.get('THREADS_TOPIC_QUERIES')
         requested = [x.strip() for x in configured.split(',')] if configured else list(TOPICS)
         if not requested or any(x not in TOPICS for x in requested): raise ValueError()
@@ -165,8 +168,9 @@ def fetch_ga4_daily(date_str, env=None, fallback_json_path=None):
         if fallback_json_path:
             with open(fallback_json_path, encoding='utf-8') as f: data = json.load(f)
             return {'status': 'OK', 'data': sanitize_ga4(data), 'source': 'local_aggregate'}
-        credentials_path = env.get('GOOGLE_APPLICATION_CREDENTIALS')
-        if not credentials_path or not env.get('GA4_PROPERTY_ID'):
+        credentials_path = (env.get('GOOGLE_APPLICATION_CREDENTIALS') or '').strip()
+        property_id = (env.get('GA4_PROPERTY_ID') or '').strip()
+        if not credentials_path or not property_id:
             return {'status': 'WAIT_OWNER_CREDENTIALS'}
         try:
             Path(credentials_path).stat()
@@ -187,7 +191,7 @@ def fetch_ga4_daily(date_str, env=None, fallback_json_path=None):
             return {'status': 'WAIT_OWNER_CREDENTIALS'}
         except (OSError, ValueError):
             return {'status': 'AUTH_ERROR'}
-        prop = 'properties/' + env['GA4_PROPERTY_ID']
+        prop = 'properties/' + property_id
         def report(start, dims, metric):
             req = RunReportRequest(property=prop, date_ranges=[DateRange(start_date=start.isoformat(), end_date=(end-timedelta(days=1)).isoformat())], dimensions=[Dimension(name=x) for x in dims], metrics=[Metric(name=metric)], limit=10000)
             res = client.run_report(req)
