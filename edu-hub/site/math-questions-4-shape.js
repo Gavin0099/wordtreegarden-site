@@ -61,12 +61,12 @@ const dAngle = (() => {
         ...range(1, 17).map(n => n * 5), 90,
         ...range(19, 35).map(n => n * 5), 180, 360
       ]);
-      const kind = angle < 90 ? '銳角' : angle === 90 ? '直角' :
-        angle < 180 ? '鈍角' : angle === 180 ? '平角' : '周角';
-      const options = rng.shuffle(['銳角', '直角', '鈍角', '平角', '周角']);
+      const kind = angle < 90 ? '比直角小的角' : angle === 90 ? '直角' :
+        angle < 180 ? '比直角大、比平角小的角' : angle === 180 ? '平角' : '周角';
+      const options = rng.shuffle(['比直角小的角', '直角', '比直角大、比平角小的角', '平角', '周角']);
       return only(choiceItem(`${angle} 度的角是哪一種角？圈起來。`, options, [options.indexOf(kind)], {
         solution: [`${angle} 度的角是${kind}。`],
-        mistake: '把銳角和鈍角的範圍弄反。'
+        mistake: '沒有先和直角的 90 度、平角的 180 度比較。'
       }));
     }),
 
@@ -220,11 +220,11 @@ const dAngle = (() => {
 // d-tri
 const dTri = (() => {
   const TEMPLATES = [
-    q('d-tri-b1', '從正三角形的周長求邊長', rng => {
+    q('d-tri-b1', '從正三角形三邊合起來的長度求邊長', rng => {
       const n = rng.int(3, 40), p = n * 3;
-      return only(numberItem(`一個正三角形的周長是 ${p} 公分，每邊長幾公分？`, n, '公分', {
+      return only(numberItem(`一個正三角形的三條邊合起來長 ${p} 公分，每邊長幾公分？`, n, '公分', {
         solution: ['正三角形的三邊一樣長。', `${p} ÷ 3 ＝ ${n}。`],
-        mistake: '把周長除以 2，忘記三角形有三邊。',
+        mistake: '除以 2，忘記三角形有三邊。',
         work: 'small'
       }));
     }),
@@ -309,17 +309,17 @@ const dTri = (() => {
         : ['只有一條邊一樣長，其他邊和角不一定相同，所以不一定全等。'],
       right ? '以為全等圖形的對應邊可以不一樣長。' : '以為只有一條邊一樣長，兩個三角形就一定全等。'));
     }),
-    q('d-tri-r2', '比較計算三角形周長的做法', rng => {
+    q('d-tri-r2', '用全等的性質檢查三邊合起來的算法', rng => {
       const [a, b, c] = until(
         () => rng.sample(range(5, 30), 3),
         v => v[0] + v[1] > v[2] && v[1] + v[2] > v[0] && v[2] + v[0] > v[1]
       );
       const [first, second] = rng.sample(KIDS, 2);
       const options = rng.shuffle([first, second]);
-      return only(choiceItem(`兩個三角形全等。其中一個的三邊長分別是 ${a}、${b}、${c} 公分。\n${first}用 ${a}＋${b}＋${c} 算另一個三角形的周長；${second}用 ${a}＋${b} 算。誰的做法正確？圈起來，再說明理由。`, options, [options.indexOf(first)], {
+      return only(choiceItem(`兩個三角形全等。其中一個的三邊長分別是 ${a}、${b}、${c} 公分。\n${first}用 ${a}＋${b}＋${c} 算另一個三角形三條邊合起來的長度；${second}用 ${a}＋${b} 算。誰的做法正確？圈起來，再說明理由。`, options, [options.indexOf(first)], {
         explain: true,
-        solution: ['全等三角形的對應邊一樣長。', `周長要把三邊都加起來：${a}＋${b}＋${c}＝${a + b + c} 公分。`],
-        mistake: '計算周長時漏掉一邊。',
+        solution: ['全等三角形的對應邊一樣長。', `三條邊都要加起來：${a}＋${b}＋${c}＝${a + b + c} 公分。`],
+        mistake: '漏掉一條邊沒有加。',
         work: 'small'
       }));
     }),
@@ -370,7 +370,7 @@ const dTri = (() => {
       const side = rng.int(9, 40), base = until(() => rng.int(6, 50), v => v !== side && v < side * 2 - 2), total = side * 2 + base;
       const height = 18, half = 11, askBase = rng.pick([true, false]);
       return pictured({type: 'polygons', items: [{label: '甲', points: [[0, 0], [half * 2, 0], [half, height]], sides: [askBase ? {at: 1, text: `${side} 公分`} : {at: 0, text: `${base} 公分`}], ticks: [[1, 1], [2, 1]]}]},
-        numberItem(`圖中有相同記號的兩邊一樣長。三角形甲的周長是 ${total} 公分，${askBase ? '沒有記號的那一邊' : '有記號的一邊'}長幾公分？（圖不是實際大小）`, askBase ? base : side, '公分', {
+        numberItem(`圖中有相同記號的兩邊一樣長。三角形甲的三條邊合起來長 ${total} 公分，${askBase ? '沒有記號的那一邊' : '有記號的一邊'}長幾公分？（圖不是實際大小）`, askBase ? base : side, '公分', {
           equation: true, work: 'large', rubric: twoSteps,
           solution: askBase ? [`兩條一樣長的邊：${side} × 2 ＝ ${side * 2}`, `${total} － ${side * 2} ＝ ${base}`] : [`兩條一樣長的邊合起來：${total} － ${base} ＝ ${side * 2}`, `${side * 2} ÷ 2 ＝ ${side}`],
           mistake: askBase ? '只減掉一條一樣長的邊。' : '減掉底邊後，忘了再平分成兩邊。'}));
@@ -1209,9 +1209,9 @@ const dKm = (() => {
     q('d-km-r2', '比較兩條路線並說明理由', rng => {
       const aKm = rng.int(3, 20), aM = rng.int(2, 8) * 100;
       const bKm = rng.int(1, aKm - 1);
-      const difference = rng.pick([100, 200, 300, 400]);
+      const difference = rng.pick([100, 200, 300, 400]), shorter = rng.pick(['甲', '乙']);
       const aTotal = aKm * 1000 + aM;
-      const bTotal = aTotal - difference;
+      const bTotal = shorter === '乙' ? aTotal - difference : aTotal + difference;
       const bM = bTotal - bKm * 1000;
       const options = [
         `甲路線較短，短 ${difference} 公尺`,
@@ -1220,12 +1220,12 @@ const dKm = (() => {
       ];
       return only(choiceItem(
         `甲路線長 ${aKm} 公里 ${aM} 公尺。乙路線分成兩段，第一段長 ${bKm} 公里，第二段長 ${bM} 公尺。哪條路線較短？短多少公尺？圈起來，再說明理由。`,
-        options, [1], {
+        options, [shorter === '甲' ? 0 : 1], {
           explain: true,
           solution: [
             `甲路線長 ${aKm * 1000} ＋ ${aM} ＝ ${aTotal} 公尺。`,
             `乙路線長 ${bKm * 1000} ＋ ${bM} ＝ ${bTotal} 公尺。`,
-            `${aTotal} － ${bTotal} ＝ ${difference}，所以乙路線短 ${difference} 公尺。`
+            `${Math.max(aTotal, bTotal)} － ${Math.min(aTotal, bTotal)} ＝ ${difference}，所以${shorter}路線短 ${difference} 公尺。`
           ],
           mistake: '只比較兩條路線中以公里表示的數，沒有算出全長。',
           work: 'large'
@@ -1238,9 +1238,10 @@ const dKm = (() => {
       const km = rng.int(3, 20), base = km * 1000;
       const lengths = [base - 500, base + 200, base + 700, base + 1200];
       const facilities = ['有', '有', '沒有', '有'];
-      const rows = names.map((name, i) => [name, `${lengths[i]} 公尺`, facilities[i]]);
+      const seats = rng.shuffle([0, 1, 2, 3]), options = seats.map(i => names[i]);
+      const rows = seats.map(i => [names[i], `${lengths[i]} 公尺`, facilities[i]]);
       return pictured(table(['步道', '全長', '有飲水站'], rows),
-        choiceItem(`要選全長超過 ${km} 公里、不到 ${km + 1} 公里，而且有飲水站的步道。應該選哪一條？`, names, [1], {
+        choiceItem(`要選全長超過 ${km} 公里、不到 ${km + 1} 公里，而且有飲水站的步道。應該選哪一條？`, options, [options.indexOf(names[1])], {
           explain: true,
           solution: [
             `${km} 公里是 ${base} 公尺，${km + 1} 公里是 ${base + 1000} 公尺。`,

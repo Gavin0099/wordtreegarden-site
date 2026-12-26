@@ -123,7 +123,7 @@ export function solve(block) {
         return radius === null ? null : number(radius * 2);
       }
 
-      m = /^一個圓的直徑是\s*([\d,]+)\s*公分，半徑是幾公分/.exec(p);
+      m = /^一(?:個圓|個圓形杯墊|張圓形貼紙)的直徑是\s*([\d,]+)\s*公分，半徑是幾公分/.exec(p);
       if (m) {
         const diameter = integer(m[1]);
         return diameter !== null && diameter % 2 === 0

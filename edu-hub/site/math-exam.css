@@ -134,6 +134,7 @@
   .math-layout { display:block; }
   #math-preview { height:auto !important; overflow:visible; }
   .math-paper { transform:none; margin:0; }
-  .math-page { margin:0; border:0; break-after:page; break-inside:avoid; }
+  /* Same content box, less empty paper below it: a phone that adds a header or footer still prints one sheet per page. */
+  .math-page { height:285.5mm; padding-bottom:.5mm; margin:0; border:0; break-after:page; break-inside:avoid; }
   .math-page:last-child { break-after:auto; }
 }

@@ -185,6 +185,11 @@ def phones(page, browser):
         if WEBKIT: continue
         path = OUT / f'phone-{width}.pdf'; page.pdf(path=path, prefer_css_page_size=True)
         assert len(PdfReader(path).pages) == page.locator('.math-page').count()
+        # A phone may ignore our page margins, shrink the sheet to its own width and add a header and footer line.
+        rules = page.evaluate_handle("() => { const out = []; for (const sheet of document.styleSheets) for (let i = sheet.cssRules.length - 1; i >= 0; i--) if (sheet.cssRules[i].type === CSSRule.PAGE_RULE) { out.push([sheet, i, sheet.cssRules[i].cssText]); sheet.deleteRule(i); } return out; }")
+        page.pdf(path=path, format='A4', scale=.939, margin={'top': '14mm', 'bottom': '14mm', 'left': '6.35mm', 'right': '6.35mm'})
+        assert len(PdfReader(path).pages) == page.locator('.math-page').count(), ('phone margins', len(PdfReader(path).pages))
+        rules.evaluate('out => out.reverse().forEach(([sheet, i, text]) => sheet.insertRule(text, i))')
     for name, agent in {'LINE': ' Line/14.0.0', 'Facebook': ' [FBAN/FB4A;FBAV/480.0.0.0;]'}.items():
         phone = browser.new_context(viewport={'width': 390, 'height': 800}, is_mobile=True, has_touch=True,
                                     user_agent='Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/126.0 Mobile Safari/537.36' + agent)

@@ -215,8 +215,8 @@ export function solve(block) {
         const expected = Number(m[1]) + (m[2] === '加' ? 1 : -1) * Number(m[3]) * (Number(m[4]) - 1);
         correct = options.map(name => {
           const escaped = String(name).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-          const found = p.match(new RegExp(escaped + '[:：]\\s*用\\s*([^。\\n]+)'));
-          return found ? calculate(found[1]) === expected : false;
+          const found = p.match(new RegExp(escaped + '[:：]\\s*先算\\s*(\\d+)\\s*×\\s*(\\d+)，再加\\s*(\\d+)'));
+          return found ? Number(found[1]) * Number(found[2]) + Number(found[3]) === expected : false;
         });
       }
 

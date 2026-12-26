@@ -93,6 +93,10 @@ export function solve(block) {
     }
 
     if (r.type === "number") {
+      if (/有一個的塗色部分剛好可以用整數表示/.test(p)) {
+        const whole = (block.figure?.items ?? []).filter(bar => bar.shaded % bar.of === 0);
+        return whole.length === 1 ? { kind: "number", value: whole[0].shaded / whole[0].of } : null;
+      }
       if (/至少需要/.test(p) && /每杯/.test(p) && fs.length === 1) {
         const count = p.match(/(\d+)\s*杯[^。]*，每杯/);
         const capacity = p.match(/每個容器最多裝\s*(\d+)\s*公升/);
@@ -149,7 +153,7 @@ export function solve(block) {
         }
         return choice(r, indexes);
       }
-      if (fs.length === 2 && /誰的距離比較長/.test(p)) {
+      if (fs.length === 2 && /誰的比較長/.test(p)) {
         const c = compare(fs[0], fs[1]);
         if (!c) return null;
         const segments = [p.slice(0, fs[0].index), p.slice(fs[0].end, fs[1].index)];

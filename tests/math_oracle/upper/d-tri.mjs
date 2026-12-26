@@ -118,7 +118,7 @@ export function solve(block) {
 
   function markedSideAnswer(text, figure) {
     if (figure?.type !== 'polygons' || !Array.isArray(figure.items)) return null;
-    const m = text.match(/三角形\s*([^的\s]+)\s*的周長是\s*(\d+)\s*公分/);
+    const m = text.match(/三角形\s*([^的\s]+)\s*的三條邊合起來長\s*(\d+)\s*公分/);
     if (!m) return null;
     const polygons = figure.items.filter(p => String(p.label) === m[1]);
     if (polygons.length !== 1) return null;
@@ -185,7 +185,7 @@ export function solve(block) {
     if (response.type === 'vertical') return vertical(response);
 
     if (response.type === 'number') {
-      let m = text.match(/正三角形[^。]*周長是\s*(\d+)\s*公分[^。]*每邊長/);
+      let m = text.match(/正三角形[^。]*三條邊合起來長\s*(\d+)\s*公分[^。]*每邊長/);
       if (m) {
         const perimeter = Number(m[1]);
         return perimeter % 3 === 0 ? number(perimeter / 3) : null;
@@ -201,7 +201,7 @@ export function solve(block) {
         return number(2 * Number(m[1]) + Number(m[2]));
       }
 
-      if (/相同記號/.test(text) && /周長是/.test(text)) {
+      if (/相同記號/.test(text) && /三條邊合起來長/.test(text)) {
         return markedSideAnswer(text, figure);
       }
 

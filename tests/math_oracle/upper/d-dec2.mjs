@@ -143,7 +143,7 @@ function solveItem(item, block) {
     }
 
     if (figure?.type === "table" && Array.isArray(figure.rows)) {
-      m = prompt.match(/([^。]+?)和(.+?)合走的距離比(.+?)多幾/);
+      m = prompt.match(/([^。]+?)和(.+?)的緞帶合起來，比(.+?)的長幾/);
       if (m) {
         const names = m.slice(1).map(s => s.replace(/^.*。/, "").trim());
         const values = names.map(name => {

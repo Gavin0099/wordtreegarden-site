@@ -132,9 +132,9 @@ export function solve(block) {
     if (r.type === 'choice' && Array.isArray(r.options)) {
       if (/是哪一種角/.test(p) && angles.length === 1) {
         const n = angles[0];
-        const type = n > 0 && n < 90 ? '銳角'
+        const type = n > 0 && n < 90 ? '比直角小的角'
           : n === 90 ? '直角'
-          : n > 90 && n < 180 ? '鈍角'
+          : n > 90 && n < 180 ? '比直角大、比平角小的角'
           : n === 180 ? '平角'
           : n === 360 ? '周角' : null;
         return type ? choose(r.options, x => x === type, r.multi) : null;

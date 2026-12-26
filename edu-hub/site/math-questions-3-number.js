@@ -112,19 +112,17 @@ const cN10000 = (() => {
           work: 'large'
         }));
     }),
-    q('c-n10000-d2', '判讀數線刻度', rng => {
-      const step = rng.pick([10, 100, 1000]);
-      const start = rng.int(Math.ceil(1000 / step), Math.floor((10000 - 6 * step) / step)) * step;
-      const k = rng.int(2, 5), value = start + k * step;
-      return pictured({
-        type: 'numberline', ticks: 6, width: 65,
-        labels: [{at: 0, text: String(start)}, {at: 1, text: String(start + step)}, {at: 6, text: String(start + 6 * step)}],
-        marks: [{at: k, text: '甲'}]
-      }, numberItem('數線上甲指的是多少？', value, '', {
-        solution: [`相鄰兩格相差 ${step}。`, `從 ${start} 往右數 ${k} 格，是 ${value}。`],
-        mistake: '以為每一格都只增加 1。',
-        work: 'small'
-      }));
+    q('c-n10000-d2', '依兩個條件從表中找出數量', rng => {
+      const low = rng.int(21, 60) * 100, high = low + rng.int(5, 9) * 100, inside = rng.int(1, 3);
+      const near = until(() => [...Array.from({length: inside}, () => rng.int(low + 5, high - 5)),
+        ...Array.from({length: 5 - inside}, (_, i) => i % 2 ? rng.int(low - 900, low - 5) : rng.int(high + 5, high + 900))], v => new Set(v).size === 5);
+      const names = rng.shuffle(['東門', '西門', '南門', '北門', '中門']);
+      return pictured(table(['入口', '入場人數'], rng.shuffle(near).map((v, i) => [names[i], `${v} 人`])),
+        numberItem(`入場人數比 ${low} 人多，又比 ${high} 人少的入口有幾個？`, inside, '個', {
+          solution: [`先看千位，再看百位，找出在 ${low} 和 ${high} 之間的數。`, `有 ${near.slice(0, inside).join('、')}，一共 ${inside} 個。`],
+          mistake: '只看其中一個條件。',
+          work: 'small'
+        }));
     }),
     q('c-n10000-r1', '檢查漏寫零的位值錯誤', rng => {
       const a = rng.int(1, 9), b = rng.int(1, 9), c = rng.int(1, 9);
@@ -272,7 +270,7 @@ const cLine = (() => {
           {at: left, text: names[0]},
           {at: right, text: names[1]}
         ]),
-        choiceItem('哪個位置表示的數比較大？圈起來。', names, [1], {
+        choiceItem('哪個位置表示的數比較大？圈起來。', ['甲', '乙'], [names[1] === '甲' ? 0 : 1], {
           solution: [
             `${names[0]}在${names[1]}的左邊。`,
             `數線上越右邊的數越大，所以${names[1]}表示的數比較大。`
@@ -957,14 +955,15 @@ const cDiv1 = (() => {
     q('c-div1-b4', '區分平分與分組時商的意義', rng => {
       const x = until(() => divDraw(rng), v => v.remainder === 0 && v.b !== v.quotient);
       const [thing, unit] = rng.pick([['貼紙', '張'], ['餅乾', '片'], ['色紙', '張'], ['珠子', '顆']]);
-      const options = [
-        `每人分到 ${x.quotient} ${unit}；可以分給 ${x.quotient} 人`,
+      const right = `每人分到 ${x.quotient} ${unit}；可以分給 ${x.quotient} 人`;
+      const options = rng.shuffle([
+        right,
         `每人分到 ${x.b} ${unit}；可以分給 ${x.b} 人`,
         `每人分到 ${x.quotient} ${unit}；可以分給 ${x.b} 人`
-      ];
+      ]);
       return only(choiceItem(
         `有 ${x.a} ${unit}${thing}。平分給 ${x.b} 人，和每人分 ${x.b} ${unit}，商各表示什麼？圈起來。`,
-        options, [0], {
+        options, [options.indexOf(right)], {
           solution: [
             `${x.a} ÷ ${x.b} ＝ ${x.quotient}。`,
             `平分給 ${x.b} 人時，商表示每人分到 ${x.quotient} ${unit}。`,

@@ -196,15 +196,12 @@ const cAngle = (() => {
     }),
 
     q('c-angle-b3', '認識正方形的邊和角', rng => {
-      const side = rng.int(3, 32);
+      const side = rng.int(3, 32), right = `其他三邊各長 ${side} 公分，四個角都是直角`;
+      const options = rng.shuffle([right, `其他三邊各長 ${side} 公分，四個角都不是直角`, '只有相對的兩邊一樣長，四個角都是直角']);
       return only(choiceItem(
         `一個正方形的一條邊長 ${side} 公分。其他三條邊和四個角有什麼特徵？圈起來。`,
-        [
-          `其他三邊各長 ${side} 公分，四個角都是直角`,
-          `其他三邊各長 ${side} 公分，四個角都不是直角`,
-          '只有相對的兩邊一樣長，四個角都是直角'
-        ],
-        [0],
+        options,
+        [options.indexOf(right)],
         {
           solution: ['正方形的四條邊一樣長，四個角都是直角。', `其他三邊各長 ${side} 公分。`],
           mistake: '知道正方形的邊一樣長，卻沒有注意四個角都是直角。'
@@ -279,10 +276,10 @@ const cAngle = (() => {
         ['置物架', '標籤']
       ]);
       const n = rng.int(2, 9);
-      const options = ['用三角板的直角檢查', '用直尺量兩條邊的長度', '數一數有幾條邊'];
+      const options = rng.shuffle(['用三角板的直角檢查', '用直尺量兩條邊的長度', '數一數有幾條邊']);
       return only(choiceItem(
         `${rng.pick(KIDS)}準備了 ${n} 張${object}，要把其中一張的角對準${place}的直角角落。想先檢查${object}的角是不是直角，可以怎麼做？圈起來。`,
-        options, [0], {
+        options, [options.indexOf('用三角板的直角檢查')], {
           solution: ['把三角板的直角和要檢查的角疊在一起。', '兩邊都對齊，就是直角。'],
           mistake: '以為量出兩條邊的長度，就能知道夾角是不是直角。',
           rubric: steps
@@ -376,7 +373,7 @@ const cAngle = (() => {
 
     q('c-angle-r3', '由四邊總長倒推長方形的短邊', rng => {
       const long = rng.int(16, 24);
-      const short = rng.int(5, 14);
+      const short = rng.int(5, 9);
       const total = long * 2 + short * 2;
       const rest = total - long * 2;
       const object = rng.pick(['紙卡', '紙板', '相框', '桌墊']);
@@ -387,7 +384,7 @@ const cAngle = (() => {
           solution: [
             `兩條長邊合起來：${long} ＋ ${long} ＝ ${long * 2}。`,
             `兩條短邊合起來：${total} － ${long * 2} ＝ ${rest}。`,
-            `兩條短邊一樣長：${rest} ÷ 2 ＝ ${short}。`
+            `兩條短邊一樣長，2 × ${short} ＝ ${rest}，所以一條短邊是 ${short} 公分。`
           ],
           mistake: '減去兩條長邊後，把兩條短邊的總長當成一條短邊的長度。',
           work: 'large'
@@ -470,8 +467,10 @@ const cArea = (() => {
       for (let y = 0; y < a; y++) {
         for (let x = 0; x < b; x++) cells.push([x, y]);
       }
+      const more = rng.pick([-1, 0, 0, 1]), other = n + more;
       const changed = cells.filter(([x, y]) => !(x === 0 && y === 0));
-      changed.push([b, a - 1]);
+      if (more >= 0) changed.push([b, a - 1]);
+      if (more > 0) changed.push([b, a - 2]);
       const first = rng.pick([true, false]);
       const items = first ? [{label: '甲', cells}, {label: '乙', cells: changed}] : [{label: '甲', cells: changed}, {label: '乙', cells}];
       return pictured(
@@ -479,10 +478,10 @@ const cArea = (() => {
         choiceItem(
           '每一小格代表 1 平方公分。哪個圖形的面積比較大？',
           ['甲', '乙', '一樣大'],
-          [2],
+          [more === 0 ? 2 : (more > 0) === first ? 1 : 0],
           {
-            solution: [`甲有 ${n} 格，乙也有 ${n} 格。`, '兩個圖形的面積一樣大。'],
-            mistake: '以為形狀不同，面積就一定不同。',
+            solution: [`甲有 ${first ? n : other} 格，乙有 ${first ? other : n} 格。`, more === 0 ? '兩個圖形的面積一樣大。' : `${(more > 0) === first ? '乙' : '甲'}的面積比較大。`],
+            mistake: '只看哪個圖形比較長或比較高，沒有數格子。',
             work: 'small'
           }
         )
@@ -799,8 +798,9 @@ const cMl = (() => {
       }));
     }),
     q('c-ml-r3', '比較兩種裝水方案', rng => {
-      const l = rng.int(1, 3), a = rng.int(5, 9) * 100;
-      const b = until(() => rng.int(1, 9) * 100, n => 2 * a !== l * 1000 + n);
+      const a = rng.int(6, 9) * 100, gap = rng.pick([-3, -2, -1, 1, 2, 3]) * 100;
+      const total = until(() => 2 * a + rng.pick([gap, gap * 2, gap / Math.abs(gap) * 100]), n => n > 1000 && n % 1000 !== 0, () => 2 * a + 100);
+      const l = Math.floor(total / 1000), b = total % 1000;
       const options = ['甲方案較多', '乙方案較多', '一樣多'];
       const 甲 = 2 * a, 乙 = l * 1000 + b;
       const index = 甲 > 乙 ? 0 : 1;
@@ -1044,8 +1044,8 @@ const cCircle = (() => {
     }),
 
     q('c-circle-b2', '由直徑求半徑', rng => {
-      const r = rng.int(2, 90);
-      return only(numberItem(`一個圓的直徑是 ${r * 2} 公分，半徑是幾公分？`, r, '公分', {
+      const r = rng.int(2, 9), thing = rng.pick(['一個圓', '一個圓形杯墊', '一張圓形貼紙']);
+      return only(numberItem(`${thing}的直徑是 ${r * 2} 公分，半徑是幾公分？`, r, '公分', {
         solution: ['圓心把直徑分成一樣長的兩段，每段是半徑。', `${r * 2} ÷ 2 ＝ ${r}`],
         mistake: '把直徑乘以 2。',
         work: 'small'
@@ -1206,9 +1206,9 @@ const cCircle = (() => {
 const cTime = (() => {
   const TEMPLATES = [
     q('c-time-b1', '換算日和時', rng => {
-      const d = rng.int(1, 30);
-      return only(numberItem(`${d} 日是幾時？`, d * 24, '時', {
-        solution: ['1 日是 24 時。', `${d} × 24 ＝ ${d * 24}`],
+      const d = rng.int(2, 9), extra = rng.int(0, 5);
+      return only(numberItem(`${d} 日${extra ? ` ${extra} 時` : ''}是幾時？`, d * 24 + extra, '時', {
+        solution: ['1 日是 24 時。', `24 × ${d} ＝ ${d * 24}`, ...(extra ? [`${d * 24} ＋ ${extra} ＝ ${d * 24 + extra}`] : [])],
         mistake: '把 1 日當成 12 時。',
         work: 'small'
       }));

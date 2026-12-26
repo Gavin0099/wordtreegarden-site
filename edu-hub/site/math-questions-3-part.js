@@ -72,9 +72,9 @@ const cFrac = (() => {
     }),
     q('c-frac-d2', '從表中先篩選再比較剩餘部分', rng => {
       const d = rng.int(6, 12), ns = rng.sample(range(1, d - 1), 3).sort((a, b) => a - b);
-      const kids = rng.sample(KIDS, 3), threshold = ns[0];
-      const fig = table(['姓名', ...kids], [['已讀完的部分', ...ns.map(n => F(n, d))]]);
-      return pictured(fig, choiceItem(`三人各讀一本一樣的書。已讀完超過 ${F(threshold, d)} 的人中，誰還沒讀完的部分比較多？`, kids, [1],
+      const kids = rng.sample(KIDS, 3), threshold = ns[0], seats = rng.shuffle([0, 1, 2]), options = seats.map(i => kids[i]);
+      const fig = table(['姓名', ...options], [['已讀完的部分', ...seats.map(i => F(ns[i], d))]]);
+      return pictured(fig, choiceItem(`三人各讀一本一樣的書。已讀完超過 ${F(threshold, d)} 的人中，誰還沒讀完的部分比較多？`, options, [options.indexOf(kids[1])],
         {solution: [`超過 ${F(threshold, d)} 的是${kids[1]}和${kids[2]}。`, `兩人分別還沒讀完 ${F(d - ns[1], d)} 和 ${F(d - ns[2], d)}，所以是${kids[1]}。`], mistake: `選了已讀最多的${kids[2]}。`, work: 'small'}));
     }),
     q('c-frac-r1', '檢查分數分子與分母的意思', rng => {
@@ -449,11 +449,8 @@ const cInverse = (() => {
       const options = rng.shuffle([
         [`${a} × ${b} ＝ ${total}`, true],
         [`${total} × ${b} ＝ ${total * b}`, false],
-        [`${a} × ${a} ＝ ${a * a}`, false]
-      ].map(([text, correct], i) => {
-        if (i === 2 && a * a > 1000) return [`${b} × ${b} ＝ ${b * b}`, correct];
-        return [text, correct];
-      }));
+        [`${b} × ${b} ＝ ${b * b}`, false]
+      ]);
       return only(choiceItem(`${total} ÷ ${b} ＝ ${a}。哪個算式可以用乘法驗算？`, options.map(x => x[0]), [options.findIndex(x => x[1])], {
         solution: [`商乘以除數：${a} × ${b} ＝ ${total}。`, '結果和被除數一樣。'],
         mistake: '把被除數和除數相乘。',
@@ -507,7 +504,7 @@ const cInverse = (() => {
     q('c-inverse-d1', '從表中讀取兩種物品的資料並比較盒數', rng => {
       const names = rng.sample(['鉛筆', '蠟筆', '彩色筆', '粉筆'], 3);
       const v = until(() => {
-        const per = rng.sample(range(6, 12), 3);
+        const per = rng.sample(range(5, 9), 3);
         const counts = rng.sample(range(3, 9), 3);
         return {per, counts};
       }, x => x.counts[0] > x.counts[1]);
