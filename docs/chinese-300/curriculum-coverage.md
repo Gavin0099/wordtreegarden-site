@@ -85,7 +85,7 @@
 | 2-Ⅱ-5 | 溝通有禮貌、對說的話負責 | NOT_PAPER_ASSESSABLE | — | 互動行為 |
 | 2-Ⅲ-1 | 觀察生活、累積說話材料 | GAP | — | 觀察紀錄單 |
 | 2-Ⅲ-2 | 從聽到的內容判斷、提問、應對 | NOT_PAPER_ASSESSABLE | — | 互動行為 |
-| 2-Ⅲ-3 | 靈活用詞豐富表達 | PARTIAL | 成語練習單候選（未公開）；tests/idiom_engine.mjs、idiom_e2e.py | 成語情境題只練用詞，沒有練說話 |
+| 2-Ⅲ-3 | 靈活用詞豐富表達 | PARTIAL | 成語練習單（待教師審閱）；tests/idiom_engine.mjs、idiom_e2e.py | 成語情境題只練用詞，沒有練說話 |
 | 2-Ⅲ-4 | 用語調、表情、肢體輔助 | NOT_PAPER_ASSESSABLE | — | 需要現場 |
 | 2-Ⅲ-5 | 掌握說話主題、細節、結構 | GAP | — | 演說提綱單 |
 | 2-Ⅲ-6 | 用科技幫助表達 | NOT_PAPER_ASSESSABLE | — | 操作過程 |
@@ -116,13 +116,13 @@
 | 4-Ⅱ-2 | 用共同部件擴充識字 | GAP | — | P0：同部件字族（CH-05 規格） |
 | 4-Ⅱ-3 | 查字辭典並分辨字詞義 | GAP | — | 字典片段選義題，需自編條目 |
 | 4-Ⅱ-4 | 分辨形近、音近字 | GAP | — | P0：形近、音近字選填（CH-05 規格） |
-| 4-Ⅱ-5 | 從字義推詞義 | PARTIAL | 成語練習單候選（未公開）；tests/idiom_engine.mjs、idiom_e2e.py | 成語意思題有一部分；一般詞語沒有 |
+| 4-Ⅱ-5 | 從字義推詞義 | PARTIAL | 成語練習單（待教師審閱）；tests/idiom_engine.mjs、idiom_e2e.py | 成語意思題有一部分；一般詞語沒有 |
 | 4-Ⅱ-6 | 硬筆字的偏旁與結構 | PARTIAL | /tools/chinese-worksheet/；tests/zh_print_p0.py、zh_pdf_glyph_ink.py | 有描寫格；沒有結構教學 |
 | 4-Ⅱ-7 | 硬筆為主、毛筆為輔 | NOT_PAPER_ASSESSABLE | — | 毛筆書寫 |
 | 4-Ⅱ-8 | 書法名家故事 | GAP | — | 可放進閱讀文章 |
 | 4-Ⅲ-1 | 認二千七百字、會用二千二百字 | PARTIAL | /tools/chinese-worksheet/；tests/zh_print_p0.py、zh_pdf_glyph_ink.py | 逐課生字練習；沒有累計字量檢核 |
 | 4-Ⅲ-2 | 從部件了解字音與字義 | GAP | — | P0：聲符、形符推測（CH-05 規格） |
-| 4-Ⅲ-3 | 用字辭典、成語辭典擴充詞彙 | PARTIAL | 成語練習單候選（未公開）；tests/idiom_engine.mjs、idiom_e2e.py | 有成語詞義與情境；沒有查辭典的過程 |
+| 4-Ⅲ-3 | 用字辭典、成語辭典擴充詞彙 | PARTIAL | 成語練習單（待教師審閱）；tests/idiom_engine.mjs、idiom_e2e.py | 有成語詞義與情境；沒有查辭典的過程 |
 | 4-Ⅲ-4 | 精熟硬筆字結構 | PARTIAL | /tools/chinese-worksheet/；tests/zh_print_p0.py、zh_pdf_glyph_ink.py | 有描寫格；沒有結構教學 |
 | 4-Ⅲ-5 | 硬筆為主、毛筆為輔的楷書 | NOT_PAPER_ASSESSABLE | — | 毛筆書寫 |
 
@@ -229,8 +229,8 @@
 | Ab-Ⅲ-2 | 二千二百字的使用 | PARTIAL | /tools/chinese-exam/；tests/cat300_synthetic.py、retest_exam_e2e.py | 詞語填空 |
 | Ab-Ⅲ-3 | 部首、部件的表音表義 | GAP | — | P0：部首部件（CH-05 規格） |
 | Ab-Ⅲ-4 | 多音字與多義字 | PARTIAL | /tools/chinese-exam/ 本課原創短文；tests/story_quality.mjs、wave4_ctx07_e2e.py | 同 Ab-Ⅱ-4 |
-| Ab-Ⅲ-5 | 認念四千五百詞 | PARTIAL | 成語練習單候選（未公開）；tests/idiom_engine.mjs、idiom_e2e.py | 增加成語；沒有累計 |
-| Ab-Ⅲ-6 | 使用三千七百詞 | PARTIAL | 成語練習單候選（未公開）；tests/idiom_engine.mjs、idiom_e2e.py | 成語情境題；沒有自己造句 |
+| Ab-Ⅲ-5 | 認念四千五百詞 | PARTIAL | 成語練習單（待教師審閱）；tests/idiom_engine.mjs、idiom_e2e.py | 增加成語；沒有累計 |
+| Ab-Ⅲ-6 | 使用三千七百詞 | PARTIAL | 成語練習單（待教師審閱）；tests/idiom_engine.mjs、idiom_e2e.py | 成語情境題；沒有自己造句 |
 | Ab-Ⅲ-7 | 數位辭典 | NOT_PAPER_ASSESSABLE | — | 操作過程；可做查詢任務單 |
 | Ab-Ⅲ-8 | 分辨詞類 | GAP | — | P0：詞類（CH-05 規格） |
 | Ab-Ⅲ-9 | 楷書結構 | PARTIAL | /tools/chinese-worksheet/；tests/zh_print_p0.py、zh_pdf_glyph_ink.py | 有描寫格；沒有結構教學 |

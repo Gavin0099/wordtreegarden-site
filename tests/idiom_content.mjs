@@ -98,9 +98,12 @@ test('missing, stale and self-approved reviews are refused', () => {
   refuses(r => { r.secondQa.scores = '2,2,2,1,2'; }, /second review/);
 });
 
-test('the idiom page stays out of the published site', async () => {
-  const [pages, build, sitemapTest] = await Promise.all(['../edu-hub/site/pages.py', '../tools/build_site.py', '../edu-hub/site/site.js'].map(read));
-  for (const source of [pages, build, sitemapTest]) assert.ok(!/chinese-idioms|idiom-/.test(source));
+test('the idiom page says a teacher has not reviewed it, and it stores, sends and measures nothing', async () => {
+  const [html, pages, resources, measure, home] = await Promise.all(['idiom-exam.html', 'pages.py', 'resources.html', 'measure.js', 'site.js'].map(f => read(`../edu-hub/site/${f}`)));
+  const waiting = register.idioms.some(r => r.humanReview === 'PENDING');
+  if (waiting) for (const source of [html, pages.match(/"tools\/chinese-idioms": Page\([\s\S]*?\),\n/)[0], resources.match(/\/tools\/chinese-idioms\/[\s\S]*?<\/a/)[0]]) assert.match(source, /待教師審閱/);
+  // Measuring this page and an entry on the home page each need the owner's approval.
+  for (const source of [measure, home]) assert.ok(!/chinese-idioms|idiom/.test(source));
   const page = await read('../edu-hub/site/idiom-exam.js') + await read('../edu-hub/site/idiom-layout.js') + await read('../edu-hub/site/idiom-engine.js');
   assert.ok(!/wtgTrack|wtgToolStep|localStorage|sessionStorage|fetch\(|XMLHttpRequest|sendBeacon/.test(page));
 });

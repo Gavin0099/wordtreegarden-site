@@ -207,6 +207,8 @@ jobs:
           node tests/math_content.mjs
           python tests/math_exam_e2e.py "$RUNNER_TEMP/hub" chromium
           python tests/math_live_check.py --local "$RUNNER_TEMP/hub" --channel chromium
+          node --test tests/idiom_content.mjs tests/idiom_engine.mjs
+          python tests/idiom_e2e.py "$RUNNER_TEMP/hub" chromium
           python tests/pdf_acceptance_pack.py "$RUNNER_TEMP/hub" chromium --out "$RUNNER_TEMP/pdf-pack"
           python tests/zh_pdf_glyph_ink.py "$RUNNER_TEMP/hub" chromium
           python tests/mobile_tabbar_first_tap.py "$RUNNER_TEMP/hub" chromium

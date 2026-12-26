@@ -89,7 +89,7 @@ for band, name in BANDS.items():
         r = idiom_reviews[e['idiomId']]
         cards.append(card(e['idiomId'], f"{e['contentVersion']}-{r['hash']}", e['term'], body, f"{r['reviewer']} 盲答相符", answer))
     note = '請特別決定「言行一致」：教育部辭典的「行」注ㄒㄧㄥˋ，另一位 AI 審稿者主張ㄒㄧㄥˊ。考卷不考這個字，也不印它的注音，要用哪一個由老師決定。也請看這類抽象成語放在這個年段合不合適。' if band == 'high' else '低年級考卷上每個字都有注音，注音請看附的 PDF。' if band == 'low' else ''
-    links['chinese'].append(write(f'idiom-{band}', f'{name}成語審查表（未公開）', cards, '請看：答案是不是只有一個、意思對不對、句子自不自然、適不適合這個年段。同一張考卷上，要寫的整個成語不會出現在別題，但「心、小、不」這種常用字可能會，請看這樣能不能接受。' + note))
+    links['chinese'].append(write(f'idiom-{band}', f'{name}成語審查表', cards, '請看：答案是不是只有一個、意思對不對、句子自不自然、適不適合這個年段。同一張考卷上，要寫的整個成語不會出現在別題，但「心、小、不」這種常用字可能會，請看這樣能不能接受。' + note))
 cards = []
 for e in DATA['characters']:
     r = character_reviews[e['id']]
@@ -105,7 +105,7 @@ rows = ''.join(f'<tr><td>{a}</td><td>{b}</td><td></td><td>還沒做</td><td></td
 <h1>真人審查包</h1><p>固定版本：<code>{SHA}</code></p><p>裡面的 AI 審查只供參考。<b>老師、家長、實體手機與印表機的結果全部還沒做</b>，要由真人填寫。</p>
 <p>用法：打開一張表，先選「我是老師／家長」，逐筆選結果、寫意見，最後按「匯出結果 CSV」交回。沒審完可以改天再開，紀錄會留在同一台電腦的瀏覽器。</p>
 <h2>1. 數學（一到四年級先審 93 種；五、六年級是候選，還沒公開）</h2><ul>{''.join(links['math'])}</ul><h2>2. 原創短文（{total} 篇，抽審即可，每年級至少 5 篇）</h2><ul>{''.join(links['story'])}</ul>
-<h2>3. 還沒公開的國語題目</h2><ul>{''.join(links['chinese'])}</ul><h2>4. 手機與印表機</h2><ul><li><a href="devices.html">檢查表</a>：{len(DEVICES)} 項</li></ul><p>成語與認字的學生卷、答案卷 PDF 放在同一包的 pdf 資料夾（如果有附）；五、六年級的在 pdf-math-grade-5-6。</p></html>""", encoding='utf-8', newline='\n')
+<h2>3. 國語題目（成語先公開，標示待教師審閱；認字還沒公開）</h2><ul>{''.join(links['chinese'])}</ul><h2>4. 手機與印表機</h2><ul><li><a href="devices.html">檢查表</a>：{len(DEVICES)} 項</li></ul><p>成語與認字的學生卷、答案卷 PDF 放在同一包的 pdf 資料夾（如果有附）；五、六年級的在 pdf-math-grade-5-6。</p></html>""", encoding='utf-8', newline='\n')
 broken = [f.name for f in OUT.glob('*.html') if 'undefined' in f.read_text(encoding='utf-8').split('<script>')[0]]
 assert not broken, ('a form shows a missing value', broken)
 print('index.html', SHA[:8])
