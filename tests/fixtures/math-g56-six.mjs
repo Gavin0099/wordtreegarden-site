@@ -7,7 +7,7 @@ export const TEMPLATES = [
     const wrong = rng.sample([51, 57, 87, 91], 3);
     const divisors = {51: 3, 57: 3, 87: 3, 91: 7};
     return only(pickOne(rng, '下面哪一個數是質數？', String(prime), wrong.map(String), {
-      solution: [`${prime} 的因數只有 1 和 ${prime}，所以是質數。`, `${wrong.map(n => `${n} ＝ ${divisors[n]} × ${n / divisors[n]}`).join('，')}，所以其餘各數都是合數。`],
+      solution: [`因數會成對出現，兩個因數相乘是 ${prime}，小的那個不會超過 ${Math.floor(Math.sqrt(prime))}，所以只要試比較小的質數。${prime} 不能被 ${[2, 3, 5, 7].filter(x => x * x <= prime).join('、')} 整除，因數只有 1 和 ${prime}，所以是質數。`, `${wrong.map(n => `${n} ＝ ${divisors[n]} × ${n / divisors[n]}`).join('，')}，所以其餘各數都是合數。`],
       mistake: '把個位數是奇數的數都當成質數。',
       work: 'small'
     }));
@@ -22,7 +22,7 @@ export const TEMPLATES = [
       ['質數都是奇數。', false, '2 是質數，也是偶數。', '忘記 2 也是質數。'], ['1 是質數。', false, '1 的因數只有 1 一個，質數要剛好有兩個因數。', '以為只能被 1 和自己整除就是質數，沒有數因數有幾個。'],
       ['大於 1 的奇數都是質數。', false, '9 ＝ 3 × 3，9 是奇數，但不是質數。', '把奇數和質數當成一樣。'], ['偶數都是合數。', false, '2 是偶數，但 2 的因數只有 1 和 2，是質數。', '忘記 2 是質數。'], ['兩個質數相加，和一定是質數。', false, '3 ＋ 5 ＝ 8，8 不是質數。', '只試了 2 ＋ 3 ＝ 5 這樣的例子就下結論。'],
       ['兩個合數相加，和一定是合數。', false, '4 ＋ 9 ＝ 13，13 是質數。', '只試了兩個偶數就下結論。'], ['兩個不同的質數相乘，積只有兩個因數。', false, '2 × 3 ＝ 6，6 的因數有 1、2、3、6 四個。', '以為質數相乘還是質數。'], ['兩個質數相乘，積一定是合數。', true, '積除了 1 和自己，還可以被原來的質數整除，所以因數超過兩個。', '以為質數相乘還是質數。'],
-      ['偶數裡只有 2 是質數。', true, '比 2 大的偶數除了 1 和自己，還有因數 2，所以都是合數。', '以為質數都是奇數。'], ['合數至少有三個因數。', true, '合數除了 1 和自己，還有別的因數，例如 4 的因數有 1、2、4。', '以為合數至少有四個因數，忘記 4、9 這樣的數。'], ['大於 1 的整數，不是質數就是合數。', true, '大於 1 的整數至少有 1 和自己兩個因數：剛好兩個是質數，超過兩個是合數。', '以為還有第三種。'],
+      ['偶數裡只有 2 是質數。', true, '2 的因數只有 1 和 2，是質數。比 2 大的偶數除了 1 和自己，還有因數 2，所以都是合數。', '以為質數都是奇數。'], ['合數至少有三個因數。', true, '合數除了 1 和自己，還有別的因數，例如 4 的因數有 1、2、4。', '以為合數至少有四個因數，忘記 4、9 這樣的數。'], ['大於 1 的整數，不是質數就是合數。', true, '大於 1 的整數至少有 1 和自己兩個因數：剛好兩個是質數，超過兩個是合數。', '以為還有第三種。'],
       ['合數一定是偶數。', false, '9 的因數有 1、3、9，是合數，也是奇數。', '只想到 4、6、8 這樣的合數。'], ['兩個大於 2 的質數相加，和一定是偶數。', true, '大於 2 的質數都是奇數，奇數加奇數是偶數。', '沒有想到 2 以外的質數都是奇數。'], ['兩個連續的整數不可能都是質數。', false, '2 和 3 是連續的整數，也都是質數。', '忘記 2 是質數。']]), x => x[1] === say);
     return only({...claim(rng.pick(KIDS), text, right, [why], mistake), accepts: right ? '用因數的意思說明就可以。' : '舉出一個正確的反例就可以。'});
   }),
@@ -43,7 +43,7 @@ export const TEMPLATES = [
   q('f-gcd-a2', 'applied', ['N-6-2'], '用長方形卡片拼成最小的正方形', rng => {
     const [b, a] = rng.pick([[4, 6], [6, 8], [6, 9], [6, 10], [8, 10], [8, 12], [9, 12], [10, 15], [12, 15], [9, 15], [10, 12], [12, 16], [12, 18], [15, 20], [12, 20]]), m = lcm(a, b), thing = rng.pick(['卡片', '色紙', '磁磚']);
     return only(numbersItem(`把許多張長 ${a} 公分、寬 ${b} 公分的長方形${thing}朝同一個方向排，拼成一個最小的正方形，不剪開也不重疊。正方形的邊長是幾公分？要用幾${thing === '磁磚' ? '塊' : '張'}？`.replace('張長', thing === '磁磚' ? '塊長' : '張長'), [{label: '邊長', unit: '公分', value: m}, {label: '數量', unit: thing === '磁磚' ? '塊' : '張', value: m / a * (m / b)}], {equation: true, rubric: twoSteps,
-      solution: [`${a} 和 ${b} 的最小公倍數是 ${m}，邊長是 ${m} 公分。`, `（${m} ÷ ${a}）×（${m} ÷ ${b}）＝ ${m / a} × ${m / b} ＝ ${m / a * (m / b)}。`], mistake: '把兩個方向的數量相加，沒有相乘。', work: 'large'}));
+      solution: [`${a} 和 ${b} 的最小公倍數是 ${m}，邊長是 ${m} 公分。`, `（${m} ÷ ${a}）×（${m} ÷ ${b}）＝ ${m / a} × ${m / b} ＝ ${m / a * (m / b)}。`], accepts: '邊長和數量各占一步；作法不限。', mistake: '把兩個方向的數量相加，沒有相乘。', work: 'large'}));
   }),
   q('f-gcd-r1', 'reason', ['N-6-2'], '判斷兩數是否互質', rng => {
     const right = rng.int(0, 1) === 1, [a, b] = rng.pick(right ? [[8, 9], [9, 10], [14, 15], [16, 25], [21, 22], [25, 27], [10, 21], [12, 35], [9, 16], [15, 28], [6, 25], [20, 27]] : [[9, 15], [21, 35], [7, 21], [13, 39], [15, 27], [33, 55], [21, 49], [17, 51], [25, 35], [27, 39], [11, 33], [35, 77]]), g = gcd(a, b);
@@ -58,9 +58,9 @@ export const TEMPLATES = [
     return only(wordItem(`有 ${total} ${unit}的${thing}，每${piece}要用 ${F(c, d)} ${unit}，剛好分完。一共分成幾${piece}？`, n, piece, {solution: [`${total} ÷ ${F(c, d)} ＝ ${x > y ? `${F(x, y)} ÷ ${F(c, d)} ＝ ` : ''}${F(x, y)} × ${d / c === Math.floor(d / c) ? d / c : F(d, c)} ＝ ${n}。`], mistake: '用乘法計算，或把除數和被除數寫反。'}));
   }),
   q('f-fracdiv-r1', 'reason', ['N-6-3'], '由除數和 1 的大小判斷商和被除數的大小', rng => {
-    const kind = rng.int(0, 2), [a, b] = until(() => [rng.int(1, 9), rng.int(2, 9)], ([a, b]) => a !== b && gcd(a, b) === 1), d = rng.int(3, 9), c = kind === 0 ? until(() => rng.int(1, d - 1), c => gcd(c, d) === 1) : kind === 1 ? d : until(() => rng.int(d + 1, d + 5), c => gcd(c, d) === 1), sign = '>=<'[kind], word = ['小於', '等於', '大於'][kind];
-    return only(compareItem(`${F(a, b)} ÷ ${F(c, d)}`, F(a, b), {prompt: '不用算出商，在○裡填入＞、＜或＝，並寫出你是怎麼判斷的。', value: sign, rubric: [{points: 5, desc: '符號正確'}, {points: 5, desc: '說明除數和 1 的大小關係'}],
-      solution: [`除數 ${F(c, d)} ${word} 1，所以商${['大於', '等於', '小於'][kind]}被除數。`], mistake: '以為除法的商一定比被除數小。', accepts: '真的算出商再比較也可以；符號的開口方向要正確。', work: 'small'}));
+    const kind = rng.pick([0, 0, 1, 2, 2]), [a, b] = until(() => [rng.int(1, 9), rng.int(2, 9)], ([a, b]) => a !== b && gcd(a, b) === 1), d = rng.int(3, 9), c = kind === 0 ? until(() => rng.int(1, d - 1), c => gcd(c, d) === 1) : kind === 1 ? d : until(() => rng.int(d + 1, d + 5), c => gcd(c, d) === 1), sign = '>=<'[kind], word = ['小於', '等於', '大於'][kind];
+    return only(compareItem(`${F(a, b)} ÷ ${F(c, d)}`, F(a, b), {prompt: '在○裡填入＞、＜或＝，並寫出你是怎麼判斷的。', value: sign, rubric: [{points: 5, desc: '符號正確'}, {points: 5, desc: '理由正確，例如說明除數和 1 誰大，或畫圖'}],
+      solution: [`除以 ${F(c, d)}，就是看被除數裡有幾個 ${F(c, d)}。除數和 1 一樣大時，商等於被除數；每一份比 1 小，份數就變多；每一份比 1 大，份數就變少。`, `除數 ${F(c, d)} ${word} 1，所以商${['大於', '等於', '小於'][kind]}被除數。`], mistake: '以為除法的商一定比被除數小。', accepts: '算出商再比較，過程正確也得理由的分數；符號的開口方向要正確。', work: 'small'}));
   }),
   q('f-fracdiv-r2', 'reason', ['N-6-3'], '分數除法有剩下時，剩下的是多少', rng => {
     const plain = (n, d) => { const g = gcd(n, d), [x, y] = [n / g, d / g]; return y === 1 ? String(x) : x > y ? F(x % y, y, Math.floor(x / y)) : F(x, y); };
@@ -77,9 +77,8 @@ export const TEMPLATES = [
     return only(wordItem(`${dec(n)} ${unit}的${thing}賣 ${total} 元。照這樣計算，每${unit}賣多少元？`, price, '元', {solution: [`${total} ÷ ${dec(n)} ＝ ${total * 10} ÷ ${n} ＝ ${price}。`], mistake: '用乘法計算，或把被除數和除數寫反。'}));
   }),
   q('f-decdiv-r1', 'reason', ['N-6-4'], '判斷小數除法的商和餘數', rng => {
-    const divisor = rng.int(3, 9);
-    const count = rng.int(3, 12);
-    const remainder = rng.int(1, divisor - 1);
+    // The mistaken remainder must be less than the juice there is, or it is given away.
+    const [divisor, count, remainder] = until(() => [rng.int(3, 9), rng.int(3, 12), rng.int(1, 8)], ([d, c, r]) => r < d && r * 10 < d * c + r);
     const total = divisor * count + remainder;
     const right = `${count} 瓶，剩 ${dec(remainder, 1)} 公升`;
     const wrong = [
@@ -89,8 +88,8 @@ export const TEMPLATES = [
     ];
     return only(pickOne(rng, `有 ${dec(total, 1)} 公升果汁。每瓶裝滿要 ${dec(divisor, 1)} 公升。最多可以裝滿幾瓶，還剩多少公升？`, right, wrong, {
       explain: true,
-      solution: [`${dec(divisor, 1)} × ${count} ＝ ${dec(divisor * count, 1)}。`, `${dec(total, 1)} － ${dec(divisor * count, 1)} ＝ ${dec(remainder, 1)}，最多裝滿 ${count} 瓶。`],
-      mistake: '把化成整數後的餘數直接當成原題的餘數。',
+      solution: [`${dec(divisor, 1)} × ${count} ＝ ${dec(divisor * count, 1)}。`, `${dec(total, 1)} － ${dec(divisor * count, 1)} ＝ ${dec(remainder, 1)}，比一瓶的 ${dec(divisor, 1)} 公升少，不夠再裝滿一瓶，所以最多裝滿 ${count} 瓶。`],
+      mistake: '把化成整數後的餘數直接當成原題的餘數；或剩下的不夠一瓶，還是多算一瓶。',
       work: 'small'
     }));
   }),
@@ -140,7 +139,7 @@ export const TEMPLATES = [
   }),
   q('f-circle-a1', 'applied', ['S-6-3'], '車輪滾動的圈數與距離', rng => {
     const d = rng.pick([40, 50, 60, 70]), n = rng.int(2, 30) * 5, far = dec(d * 314 * n, 4), back = rng.int(0, 1) === 1, one = dec(d * 314, 2);
-    const head = `一輛腳踏車車輪的直徑是 ${d} 公分。`;
+    const head = `一輛腳踏車車輪的直徑是 ${d} 公分，車輪在地上滾動時不會打滑。`;
     return only(back ? wordItem(`${head}腳踏車直直往前騎了 ${far} 公尺，車輪轉了幾圈？圓周率用 3.14。`, n, '圈', {rubric: twoSteps, solution: [`轉一圈前進 ${d} × 3.14 ＝ ${one} 公分，也就是 ${dec(d * 314, 4)} 公尺。`, `${far} ÷ ${dec(d * 314, 4)} ＝ ${n}。`], mistake: '公分和公尺沒有換成一樣的單位。'})
       : decimalItem(`${head}車輪轉 ${n} 圈，腳踏車直直往前進多少公尺？圓周率用 3.14。`, far, '公尺', {equation: true, rubric: twoSteps, solution: [`轉一圈前進 ${d} × 3.14 ＝ ${one} 公分。`, `${one} × ${n} ＝ ${dec(d * 314 * n, 2)} 公分 ＝ ${far} 公尺。`], mistake: '用半徑乘以 3.14，或忘記換成公尺。', work: 'large'}));
   }),
@@ -188,8 +187,8 @@ export const TEMPLATES = [
     const value = dec(314 * r * r * h, 2);
     const fig = {type: 'cylinderfigure', r, h, by, texts: [by === 'r' ? `半徑 ${r} 公分` : `直徑 ${2 * r} 公分`, `高 ${h} 公分`]};
     return pictured(fig, decimalItem('求這個圓柱的體積。圓周率用 3.14。', value, '立方公分', {
-      solution: [`${r} × ${r} × 3.14 × ${h} ＝ ${value}，體積是 ${value} 立方公分。`],
-      mistake: '把底面的直徑當成半徑來求底面積。', work: 'small'
+      solution: [`${by === 'd' ? `半徑是 ${2 * r} ÷ 2 ＝ ${r} 公分。` : ''}底面積 × 高：${r} × ${r} × 3.14 × ${h} ＝ ${value}，體積是 ${value} 立方公分。`],
+      mistake: by === 'd' ? '把底面的直徑當成半徑來求底面積。' : '半徑只乘一次，或先把半徑乘以 2 再求底面積。', work: 'small'
     }));
   }),
   q('f-prism-a1', 'applied', ['S-6-4'], '利用圓柱底面周長和高度求側面面積', rng => {
@@ -198,6 +197,7 @@ export const TEMPLATES = [
     const value = dec(314 * diameter * height, 2);
     return only(decimalItem(`一個圓柱形罐子的底面直徑是 ${diameter} 公分，高是 ${height} 公分。用一張長方形標籤紙貼滿罐子的側面，剛好繞一圈而且不重疊。標籤紙的面積是多少平方公分？圓周率用 3.14。`, value, '平方公分', {
       solution: [
+        `側面剪開攤平是長方形，長是底面周長，寬是罐子的高。`,
         `${diameter} × 3.14 ＝ ${dec(314 * diameter, 2)}，底面周長是 ${dec(314 * diameter, 2)} 公分。`,
         `${dec(314 * diameter, 2)} × ${height} ＝ ${value}，標籤紙面積是 ${value} 平方公分。`
       ],
@@ -206,25 +206,23 @@ export const TEMPLATES = [
   }),
   q('f-prism-d1', 'data', ['S-6-4'], '由底面積和高比較柱體容器的大小', rng => {
     const big = list => list.indexOf(Math.max(...list)), names = ['甲', '乙', '丙'], [a, h] = until(() => [names.map(() => rng.int(20, 90)), names.map(() => rng.int(6, 30))], ([a, h]) => { const v = a.map((x, i) => x * h[i]), s = [...v].sort((x, y) => y - x); return new Set(a).size === 3 && new Set(h).size === 3 && big(v) !== big(a) && big(v) !== big(h) && s[0] - s[1] >= 60 && s[0] <= 1500; }), v = a.map((x, i) => x * h[i]), i = big(v);
-    return pictured({type: 'table', head: ['容器', '底面積（平方公分）', '高（公分）'], rows: names.map((n, k) => [n, a[k], h[k]])}, choiceItem('表中是三個柱體容器內部的尺寸。哪一個容器裝得最多？', names, [i], {explain: true, solution: [`體積是底面積 × 高：${names.map((n, k) => `${n} ${a[k]} × ${h[k]} ＝ ${v[k]}`).join('，')}。`, `${names[i]}的體積最大。`], mistake: '只比底面積或只比高。', work: 'small'}));
+    return pictured({type: 'table', head: ['容器', '底面積（平方公分）', '高（公分）'], rows: names.map((n, k) => [n, a[k], h[k]])}, choiceItem('表中是三個柱體容器內部的尺寸。哪一個容器裝得最多？', names, [i], {explain: true, solution: [`體積是底面積 × 高：${names.map((n, k) => `${n} ${a[k]} × ${h[k]} ＝ ${v[k]}`).join('，')}（立方公分）。`, `${names[i]}的體積最大。`], mistake: '只比底面積或只比高。', work: 'small'}));
   }),
   q('f-prism-r1', 'reason', ['S-6-4'], '比較底面半徑和高度不同的兩個圓柱體積', rng => {
-    const r = rng.int(2, 10);
-    const h = rng.int(3, 12);
-    const taller = rng.pick([3, 5]);
+    const r = rng.int(2, 8);
+    const h = rng.int(3, 8);
+    const taller = rng.pick([2, 3, 5, 6]);
     const right = rng.pick([true, false]);
-    const aScaled = 314 * (2 * r) * (2 * r) * h;
-    const bScaled = 314 * r * r * taller * h;
-    const larger = taller === 3 ? '甲' : '乙';
+    const larger = taller < 4 ? '甲' : '乙';
     const stated = right ? larger : larger === '甲' ? '乙' : '甲';
     const fig = {
       type: 'table',
       head: ['圓柱', '底面半徑（公分）', '高（公分）'],
       rows: [['甲', 2 * r, h], ['乙', r, taller * h]]
     };
-    return pictured(fig, claim(rng.pick(KIDS), `${stated}圓柱的體積比較大。圓周率用 3.14。`, right, [
-      `${2 * r} × ${2 * r} × 3.14 × ${h} ＝ ${dec(aScaled, 2)}，甲的體積是 ${dec(aScaled, 2)} 立方公分。`,
-      `${r} × ${r} × 3.14 × ${taller * h} ＝ ${dec(bScaled, 2)}，乙的體積是 ${dec(bScaled, 2)} 立方公分。`
+    return pictured(fig, claim(rng.pick(KIDS), `${stated}圓柱的體積比較大。`, right, [
+      '體積是半徑 × 半徑 × 3.14 × 高。兩個都要乘以 3.14，所以先比「半徑 × 半徑 × 高」。',
+      `甲：${2 * r} × ${2 * r} × ${h} ＝ ${4 * r * r * h}；乙：${r} × ${r} × ${taller * h} ＝ ${r * r * taller * h}，所以${larger}的體積比較大。`
     ], '比較體積時，只看半徑或只看高度。'));
   }),
   q('f-scale-b1', 'basic', ['S-6-1'], '由對應邊判斷放大的倍數', rng => {
@@ -234,7 +232,9 @@ export const TEMPLATES = [
   }),
   q('f-scale-d1', 'data', ['S-6-1'], '從方格圖中找出真正的放大圖', rng => {
     // One wrong shape can be larger than the answer, so picking the largest shape does not work.
-    const k = rng.pick([2, 3]), more = rng.int(0, 1) ? k + 1 : k - 1, [w, h] = until(() => [rng.int(2, 3), rng.int(2, 4)], ([w, h]) => w !== h && h * Math.max(k, more) <= 9), tri = rng.int(0, 1) === 1, wide = rng.int(0, 1) === 1, [kw, kh] = wide ? [more, k] : [k, more];
+    const k = rng.pick([2, 3]), more = rng.int(0, 1) ? k + 1 : k - 1, tri = rng.int(0, 1) === 1, wide = rng.int(0, 1) === 1, [kw, kh] = wide ? [more, k] : [k, more];
+    // The four shapes stand side by side, so the paper sets the limit: 33 squares.
+    const [w, h] = until(() => [rng.int(2, 3), rng.int(2, 4)], ([w, h]) => w !== h && h * Math.max(k, more) <= 12 && w * (2 + k + kw) + 11 <= 33);
     const d = until(() => rng.int(1, 3), d => w + d <= 6 && [[k, k], [kw, kh]].every(([p, r]) => w + d !== w * p || h + d !== h * r)), sizes = [[w * k, h * k], [w * kw, h * kh], [w + d, h + d]], order = rng.sample([0, 1, 2], 3), names = ['乙', '丙', '丁'];
     let x = 1; const put = ([a, b]) => { const from = x; x += a + 2; return tri ? [[from, 1], [from + a, 1 + b], [from, 1 + b]] : [[from, 1], [from + a, 1], [from + a, 1 + b], [from, 1 + b]]; };
     const shapes = [{name: '甲', points: put([w, h]), fill: true}, ...order.map((i, n) => ({name: names[n], points: put(sizes[i])}))], at = order.indexOf(0), other = order.indexOf(2), third = names[order.indexOf(1)];
@@ -245,17 +245,17 @@ export const TEMPLATES = [
     const angle = rng.pick([30, 45, 60, 90, 120]);
     const cases = [
       [`放大前的一個角是 ${angle} 度，放大後對應的角還是 ${angle} 度。`, true,
-        [`對應的角度不變，${angle} ＝ ${angle}，所以說法正確。`]],
+        ['放大只改變邊長，對應的角一樣大，所以說法正確。']],
       [`放大前的一個角是 ${angle} 度，放大後對應的角是 ${angle * k} 度。`, false,
-        [`對應的角度不變，${angle} ＝ ${angle}，所以說法不正確。`]],
+        [`放大只改變邊長，對應的角還是 ${angle} 度，所以說法不正確。`]],
       [`放大後的邊長是原來的 ${k} 倍。`, true,
-        [`對應邊長的倍數是 ${k} ÷ 1 ＝ ${k}，所以說法正確。`]],
+        [`放大成 ${k} 倍的意思，就是每一條邊都變成原來的 ${k} 倍，所以說法正確。`]],
       [`放大後的邊長是原來的 ${k * k} 倍。`, false,
-        [`對應邊長的倍數是 ${k} ÷ 1 ＝ ${k}，所以說法不正確。`]],
+        [`放大成 ${k} 倍的意思，就是每一條邊都變成原來的 ${k} 倍，所以說法不正確。`]],
       [`放大後的面積是原來的 ${k * k} 倍。`, true,
-        [`面積的倍數是 ${k} × ${k} ＝ ${k * k}，所以說法正確。`]],
+        [`把圖形想成很多小方格，每個小方格的長和寬都變成 ${k} 倍，面積就變成 ${k} × ${k} ＝ ${k * k} 倍，整個圖形也是，所以說法正確。`]],
       [`放大後的面積是原來的 ${k} 倍。`, false,
-        [`面積的倍數是 ${k} × ${k} ＝ ${k * k}，所以說法不正確。`]]
+        [`把圖形想成很多小方格，每個小方格的長和寬都變成 ${k} 倍，面積就變成 ${k} × ${k} ＝ ${k * k} 倍，整個圖形也是，所以說法不正確。`]]
     ];
     const [text, right, solution] = rng.pick(cases);
     return only(claim(rng.pick(KIDS), `把一個圖形放大成 ${k} 倍的放大圖。${text}`, right, solution,
@@ -277,7 +277,7 @@ export const TEMPLATES = [
     const answer = dec(tenths, 1);
     return only({
       ...wordItem(`一張地圖的比例尺是 1：${scale}。兩地的實際距離是 ${dec(metres * 10, 1)} 公尺。圖上距離是多少公分？`, 1, '公分', {
-        solution: [`${dec(metres * 10, 1)} × 100 ÷ ${scale} ＝ ${answer} 公分。`],
+        solution: [`先換成公分：${dec(metres * 10, 1)} × 100 ＝ ${metres * 100} 公分。`, `圖上 1 公分是實際 ${scale} 公分，${metres * 100} ÷ ${scale} ＝ ${answer} 公分。`],
         mistake: '把實際距離乘以比例尺的後項。'
       }),
       response: {type: 'decimal', unit: '公分', equation: true},
@@ -298,12 +298,12 @@ export const TEMPLATES = [
   }),
   q('f-rel-b1', 'basic', ['R-6-2'], '看出兩個量是和、差、積或倍數固定', rng => {
     const kind = rng.int(0, 3), xs = until(() => rng.sample([2, 3, 4, 5, 6, 8, 9, 10, 12], 4), v => v.every(x => kind !== 2 || 120 % x === 0)).sort((a, b) => a - b), k = kind === 0 ? rng.int(3, 8) : kind === 1 ? rng.int(20, 40) : kind === 2 ? 120 : rng.int(6, 12);
-    const [head, f, why] = [[['妹妹的年齡（歲）', '姐姐的年齡（歲）'], x => x + k, `姐姐都比妹妹大 ${k} 歲`], [['用掉的色紙（張）', '剩下的色紙（張）'], x => k - x, `兩個數合起來都是 ${k}`], [['每盒裝的個數', '盒數'], x => k / x, `兩個數相乘都是 ${k}`], [['盒數', '鉛筆（枝）'], x => x * k, `鉛筆的枝數都是盒數的 ${k} 倍`]][kind];
+    const [head, f, why] = [[['妹妹的年齡（歲）', '姐姐的年齡（歲）'], x => x + k, `姐姐都比妹妹大 ${k} 歲`], [['用掉的色紙（張）', '剩下的色紙（張）'], x => k - x, `兩個數合起來都是 ${k}`], [['每盒裝的個數', '盒數'], x => k / x, `兩個數相乘都是 ${k}`], [['盒數（每盒一樣多）', '鉛筆（枝）'], x => x * k, `鉛筆的枝數都是盒數的 ${k} 倍`]][kind];
     return pictured({type: 'table', head, rows: xs.map((x, i) => [x, i === 3 ? '？' : f(x)])}, numberItem('表中兩個量的關係一直不變。「？」是多少？', f(xs[3]), '', {solution: [`${why}。`, `${xs[3]} ${['＋', '', '', '×'][kind] ? `${['＋', '', '', '×'][kind]} ${k}` : ''} ＝ ${f(xs[3])}。`.replace(`${xs[3]}  ＝`, kind === 1 ? `${k} － ${xs[3]} ＝` : `${k} ÷ ${xs[3]} ＝`)], mistake: '只看其中一欄怎麼變，沒有比較左右兩個量。', work: 'small'}));
   }),
   q('f-rel-a1', 'applied', ['R-6-3'], '由圖形規律求第 n 個的數量', rng => {
-    const n = rng.int(10, 30), [text, unit, first, step] = rng.pick([['用一樣長的火柴棒，把正方形一個接一個排成一列，相鄰的兩個正方形共用一根火柴棒。排 # 個正方形要用幾根火柴棒？', '根', 4, 3], ['用一樣長的火柴棒，把正三角形一個接一個排成一列，相鄰的兩個三角形共用一根火柴棒。排 # 個三角形要用幾根火柴棒？', '根', 3, 2], ['一張長方形桌子可以坐 6 人：兩條長邊各坐 2 人，兩條短邊各坐 1 人。把桌子的短邊相接，排成一長列，相接的短邊不坐人。# 張桌子一共可以坐幾人？', '人', 6, 4], ['在直線步道的一邊種樹，兩端都要種。每兩棵樹之間放 2 張椅子。種 # 棵樹時，樹和椅子一共有幾個？', '個', 1, 3]]);
-    return only(wordItem(text.replace('#', n), first + step * (n - 1), unit, {rubric: twoSteps, solution: [`第 1 個是 ${first}，以後每多 1 個就多 ${step}。`, `${first} ＋ ${step} × ${n - 1} ＝ ${first + step * (n - 1)}。`], mistake: `算成 ${first} × ${n}，沒有想到相接的部分。`.replace(`算成 1 × ${n}，沒有想到相接的部分`, `算成 ${step} × ${n}，沒有注意間隔比樹少 1 個`)}));
+    const n = rng.int(10, 30), [text, unit, first, step, why] = rng.pick([['用一樣長的火柴棒，把正方形一個接一個排成一列，相鄰的兩個正方形共用一根火柴棒。排 # 個正方形要用幾根火柴棒？', '根', 4, 3, '第 1 個正方形用 4 根，以後每多 1 個，共用 1 根，只要再加 3 根。'], ['用一樣長的火柴棒，把正三角形一個接一個排成一列，相鄰的兩個三角形共用一根火柴棒。排 # 個三角形要用幾根火柴棒？', '根', 3, 2, '第 1 個三角形用 3 根，以後每多 1 個，共用 1 根，只要再加 2 根。'], ['一張長方形桌子可以坐 6 人：兩條長邊各坐 2 人，兩條短邊各坐 1 人。把桌子的短邊相接，排成一長列，相接的短邊不坐人。# 張桌子一共可以坐幾人？', '人', 6, 4, '第 1 張桌子坐 6 人，以後每多 1 張，只多了兩條長邊的 4 人。'], ['在直線步道的一邊種樹，兩端都要種。每兩棵樹之間放 2 張椅子。種 # 棵樹時，樹和椅子一共有幾個？', '個', 1, 3, '先種 1 棵樹，以後每多種 1 棵，就多 1 棵樹和 2 張椅子，共 3 個。']]);
+    return only(wordItem(text.replace('#', n), first + step * (n - 1), unit, {rubric: twoSteps, solution: [why, `後面還有 ${n} － 1 ＝ ${n - 1} 個，${first} ＋ ${step} × ${n - 1} ＝ ${first + step * (n - 1)}。`], mistake: `算成 ${first} × ${n}，沒有想到相接的部分。`.replace(`算成 1 × ${n}，沒有想到相接的部分`, `算成 ${step} × ${n}，沒有注意間隔比樹少 1 個`)}));
   }),
   q('f-rel-r1', 'reason', ['R-6-3', 'R-6-4'], '由表格選出表示兩量關係的算式', rng => {
     const [a, b, text, one] = until(() => rng.pick([[rng.int(6, 12) * 10, rng.int(2, 5) * 10, '便當店外送的份數 x 和總價 y（元）', '每份的價錢乘以份數，再加上一次外送費'], [rng.int(3, 8) * 10, rng.int(10, 20) * 10, '會員進游泳池的次數 x 和全部的費用 y（元）', '每次的費用乘以次數，再加上一次會員費'], [rng.int(2, 5) * 10, rng.int(8, 20) * 10, '盒子裡的蠟燭枝數 x 和總重量 y（公克）', '每枝的重量乘以枝數，再加上盒子的重量']]), ([a, b]) => a !== b);
@@ -312,15 +312,15 @@ export const TEMPLATES = [
   q('f-prop-r1', 'reason', ['N-6-9'], '用比值判斷兩個量是否成正比', rng => {
     const xs = rng.sample([1, 2, 3, 4, 5, 6, 8, 10], 4).sort((a, b) => a - b), right = rng.int(0, 1) === 1, k = rng.int(6, 15), [head, f] = rng.pick(right ? [[['鉛筆（枝）', '總價（元）'], x => x * k], [['放水時間（分鐘）', '放出的水（公升）'], x => x * k], [['影印張數', '費用（元）'], x => x * 2], [['果汁（瓶）', '總價（元）'], x => x * (k + 20)]]
       : [[['便當（個）', '外送的總價（元）'], x => x * k * 10 + 30], [['弟弟的年齡（歲）', '哥哥的年齡（歲）'], x => x + k % 5 + 3], [['停車時間（小時）', '停車費（元）'], x => x * 20 + 10], [['已經看完的頁數', '還沒看的頁數'], x => 60 + k - x]]), v = xs.map(f), what = head.map(h => h.replace(/（.*/, ''));
-    return pictured({type: 'table', head, rows: xs.map((x, i) => [x, v[i]])}, {...claim(rng.pick(KIDS), `表中的${what[0]}和${what[1]}成正比。`, right, [right ? `每一列的 ${what[1]} ÷ ${what[0]} 都是 ${v[0] / xs[0]}，比值一樣。`.replace('列的 ', '列的') : `第一列的比值是 ${share(v[0], xs[0])}，第二列的比值是 ${share(v[1], xs[1])}，比值不一樣。`], '看到兩個量一起變多就說成正比，沒有比較比值。'), accepts: '說明「一個量變成幾倍，另一個量也變成幾倍」是否成立，也可以。'});
+    return pictured({type: 'table', head, rows: xs.map((x, i) => [x, v[i]])}, {...claim(rng.pick(KIDS), `表中的${what[0]}和${what[1]}成正比。`, right, [right ? `每一列的 ${what[1]} ÷ ${what[0]} 都是 ${v[0] / xs[0]}，比值一樣。`.replace('列的 ', '列的') : `第一列的比值是 ${share(v[0], xs[0])}，第二列的比值是 ${share(v[1], xs[1])}，比值不一樣。`], v[1] < v[0] ? '看到兩個量合起來一樣多，就說成正比，沒有比較比值。' : '看到兩個量一起變多就說成正比，沒有比較比值。'), accepts: '說明「一個量變成幾倍，另一個量也變成幾倍」是否成立，也可以。'});
   }),
   q('f-chance-b1', 'basic', ['D-6-2'], '由個數判斷抽到的可能性', rng => {
     const n = rng.sample([1, 2, 3, 4, 5, 6, 7, 8, 9], 3), names = rng.sample(['紅球', '藍球', '黃球', '綠球', '白球'], 4), ask = rng.int(0, 2), i = ask === 2 ? 3 : n.indexOf(ask ? Math.min(...n) : Math.max(...n)), options = ask === 2 ? names : names.slice(0, 3), order = rng.sample(options, options.length);
-    return only(choiceItem(`袋子裡只有${[0, 1, 2].map(k => `${names[k]} ${n[k]} 顆`).join('、')}，球的大小和重量都一樣。不看袋子，隨意拿出一顆球，${['最可能拿到哪一種球', '最不容易拿到哪一種球', '不可能拿到哪一種球'][ask]}？`, order, [order.indexOf(names[i])], {solution: [ask === 2 ? `袋子裡沒有${names[3]}，所以不可能拿到。` : `三種球的顆數是 ${n.join('、')}，${names[i]}有 ${n[i]} 顆，${ask ? '最少' : '最多'}。`], mistake: '以為每種顏色拿到的可能性都一樣。'}));
+    return only(choiceItem(`袋子裡只有${[0, 1, 2].map(k => `${names[k]} ${n[k]} 顆`).join('、')}，球的大小和重量都一樣。不看袋子，隨意拿出一顆球，${['最可能拿到哪一種球', '最不容易拿到哪一種球', '不可能拿到哪一種球'][ask]}？`, order, [order.indexOf(names[i])], {solution: [ask === 2 ? `袋子裡沒有${names[3]}，所以不可能拿到。` : `三種球的顆數是 ${n.join('、')}，${names[i]}有 ${n[i]} 顆，${ask ? '最少' : '最多'}。`], mistake: ask === 2 ? '選了個數最少的球，但是袋子裡有那種球，還是可能拿到。' : '以為每種顏色拿到的可能性都一樣。'}));
   }),
   q('f-chance-r1', 'reason', ['D-6-2'], '比較總數不同的兩袋中抽到紅球的可能性', rng => {
     const [a, m, b, n] = until(() => [rng.int(2, 9), rng.int(2, 15), rng.int(2, 9), rng.int(2, 15)], ([a, m, b, n]) => a !== b && a * n !== b * m && (a > b) !== (a * n > b * m) && (a + m) <= 20 && (b + n) <= 20 && lcm(a + m, b + n) <= 60), L = lcm(a + m, b + n), more = a * n > b * m, right = rng.int(0, 1) === 1, name = right === more ? '甲' : '乙';
-    return pictured({type: 'table', head: ['袋子', '紅球（顆）', '白球（顆）'], rows: [['甲', a, m], ['乙', b, n]]}, claim(rng.pick(KIDS), `不看袋子，從一個袋子隨意拿出一顆球，想拿到紅球，選${name}袋比較有利。`, right,
+    return pictured({type: 'table', head: ['袋子', '紅球（顆）', '白球（顆）'], rows: [['甲', a, m], ['乙', b, n]]}, claim(rng.pick(KIDS), `袋子裡只有表中的球，大小和重量都一樣。不看袋子，從一個袋子隨意拿出一顆球，想拿到紅球，選${name}袋比較有利。`, right,
       [`甲袋的紅球占 ${F(a, a + m)}，乙袋的紅球占 ${F(b, b + n)}。`, `通分後是 ${F(a * L / (a + m), L)} 和 ${F(b * L / (b + n), L)}，${more ? '甲' : '乙'}袋比較大。`], '只比紅球的顆數，沒有看紅球占全部的幾分之幾。'));
   }),
   q('f-solve-a1', 'applied', ['N-6-9'], '假設全部都是同一種來解題', rng => {

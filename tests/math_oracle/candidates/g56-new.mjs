@@ -9,8 +9,9 @@ import {SOLVERS as p7} from './g56-part7.mjs';
 import {SOLVERS as p8} from './g56-part8.mjs';
 import {SOLVERS as p9} from './g56-part9.mjs';
 import {SOLVERS as p10} from './g56-part10.mjs';
+import {SOLVERS as p11} from './g56-part11.mjs';
 
-const ALL = [p1, p2, p3, p4, p5, p6, p7, p8, p9, p10].flat();
+const ALL = [p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11].flat();
 export function solve({figure, items: [{prompt, response}]}) {
   const answers = [], reasons = [];
   for (const {match, solve: work} of ALL) {

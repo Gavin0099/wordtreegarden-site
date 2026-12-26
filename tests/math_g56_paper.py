@@ -1,13 +1,14 @@
 """Grade 5-6 candidates on real A4 paper: the site's own renderer and print styles, served from the source tree.
 
 The site itself has no grade 5-6 questions or figures; this server adds them only for this test.
-Usage: python tests/math_g56_paper.py chrome|chromium|webkit [--out directory] [--shots]
+Usage: python tests/math_g56_paper.py chrome|chromium|webkit [--out directory] [--shots file.json] [--cards file.json]
 """
-import argparse, functools, http.server, tempfile, threading
+import argparse, json, functools, http.server, tempfile, threading
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-parser = argparse.ArgumentParser(); parser.add_argument('channel'); parser.add_argument('--out'); parser.add_argument('--shots', action='store_true', help='also save four pictures of every question kind that has a figure')
+parser = argparse.ArgumentParser(); parser.add_argument('channel'); parser.add_argument('--out'); parser.add_argument('--shots', help='JSON file {question kind: [seed numbers]}: also save these questions as pictures, for reviewers')
+parser.add_argument('--cards', help='write every question kind as HTML, two examples and the answers of the first, for tools/human_review_pack.py')
 args = parser.parse_args()
 ROOT = Path(__file__).resolve().parents[1]; SITE = '/edu-hub/site/'
 OUT = Path(args.out or tempfile.mkdtemp()).resolve(); OUT.mkdir(parents=True, exist_ok=True)
@@ -100,11 +101,18 @@ with sync_playwright() as p:
         page.goto(f'http://127.0.0.1:{server.server_port}/paper'); page.wait_for_function('window.ready')
         page.evaluate("""async () => { const {TEMPLATES} = await import('/tests/fixtures/math-g56-candidates.mjs'); const {random} = await import('/edu-hub/site/math-engine.js'); const {renderMathPaper} = await import('/edu-hub/site/math-layout.js');
           window.one = async (id, run) => { const t = TEMPLATES.find(x => x.id === id), b = t.build(random((Math.imul(run + 1, 2654435761) >>> 0).toString(16).padStart(8, '0'), id)); await renderMathPaper(document.querySelector('#math-pages'), {config: {grade: id[0] === 'e' ? 5 : 6, publisher: 'kang-xuan', units: ['1-1']}, totalPoints: 5, blocks: [{...b, kind: 'reason', items: b.items.map(x => ({...x, number: 1, points: 5}))}]}, {answers: false, unitNames: ['x']}); const area = document.querySelector('#math-preview'); area.style.cssText = 'width:900px;max-width:none;height:3000px;--math-zoom:1'; }; }""")
-        for ident in page.evaluate('pictured'):
-            for n, run in enumerate((500, 511, 623, 777)):
+        for ident, runs in json.loads(Path(args.shots).read_text(encoding='utf8')).items():
+            for n, run in enumerate(runs):
                 page.evaluate('a => one(...a)', [ident, run])
                 if page.evaluate("document.querySelector('.math-item').getBoundingClientRect().right > document.querySelector('#math-preview').getBoundingClientRect().right"): bad.append((ident, run, 'the saved picture is cut off'))
                 page.locator('.math-item').first.screenshot(path=OUT / f'{ident}.{n}.png')
+    if args.cards:
+        page.set_viewport_size({'width': 1280, 'height': 1000})
+        cards = page.evaluate("""async () => { const {TEMPLATES} = await import('/tests/fixtures/math-g56-candidates.mjs'); const {random} = await import('/edu-hub/site/math-engine.js'); const {renderMathPaper} = await import('/edu-hub/site/math-layout.js'); const {MATH_CURRICULUM} = await import('/edu-hub/site/math-curriculum.js');
+          const box = document.querySelector('#math-pages');
+          const one = async (t, i, answers) => { const b = t.build(random((Math.imul(i + 7, 2654435761) >>> 0).toString(16).padStart(8, '0'), t.id)); await renderMathPaper(box, {config: {grade: t.id[0] === 'e' ? 5 : 6, publisher: 'kang-xuan', units: ['1-1']}, totalPoints: 10, blocks: [{...b, kind: 'data', items: b.items.map((x, n) => ({...x, number: n + 1}))}]}, {answers, unitNames: []}); return [...box.querySelectorAll('.math-chunk')].map(c => { c.querySelector('h3')?.remove(); return c.innerHTML; }).join(''); };
+          const out = []; for (const t of TEMPLATES) out.push({id: t.id, kind: t.kind, evidence: t.evidence, codes: t.codes.map(c => `${c} ${MATH_CURRICULUM.find(x => x.code === c).topic}`), html: [await one(t, 3, false), await one(t, 11, false)], key: await one(t, 3, true)}); return out; }""")
+        Path(args.cards).write_text(json.dumps(cards, ensure_ascii=False), encoding='utf-8')
     total = page.evaluate("import('/tests/fixtures/math-g56-candidates.mjs').then(m => m.TEMPLATES.length)")
     browser.close()
 assert len(seen) == total, (len(seen), total)

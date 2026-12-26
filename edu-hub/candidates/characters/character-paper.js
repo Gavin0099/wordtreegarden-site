@@ -46,10 +46,11 @@ export function characterPaper(bank, version, band) {
     const to = PLACES[i % 10], order = [0, 1, 2].filter(k => k !== e.answer); order.splice(to, 0, e.answer);
     return {number: i + 1, id: e.id, contentVersion: e.contentVersion, type: e.type, prompt: e.prompt, options: order.map(k => e.options[k]), answer: to, explanation: e.explanation, checks: e.checks, ...e.readings && {readings: e.readings}};
   });
-  return {paperId: `K${version}-${band[0].toUpperCase()}`, band, items};
+  return {paperId: `K${version}-${band[0].toUpperCase()}`, band, checkedAt: [...new Set(bank.filter(e => e.gradeBand === band).map(e => e.sourceRef.checkedAt))].sort().at(-1), items};
 }
 export const characterStudentView = ({paperId, band, items}) => ({paperId, band, items: items.map(({number, type, prompt, options, readings}) => ({number, type, prompt, options, ...readings && {readings}}))});
 
+const HOW = '把正確答案的編號寫在每題前面的（　　）裡。', HOW_READINGS = 'ㄅㄚˇ ㄓㄥˋ ㄑㄩㄝˋ ㄉㄚˊ ㄢˋ ˙ㄉㄜ ㄅㄧㄢ ㄏㄠˋ ㄒㄧㄝˇ ㄗㄞˋ ㄇㄟˇ ㄊㄧˊ ㄑㄧㄢˊ ㄇㄧㄢˋ ˙ㄉㄜ     ㄌㄧˇ '.split(' ');
 export function renderCharacterPaper(container, data, {answers = false} = {}) {
   const say = (item, text) => item.readings && !answers ? spell(text, item.readings[text]) : [text];
   const head = el('header', 'idiom-head', el('p', 'print-brand', '字樹花園 · 字樹學習園地 · wordtreegarden.com'),
@@ -58,9 +59,9 @@ export function renderCharacterPaper(container, data, {answers = false} = {}) {
   const parts = data.items.map(item => el('section', 'idiom-chunk', el('div', 'idiom-item', el('span', 'idiom-number', `${item.number}.`), el('div', '',
     el('p', 'idiom-lead', el('span', 'idiom-pick', answers ? `（${MARKS[item.answer]}）` : '（　　）'), ...say(item, item.prompt)),
     el('p', 'idiom-options idiom-short', ...item.options.map((o, i) => el('span', '', `${MARKS[i]} `, ...say(item, o)))),
-    ...answers ? [el('p', '', el('strong', '', `答案：${MARKS[item.answer]} ${item.options[item.answer]}`)), el('p', '', `解析：${item.explanation}`), el('p', '', `辭典：${item.checks.map(c => `${c.character}（${c.radical}部，${c.zhuyin}）`).join('、')}`)] : []))));
-  parts.unshift(answers ? head : el('div', '', head, el('p', 'idiom-note', '把正確答案的編號寫在每題前面的（　　）裡。')));
-  if (answers) parts.push(el('p', 'idiom-about', '題目由字樹花園原創，內容待教師審閱。部首與讀音查核自教育部《重編國語辭典修訂本》，經 moedict.tw 逐字查詢；要核對時，在 www.moedict.tw 搜尋每題「辭典」列出的字。'));
+    ...answers ? [el('p', '', el('strong', '', `答案：${MARKS[item.answer]} ${item.options[item.answer]}`)), el('p', '', `解析：${item.explanation}`), el('p', '', '辭典（本題的讀音）：', ...item.checks.map((c, i, all) => { const word = el('span', '', `${c.character}（${c.radical}部，${c.zhuyin}）${i < all.length - 1 ? '、' : ''}`); word.style.cssText = 'display:inline-block;white-space:nowrap'; return word; }))] : []))));
+  parts.unshift(answers ? head : el('div', '', head, el('p', 'idiom-note', ...data.items.some(item => item.readings) ? spell(HOW, HOW_READINGS) : [HOW])));
+  if (answers) parts.push(el('p', 'idiom-about', `題目由字樹花園原創，內容待教師審閱。部首與讀音出自教育部《重編國語辭典修訂本》，${data.checkedAt} 經萌典 moedict.tw 逐字查詢；要核對時，在 www.moedict.tw 搜尋每題「辭典」列出的字。`));
   const pages = [], add = () => { const page = el('article', `idiom-page${answers ? ' idiom-answers' : ''}`, el('div', 'idiom-body'), el('footer', 'idiom-foot')); container.append(page); pages.push(page); return page.firstChild; };
   container.replaceChildren();
   let body = add();

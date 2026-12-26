@@ -4,9 +4,7 @@ import {q, only, pictured, numberItem, wordItem, numbersItem, choiceItem, compar
 export const TEMPLATES = [
   q('e-place-b1', 'basic', ['N-5-1'], '理解多位小數的位值與進位', rng => {
     const ones = rng.int(1, 8);
-    const tenths = rng.int(10, 18);
-    const hundredths = rng.int(0, 9);
-    const thousandths = rng.int(0, 9);
+    const over = rng.int(0, 2), tenths = over === 0 ? rng.int(11, 18) : rng.int(0, 8), hundredths = over === 1 ? rng.int(11, 29) : rng.int(0, 9), thousandths = over === 2 ? rng.int(11, 29) : rng.int(1, 9);
     const scaled = ones * 1000 + tenths * 100 + hundredths * 10 + thousandths;
     const result = dec(scaled, 3);
 
@@ -15,7 +13,7 @@ export const TEMPLATES = [
       result,
       '',
       {
-        solution: [`${ones} ＋ ${dec(tenths * 100, 3)} ＋ ${dec(hundredths * 10, 3)} ＋ ${dec(thousandths, 3)} ＝ ${result}。`],
+        solution: [`10 個 0.1 是 1，10 個 0.01 是 0.1，10 個 0.001 是 0.01。`, `${ones} ＋ ${dec(tenths * 100, 3)} ＋ ${dec(hundredths * 10, 3)} ＋ ${dec(thousandths, 3)} ＝ ${result}。`],
         mistake: '把各位的個數直接依序排列，忘記個數超過 9 時要進位。',
         work: 'small'
       }
@@ -27,7 +25,7 @@ export const TEMPLATES = [
       [null, '一張卡片厚 # 毫米。1000 張一樣的卡片疊起來，厚多少毫米？', '毫米', 1000, 21, 38, 2], [null, '一枝鉛筆重 # 公克。100 枝一樣的鉛筆共重多少公克？', '公克', 100, 41, 68, 1], [null, '一顆綠豆重 # 公克。1000 顆一樣重的綠豆共重多少公克？', '公克', 1000, 51, 68, 3]]);
     const v = until(() => rng.int(low, high), v => v % 10 !== 0), given = many ? v : dec(v, places), result = many ? dec(v, places) : String(v * n / 10 ** places);
     return only(decimalItem((many ?? one).replace('#', given), result, unit, {
-      solution: [`${given} ${many ? '÷' : '×'} ${n} ＝ ${result}。`, `${many ? '除以' : '乘以'} ${n}，每個數字都往${many ? '右' : '左'}移 ${String(n).length - 1} 位。`], mistake: `小數點移動的位數和 ${n} 的 0 的個數不一樣。`, rubric: steps, work: 'small'}));
+      solution: [`${given} ${many ? '÷' : '×'} ${n} ＝ ${result}。`, `小數點的位置不動。${many ? '除以' : '乘以'} 10，每個數字代表的數都變成原來的 ${many ? F(1, 10) : '10 倍'}，要改寫到${many ? '右' : '左'}邊 1 位；${many ? '除以' : '乘以'} ${n} 就改寫到${many ? '右' : '左'}邊 ${String(n).length - 1} 位。`], mistake: `小數點移動的位數和 ${n} 的 0 的個數不一樣。`, equation: true, rubric: steps, work: 'large'}));
   }),
   q('e-place-r1', 'reason', ['N-5-1'], '比較同一個數字在不同位置代表的數', rng => {
     const v = rng.int(2, 9), [p, r] = until(() => [rng.int(0, 2), rng.int(1, 3)], ([p, r]) => p < r), names = ['個位', '十分位', '百分位', '千分位'];
@@ -36,7 +34,7 @@ export const TEMPLATES = [
       [`${names[p]}的 ${v} 代表 ${value(p)}，${names[r]}的 ${v} 代表 ${value(r)}。`, `${value(r)} × ${10 ** gap} ＝ ${value(p)}，是 ${10 ** gap} 倍。`], '以為不管隔幾位都是 10 倍，或把隔幾位數錯。'));
   }),
   q('e-factor-b1', 'basic', ['N-5-3'], '列出因數並找出最大公因數', rng => {
-    const [a, b] = until(() => [rng.int(12, 60), rng.int(12, 60)], ([a, b]) => a !== b && gcd(a, b) >= 3 && gcd(a, b) < Math.min(a, b));
+    const kind = rng.int(0, 3), [a, b] = until(() => [rng.int(12, 60), rng.int(12, 60)], ([a, b]) => a !== b && gcd(a, b) >= (kind === 1 ? 2 : 3) && (gcd(a, b) === Math.min(a, b)) === (kind === 1));
     const factors = n => {
       const result = [];
       for (let i = 1; i <= n; i++) {
@@ -50,7 +48,7 @@ export const TEMPLATES = [
     const answer = gcd(a, b);
 
     return only(numberItem(
-      `列出 ${a} 和 ${b} 的因數。這兩個數的最大公因數是多少？`,
+      `${a} 和 ${b} 的最大公因數是多少？`,
       answer,
       '',
       {
@@ -59,6 +57,7 @@ export const TEMPLATES = [
           `公因數有 ${common.join('、')}，最大的是 ${answer}。`
         ],
         mistake: '把公倍數當成公因數，或只找其中一個數的因數。',
+        accepts: '列出因數、用短除法或其他作法都可以。',
         work: 'large'
       }
     ));
@@ -76,8 +75,8 @@ export const TEMPLATES = [
       '份',
       {
         solution: [
-          `${a} 和 ${b} 的最大公因數＝${answer}。`,
-          `${a} ÷ ${answer} ＝ ${a / answer}，${b} ÷ ${answer} ＝ ${b / answer}，所以最多分成 ${answer} 份。`
+          `份數要能整除 ${a}，也要能整除 ${b}，所以是公因數：${Array.from({length: answer}, (_, i) => i + 1).filter(i => answer % i === 0).join('、')}。最大的是 ${answer}。`,
+          `${a} ÷ ${answer} ＝ ${a / answer}，${b} ÷ ${answer} ＝ ${b / answer}，每份有 ${a / answer} 枝鉛筆和 ${b / answer} 塊橡皮擦，最多分成 ${answer} 份。`
         ],
         mistake: '把兩種物品的數量相加後，當作最多可以分的份數。',
         work: 'large'
@@ -87,14 +86,14 @@ export const TEMPLATES = [
   q('e-factor-a2', 'applied', ['N-5-3'], '用最小公倍數求下一次同時發生', rng => {
     const list = [6, 8, 10, 12, 15, 18, 20], [a, b] = until(() => rng.sample(list, 2), ([a, b]) => lcm(a, b) <= 90 && lcm(a, b) > Math.max(a, b)), m = lcm(a, b), [s, t] = rng.sample(['紅線', '藍線', '綠線', '橘線'], 2);
     return only(wordItem(`${s}公車每 ${a} 分鐘開出一班，${t}公車每 ${b} 分鐘開出一班。兩種公車剛剛同時開出。最少再過幾分鐘，兩種公車會再同時開出？`, m, '分鐘', {
-      solution: [`${a} 的倍數：${[1, 2, 3].map(k => a * k).join('、')}……；${b} 的倍數：${[1, 2, 3].map(k => b * k).join('、')}……。`, `${a} 和 ${b} 的最小公倍數是 ${m}，所以再過 ${m} 分鐘。`], mistake: `把兩個時間相乘，算成 ${a * b} 分鐘。`}));
+      solution: [`${a} 的倍數：${Array.from({length: m / a}, (_, k) => a * (k + 1)).join('、')}；${b} 的倍數：${Array.from({length: m / b}, (_, k) => b * (k + 1)).join('、')}。`, `第一個一樣的倍數是 ${m}，也就是最小公倍數，所以再過 ${m} 分鐘。`], mistake: `把兩個時間相乘，算成 ${a * b} 分鐘。`}));
   }),
   q('e-factor-r1', 'reason', ['N-5-3'], '用公因數判斷磁磚能不能剛好鋪滿', rng => {
     const s = rng.pick([6, 8, 9, 12, 15]), m = rng.int(6, 12), n = rng.int(3, 5), right = rng.int(0, 1) === 1, d = right ? 0 : until(() => rng.int(1, s - 1), d => s * m % d === 0 || d === 1), long = s * m, wide = s * n + d;
     return only(claim(rng.pick(KIDS), `用邊長 ${s} 公分的正方形磁磚，不切割，可以剛好鋪滿長 ${long} 公分、寬 ${wide} 公分的長方形牆面。`, right,
       [`${long} ÷ ${s} ＝ ${m}，長可以剛好排滿。`, right ? `${wide} ÷ ${s} ＝ ${n}，寬也可以剛好排滿，所以可以。` : `${wide} ÷ ${s} ＝ ${n} 餘 ${d}，寬不能剛好排滿，所以不可以。`], '只檢查長，或只檢查面積能不能整除，沒有檢查長和寬都要整除。'));
   }),
-  q('e-steps-b1', 'basic', ['N-5-2', 'R-5-1'], '依四則運算順序完成三步驟計算', rng => {
+  q('e-steps-b1', 'basic', ['R-5-1'], '依四則運算順序完成三步驟計算', rng => {
     const a = rng.int(12, 48), b = rng.int(6, 29), c = rng.int(3, 9), d = rng.int(11, 59), k = rng.int(3, 9), m = rng.int(12, 36);
     const [text, value, ...solution] = rng.pick([
       [`（${a} ＋ ${b}）× ${c} － ${d}`, (a + b) * c - d, `先算括號：${a} ＋ ${b} ＝ ${a + b}，再算 ${a + b} × ${c} ＝ ${(a + b) * c}。`, `${(a + b) * c} － ${d} ＝ ${(a + b) * c - d}。`],
@@ -126,8 +125,8 @@ export const TEMPLATES = [
       `下表記錄${rng.pick(KIDS)}前 3 次閱讀的頁數。要讓 4 次平均每次閱讀 ${target} 頁，第 4 次要閱讀多少頁？`,
       answer, '頁', {
         solution: [
-          `${target} × 4 ＝ ${total}，${a} ＋ ${b} ＋ ${c} ＝ ${known}。`,
-          `${total} － ${known} ＝ ${answer}。`
+          `4 次平均 ${target} 頁，總共要 ${target} × 4 ＝ ${total} 頁。前 3 次已經讀了 ${a} ＋ ${b} ＋ ${c} ＝ ${known} 頁。`,
+          `第 4 次要讀 ${total} － ${known} ＝ ${answer} 頁。`
         ],
         mistake: '把前 3 次的頁數總和除以 4，當成第 4 次的頁數。',
         rubric: twoSteps
@@ -162,11 +161,11 @@ export const TEMPLATES = [
   }),
   q('e-laws-b1', 'basic', ['R-5-2'], '利用運算規律簡便計算', rng => {
     const a = rng.int(21, 79), c = rng.int(12, 35), n = rng.int(12, 48), odd = rng.pick([13, 17, 19, 23, 27, 29, 31, 33, 37]);
-    const [text, value, ...solution] = rng.pick([
-      [`${a} × ${c} ＋ ${100 - a} × ${c}`, 100 * c, `兩個部分都乘以 ${c}，所以是（${a} ＋ ${100 - a}）× ${c} ＝ 100 × ${c} ＝ ${100 * c}。`], [`25 × ${odd} × 4`, odd * 100, `先算 25 × 4 ＝ 100，再算 100 × ${odd} ＝ ${odd * 100}。`],
-      [`99 × ${n}`, 99 * n, `99 ＝ 100 － 1，所以是 100 × ${n} － ${n} ＝ ${100 * n} － ${n} ＝ ${99 * n}。`], [`102 × ${n}`, 102 * n, `102 ＝ 100 ＋ 2，所以是 100 × ${n} ＋ 2 × ${n} ＝ ${100 * n} ＋ ${2 * n} ＝ ${102 * n}。`],
-      [`${n * 100} ÷ 25 ÷ 4`, n, `連續除以 25 和 4，就是除以 25 × 4 ＝ 100，${n * 100} ÷ 100 ＝ ${n}。`]]);
-    return only(numberItem(`用簡便的方法計算，並寫出你的作法：${text} ＝？`, value, '', {solution, mistake: '湊成 100 以後，忘記調整多算或少算的部分。', accepts: '作法不限；直接計算答案正確也算對。', work: 'large'}));
+    const [text, value, mistake, ...solution] = rng.pick([
+      [`${a} × ${c} ＋ ${100 - a} × ${c}`, 100 * c, `把 ${c} 加了兩次，算成 100 × ${2 * c}。`, `兩個部分都乘以 ${c}，所以是（${a} ＋ ${100 - a}）× ${c} ＝ 100 × ${c} ＝ ${100 * c}。`], [`25 × ${odd} × 4`, odd * 100, `把 25 × 4 算成 1000，或漏乘 ${odd}。`, `先算 25 × 4 ＝ 100，再算 100 × ${odd} ＝ ${odd * 100}。`],
+      [`99 × ${n}`, 99 * n, `算完 100 × ${n} 以後，忘記減掉多算的 ${n}。`, `99 ＝ 100 － 1，所以是 100 × ${n} － ${n} ＝ ${100 * n} － ${n} ＝ ${99 * n}。`], [`102 × ${n}`, 102 * n, `只多加 2，沒有加 2 × ${n}。`, `102 ＝ 100 ＋ 2，所以是 100 × ${n} ＋ 2 × ${n} ＝ ${100 * n} ＋ ${2 * n} ＝ ${102 * n}。`],
+      [`${n * 100} ÷ 25 ÷ 4`, n, `先算 25 ÷ 4，或改成除以 25 ＋ 4。`, `連續除以 25 和 4，就是除以 25 × 4 ＝ 100，${n * 100} ÷ 100 ＝ ${n}。`]]);
+    return only(numberItem(`用簡便的方法計算，並寫出你的作法：${text} ＝？`, value, '', {solution, mistake, rubric: [{points: 5, desc: '寫出簡便的作法'}, {points: 5, desc: '答案正確'}], accepts: '簡便的作法不限一種。只有直接計算而答案正確，得答案的分數。', work: 'large'}));
   }),
   q('e-laws-r1', 'reason', ['R-5-2'], '判斷兩個算式的結果是否一樣', rng => {
     const [b, c] = until(() => [rng.int(3, 9), rng.int(3, 9)], ([b, c]) => b !== c), k = rng.int(3, 9), a = b * c * k, big = rng.int(20, 60) * 10, x = rng.int(12, 48), y = rng.int(12, 48);
@@ -193,10 +192,16 @@ export const TEMPLATES = [
     ));
   }),
   q('e-formula-r1', 'reason', ['R-5-3'], '用符號公式說明邊長改變後的倍數', rng => {
-    const k = rng.int(3, 6), [figure, change, ask, n, why] = rng.pick([
-      ['長方形的長是 a 公分、寬是 b 公分', `長變成原來的 ${k} 倍，寬不變`, '面積', k, `新的面積是 a × ${k} × b ＝ a × b × ${k}`], ['長方形的長是 a 公分、寬是 b 公分', `長和寬都變成原來的 ${k} 倍`, '面積', k * k, `新的面積是 a × ${k} × b × ${k} ＝ a × b × ${k * k}`],
-      ['長方形的長是 a 公分、寬是 b 公分', `長和寬都變成原來的 ${k} 倍`, '周長', k, `新的周長是（a × ${k} ＋ b × ${k}）× 2 ＝（a ＋ b）× 2 × ${k}`], ['正方形的邊長是 a 公分', `邊長變成原來的 ${k} 倍`, '面積', k * k, `新的面積是 a × ${k} × a × ${k} ＝ a × a × ${k * k}`], ['正方形的邊長是 a 公分', `邊長變成原來的 ${k} 倍`, '周長', k, `新的周長是 a × ${k} × 4 ＝ a × 4 × ${k}`]]);
-    return only(pickOne(rng, `${figure}。${change}，${ask}會變成原來的幾倍？`, `${n} 倍`, [k, k * k, k * 2, k + 2].filter(x => x !== n).map(x => `${x} 倍`), {explain: true, solution: [`${why}，是原來的 ${n} 倍。`], mistake: '沒有分清楚是一邊變、兩邊都變，還是求周長。', accepts: '可以用符號說明，也可以自己代一組數字來說明。'}));
+    const k = rng.pick([3, 5, 6]), RECT = '長方形的長是 a 公分、寬是 b 公分', SQUARE = '正方形的邊長是 a 公分', both = `長和寬都變成原來的 ${k} 倍`, side = `邊長變成原來的 ${k} 倍`;
+    // Each wrong answer belongs to one mistake: [times, how it comes about].
+    const area = [[k, `只算到一邊變成 ${k} 倍`], [k * 2, `把兩邊的 ${k} 倍加起來，成為 ${k * 2} 倍`]];
+    const [figure, change, ask, n, why, slips] = rng.pick([
+      [RECT, `長變成原來的 ${k} 倍，寬不變`, '面積', k, `新的面積是 a × ${k} × b ＝ a × b × ${k}`, [[k * k, `以為寬也變成 ${k} 倍`], [k * 2, `以為長方形有 2 條長，就再乘以 2`]]],
+      [RECT, both, '面積', k * k, `新的面積是 a × ${k} × b × ${k} ＝ a × b × ${k * k}`, area], [RECT, both, '面積', k * k, `新的面積是 a × ${k} × b × ${k} ＝ a × b × ${k * k}`, area],
+      [RECT, both, '周長', k, `新的周長是（a × ${k} ＋ b × ${k}）× 2 ＝（a ＋ b）× 2 × ${k}`, [[k * k, '求成面積的倍數'], [k * 2, `把長和寬的 ${k} 倍加起來，成為 ${k * 2} 倍`]]],
+      [SQUARE, side, '面積', k * k, `新的面積是 a × ${k} × a × ${k} ＝ a × a × ${k * k}`, area],
+      [SQUARE, side, '周長', k, `新的周長是 a × ${k} × 4 ＝ a × 4 × ${k}`, [[k * k, '求成面積的倍數'], [k * 4, `以為有 4 條邊，就再乘以 4`]]]]);
+    return only(pickOne(rng, `${figure}。${change}，${ask}會變成原來的幾倍？`, `${n} 倍`, slips.map(x => `${x[0]} 倍`), {explain: true, solution: [`${why}，是原來的 ${n} 倍。`], mistake: `${slips.map(x => x[1]).join('；或')}。`, accepts: '可以用符號說明；代數字的話，要說出換成別的數字也一樣。'}));
   }),
   q('e-fracmul-b1', 'basic', ['N-5-5'], '分數乘以分數', rng => {
     const [a, b, c, d, w] = until(() => [rng.int(1, 8), rng.int(2, 9), rng.int(1, 8), rng.int(2, 9), rng.int(0, 2)], ([a, b, c, d]) => a < b && c < d && gcd(a, b) === 1 && gcd(c, d) === 1 && b * d <= 60), n = (w * b + a) * c;
@@ -204,7 +209,7 @@ export const TEMPLATES = [
   }),
   q('e-fracmul-a1', 'applied', ['N-5-5'], '求部分的部分占全部的幾分之幾', rng => {
     const [a, b, c, d] = until(() => [rng.int(1, 5), rng.int(2, 6), rng.int(1, 5), rng.int(2, 6)], ([a, b, c, d]) => a < b && c < d && gcd(a, b) === 1 && gcd(c, d) === 1), [x, y] = [F(a, b), F(c, d)];
-    const text = rng.pick([`菜園的 ${x} 種菜，種菜的部分有 ${y} 種番茄。種番茄的部分占整個菜園的幾分之幾？`, `圖書角的書有 ${x} 是故事書，故事書裡有 ${y} 是繪本。繪本占圖書角全部的書的幾分之幾？`, `一面牆的 ${x} 漆了油漆，漆油漆的部分有 ${y} 是藍色。藍色的部分占整面牆的幾分之幾？`]);
+    const text = rng.pick([`菜園的 ${x} 種菜，種菜的部分有 ${y} 種番茄。種番茄的部分占整個菜園的幾分之幾？`, `圖書角的書有 ${x} 是故事書，故事書裡有 ${y} 是新書。新的故事書占圖書角全部的書的幾分之幾？`, `一面牆的 ${x} 漆了油漆，漆油漆的部分有 ${y} 是藍色。藍色的部分占整面牆的幾分之幾？`]);
     return only(lowest(text, a * c, b * d, '', {equation: true, rubric: steps, solution: [`${x} 的 ${y} 是 ${x} × ${y} ＝ ${ends(a * c, b * d)}。`], mistake: `直接回答 ${y}，沒有想到那是「部分」的 ${y}。`, work: 'large'}));
   }),
   q('e-fracmul-r1', 'reason', ['N-5-5'], '判斷乘以分數後與原數的大小關係', rng => {
@@ -219,7 +224,7 @@ export const TEMPLATES = [
     const sign = relation === 'small' ? '<' : relation === 'equal' ? '=' : '>';
 
     return only(compareItem(`${base} × ${factor}`, base, {
-      prompt: '不用算出積，在○裡填入＞、＜或＝，並寫出你是怎麼判斷的。', rubric: [{points: 5, desc: '符號正確'}, {points: 5, desc: '說明乘數和 1 的大小關係'}],
+      prompt: '不用算出積，在○裡填入＞、＜或＝，並寫出你是怎麼判斷的。', rubric: [{points: 5, desc: '符號正確'}, {points: 5, desc: '理由正確，例如說明乘數和 1 誰大，或畫圖'}],
       value: sign,
       solution: [
         `乘數 ${factor} ${{'<': '小於', '=': '等於', '>': '大於'}[sign]} 1，所以積${{'<': '小於', '=': '等於', '>': '大於'}[sign]} ${base}。`
@@ -300,8 +305,8 @@ export const TEMPLATES = [
     return only(wordItem(`一塊農地的面積是 ${hectares} 公頃 ${ares} 公畝。這塊農地有多少平方公尺？`, area, '平方公尺', {
       rubric: twoSteps,
       solution: [
-        `${hectares} × 10000 ＝ ${hectares * 10000} 平方公尺。`,
-        `${hectares * 10000} ＋ ${ares} × 100 ＝ ${area} 平方公尺。`
+        `1 公頃是 10000 平方公尺，${hectares} × 10000 ＝ ${hectares * 10000}。`,
+        `1 公畝是 100 平方公尺，${ares} × 100 ＝ ${ares * 100}。${hectares * 10000} ＋ ${ares * 100} ＝ ${area} 平方公尺。`
       ],
       mistake: '把 1 公畝誤當成 1000 平方公尺。'
     }));
@@ -315,7 +320,7 @@ export const TEMPLATES = [
     const AREA = ['平方公分', '平方公尺', '公頃', '平方公里'], WEIGHT = ['公克', '公斤', '公噸'];
     const [thing, n, unit, why] = rng.pick([
       ['一間普通教室的地板', 64, '平方公尺', '長和寬都大約 8 公尺，8 × 8 ＝ 64'], ['一個籃球場', 420, '平方公尺', '長大約 28 公尺、寬大約 15 公尺，28 × 15 ＝ 420'], ['一張單人課桌的桌面', 2400, '平方公分', '長大約 60 公分、寬大約 40 公分，60 × 40 ＝ 2400'], ['一張 A4 紙', 620, '平方公分', '長大約 30 公分、寬大約 21 公分，相乘大約是 620'],
-      ['一所國小的校園', 2, '公頃', '1 公頃是邊長 100 公尺的正方形，校園大約有兩個這麼大'], ['臺北市', 270, '平方公里', '城市很大，270 公頃只有 2.7 平方公里，走路就能繞一圈'], ['臺灣本島', 36000, '平方公里', '臺灣很大，36000 公頃只有 360 平方公里，和一個城市差不多大'],
+      ['一所國小的校園', 2, '公頃', '1 公頃是邊長 100 公尺的正方形，校園大約有兩個這麼大'], ['臺北市', 270, '平方公里', '1 平方公里是邊長 1 公里的正方形，臺北市從南到北有二十多公里；270 公頃只有 2.7 平方公里，太小了'], ['臺灣本島', 36000, '平方公里', '臺灣從南到北將近 400 公里；36000 公頃只有 360 平方公里，和一個城市差不多大'],
       ['一頭成年的大象', 5, '公噸', '大象比很多大人加起來還重，大約是 5000 公斤'], ['一輛小客車', 1500, '公斤', '小客車大約是 1.5 公噸，也就是 1500 公斤'], ['一個便當', 600, '公克', '便當可以用一隻手拿，比 1 公斤輕'], ['一位五年級學生', 38, '公斤', '38 公克比一顆雞蛋還輕，38 公噸比大象還重'], ['一顆雞蛋', 60, '公克', '雞蛋很輕，60 公斤和一個大人差不多重'], ['一臺裝滿貨物的大卡車', 25, '公噸', '25 公斤和一個小孩差不多重，卡車重得多']]);
     const options = AREA.includes(unit) ? AREA : WEIGHT;
     return only(choiceItem(`${thing}的${options === AREA ? '面積' : '重量'}大約是 ${n}（　　）。哪一個單位最合理？`, options, [options.indexOf(unit)], {explain: true, solution: [`${why}。所以是 ${n} ${unit}。`], mistake: '只看數字大小，沒有想單位的實際大小。', accepts: '理由能和一個熟悉的東西比較就可以。'}));
@@ -323,12 +328,12 @@ export const TEMPLATES = [
   q('e-time-b1', 'basic', ['N-5-16'], '計算時間乘法並換算分與秒', rng => {
     const [m, s, n] = until(() => [rng.int(1, 9), rng.int(15, 58), rng.int(2, 8)], ([, s, n]) => s * n > 60 && s * n % 60 !== 0), over = s * n;
     return only(numbersItem(`${m} 分 ${s} 秒 × ${n} ＝ 幾分幾秒？`, [{unit: '分', value: m * n + Math.floor(over / 60)}, {unit: '秒', value: over % 60}], {
-      solution: [`${s} × ${n} ＝ ${over} 秒，${over} 秒是 ${Math.floor(over / 60)} 分 ${over % 60} 秒。`, `${m} × ${n} ＝ ${m * n} 分，${m * n} 分加 ${Math.floor(over / 60)} 分是 ${m * n + Math.floor(over / 60)} 分，所以是 ${m * n + Math.floor(over / 60)} 分 ${over % 60} 秒。`], mistake: '把 100 秒當成 1 分鐘，或忘記加上進位的分。', work: 'large'}));
+      solution: [`${s} × ${n} ＝ ${over} 秒，${over} 秒是 ${Math.floor(over / 60)} 分 ${over % 60} 秒。`, `${m} × ${n} ＝ ${m * n} 分，${m * n} 分加 ${Math.floor(over / 60)} 分是 ${m * n + Math.floor(over / 60)} 分，所以是 ${m * n + Math.floor(over / 60)} 分 ${over % 60} 秒。`], mistake: '把 100 秒當成 1 分鐘，或忘記加上進位的分。', accepts: '分和秒都要對。', work: 'large'}));
   }),
   q('e-time-a1', 'applied', ['N-5-16'], '時間的乘法與除法應用', rng => {
-    const many = rng.int(0, 1) === 1, [one, all, low, high] = rng.pick([['摺一隻紙鶴', n => `摺 ${n} 隻紙鶴`, 75, 170], ['沿著操場走一圈', n => `沿著操場走 ${n} 圈`, 160, 290], ['用吹風機吹乾一雙布鞋', n => `吹乾 ${n} 雙布鞋`, 190, 340]]), [s, n] = until(() => [rng.int(low, high), rng.int(3, 8)], ([s, n]) => s % 60 >= 5 && s * n % 60 !== 0), t = s * n, text = v => `${Math.floor(v / 60)} 分 ${v % 60} 秒`, goal = many ? t : s;
+    const many = rng.int(0, 1) === 1, [one, all, low, high] = rng.pick([['摺一隻紙鶴', n => `摺 ${n} 隻紙鶴`, 75, 170], ['沿著操場走一圈', n => `沿著操場走 ${n} 圈`, 160, 290], ['洗好一輛腳踏車', n => `洗好 ${n} 輛腳踏車`, 310, 590]]), [s, n] = until(() => [rng.int(low, high), rng.int(3, 8)], ([s, n]) => s % 60 >= 5 && s * n % 60 !== 0), t = s * n, text = v => `${Math.floor(v / 60)} 分 ${v % 60} 秒`, goal = many ? t : s;
     return only(numbersItem(many ? `${one}要 ${text(s)}。照這樣的速度，${all(n)}要多久？` : `${all(n)}一共用了 ${text(t)}。平均${one}要多久？`, [{unit: '分', value: Math.floor(goal / 60)}, {unit: '秒', value: goal % 60}], {equation: true, rubric: twoSteps,
-      solution: many ? [`${text(s)} ＝ ${s} 秒，${s} × ${n} ＝ ${t} 秒。`, `${t} ÷ 60 ＝ ${Math.floor(t / 60)} 餘 ${t % 60}，是 ${text(t)}。`] : [`${text(t)} ＝ ${t} 秒，${t} ÷ ${n} ＝ ${s} 秒。`, `${s} 秒 ＝ ${text(s)}。`], mistake: '把 100 秒當成 1 分鐘。', accepts: '分和秒分開算也可以；兩格都要對。', work: 'large'}));
+      solution: many ? [`${text(s)} ＝ ${s} 秒，${s} × ${n} ＝ ${t} 秒。`, `${t} ÷ 60 ＝ ${Math.floor(t / 60)} 餘 ${t % 60}，是 ${text(t)}。`] : [`${text(t)} ＝ ${t} 秒，${t} ÷ ${n} ＝ ${s} 秒。`, `${s} 秒 ＝ ${text(s)}。`], mistake: '把 100 秒當成 1 分鐘。', accepts: '分和秒分開算也可以；分和秒都要對。', work: 'large'}));
   }),
   q('e-time-r1', 'reason', ['N-5-16'], '讀表計算並比較平均完成一件的時間', rng => {
     const [first, second, speaker] = rng.sample(KIDS, 3);
@@ -384,7 +389,7 @@ export const TEMPLATES = [
   q('e-sym-b1', 'basic', ['S-5-4'], '對稱點到對稱軸的距離相等', rng => {
     const k = rng.int(2, 6), m = rng.int(1, k), y = rng.int(2, 3), z = rng.int(5, 6), side = rng.pick([-1, 1]), points = [[7, 1], [7 + side * k, y], [7 + side * m, z], [7, 7]];
     return pictured({type: 'gridfigure', cols: 14, rows: 8, shapes: [{points}], marks: [{at: points[1], text: 'A', ...side < 0 ? {side: 'l'} : {}}], axis: [[7, 0], [7, 8]], note: '每一小格的邊長是 1 公分，虛線是對稱軸。'}, numberItem('圖中只畫出線對稱圖形的一半。把另一半畫完整後，A 點和它的對稱點相距幾公分？', k * 2, '公分', {
-      solution: [`A 點到對稱軸是 ${k} 公分，它的對稱點到對稱軸也是 ${k} 公分。`, `${k} ＋ ${k} ＝ ${k * 2}。`], mistake: '只數 A 點到對稱軸的距離。'}));
+      solution: [`A 點到對稱軸是 ${k} 公分，它的對稱點到對稱軸也是 ${k} 公分。`, `${k} ＋ ${k} ＝ ${k * 2}。`], rubric: [{points: 4, desc: '畫出正確的另一半'}, {points: 6, desc: '距離正確'}], accepts: '沒有畫但距離正確，得距離的分數。', mistake: '只數 A 點到對稱軸的距離。'}));
   }),
   q('e-sym-d1', 'data', ['S-5-4'], '由半個圖形求整個線對稱圖形的面積', rng => {
     const [a, b, h] = until(() => [rng.int(0, 5), rng.int(2, 6), rng.int(3, 6)], ([a, b, h]) => a !== b && (a + b) * h % 2 === 0), side = rng.pick([-1, 1]), points = [[7, 1], ...a ? [[7 + side * a, 1]] : [], [7 + side * b, 1 + h], [7, 1 + h]], half = (a + b) * h / 2;
@@ -393,8 +398,8 @@ export const TEMPLATES = [
   }),
   q('e-sym-r1', 'reason', ['S-5-4'], '判斷常見圖形有幾條對稱軸', rng => {
     const [name, n, wrong, why] = rng.pick([['正方形', 4, 2, '兩條通過對邊的中點，兩條是對角線'], ['長和寬不一樣長的長方形', 2, 4, '兩條都通過對邊的中點；沿對角線對摺不會重合'], ['正三角形', 3, 1, '每個頂點和對邊中點的連線都是對稱軸'], ['四個角都不是直角的菱形', 2, 4, '兩條對角線是對稱軸；通過對邊中點的線不是'], ['只有兩邊一樣長的三角形', 1, 3, '只有頂角和底邊中點的連線是對稱軸'],
-      ['正五邊形', 5, 1, '每個頂點和對邊中點的連線都是對稱軸'], ['正六邊形', 6, 3, '三條通過相對的頂點，三條通過對邊的中點'], ['等腰梯形', 1, 2, '只有上底中點和下底中點的連線是對稱軸'], ['相鄰的邊不一樣長、角也不是直角的平行四邊形', 0, 2, '沿對角線或中間的線對摺，兩邊都不會重合']]), right = rng.int(0, 1) === 1, says = right ? n : wrong;
-    return only({...claim(rng.pick(KIDS), `${name}${says ? `有 ${says} 條對稱軸` : '沒有對稱軸'}。`, right, [`${why}，${n ? `所以有 ${n} 條` : '所以沒有對稱軸'}。`], '把圖形分成一樣大的兩半，就當成對稱軸，沒有想對摺後會不會重合。'), accepts: '畫圖或說明怎麼對摺都可以。'});
+      ['正五邊形', 5, 1, '每個頂點和對邊中點的連線都是對稱軸'], ['正六邊形', 6, 3, '三條通過相對的頂點，三條通過對邊的中點'], ['等腰梯形', 1, 2, '只有上底中點和下底中點的連線是對稱軸'], ['相鄰的邊不一樣長、角也不是直角的平行四邊形', 0, 2, '對摺時，頂點要疊在頂點上才會重合；沿對角線或中間的線對摺，頂點都疊不到']]), right = rng.int(0, 1) === 1, says = right ? n : wrong;
+    return only({...claim(rng.pick(KIDS), `${name}${says ? `有 ${says} 條對稱軸` : '沒有對稱軸'}。`, right, [`${why}，${n ? `所以有 ${n} 條` : '所以沒有對稱軸'}。`], says < n ? '只找到一部分的對稱軸，漏掉通過頂點或通過對邊中點的線。' : '把圖形分成一樣大的兩半，就當成對稱軸，沒有想對摺後會不會重合。'), accepts: '畫圖或說明怎麼對摺都可以。'});
   }),
   q('e-sector-b1', 'basic', ['S-5-3'], '圓心角和占圓的幾分之幾互換', rng => {
     const angle = rng.pick([30, 36, 40, 45, 60, 72, 90, 120, 135, 144, 150, 210, 225, 240, 270, 300]), g = gcd(angle, 360), part = F(angle / g, 360 / g), back = rng.int(0, 1) === 1;
@@ -406,7 +411,7 @@ export const TEMPLATES = [
     const removed = rng.int(1, total - 2);
     const remaining = total - removed;
     const angle = 360 / total;
-    return only(wordItem(`一個圓形紙片平分成 ${total} 份。拿走其中 ${removed} 份。剩下的部分合起來的圓心角是多少度？`, remaining * angle, '度', {
+    return only(wordItem(`一個圓形紙片平分成 ${total} 份。拿走其中 ${removed} 份。剩下每一份的圓心角加起來是多少度？`, remaining * angle, '度', {
       solution: [`360 ÷ ${total} ＝ ${angle} 度。`, `（${total} － ${removed}）× ${angle} ＝ ${remaining * angle} 度。`],
       mistake: '把拿走的部分的圓心角當成剩下部分的圓心角。',
       rubric: twoSteps
@@ -418,12 +423,12 @@ export const TEMPLATES = [
     const giveVertex = rng.pick([true, false]);
     if (giveVertex) {
       return only(wordItem(`一個等腰三角形的頂角是 ${vertex} 度。一個底角是多少度？`, base, '度', {
-        solution: [`（180 － ${vertex}）÷ 2 ＝ ${base} 度。`],
+        solution: [`三角形三個角加起來是 180 度，180 － ${vertex} ＝ ${180 - vertex}，是兩個底角的和。`, `等腰三角形的兩個底角一樣大，${180 - vertex} ÷ 2 ＝ ${base} 度。`],
         mistake: '忘記兩個底角一樣大，把扣掉頂角後的度數直接當成一個底角。'
       }));
     }
     return only(wordItem(`一個等腰三角形的一個底角是 ${base} 度。頂角是多少度？`, vertex, '度', {
-      solution: [`180 － ${base} × 2 ＝ ${vertex} 度。`],
+      solution: [`等腰三角形的兩個底角一樣大，合起來是 ${base} × 2 ＝ ${base * 2} 度。`, `三角形三個角加起來是 180 度，180 － ${base * 2} ＝ ${vertex} 度。`],
       mistake: '忘記有兩個相等的底角，只從 180 度減去一個底角。'
     }));
   }),
@@ -458,10 +463,10 @@ export const TEMPLATES = [
       ],
       {
         solution: [
-          `每個${name}有 ${edges} 條邊，${edges} × ${count} ＝ ${edges * count} 枝。`,
-          `每個${name}有 ${vertices} 個頂點，${vertices} × ${count} ＝ ${vertices * count} 顆。`
+          `${prism ? `上、下底面各 ${n} 條邊，側面還有 ${n} 條` : `底面有 ${n} 條邊，側面還有 ${n} 條`}，一共 ${edges} 條邊，${edges} × ${count} ＝ ${edges * count} 枝。`,
+          `${prism ? `上、下底面各 ${n} 個頂點` : `底面有 ${n} 個頂點，加上最上面的 1 個`}，一共 ${vertices} 個頂點，${vertices} × ${count} ＝ ${vertices * count} 顆。`
         ],
-        mistake: '把面數當成竹籤的枝數。',
+        rubric: [{points: 5, desc: '竹籤的枝數正確'}, {points: 5, desc: '黏土球的顆數正確'}], accepts: '算法不限。', mistake: '只數看得見的邊和頂點，或把面數當成邊數。',
         work: 'large'
       }
     ));
@@ -541,7 +546,7 @@ export const TEMPLATES = [
       {
         solution: [
           `水面上升 ${after} － ${before} ＝ ${rise} 公分。`,
-          `石頭的體積是 ${length} × ${width} × ${rise} ＝ ${volume} 立方公分。`
+          `石頭占了水原來的位置，把一樣多的水往上推，所以上升的那一層水和石頭的體積一樣大：${length} × ${width} × ${rise} ＝ ${volume} 立方公分。`
         ],
         mistake: '用放入石頭後的水深計算石頭的體積。',
         rubric: twoSteps
@@ -550,7 +555,8 @@ export const TEMPLATES = [
   }),
   q('e-plane-r1', 'reason', ['S-5-6'], '長方體中面和面、面和邊的關係', rng => {
     const f = rng.pick(['上面', '下面', '前面', '後面', '左面', '右面']), across = {上面: '下面', 下面: '上面', 前面: '後面', 後面: '前面', 左面: '右面', 右面: '左面'}[f];
+    const missed = t => t.includes('條邊') ? `把${f}和${across}四周的邊也算進去，或只數看得見的邊。` : '把相鄰的面和相對的面弄混。';
     const [text, right, why] = rng.pick([[`有 4 個面和${f}互相垂直`, true, `和${f}相鄰的 4 個面都和它垂直`], [`只有 2 個面和${f}互相垂直`, false, `和${f}相鄰的面有 4 個，都和它垂直`], [`只有 1 個面和${f}互相平行`, true, `只有相對的${across}和它平行`], [`有 2 個面和${f}互相平行`, false, `只有相對的${across}和它平行，${f}不算自己`], [`有 4 條邊和${f}互相垂直`, true, `${f}的 4 個頂點各連著 1 條和它垂直的邊`], [`有 8 條邊和${f}互相垂直`, false, `和${f}垂直的邊只有連接${f}和${across}的 4 條`], [`${f}和${across}互相垂直`, false, `${f}和${across}是相對的面，互相平行`], [`${f}和${across}互相平行`, true, `相對的兩個面之間，距離處處一樣`]]);
-    return only({...claim(rng.pick(KIDS), `在長方體中，${text}。`, right, [`${why}。`], '把相鄰的面和相對的面弄混。'), accepts: '畫圖、用盒子比畫或寫字說明都可以。'});
+    return only({...claim(rng.pick(KIDS), `在長方體中，${text}。`, right, [`${why}。`], missed(text)), accepts: '畫圖、用盒子比畫或寫字說明都可以。'});
   }),
 ];
