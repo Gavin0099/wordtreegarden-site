@@ -241,5 +241,22 @@ class CloudRunnerTests(unittest.TestCase):
             self.assertEqual(sig['ga4_views_7d_total'], 120)
             self.assertIsNone(sig['ga4_tool_generate_yesterday'])
 
+    def test_ga4_auth_reason_allowlist_in_diagnostics(self):
+        with patch.object(runner.connectors, 'fetch_facebook_daily', return_value={'status': 'OK', 'followers': 1, 'posts_7d': 1}), \
+             patch.object(runner.connectors, 'fetch_threads_daily', return_value={'status': 'OK', 'posts_7d': 0}), \
+             patch.object(runner.connectors, 'fetch_ga4_daily', return_value={'status': 'AUTH_ERROR', 'auth_reason': 'permission_denied'}):
+            code, out, _ = self.live('--quota-verified', '--used-minutes-this-month', '0')
+        receipt = json.loads(out)
+        self.assertEqual(code, 2)
+        self.assertEqual(receipt['sources_diagnostics'], {'ga4': {'auth_reason': 'permission_denied'}})
+
+        with patch.object(runner.connectors, 'fetch_facebook_daily', return_value={'status': 'OK', 'followers': 1, 'posts_7d': 1}), \
+             patch.object(runner.connectors, 'fetch_threads_daily', return_value={'status': 'OK', 'posts_7d': 0}), \
+             patch.object(runner.connectors, 'fetch_ga4_daily', return_value={'status': 'AUTH_ERROR', 'auth_reason': 'raw secret error message'}):
+            code, out, _ = self.live('--quota-verified', '--used-minutes-this-month', '0', '--force-rerun')
+        receipt = json.loads(out)
+        self.assertEqual(code, 2)
+        self.assertNotIn('sources_diagnostics', receipt)
+
 if __name__ == '__main__':
     unittest.main()

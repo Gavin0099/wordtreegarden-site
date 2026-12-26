@@ -189,9 +189,30 @@ def sanitize_ga4(data):
         result[key] = clean
     return result
 
+GA4_AUTH_REASONS = (
+    'credentials_stat_error',
+    'credentials_load_error',
+    'permission_denied',
+    'unauthenticated',
+    'default_credentials_error',
+    'refresh_error',
+)
+
+def _ga4_auth_reason(exc, api_permission_denied, api_unauthenticated, auth_default_creds, auth_refresh):
+    if isinstance(exc, api_permission_denied):
+        return 'permission_denied'
+    if isinstance(exc, api_unauthenticated):
+        return 'unauthenticated'
+    if isinstance(exc, auth_default_creds):
+        return 'default_credentials_error'
+    if isinstance(exc, auth_refresh):
+        return 'refresh_error'
+    return 'credentials_load_error'
+
 def fetch_ga4_daily(date_str, env=None, fallback_json_path=None):
     env = os.environ if env is None else env
     auth_errors = ()
+    PermissionDenied = Unauthenticated = DefaultCredentialsError = RefreshError = ()
     try:
         end = date.fromisoformat(date_str)
         if fallback_json_path:
@@ -206,7 +227,7 @@ def fetch_ga4_daily(date_str, env=None, fallback_json_path=None):
         except FileNotFoundError:
             return {'status': 'WAIT_OWNER_CREDENTIALS'}
         except OSError:
-            return {'status': 'AUTH_ERROR'}
+            return {'status': 'AUTH_ERROR', 'auth_reason': 'credentials_stat_error'}
         try:
             from google.analytics.data_v1beta import BetaAnalyticsDataClient
             from google.analytics.data_v1beta.types import DateRange, Dimension, Metric, RunReportRequest
@@ -215,11 +236,15 @@ def fetch_ga4_daily(date_str, env=None, fallback_json_path=None):
         except ImportError: return {'status': 'MISSING_DEPENDENCY', 'hint': 'pip install google-analytics-data'}
         auth_errors = (PermissionDenied, Unauthenticated, DefaultCredentialsError, RefreshError)
         try:
-            client = BetaAnalyticsDataClient.from_service_account_file(credentials_path)
+            raw_bytes = Path(credentials_path).read_bytes()
+            if raw_bytes.startswith(b'\xef\xbb\xbf') and hasattr(BetaAnalyticsDataClient, 'from_service_account_info'):
+                client = BetaAnalyticsDataClient.from_service_account_info(json.loads(raw_bytes.decode('utf-8-sig')))
+            else:
+                client = BetaAnalyticsDataClient.from_service_account_file(credentials_path)
         except FileNotFoundError:
             return {'status': 'WAIT_OWNER_CREDENTIALS'}
         except (OSError, ValueError):
-            return {'status': 'AUTH_ERROR'}
+            return {'status': 'AUTH_ERROR', 'auth_reason': 'credentials_load_error'}
         prop = 'properties/' + property_id
         def report(start, dims, metric):
             req = RunReportRequest(property=prop, date_ranges=[DateRange(start_date=start.isoformat(), end_date=(end-timedelta(days=1)).isoformat())], dimensions=[Dimension(name=x) for x in dims], metrics=[Metric(name=metric)], limit=10000)
@@ -241,6 +266,9 @@ def fetch_ga4_daily(date_str, env=None, fallback_json_path=None):
                 if d[0] in SOURCES and d[1] in MEDIUMS and d[2] in CAMPAIGNS and d[3] in CONTENTS and _count(n) is not None:
                     output['attribution_'+key].append({'source':d[0], 'medium':d[1], 'campaign':d[2], 'content':d[3], 'sessions':n})
         return {'status':'OK', 'data':sanitize_ga4(output), 'source':'live'}
-    except auth_errors:
-        return {'status': 'AUTH_ERROR'}
+    except auth_errors as exc:
+        return {
+            'status': 'AUTH_ERROR',
+            'auth_reason': _ga4_auth_reason(exc, PermissionDenied, Unauthenticated, DefaultCredentialsError, RefreshError),
+        }
     except Exception as exc: return _error(exc)
