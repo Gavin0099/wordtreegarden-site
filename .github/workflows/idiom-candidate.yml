@@ -1,5 +1,5 @@
 name: Idiom candidate
-# The idiom page is public but not reviewed by a teacher; the character page and the grade 5-6 maths are not public. This checks their banks, reviews, papers and layout in Chromium and Safari's engine.
+# The idiom page is public, checked by the owner and not by a teacher; the character page and the grade 5-6 maths are not public. This checks their banks, reviews, papers and layout in Chromium and Safari's engine.
 on:
   pull_request:
     paths:

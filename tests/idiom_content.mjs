@@ -98,12 +98,15 @@ test('missing, stale and self-approved reviews are refused', () => {
   refuses(r => { r.secondQa.scores = '2,2,2,1,2'; }, /second review/);
 });
 
-test('the idiom page says a teacher has not reviewed it, and it stores, sends and measures nothing', async () => {
-  const [html, pages, resources, measure, home] = await Promise.all(['idiom-exam.html', 'pages.py', 'resources.html', 'measure.js', 'site.js'].map(f => read(`../edu-hub/site/${f}`)));
-  const waiting = register.idioms.some(r => r.humanReview === 'PENDING');
-  if (waiting) for (const source of [html, pages.match(/"tools\/chinese-idioms": Page\([\s\S]*?\),\n/)[0], resources.match(/\/tools\/chinese-idioms\/[\s\S]*?<\/a/)[0]]) assert.match(source, /待教師審閱/);
-  // Measuring this page and an entry on the home page each need the owner's approval.
-  for (const source of [measure, home]) assert.ok(!/chinese-idioms|idiom/.test(source));
+test('the idiom page does not claim a teacher review, and it stores, sends and measures nothing', async () => {
+  const [html, pages, resources, measure, home, layout] = await Promise.all(['idiom-exam.html', 'pages.py', 'resources.html', 'measure.js', 'site.js', 'idiom-layout.js'].map(f => read(`../edu-hub/site/${f}`)));
+  // The label may go only while the owner's check covers exactly this bank. A changed bank needs a new check or the label back.
+  const teacher = register.idioms.every(r => r.humanReview === 'APPROVED'), owner = register.ownerReview?.result === 'accepted' && register.ownerReview.bankHash === register.bankHash;
+  if (!teacher && !owner) for (const source of [html, layout]) assert.match(source, /待教師審閱/);
+  assert.match(pages, /沒有請學校老師正式審查/);
+  for (const source of [html, layout, resources]) assert.ok(!/(教師|老師)已?(審閱|審查|審過|核准)過?/.test(source.replaceAll('待教師審閱', '')));
+  // Measuring this page needs the owner's approval.
+  assert.ok(!/idiom/.test(measure)); assert.equal(home.split('/tools/chinese-idioms/').length, 3);
   const page = await read('../edu-hub/site/idiom-exam.js') + await read('../edu-hub/site/idiom-layout.js') + await read('../edu-hub/site/idiom-engine.js');
   assert.ok(!/wtgTrack|wtgToolStep|localStorage|sessionStorage|fetch\(|XMLHttpRequest|sendBeacon/.test(page));
 });

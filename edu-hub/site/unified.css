@@ -545,7 +545,6 @@
   .garden-welcome p { max-width: 29em; margin-block: 1rem; color: var(--wtg-muted); }
   .garden-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 30rem; gap: var(--wtg-space-small); }
   .garden-actions .wtg-action { width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 64px; text-align: center; line-height: 1.3; }
-  .garden-actions .wtg-action:nth-child(5) { grid-column: 1 / -1; }
   .garden-actions .wtg-action small { font-size: 12px; font-weight: 400; }
   .garden-illustration {
     grid-area: illustration;

@@ -66,6 +66,7 @@ function gardenHome() {
       <div class="garden-actions">
         <a class="wtg-action wtg-primary" href="/tools/chinese-exam/"><strong>國語考卷</strong><small>選課出題，含注音與生字</small></a>
         <a class="wtg-action wtg-primary" href="/tools/chinese-worksheet/"><strong>國字練習紙</strong><small>筆順、注音、田字格</small></a>
+        <a class="wtg-action" href="/tools/chinese-idioms/"><strong>成語練習單</strong><small>120 則，低、中、高年級</small></a>
         <a class="wtg-action" href="/tools/math-exam/"><strong>數學考卷</strong><small>一到四年級，選單元出題</small></a>
         <a class="wtg-action" href="/resources/#english"><strong>英文練習</strong><small>單字、句型、聽寫、短文</small></a>
         <a class="wtg-action" href="/reading/library/"><strong>閱讀故事</strong><small>60 篇短文與題目</small></a>
@@ -78,7 +79,8 @@ function gardenHome() {
         <section class="wtg-card home-task home-task-chinese" aria-labelledby="home-chinese-title">
           <h3 id="home-chinese-title">國語練習</h3>
           <ul><li><a class="wtg-text" href="/tools/chinese-worksheet/">國字練習紙</a></li>
-            <li><a class="wtg-text" href="/tools/chinese-exam/">國語考卷</a></li></ul>
+            <li><a class="wtg-text" href="/tools/chinese-exam/">國語考卷</a></li>
+            <li><a class="wtg-text" href="/tools/chinese-idioms/">成語練習單</a></li></ul>
         </section>
         <section class="wtg-card home-task home-task-math" aria-labelledby="home-math-title">
           <h3 id="home-math-title">數學練習</h3>

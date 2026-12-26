@@ -50,7 +50,7 @@ PAGES = {
     "tools/chinese-exam": Page("exam", "國語考卷", "免費國小國語考卷產生器：選康軒、南一、翰林一到六年級課次，或輸入自己的詞語，製作國字、注音或混合填空題，另印家長答案。"),
     "tools/math-exam": Page("math-exam", "數學素養考卷", "免費國小數學考卷產生器：選康軒、南一或翰林的單元順序，出一到四年級的單元、期中與期末考卷，含計算、應用、看圖與推理題，附答案與評分，可列印或存 PDF。",
                             seo_title="國小數學考卷產生器｜一到四年級免費出題列印"),
-    "tools/chinese-idioms": Page("chinese-idioms", "成語練習單", "免費國小成語練習單產生器：選低、中、高年級，出看注音寫國字、選意思和選成語，附答案與解析，低年級全文注音，可列印或存 PDF。題目待教師審閱。",
+    "tools/chinese-idioms": Page("chinese-idioms", "成語練習單", "免費國小成語練習單產生器：選低、中、高年級，出看注音寫國字、選意思和選成語，附答案與解析，低年級全文注音，可列印或存 PDF。",
                                  seo_title="國小成語練習單產生器｜低中高年級免費列印"),
 }
 SUBJECTS = {page.subject: route for route, page in PAGES.items() if page.subject != "exam"}
@@ -68,7 +68,7 @@ TOOL_FAQ = {
                   ("題目是課本或習作的題目嗎？", "不是。題目由字樹花園原創，沒有使用課本、習作或考古題；題目仍待教師審閱，發現問題歡迎來信告訴我們。"),
                   ("有答案嗎？", "有。答案卷會列出答案、想法、給分方式和常見錯誤，可以和孩子的考卷分開列印。"),
                   ("難度可以調整嗎？", "可以選基礎、進階、挑戰或混合。難度改變的是計算、應用、看圖和推理題的比例，數字範圍不會超過該年級。")],
-    "chinese-idioms": [("題目有老師審過嗎？", "還沒有。題目由字樹花園原創，經過兩次 AI 審查，仍待教師審閱；送印前請先看過，發現問題歡迎來信告訴我們。"),
+    "chinese-idioms": [("題目有老師審過嗎？", "沒有請學校老師正式審查。題目由字樹花園原創，經過多次 AI 檢查，並由網站負責人看過；送印前建議先看一次，發現問題歡迎來信告訴我們。"),
                        ("年段是照課本分的嗎？", "不是。課綱沒有指定成語清單，年段是字樹花園依用字難度和意思給的建議，和出版社無關。"),
                        ("低年級看得懂題目嗎？", "低年級練習單的題目和選項每個字都有注音，寫國字的格子只給注音。"),
                        ("可以再印同一份嗎？", "可以。練習單左下角有編號，輸入編號就能找回同一份；題庫更新後，舊編號不能再用。")],
@@ -341,7 +341,6 @@ def tool_links(current_route):
     links = home + "".join(
         f'<li><a href="{route_url(route)}">{escape(page.heading)}</a></li>'
         for route, page in PAGES.items() if route.startswith("tools/") and route != current_route
-        and (current_route or route != "tools/chinese-idioms")  # The home page stays as it is until its 2026-12-31 check.
     )
     links += '<li><a href="/reading/library/">閱讀圖書館</a></li><li><a href="/workbench/">我的練習桌</a></li>'
     if current_route in ("tools/english-dictation", "tools/english-spelling"):
@@ -509,6 +508,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if not route:
         actions = ('<div class="garden-actions" id="learning"><a class="wtg-action wtg-primary" href="/tools/chinese-exam/"><strong>國語考卷</strong><small>選課出題，含注音與生字</small></a>'
                    '<a class="wtg-action wtg-primary" href="/tools/chinese-worksheet/"><strong>國字練習紙</strong><small>筆順、注音、田字格</small></a>'
+                   '<a class="wtg-action" href="/tools/chinese-idioms/"><strong>成語練習單</strong><small>120 則，低、中、高年級</small></a>'
                    '<a class="wtg-action" href="/tools/math-exam/"><strong>數學考卷</strong><small>一到四年級，選單元出題</small></a>'
                    '<a class="wtg-action" href="/resources/#english"><strong>英文練習</strong><small>單字、句型、聽寫、短文</small></a>'
                    '<a class="wtg-action" href="/reading/library/"><strong>閱讀故事</strong><small>60 篇短文與題目</small></a></div>')

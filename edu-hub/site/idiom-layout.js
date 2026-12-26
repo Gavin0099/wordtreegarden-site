@@ -101,7 +101,7 @@ export async function renderIdiomPaper(container, data, {answers = false} = {}) 
     if (!place(...nodes())) throw new Error('A question is taller than one page');
   }));
   if (answers) {
-    const about = () => el('p', 'idiom-about', '題目由字樹花園原創，內容待教師審閱。詞目與讀音查核自教育部《成語典》與《重編國語辭典修訂本》。年段是字樹花園的建議，不是課綱指定的清單。');
+    const about = () => el('p', 'idiom-about', '題目由字樹花園原創。詞目與讀音查核自教育部《成語典》與《重編國語辭典修訂本》。年段是字樹花園的建議，不是課綱指定的清單。');
     if (!place(about())) { newPage(); place(about()); }
   } else pages.forEach(fill);
   pages.forEach((page, i) => page.querySelector('.idiom-foot').append(el('span', '', `練習單編號 ${data.paperId}`), el('span', '', '字樹花園 wordtreegarden.com'), el('span', '', `第 ${i + 1} 頁，共 ${pages.length} 頁`)));
