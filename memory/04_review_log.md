@@ -564,3 +564,14 @@
 - Validation boundary: node tests/*.mjs 206/206 (ux300_cur_wave1 needs CUR_BUILD_DIR), idiom_e2e and character_e2e chrome PASS, picker/lesson regressions PASS, check_site_build PASS, review pack 14 forms PASS; WebKit in CI; teacher, device and printer checks NOT done
 - Next action: Teacher and parent review with the pack; owner decides on merge and sitemap resubmission
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:f946059dba7ac692ec64d8520542099ccf46dc52cf3e0f8b598ad0282c5ed286 -->
+### Canonical memory checkpoint — cli-20261226-201805
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `f946059dba7ac692ec64d8520542099ccf46dc52cf3e0f8b598ad0282c5ed286`
+- Commit binding: `194827a4861430e8f4b2cd8efc8b01b7a7fd930e` (bound)
+- Record: R4：五、六年級數學 121 種、認字 30 題、成語 60 則通過品質關卡 v2 的 AI 審查；修正數學答案卷標籤與成語稱謂輕聲；五、六年級 12 冊單元都有寫明版本的公開計畫佐證
+- Validation boundary: math_g56_candidates 5 項、每種 1000 組獨立求解一致；math_g56_paper、idiom_e2e、character_e2e、math_exam_e2e 在 Chrome 通過；26 組回歸通過；成長測試 123 項通過。未驗證：WebKit 等 PR CI、教師、孩子、真機、印表機
+- Next action: 擁有者決定合併與部署；老師用審閱包審題
+- PLAN reconciliation: `not_applicable`

@@ -34,7 +34,7 @@ DRAW = r"""async grade => {
   const draw = async (block, answers) => {
     let n = 0; const items = block.items.map(x => ({...x, number: ++n}));
     await renderMathPaper(paper, {config: {publisher: 'kang-xuan', grade, units: []}, totalPoints: 10, blocks: [{...block, kind: 'data', items}]}, {answers, unitNames: []});
-    return [...paper.querySelectorAll('.math-chunk')].map(c => { c.querySelector('h3')?.remove(); return c.innerHTML; }).join('');
+    return [...paper.querySelectorAll('.math-chunk')].map(c => { c.querySelector('.math-about')?.remove(); c.querySelector('h3')?.remove(); return c.innerHTML; }).join('');
   };
   const out = [];
   for (const topic of MATH_TOPICS.filter(t => t.grade === grade)) for (const t of MATH_TEMPLATES.filter(x => x.topic === topic.id)) {
