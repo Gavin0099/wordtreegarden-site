@@ -212,7 +212,9 @@ def papers(page, _):
                     check_pair(page, student, (book, count))
                     if i == 0 and k == 0:
                         key = page.locator('.math-key').first
-                        original = key.evaluate("el => { const html = el.innerHTML; el.textContent = '答案：0'; return html; }")
+                        current = re.sub(r'\s+', '', unicodedata.normalize('NFKC', key.text_content()))
+                        replacement = '答案：1' if current == '答案:0' else '答案：0'
+                        original = key.evaluate('(el, answer) => { const html = el.innerHTML; el.textContent = answer; return html; }', replacement)
                         try:
                             check_pair(page, student, (book, count))
                         except AssertionError as exc:

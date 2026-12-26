@@ -199,9 +199,9 @@ test('a second mathematically equivalent choice and insufficient R5 data are rej
   const data = make(t, 4);
   verifyAnswer(t, data);
   const duplicate = structuredClone(data), item = duplicate.items[0];
-  const right = item.answer.indexes[0], [coefficient, constant] = item.prompt.match(/\d+/g);
+  const right = item.answer.indexes[0], [perBag, bags, extra] = item.prompt.match(/\d+/g);
   const alternate = (right + 1) % item.response.options.length;
-  item.response.options[alternate] = constant + ' ＋ x × ' + coefficient;
+  item.response.options[alternate] = `${extra} ＋ ${bags} × ${perBag}`;
   assert.notEqual(item.response.options[alternate], item.response.options[right]);
   assert.throws(() => verifyAnswer(t, duplicate), /insufficient or invalid question data/);
 
