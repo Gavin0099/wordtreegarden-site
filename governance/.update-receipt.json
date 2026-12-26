@@ -3,14 +3,14 @@
   "receipt_type": "ai_governance_update",
   "tool": "external_governance_submodule_updater",
   "tool_mode": "apply",
-  "repo_root": "E:\\BackUp\\Git_EE\\wordtreegarden-site",
-  "framework_root": "E:\\BackUp\\Git_EE\\wordtreegarden-site\\additional\\ai-governance-framework",
+  "repo_root": "E:\\BackUp\\Git_EE\\_agf_clone",
+  "framework_root": "E:\\BackUp\\Git_EE\\_agf_clone\\additional\\ai-governance-framework",
   "framework_before": "9d708a577c4100fa2092e06e5d1fd2a75e7141bd",
-  "framework_after": "9d708a577c4100fa2092e06e5d1fd2a75e7141bd",
-  "lock_adopted_commit": "9d708a577c4100fa2092e06e5d1fd2a75e7141bd",
+  "framework_after": "6cdb9e21b9052c642e23fb3269ed43ef90cf4993",
+  "lock_adopted_commit": "6cdb9e21b9052c642e23fb3269ed43ef90cf4993",
   "lock_matches_checkout": true,
-  "update_status": "already_current",
-  "generated_at_utc": "2026-12-24T02:31:48Z",
+  "update_status": "updated",
+  "generated_at_utc": "2026-12-26T05:53:13Z",
   "claim_boundary": [
     "receipt is review evidence, not proof",
     "no fetch truth is implied unless explicitly recorded",
@@ -24,12 +24,12 @@
     "release readiness"
   ],
   "remote_evidence": {
-    "target_ref": "origin/main",
+    "target_ref": "6cdb9e21b9052c642e23fb3269ed43ef90cf4993",
     "fetch_remote": "origin",
     "fetch_ref": "main",
-    "target_source": "fresh_remote_fetch_head",
-    "target_fresh_upstream_verified": true,
-    "target_claim_boundary": "fresh upstream target verified; already_current/updated claims are allowed",
-    "target_head": "9d708a577c4100fa2092e06e5d1fd2a75e7141bd"
+    "target_source": "explicit_target_ref",
+    "target_fresh_upstream_verified": false,
+    "target_claim_boundary": "target resolved from explicit ref without upstream fetch; latest-framework freshness was not verified",
+    "target_head": "6cdb9e21b9052c642e23fb3269ed43ef90cf4993"
   }
 }
