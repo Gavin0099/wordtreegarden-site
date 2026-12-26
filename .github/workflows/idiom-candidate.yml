@@ -1,9 +1,11 @@
 name: Idiom candidate
-# The idiom and character pages and the grade 5-6 maths candidates are not published. This checks their banks, reviews, papers and layout in Chromium and Safari's engine.
+# The idiom page is public but not reviewed by a teacher; the character page and the grade 5-6 maths are not public. This checks their banks, reviews, papers and layout in Chromium and Safari's engine.
 on:
   pull_request:
     paths:
       - 'edu-hub/site/idiom-*'
+      - 'edu-hub/site/pages.py'
+      - 'edu-hub/site/resources.html'
       - 'edu-hub/candidates/**'
       - 'edu-hub/site/math-draw.js'
       - 'edu-hub/site/lesson-ui.js'
@@ -11,7 +13,10 @@ on:
       - 'docs/characters/**'
       - 'tests/idiom_*'
       - 'tests/character_*'
-      - 'tests/math_g56_candidates.mjs'
+      - 'tests/math_g56_*'
+      - 'docs/math-300/g56-reviews.json'
+      - 'edu-hub/site/math-layout.js'
+      - 'edu-hub/site/math-exam.css'
       - 'tests/math_oracle/candidates/**'
       - 'tests/fixtures/idiom-*'
       - 'tests/fixtures/math-g56-*'
@@ -42,5 +47,6 @@ jobs:
           sudo apt-get install -y fonts-noto-cjk
           python tools/build_site.py --out "$RUNNER_TEMP/hub" --mode hub
           python tools/build_idiom_candidate.py --hub "$RUNNER_TEMP/hub" --out "$RUNNER_TEMP/candidate"
-      - run: python tests/idiom_e2e.py "$RUNNER_TEMP/candidate" ${{ matrix.browser }}
+      - run: python tests/idiom_e2e.py "$RUNNER_TEMP/hub" ${{ matrix.browser }}
       - run: python tests/character_e2e.py "$RUNNER_TEMP/candidate" ${{ matrix.browser }}
+      - run: python tests/math_g56_paper.py ${{ matrix.browser }}

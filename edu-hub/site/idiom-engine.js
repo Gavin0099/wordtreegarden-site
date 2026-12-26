@@ -158,9 +158,12 @@ export function validateBank(bank, known = bank) {
       if (!text(t.explanation)) add('bad explanation');
       const [texts, sounds] = t.type === 'meaning' ? [t.options, t.zhuyin] : [[t.sentence ?? t.prompt], [t.zhuyin]];
       if (e.gradeBand === 'low' ? !Array.isArray(sounds) || sounds.length !== texts?.length || !texts.every((x, i) => typeof x === 'string' && readingsFit(e, x, sounds[i])) : t.zhuyin !== undefined) add('zhuyin does not fit the text');
+      // 爸爸, 媽媽, 哥哥 ...: the second character has a neutral tone, the same rule as the lesson stories.
+      if (e.gradeBand === 'low' && texts?.some((x, i) => [...String(x)].some((c, k, all) => c === all[k - 1] && '爸媽爺奶哥弟姐妹'.includes(c) && !sounds?.[i]?.[k]?.startsWith('˙')))) add('a family word needs a neutral tone');
       if (t.type === 'fill') {
         if (!text(t.sentence) || t.sentence.split(term).length !== 2) add('fill sentence needs the idiom once');
         if (t.blanks?.length !== 2 || t.blanks.some(i => ![0, 1, 2, 3].includes(i)) || term[t.blanks[0]] === term[t.blanks[1]]) add('bad blanks');
+        if (t.blanks?.some(i => t.sentence?.replace(term, '').includes(term[i]))) add('a character to write is printed in its own sentence');
         continue;
       }
       if (t.options?.length !== 3 || new Set(t.options).size !== 3 || !t.options.every(text)) add('needs three different choices');

@@ -1,6 +1,6 @@
-"""Idiom page candidate: A4 pages, answer separation, reprinting, limits, phones, not listed anywhere.
+"""Idiom page: A4 pages, answer separation, reprinting, limits, phones, how people find it, and that it is marked as not reviewed by a teacher.
 
-Usage: python tests/idiom_e2e.py <candidate directory from tools/build_idiom_candidate.py> chrome|chromium|webkit [--out directory]
+Usage: python tests/idiom_e2e.py <built hub> chrome|chromium|webkit [--out directory]
 """
 import argparse, functools, http.server, re, tempfile, threading, unicodedata
 from pathlib import Path
@@ -112,7 +112,6 @@ def papers(page):
 
 
 def controls(page):
-    assert page.locator('meta[name=robots]').get_attribute('content').startswith('noindex')
     make(page, 'middle', ('fill', 'meaning', 'context'), 15)
     code = re.search(r'C\d+-\S+', page.locator('#idiom-status').inner_text())[0]
     student = page.locator('.idiom-paper').inner_html(); show(page, 'answers'); answers = page.locator('.idiom-paper').inner_html()
@@ -141,14 +140,29 @@ def phones(browser):
     for width in (360, 390, 1280):
         page = browser.new_page(viewport={'width': width, 'height': 800}); page.goto(BASE + ROUTE); make(page, 'low', ('fill', 'meaning', 'context'), 10)
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), width
-        small = page.evaluate("[...document.querySelectorAll('main button, main label, main summary')].filter(e => e.offsetParent && e.getBoundingClientRect().height < 43.5).map(e => e.textContent)")
+        small = page.evaluate("[...document.querySelectorAll('main button, main label, main summary')].filter(e => e.offsetParent && !(innerWidth > 1000 && e.closest('.tool-seo-guide')) && e.getBoundingClientRect().height < 43.5).map(e => e.textContent)")
         assert small == [], (width, small); check(page, 10, 'student')
         page.screenshot(path=str(OUT / f'page-{width}.png')); page.close()
 
 
-def unlisted():
-    for name in ('index.html', 'sitemap.xml', 'llms.txt', 'resources.json', 'resources/index.html', 'sw.js'):
-        if (HUB / name).exists(): assert 'chinese-idioms' not in (HUB / name).read_text(encoding='utf-8'), name
+def listed(browser):
+    read = lambda name: (HUB / name).read_text(encoding='utf-8')
+    for name in ('sitemap.xml', 'llms.txt', 'resources.json', 'resources/index.html', 'sw.js'): assert ROUTE in read(name), name
+    # The home page stays as it is until its check on 2026-12-31.
+    assert 'chinese-idioms' not in read('index.html')
+    html = read('tools/chinese-idioms/index.html')
+    assert 'content="index, follow"' in html and f'rel="canonical" href="https://wordtreegarden.com{ROUTE}"' in html and '"FAQPage"' in html
+    assert all(f'{band}年級成語' in html for band in '低中高') and '東張西望' in html and '未雨綢繆' in html
+    assert '題目由字樹花園原創，<strong>待教師審閱</strong>' in html and '還沒有。' in html and '題目待教師審閱' in read('resources/index.html')
+    # No characters or grade 5-6 questions come along, and nothing on this page is measured until the owner approves it.
+    assert not [p.name for p in HUB.rglob('character-*')] and 'chinese-characters' not in read('sitemap.xml')
+    page = browser.new_page(); page.goto(BASE + '/resources/')
+    page.locator(f'#chinese a[href="{ROUTE}"]').click(); page.wait_for_url('**' + ROUTE); expect(page.locator('h1')).to_have_text('成語練習單')
+    assert page.evaluate('window.wtgTrack ? window.wtgTrack.enabled : false') is False
+    page.emulate_media(media='print'); assert page.locator('.tool-seo-guide').is_hidden(); page.close()
+    # A file that does not arrive leaves a message, not an empty form.
+    fresh = browser.new_context(service_workers='block'); tab = fresh.new_page(); tab.route('**/idiom-layout.js', lambda r: r.abort()); tab.goto(BASE + ROUTE)
+    expect(tab.locator('#idiom-bands')).to_contain_text('重新整理'); expect(tab.locator('#idiom-generate')).to_be_disabled(); fresh.close()
 
 
 with sync_playwright() as p:
@@ -159,7 +173,7 @@ with sync_playwright() as p:
     page.on('pageerror', lambda e: problems.append(str(e))); page.on('console', lambda m: problems.append(m.text) if m.type == 'error' else None)
     page.on('request', lambda r: None if r.url.startswith((BASE, 'data:', 'blob:')) else problems.append(r.url))
     page.goto(BASE + ROUTE)
-    papers(page); controls(page); phones(browser); unlisted()
+    papers(page); controls(page); phones(browser); listed(browser)
     assert problems == [], problems[:5]
     browser.close()
-print(f'PASS idiom page: 12 papers{"" if WEBKIT else " as PDF"}, reprint, limits, 360/390/1280, not listed ({args.channel}) -> {OUT}')
+print(f'PASS idiom page: 12 papers{"" if WEBKIT else " as PDF"}, reprint, limits, 360/390/1280, listed as not teacher reviewed ({args.channel}) -> {OUT}')

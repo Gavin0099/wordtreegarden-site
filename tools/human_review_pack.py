@@ -2,7 +2,8 @@
 
 python -X utf8 tools/human_review_pack.py <built hub> --out <new folder outside the repository>
 
-One index with the exact commit, the math question types, the lesson stories, the idioms and the character questions,
+One index with the exact commit, the math question types (grade 5-6 candidates included), the lesson stories, the idioms
+and the character questions,
 and a sheet for phones and printers. AI reviews are shown as AI reviews; every human result starts empty.
 """
 import argparse, html, json, subprocess, sys
@@ -34,14 +35,16 @@ esc = html.escape
 P = lambda label, text: f'<p><b>{label}</b>　{esc(text)}</p>'
 
 
-def card(key, version, title, body, ai, answer=''):
-    return f"""<section class="card" id="{key}" data-version="{esc(version)}" data-ai="{esc(ai)}"><h3>{esc(key)}　{esc(title)}</h3><p class="meta">內容版本 {esc(version)}｜AI 審查：{esc(ai)}（不算老師審查）</p>{body}
+def card(key, version, title, body, ai, answer='', first=False):
+    return f"""<section class="card" id="{key}" data-version="{esc(version)}" data-ai="{esc(ai)}"{' data-first="1"' if first else ''}><h3>{esc(key)}　{esc(title)}{'　<span class="first">優先審</span>' if first else ''}</h3><p class="meta">內容版本 {esc(version)}｜AI 審查：{esc(ai)}（不算老師審查）</p>{body}
 {f'<details><summary>答案與解析</summary>{answer}</details>' if answer else ''}<fieldset><legend>老師／家長審查結果</legend>{''.join(f'<label><input type="radio" name="{key}" value="{v}"> {v}</label>' for v in ('可以用', '小修後可用', '不能用'))}
 <label>難度 <select><option value=""></option><option>太簡單</option><option>適合</option><option>太難</option></select></label><textarea aria-label="意見" placeholder="哪一句、哪一題有問題？孩子卡在哪裡？"></textarea></fieldset></section>"""
 
 
-def write(name, title, cards, ask):
-    doc = f"""<!DOCTYPE html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title><style>{STYLE}</style><body data-key="{name}-{SHA[:8]}"><div class="bar"><strong>{title}</strong>{WHO}<span>已審 <b id="done"></b></span><select id="show" aria-label="顯示"><option value="all">全部 {len(cards)} 筆</option><option value="open">還沒審的</option></select><button id="save">匯出結果 CSV</button></div>
+def write(name, title, cards, ask, css=''):
+    first = sum('data-first="1"' in c for c in cards)
+    doc = f"""<!DOCTYPE html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title><style>{css}
+{STYLE}</style><body data-key="{name}-{SHA[:8]}"><div class="bar"><strong>{title}</strong>{WHO}<span>已審 <b id="done"></b></span><select id="show" aria-label="顯示"><option value="all">全部 {len(cards)} 筆</option>{f'<option value="first">優先審 {first} 筆</option>' if first else ''}<option value="open">還沒審的</option></select><button id="save">匯出結果 CSV</button></div>
 <main><p>{ask}結果只存在這台電腦的瀏覽器，請按「匯出結果 CSV」交回。版本 {SHA[:8]}。</p>{''.join(cards)}</main><script>{SCRIPT}</script></body></html>"""
     (OUT / f'{name}.html').write_text(doc, encoding='utf-8', newline='\n')
     print(f'{name}.html', len(cards))
@@ -51,6 +54,19 @@ def write(name, title, cards, ask):
 PUBLISHER = {'kangxuan': '康軒', 'nanyi': '南一', 'hanlin': '翰林'}
 story_reviews = record('docs/story-quality/reviews.json', 'stories', 'id')
 links = {'math': [f'<li><a href="math-review-grade-{g}.html">{GRADES[g]}年級數學題型</a>：頁面上方可以選「優先審」{n} 種</li>' for g, n in ((1, 2), (2, 7), (3, 40), (4, 44))], 'story': [], 'chinese': []}
+# The paper test draws the grade 5-6 candidates, so a teacher sees exactly what the test checked.
+CARDS = OUT / 'g56.json'
+subprocess.run([sys.executable, '-X', 'utf8', str(ROOT / 'tests/math_g56_paper.py'), args.channel, '--out', str(OUT / 'pdf-math-grade-5-6'), '--cards', str(CARDS)], check=True)
+g56_reviews, css = record('docs/math-300/g56-reviews.json', 'templates', 'id'), (ROOT / 'edu-hub/site/math-exam.css').read_text(encoding='utf-8')
+KINDS = {'basic': '基礎', 'applied': '應用', 'data': '素養（圖表與資料）', 'reason': '推理'}
+for grade, mark in ((5, 'e'), (6, 'f')):
+    cards = []
+    for t in (x for x in json.loads(CARDS.read_text(encoding='utf-8')) if x['id'][0] == mark):
+        r = g56_reviews[t['id']]
+        body = P('想看的能力', t['evidence']) + P('課綱', '；'.join(t['codes'])) + '<div class="examples">' + ''.join(f'<div class="math-paper-part"><article class="math-page">{x}</article></div>' for x in t['html']) + '</div>'
+        cards.append(card(t['id'], f"{r['version']}-{r['hash']}", KINDS[t['kind']], body, f"{r['solver']} 求解相符，{r['secondQa']} 第二次審查通過", f'<div class="examples"><div><article class="math-page math-answers">{t["key"]}</article></div></div>', r['rounds'] > 2))
+    links['math'].append(write(f'math-candidates-grade-{grade}', f'{GRADES[grade]}年級數學候選題型（未公開）', cards, '每種題型列兩個實際例子，數字會隨機改變。請看：答案對不對、題意與條件清不清楚、用詞與情境合不合適、難度適不適合。「優先審」是 AI 改過三次以上才通過的題型。', css))
+CARDS.unlink()
 total = 0
 for grade in range(1, 7):
     rows = [s for s in DATA['stories'] if s['id'].startswith(f'g{grade}s')]
@@ -72,8 +88,8 @@ for band, name in BANDS.items():
         answer = ''.join(P(label, (MARK[q[t]['answer']] if t != 'fill' else e['term']) + '　' + q[t]['explanation']) for t, label in (('fill', '寫國字'), ('meaning', '選意思'), ('context', '選成語')))
         r = idiom_reviews[e['idiomId']]
         cards.append(card(e['idiomId'], f"{e['contentVersion']}-{r['hash']}", e['term'], body, f"{r['reviewer']} 盲答相符", answer))
-    note = '請特別看「言行一致」這類抽象成語放在這個年段合不合適。' if band == 'high' else '低年級考卷上每個字都有注音，注音請看附的 PDF。' if band == 'low' else ''
-    links['chinese'].append(write(f'idiom-{band}', f'{name}成語審查表（未公開）', cards, '請看：答案是不是只有一個、意思對不對、句子自不自然、適不適合這個年段。' + note))
+    note = '請特別決定「言行一致」：教育部辭典的「行」注ㄒㄧㄥˋ，另一位 AI 審稿者主張ㄒㄧㄥˊ。考卷不考這個字，也不印它的注音，要用哪一個由老師決定。也請看這類抽象成語放在這個年段合不合適。' if band == 'high' else '低年級考卷上每個字都有注音，注音請看附的 PDF。' if band == 'low' else ''
+    links['chinese'].append(write(f'idiom-{band}', f'{name}成語審查表', cards, '請看：答案是不是只有一個、意思對不對、句子自不自然、適不適合這個年段。同一張考卷上，要寫的整個成語不會出現在別題，但「心、小、不」這種常用字可能會，請看這樣能不能接受。' + note))
 cards = []
 for e in DATA['characters']:
     r = character_reviews[e['id']]
@@ -88,6 +104,8 @@ rows = ''.join(f'<tr><td>{a}</td><td>{b}</td><td></td><td>還沒做</td><td></td
 (OUT / 'index.html').write_text(f"""<!DOCTYPE html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>真人審查包</title><style>body{{font:16px/1.7 system-ui,"Noto Sans TC",sans-serif;max-width:760px;margin:auto;padding:20px;color:#222}}h2{{margin-top:28px}}</style>
 <h1>真人審查包</h1><p>固定版本：<code>{SHA}</code></p><p>裡面的 AI 審查只供參考。<b>老師、家長、實體手機與印表機的結果全部還沒做</b>，要由真人填寫。</p>
 <p>用法：打開一張表，先選「我是老師／家長」，逐筆選結果、寫意見，最後按「匯出結果 CSV」交回。沒審完可以改天再開，紀錄會留在同一台電腦的瀏覽器。</p>
-<h2>1. 數學（先審 93 種）</h2><ul>{''.join(links['math'])}</ul><h2>2. 原創短文（{total} 篇，抽審即可，每年級至少 5 篇）</h2><ul>{''.join(links['story'])}</ul>
-<h2>3. 還沒公開的國語題目</h2><ul>{''.join(links['chinese'])}</ul><h2>4. 手機與印表機</h2><ul><li><a href="devices.html">檢查表</a>：{len(DEVICES)} 項</li></ul><p>成語與認字的學生卷、答案卷 PDF 放在同一包的 pdf 資料夾（如果有附）。</p></html>""", encoding='utf-8', newline='\n')
+<h2>1. 數學（一到四年級先審 93 種；五、六年級是候選，還沒公開）</h2><ul>{''.join(links['math'])}</ul><h2>2. 原創短文（{total} 篇，抽審即可，每年級至少 5 篇）</h2><ul>{''.join(links['story'])}</ul>
+<h2>3. 國語題目（成語先公開，標示待教師審閱；認字還沒公開）</h2><ul>{''.join(links['chinese'])}</ul><h2>4. 手機與印表機</h2><ul><li><a href="devices.html">檢查表</a>：{len(DEVICES)} 項</li></ul><p>成語與認字的學生卷、答案卷 PDF 放在同一包的 pdf 資料夾（如果有附）；五、六年級的在 pdf-math-grade-5-6。</p></html>""", encoding='utf-8', newline='\n')
+broken = [f.name for f in OUT.glob('*.html') if 'undefined' in f.read_text(encoding='utf-8').split('<script>')[0]]
+assert not broken, ('a form shows a missing value', broken)
 print('index.html', SHA[:8])

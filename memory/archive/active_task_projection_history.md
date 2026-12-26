@@ -109,3 +109,7 @@ projection superseded them. History only; not current state.
 - CHINESE-300 首輪草稿 PR 待審；main 含數學與短文，尚未部署 <!-- memory_record_projection:active-task-summary:6706ef741dd9298bc2f0a496f271d70451cb7256bf3b93184fcaebc1ba486ce2 -->
 
 - main 0bb8b1ab 已部署正式站並實測；成語候選等老師審閱，未公開 <!-- memory_record_projection:active-task-summary:17814ec9d4afa0b187b4a741f7d69793224c496dbf7cf16c03f10f4a9e4c1754 -->
+
+- R3 candidates ready in draft PR; human review pending <!-- memory_record_projection:active-task-summary:22e7c2490a68499fbf0ea292a5b98eb51fc652ae25c4ccb33b4e24028e92b690 -->
+
+- R4 candidates AI_QA_PASS in draft PR; human review pending; live answer-label bug waits for an approved deploy <!-- memory_record_projection:active-task-summary:f946059dba7ac692ec64d8520542099ccf46dc52cf3e0f8b598ad0282c5ed286 -->

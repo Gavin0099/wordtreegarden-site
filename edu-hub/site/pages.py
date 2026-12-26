@@ -50,9 +50,11 @@ PAGES = {
     "tools/chinese-exam": Page("exam", "國語考卷", "免費國小國語考卷產生器：選康軒、南一、翰林一到六年級課次，或輸入自己的詞語，製作國字、注音或混合填空題，另印家長答案。"),
     "tools/math-exam": Page("math-exam", "數學素養考卷", "免費國小數學考卷產生器：選康軒、南一或翰林的單元順序，出一到四年級的單元、期中與期末考卷，含計算、應用、看圖與推理題，附答案與評分，可列印或存 PDF。",
                             seo_title="國小數學考卷產生器｜一到四年級免費出題列印"),
+    "tools/chinese-idioms": Page("chinese-idioms", "成語練習單", "免費國小成語練習單產生器：選低、中、高年級，出看注音寫國字、選意思和選成語，附答案與解析，低年級全文注音，可列印或存 PDF。題目待教師審閱。",
+                                 seo_title="國小成語練習單產生器｜低中高年級免費列印"),
 }
 SUBJECTS = {page.subject: route for route, page in PAGES.items() if page.subject != "exam"}
-GUIDE_TOPICS = {"zh": "國小生字筆順與注音練習紙", "exam": "國小國語考卷", "en": "英文單字聽寫卷", "spelling": "英文拼字練習單", "cards": "英文單字卡", "math-exam": "國小數學考卷"}
+GUIDE_TOPICS = {"zh": "國小生字筆順與注音練習紙", "exam": "國小國語考卷", "en": "英文單字聽寫卷", "spelling": "英文拼字練習單", "cards": "英文單字卡", "math-exam": "國小數學考卷", "chinese-idioms": "國小成語練習單"}
 GUIDE_FAQ = [("需要付費或登入嗎？", "這項工具免費使用，製作時不需要登入。"), ("可以存成 PDF 嗎？", "可以在瀏覽器的列印視窗選擇儲存為 PDF，實際選項依裝置而異。"), ("列印前要注意什麼？", "請先檢查內容與預覽，並在列印設定選擇 A4 紙張；需要時調整縮放。")]
 # Tool-specific questions describe only behavior that exists in each tool.
 TOOL_FAQ = {
@@ -66,6 +68,10 @@ TOOL_FAQ = {
                   ("題目是課本或習作的題目嗎？", "不是。題目由字樹花園原創，沒有使用課本、習作或考古題；題目仍待教師審閱，發現問題歡迎來信告訴我們。"),
                   ("有答案嗎？", "有。答案卷會列出答案、想法、給分方式和常見錯誤，可以和孩子的考卷分開列印。"),
                   ("難度可以調整嗎？", "可以選基礎、進階、挑戰或混合。難度改變的是計算、應用、看圖和推理題的比例，數字範圍不會超過該年級。")],
+    "chinese-idioms": [("題目有老師審過嗎？", "還沒有。題目由字樹花園原創，經過兩次 AI 審查，仍待教師審閱；送印前請先看過，發現問題歡迎來信告訴我們。"),
+                       ("年段是照課本分的嗎？", "不是。課綱沒有指定成語清單，年段是字樹花園依用字難度和意思給的建議，和出版社無關。"),
+                       ("低年級看得懂題目嗎？", "低年級練習單的題目和選項每個字都有注音，寫國字的格子只給注音。"),
+                       ("可以再印同一份嗎？", "可以。練習單左下角有編號，輸入編號就能找回同一份；題庫更新後，舊編號不能再用。")],
     "en": [("家長要怎麼唸題目？", "工具會另外產生題號一致的家長朗讀表，照表唸給孩子聽，孩子寫在聽寫卷上。"),
            ("可以打亂題目順序嗎？", "可以。製作前可以選擇題數與題目順序。")],
     "spelling": [("拼字練習單怎麼練習？", "先照範例抄寫單字，再遮住範例默寫，適合複習學校的英文單字。")],
@@ -78,7 +84,7 @@ def tool_faq(subject):
 
 def tool_guide(subject):
     topic = GUIDE_TOPICS[subject]
-    steps = {"zh": "選擇教材或輸入生字，並檢查注音", "exam": "輸入詞語和注音，選擇題型", "en": "輸入單字與選填的中文提示", "spelling": "輸入或選用要練習的英文單字", "cards": "輸入英文單字與選填的中文提示", "math-exam": "選擇教材版本、年級、學期和學過的單元"}
+    steps = {"zh": "選擇教材或輸入生字，並檢查注音", "exam": "輸入詞語和注音，選擇題型", "en": "輸入單字與選填的中文提示", "spelling": "輸入或選用要練習的英文單字", "cards": "輸入英文單字與選填的中文提示", "math-exam": "選擇教材版本、年級、學期和學過的單元", "chinese-idioms": "選擇年段、題型、主題和題數"}
     faq = ''.join(f'<details><summary>{escape(q)}</summary><p>{escape(a)}</p></details>' for q, a in tool_faq(subject))
     return (f'<section class="tool-seo-guide" aria-label="使用說明與常見問題"><h2>使用說明與常見問題</h2>'
             f'<p>想在家陪孩子複習時，可以用這個免費工具製作{topic}。免登入即可開始，完成後可用 A4 列印，或透過瀏覽器儲存為 PDF。家長可以依孩子目前的學習內容準備材料，先檢查預覽，再決定列印份數。</p>'
@@ -102,6 +108,18 @@ def math_topics():
         grades.setdefault(grade, []).append(name)
     names = {"1": "一", "2": "二", "3": "三", "4": "四"}
     return "".join(f'<h3>{names[grade]}年級數學考卷可以出的單元</h3><p>{escape("、".join(topics))}。</p>' for grade, topics in grades.items())
+
+
+def idiom_list():
+    """Idioms by grade band from idiom-bank.js, so the page text always matches what the tool can make."""
+    source = (Path(__file__).parent / "idiom-bank.js").read_text(encoding="utf-8")
+    bands = {}
+    for term, band in re.findall(r'^  \{"idiomId".*?"term": "([^"]+)".*?"gradeBand": "([^"]+)"', source, re.M):
+        bands.setdefault(band, []).append(term)
+    names = {"low": "低", "middle": "中", "high": "高"}
+    return "".join(f'<h3>{names[band]}年級成語</h3><p>{escape("、".join(terms))}。</p>' for band, terms in bands.items())
+
+
 PRIVATE_PAGES = {
     "workbench": Page("workbench", "我的練習桌", "接續國語、英文與閱讀進度，選擇今天想複習的內容。"),
     "tools/chinese-curriculum": Page("curriculum", "國字課次查詢", "匯入手邊的教材，依課次準備練習。"),
@@ -247,7 +265,7 @@ WORD_ART_FILES = {
     f"assets/word-{word}.webp"
     for word in "apple banana cat dog fish bird book pencil chair bus sun umbrella".split()
 }
-SITE_FILES = {"math-topics.js", "week-plan.js", "math-textbooks.js", "math-kit.js", "math-draw.js", "math-questions-1.js", "math-questions-2.js", "math-questions-measure.js", "math-questions-shape.js", "math-figures-measure.js", "math-figures-shape.js", "math-figures-upper.js", "math-questions-3-number.js", "math-questions-3-part.js", "math-questions-3-measure.js", "math-questions-4-number.js", "math-questions-4-part.js", "math-questions-4-shape.js", "math-curriculum.js", "math-engine.js", "math-templates.js", "math-layout.js", "math-exam.js", "math-exam.css", "common-words.js", "phonetic-fallback.js", "phonetic-fallback-data.json", "PHONETIC-NOTICE.md", "lesson-import.js", "lesson-transfer.js", "lesson-receiver.js", "lesson-session.js", "lesson-last-choice.js", "lesson-ui.js", "lesson-catalog.js", "lesson-workbook.js", "lesson-picker.css", "lesson-picker.js", "curriculum.css", "curriculum.js", "unified.css", "site.css", "site.js", "week.js", "chinese.js", "chinese.css", "dictation.js", "dictation.css", "english-word-packs.js", "english-sentence-packs.js", "resource-account.css",
+SITE_FILES = {"idiom-bank.js", "idiom-engine.js", "idiom-layout.js", "idiom-exam.js", "idiom-exam.css", "math-topics.js", "week-plan.js", "math-textbooks.js", "math-kit.js", "math-draw.js", "math-questions-1.js", "math-questions-2.js", "math-questions-measure.js", "math-questions-shape.js", "math-figures-measure.js", "math-figures-shape.js", "math-figures-upper.js", "math-questions-3-number.js", "math-questions-3-part.js", "math-questions-3-measure.js", "math-questions-4-number.js", "math-questions-4-part.js", "math-questions-4-shape.js", "math-curriculum.js", "math-engine.js", "math-templates.js", "math-layout.js", "math-exam.js", "math-exam.css", "common-words.js", "phonetic-fallback.js", "phonetic-fallback-data.json", "PHONETIC-NOTICE.md", "lesson-import.js", "lesson-transfer.js", "lesson-receiver.js", "lesson-session.js", "lesson-last-choice.js", "lesson-ui.js", "lesson-catalog.js", "lesson-workbook.js", "lesson-picker.css", "lesson-picker.js", "curriculum.css", "curriculum.js", "unified.css", "site.css", "site.js", "week.js", "chinese.js", "chinese.css", "dictation.js", "dictation.css", "english-word-packs.js", "english-sentence-packs.js", "resource-account.css",
               "english-story-packs.js", "english-story-exam.js", "english-story-exam.css",
               "exam.css", "exam.js", "lesson-handoff.js", "retest-store.js", "reading.css", "reading.js", "reading-library.js", "reading-local-progress.js", "reading-helpers.js", "reading-lessons.js", "reading-progress.js", "reading-art.js",
               "print-system.css", "worksheet-print.css", "assets/brand-mark.svg", "assets/qr-wordtreegarden.svg", "assets/qr-print-e.svg", "assets/qr-print-d.svg", "assets/qr-print-s.svg", "assets/qr-print-c.svg", "assets/qr-print-r.svg", "assets/brand-180.png", "assets/brand-192.png", "assets/brand-512.png", "assets/brand-share.png", "assets/brand.webmanifest", "assets/study-desk.webp",
@@ -323,6 +341,7 @@ def tool_links(current_route):
     links = home + "".join(
         f'<li><a href="{route_url(route)}">{escape(page.heading)}</a></li>'
         for route, page in PAGES.items() if route.startswith("tools/") and route != current_route
+        and (current_route or route != "tools/chinese-idioms")  # The home page stays as it is until its 2026-12-31 check.
     )
     links += '<li><a href="/reading/library/">閱讀圖書館</a></li><li><a href="/workbench/">我的練習桌</a></li>'
     if current_route in ("tools/english-dictation", "tools/english-spelling"):
@@ -405,6 +424,7 @@ def render_page(site, route, origin=None, *, static=False):
         "credits": "credits.html",
         "english-story-exam": "english-story-exam.html",
         "math-exam": "math-exam.html",
+        "chinese-idioms": "idiom-exam.html",
         "exam": "exam.html",
         "reading": "reading.html",
         "reading-library": "reading-library.html",
@@ -413,11 +433,13 @@ def render_page(site, route, origin=None, *, static=False):
     if page.subject in ("resources", "account", "curriculum", "exam", "privacy", "credits"):
         html = html.replace("<body>", '<body class="parent-surface">', 1)
     html = html.replace("<!-- page metadata -->", page_metadata(page, route, origin, static), 1)
-    if page.subject in ("curriculum", "account", "resources", "privacy", "credits", "english-story-exam", "math-exam"):
+    if page.subject in ("curriculum", "account", "resources", "privacy", "credits", "english-story-exam", "math-exam", "chinese-idioms"):
         html = html.replace("<main>", '<main id="main">', 1).replace('<main class="curriculum">', '<main id="main" class="curriculum">', 1)
         html = html.replace("</head>", '<link rel="stylesheet" href="/unified.css">\n</head>', 1)
         if page.subject == "math-exam":
             html = html.replace("<!-- math guide -->", week_plan() + tool_guide(page.subject).replace("<h3>快速使用</h3>", math_topics() + "<h3>快速使用</h3>", 1), 1)
+        if page.subject == "chinese-idioms":
+            html = html.replace("<!-- idiom guide -->", tool_guide(page.subject).replace("<h3>快速使用</h3>", idiom_list() + "<h3>快速使用</h3>", 1), 1)
         html = html.replace("<!-- week plan -->", week_plan(), 1)
         return html.replace("<!-- shared header -->", shell_header(route), 1).replace("<!-- shared footer -->", SHELL_FOOTER, 1)
     if page.subject in ("reading", "reading-library", "exam"):
