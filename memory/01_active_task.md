@@ -8,4 +8,4 @@
 
 - Update this file when task state changes.
 
-- R4 candidates AI_QA_PASS in draft PR; human review pending; live answer-label bug waits for an approved deploy <!-- memory_record_projection:active-task-summary:f946059dba7ac692ec64d8520542099ccf46dc52cf3e0f8b598ad0282c5ed286 -->
+- Idiom page wired in draft PR 168, marked not teacher reviewed; merge and deploy need owner approval <!-- memory_record_projection:active-task-summary:e4a1e6a14e9ec09dbc240549dedd202f0adae9164f9d05d075b7bf8b00ea13b8 -->
