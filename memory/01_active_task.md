@@ -8,4 +8,4 @@
 
 - Update this file when task state changes.
 
-- Idiom page wired in draft PR 168, marked not teacher reviewed; merge and deploy need owner approval <!-- memory_record_projection:active-task-summary:e4a1e6a14e9ec09dbc240549dedd202f0adae9164f9d05d075b7bf8b00ea13b8 -->
+- PR 168 merged and deployed; idiom page live, not teacher reviewed <!-- memory_record_projection:active-task-summary:ea30ab4c6f29ccdab8ba5aa47c6c932eab90496a6f2ab9270f7901edc606e4c6 -->
