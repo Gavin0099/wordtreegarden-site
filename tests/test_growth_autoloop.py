@@ -15,8 +15,8 @@ from tools.growth_social_post import build_channel_drafts, verify_review_validit
 from tools.growth_asset_gate import evaluate_card_asset, evaluate_reel_decision
 from tools.growth_learning_loop import append_outcome, evaluate_cohort
 from tools.growth_autoloop import (
-    ROOT, build_private_handoff_packet, run_autoloop_packet, verify_handoff_packet,
-    verify_unattended_quota,
+    ROOT, TZ, build_private_handoff_packet, quota_receipt_digest, run_autoloop_packet,
+    verify_handoff_packet, verify_unattended_quota,
 )
 
 
@@ -313,9 +313,17 @@ class AutoloopPacketTests(unittest.TestCase):
     brief_text = '# Synthetic brief\n'
 
     def quota(self, **changes):
-        args = dict(quota_source='verified_api', verified_date=self.today,
-                    today=self.today, used_minutes=150,
-                    quota_receipt_sha256='a' * 64, clock_today=self.today)
+        used = changes.get('used_minutes', 150)
+        vdate = changes.get('verified_date', self.today)
+        qsrc = changes.get('quota_source', 'verified_api')
+        receipt = dict(
+            quota_source=qsrc, verified_date=vdate, used_minutes=used,
+            provider_endpoint='https://api.github.com/users/Gavin0099/settings/billing/actions',
+            fetched_at=f'{vdate}T07:45:00+08:00',
+        )
+        args = dict(quota_source=qsrc, verified_date=vdate, today=self.today, used_minutes=used,
+                    quota_receipt=receipt, quota_receipt_sha256=quota_receipt_digest(receipt),
+                    clock_today=self.today)
         return verify_unattended_quota(**{**args, **changes})
 
     def handoff(self, **changes):
@@ -328,6 +336,44 @@ class AutoloopPacketTests(unittest.TestCase):
         self.assertEqual(self.quota(verified_date='2026-12-25')['status'], 'WAIT_OWNER_QUOTA')
         self.assertEqual(self.quota(verified_date='2026-12-25', today='2026-12-25', clock_today='2026-12-26')['reason'], 'VERIFICATION_DATE_MISMATCH')
         self.assertEqual(self.quota(quota_receipt_sha256=None)['reason'], 'MISSING_QUOTA_RECEIPT')
+
+    def test_quota_real_clock_path_and_receipt_payload_verification(self):
+        from datetime import datetime
+        live_today = datetime.now(TZ).date().isoformat()
+        receipt = dict(
+            quota_source='verified_api', verified_date=live_today, used_minutes=5,
+            provider_endpoint='https://api.github.com/users/Gavin0099/settings/billing/actions',
+            fetched_at=f'{live_today}T07:45:00+08:00',
+        )
+        digest = quota_receipt_digest(receipt)
+        ok = verify_unattended_quota(
+            quota_source='verified_api', verified_date=live_today, today=live_today,
+            used_minutes=5, quota_receipt=receipt, quota_receipt_sha256=digest,
+        )
+        self.assertTrue(ok['ok'])
+        self.assertEqual(
+            verify_unattended_quota(
+                quota_source='verified_api', verified_date=live_today, today=live_today,
+                used_minutes=5, quota_receipt=None, quota_receipt_sha256='a' * 64,
+            )['reason'],
+            'UNVERIFIED_QUOTA_RECEIPT',
+        )
+        bad_receipt = {**receipt, 'used_minutes': 999}
+        self.assertEqual(
+            verify_unattended_quota(
+                quota_source='verified_api', verified_date=live_today, today=live_today,
+                used_minutes=5, quota_receipt=bad_receipt, quota_receipt_sha256=digest,
+            )['reason'],
+            'UNVERIFIED_QUOTA_RECEIPT',
+        )
+        untrusted = {**receipt, 'provider_endpoint': 'https://example.com/fake'}
+        self.assertEqual(
+            verify_unattended_quota(
+                quota_source='verified_api', verified_date=live_today, today=live_today,
+                used_minutes=5, quota_receipt=untrusted, quota_receipt_sha256=quota_receipt_digest(untrusted),
+            )['reason'],
+            'UNVERIFIED_QUOTA_RECEIPT',
+        )
 
     def test_ledger_rejects_extra_fields_and_in_repo_write(self):
         with tempfile.TemporaryDirectory() as d:

@@ -6,7 +6,7 @@ import json
 import os
 import re
 import sys
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 # The existing daily brief uses sibling imports. Direct CLI invocation also
@@ -21,6 +21,7 @@ from growth_daily_brief import ROOT, atomic_write, safe_dest
 from tools import growth_asset_gate, growth_learning_loop, growth_social_post, growth_topic_radar
 
 
+TZ = timezone(timedelta(hours=8))
 HANDOFF_VERSION = 'wtg-autoloop-handoff-v1'
 SOURCES = ('facebook', 'threads', 'ga4')
 SOURCE_STATUSES = frozenset({
@@ -45,9 +46,14 @@ def _day(value):
     return parsed
 
 
+def quota_receipt_digest(receipt):
+    canonical = json.dumps(receipt, ensure_ascii=False, sort_keys=True, separators=(',', ':'), allow_nan=False)
+    return hashlib.sha256(canonical.encode('utf-8')).hexdigest()
+
+
 def verify_unattended_quota(*, quota_source, verified_date, today, used_minutes,
                             monthly_budget=155, reserve_minutes=5,
-                            quota_receipt_sha256=None, clock_today=None):
+                            quota_receipt=None, quota_receipt_sha256=None, clock_today=None):
     def wait(reason):
         return {'ok': False, 'status': 'WAIT_OWNER_QUOTA', 'reason': reason}
 
@@ -64,6 +70,21 @@ def verify_unattended_quota(*, quota_source, verified_date, today, used_minutes,
         return wait('VERIFICATION_DATE_MISMATCH')
     if any(type(value) is not int or value < 0 for value in (used_minutes, monthly_budget, reserve_minutes)):
         return wait('INVALID_MINUTES')
+    if not isinstance(quota_receipt, dict):
+        return wait('UNVERIFIED_QUOTA_RECEIPT')
+    endpoint = quota_receipt.get('provider_endpoint')
+    fetched_at = quota_receipt.get('fetched_at')
+    if (not isinstance(endpoint, str) or not endpoint.startswith('https://api.github.com/')
+            or not isinstance(fetched_at, str) or not fetched_at.strip()
+            or quota_receipt.get('quota_source') != quota_source
+            or quota_receipt.get('verified_date') != _day(verified_date).isoformat()
+            or quota_receipt.get('used_minutes') != used_minutes):
+        return wait('UNVERIFIED_QUOTA_RECEIPT')
+    try:
+        if quota_receipt_digest(quota_receipt) != quota_receipt_sha256:
+            return wait('UNVERIFIED_QUOTA_RECEIPT')
+    except (TypeError, ValueError):
+        return wait('UNVERIFIED_QUOTA_RECEIPT')
     if used_minutes + reserve_minutes > monthly_budget:
         return wait('MONTHLY_BUDGET_EXCEEDED')
     return {'ok': True, 'status': 'OK'}
@@ -242,7 +263,7 @@ def run_autoloop_packet(config_data, *, today, out_dir, allow_in_repo=False):
     statuses.update(_source_statuses(evidence.get('sources_status', {})))
     quota_input = config_data.get('quota', {})
     quota = verify_unattended_quota(today=day, **{key: quota_input.get(key) for key in (
-        'quota_source', 'verified_date', 'used_minutes', 'quota_receipt_sha256',
+        'quota_source', 'verified_date', 'used_minutes', 'quota_receipt', 'quota_receipt_sha256',
     )})
 
     pack = {'date': day.isoformat(), 'data_class': 'SYNTHETIC' if synthetic else 'PRIVATE_INPUT',
