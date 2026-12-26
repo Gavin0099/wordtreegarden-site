@@ -498,6 +498,35 @@ class AutoloopPacketTests(unittest.TestCase):
                 run_autoloop_packet(config, today=self.today, out_dir=directory)
             self.assertEqual(list(Path(directory).iterdir()), [])
 
+    def test_social_post_rejects_group_published_and_duplicate_campaigns(self):
+        base = dict(fb_body='期末考前陪孩子挑常錯生字練習，先從五個字開始最有成就感。',
+                    threads_body='今晚只練五個最容易寫錯的字，你們家都怎麼選題？')
+        # Group-medium campaign (202701_geg_paper) cannot be reused in page social drafts.
+        res_group = build_channel_drafts(topic(), utm_campaign='202701_geg_paper', utm_content='home', route_key='home', **base)
+        self.assertEqual(res_group['status'], 'NOT_READY')
+        self.assertEqual(res_group['reason'], 'UNREGISTERED_POST')
+        # Published post (reel02) cannot be reused in new drafts.
+        res_pub = build_channel_drafts(topic(), utm_campaign='202612_reel_candidate', utm_content='reel02', route_key='chinese_worksheet', **base)
+        self.assertEqual(res_pub['status'], 'NOT_READY')
+        self.assertEqual(res_pub['reason'], 'UNREGISTERED_POST')
+        # Duplicate campaign across two topics in the same Owner pack is rejected.
+        copy = {**base, 'utm_campaign': '202701_fb004_candidate', 'utm_content': 'fb004_body', 'route_key': 'chinese_worksheet'}
+        copy2 = {**base, 'utm_campaign': '202701_fb004_candidate', 'utm_content': 'fb004_comment', 'route_key': 'chinese_worksheet'}
+        config = dict(synthetic=True,
+                      candidates=[topic(topic_key='t1', demand_score=90), topic(topic_key='t2', demand_score=80)],
+                      drafts_by_topic={'t1': copy, 't2': copy2},
+                      aggregate_signals={'fb_clicks_7d': 25, 'fb_engagement_7d': 0, 'views_yesterday': 273, 'views_7d': 4724})
+        with tempfile.TemporaryDirectory() as directory:
+            pack = run_autoloop_packet(config, today=self.today, out_dir=directory)
+            md = (Path(directory) / f'autoloop-owner-pack-{self.today}.md').read_text(encoding='utf-8')
+        self.assertEqual(pack['channel_drafts'][0]['status'], 'PENDING_REVIEW')
+        self.assertEqual(pack['channel_drafts'][1]['status'], 'NOT_READY')
+        self.assertEqual(pack['channel_drafts'][1]['reason'], 'DUPLICATE_CAMPAIGN')
+        self.assertIn('screenPageViews（非 sessions）', md)
+        self.assertIn('post_clicks（全類型貼文點擊，非純外部連結點擊）', md)
+        self.assertIn('post_reactions_by_type_total', md)
+        self.assertIn('對照正式站實測確認', md)
+
 
 if __name__ == '__main__':
     unittest.main()
