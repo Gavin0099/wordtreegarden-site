@@ -35,3 +35,19 @@
 - fix: 比較題、答案列、選項列放不下半欄時改成整欄；測試加 --wide 模擬較寬字型
 - fix_commit: 319718d
 - test_evidence: 本機 Chrome --wide：舊版二年級單元失敗，修正後一到四年級單元與整卷通過。NOT CLAIMED：真機字型
+
+### 數學題用到還沒教的概念，且部分答案位置固定
+
+- status: CANDIDATE / UNREVIEWED
+- root_cause: 檢查只看數字上限與答案對錯，沒有對照各出版社的單元先後，也沒有看正確選項的分布
+- fix: 改 41 種題型；新增 tests/math_content.mjs（38 個概念的教學順序、選擇題答案分布），property 測試加上「拿掉圖就不能作答」
+- fix_commit: b038cdc
+- test_evidence: math_content 0 問題；math_property 370,800 題 PASS；盲審 566 小題。NOT CLAIMED：教師審題
+
+### 手機列印加頁首頁尾時一頁變兩張
+
+- status: CANDIDATE / UNREVIEWED
+- root_cause: 每頁固定 297mm，手機縮小並保留頁首頁尾時放不下
+- fix: 列印時頁高改為 285.5mm，內容區不變
+- fix_commit: b038cdc
+- test_evidence: math_exam_e2e phones：舊版 4 頁變 8 張而失敗，修正後 4 張。NOT CLAIMED：真的 iPhone
