@@ -299,11 +299,12 @@ def run(base, channel):
             page.locator('#'+role).click()
             if role=='answers': assert '晴' in page.locator('#pages').inner_text()
             result['pdf_pages']['exam_'+role]=pdf_check(page.pdf(prefer_css_page_size=True,print_background=True))
-        for kind, targets in [('zhuyin', ['寫注音', '寫注音']), ('mixed', ['寫國字', '寫注音'])]:
+        for kind, targets in [('zhuyin', 4), ('mixed', 2)]:
             page.locator('#type').select_option(kind)
             page.locator('#generate').click()
             page.locator('#child').click()
-            assert page.locator('.question-type').all_text_contents() == targets
+            assert page.locator('.question .reading').all_text_contents().count('＿＿＿') == targets
+            assert page.locator('.question .character').all_text_contents().count('　') == 4 - targets
         result['exam_modes'] = True
         page.goto(base+'/tools/english-flashcards/')
         page.locator('#dictation-input').fill('school bus | 校車\nsun | 太陽')

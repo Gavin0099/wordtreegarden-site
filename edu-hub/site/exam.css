@@ -15,7 +15,7 @@
 .sheet-meta { margin:5mm 0; }
 .questions { padding-left:0; }
 .question { margin-left:9mm; padding:2mm 0; border-bottom:.25mm solid #bbb; }
-.question-type { width:15mm; }
+.question-type { width:15mm; white-space:pre-line; }
 @media screen and (max-width:768px) {
   body:has(#generate:focus) .mobile-tabbar { visibility:hidden; transition-delay:0s; }
 }
@@ -147,6 +147,8 @@
 }
 /* Questions fill the A4 page: columns and cell size come from sheetLayout in exam.js. */
 .sheet { display:flex; flex-direction:column; }
-.questions { display:grid; grid-template-columns:repeat(var(--columns,1), minmax(0,1fr)); column-gap:4mm; align-content:start; grid-auto-rows:minmax(min-content, calc(var(--cell,13.5mm) * 1.5 + 24mm)); }
+.questions { --cell:var(--print-cell,13.5mm); display:grid; grid-template-columns:repeat(var(--columns,1), minmax(0,1fr)); column-gap:4mm; align-content:start; grid-auto-rows:minmax(min-content, calc(var(--cell,13.5mm) * 1.5 + 24mm)); }
 @media print { .questions { flex:1 1 0; min-height:0; margin-block:0; grid-auto-rows:minmax(0, calc(var(--cell,13.5mm) * 1.5 + 24mm)); } .sheet-footer { margin-bottom:17mm; } }
 @media screen and (max-width:800px) { .questions { grid-template-columns:repeat(auto-fill, minmax(min(100%, calc(var(--cell,13.5mm) * var(--letters,1) + 26mm)), 1fr)); } }
+/* The preview is narrower than A4, so a long word shrinks to its column there. Print keeps the full size. */
+@media screen and (min-width:801px) { .sheet { container-type:inline-size; } .question { --cell:min(var(--print-cell,13.5mm), calc(((100cqw - 4mm * (var(--columns,1) - 1)) / var(--columns,1) - 25mm) / var(--own-letters,1))); } }
