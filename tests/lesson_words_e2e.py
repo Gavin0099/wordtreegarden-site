@@ -118,9 +118,13 @@ def raw_saved(page):
 def open_photo(page, entries):
     global current_entries
     current_entries = entries
+    # The previous photo frame stays until the new one is ready; only the new one has these entries.
+    page.evaluate("document.querySelector('iframe[title=\"照片匯入詞語\"]')?.setAttribute('data-old', '')")
     page.locator(".exam-sources [data-source=photo]").click()
+    expect(page.locator('iframe[title="照片匯入詞語"][data-old]')).to_have_count(0)
     frame = page.frame_locator('iframe[title="照片匯入詞語"]')
     frame.get_by_role("button", name="帶入").click()
+    expect(page.locator("#words")).to_have_value("\n".join(f"{e['word']} {' '.join(e['pronunciation'])}" for e in entries))
     expect(page.locator("#lesson-words-open")).to_be_visible()
 
 def form_fill(page):
@@ -379,6 +383,7 @@ try:
                     edit.locator('[name="word"]').fill("彩霞")
                     edit.locator('[name="pronunciation"]').fill("ㄘㄞˇ ㄒㄧㄚˊ")
                     edit.locator("[data-lw-edit-save]").click()
+                    expect(edit).to_have_count(0)  # the open form also shows the new word
                     expect(details.locator("[data-lw-word]").filter(has_text="彩霞")).to_be_visible()
                     assert_true(any(w["word"] == "彩霞" for w in saved(page)["words"]), "編輯未保存")
                 check("編輯已存詞語", edit_test)
