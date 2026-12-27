@@ -2,6 +2,8 @@
 import {template, only, pictured, group, numberItem, wordItem, numbersItem, verticalItem, choiceItem, fracItem, decimalItem, drawItem, dec, F, until, sum, range, whole, steps, twoSteps, KIDS} from './math-kit.js';
 
 const q = (id, evidence, build, codes = null) => template(id, id.slice(0, id.lastIndexOf('-')), {b: 'basic', a: 'applied', d: 'data', r: 'reason'}[id.split('-').at(-1)[0]], evidence, build, codes);
+// A kind whose questions changed after release gets the next version.
+const revised = (version, ...rest) => ({...q(...rest), version});
 const claim = (who, text, right, solution, mistake, accepts = '寫字、寫算式或畫圖說明都可以。') => choiceItem(`${who}說：「${text}」說得對嗎？圈起來，再寫出理由。`, ['對', '不對'], [right ? 0 : 1], {explain: true, solution, mistake, accepts, work: 'small'});
 const table = (head, rows) => ({type: 'table', head, rows});
 
@@ -135,8 +137,8 @@ const dFrac = (() => {
       ));
     }),
 
-    q('d-frac-d1', '判讀數線並比較帶分數', rng => {
-      const d = rng.int(3, 10);
+    revised(2, 'd-frac-d1', '判讀數線並比較帶分數', rng => {
+      const d = rng.int(3, 5);
       const w = rng.int(1, 4);
       const [a, b] = rng.sample(range(1, d - 1), 2);
       const figure = {
@@ -902,16 +904,18 @@ const dDec2 = (() => {
           mistake: '只比較其中一人和第三人的距離，忘了先合併兩人的長度。'
         }));
     }),
-    q('d-dec2-d2', '判讀數線上的二位小數', rng => {
-      const start = rng.int(10, 80) * 10, k = rng.int(2, 9);
+    revised(2, 'd-dec2-d2', '在一位小數的數線上找出二位小數的位置', rng => {
+      const w = rng.int(1, 30), first = rng.int(1, 6), gap = rng.int(0, 2), tenth = first + gap;
+      const value = dec(w * 100 + tenth * 10 + rng.int(1, 9), 2), low = dec(w * 10 + tenth), high = dec(w * 10 + tenth + 1);
+      const options = ['甲和乙之間', '乙和丙之間', '丙和丁之間'];
       return pictured({
         type: 'numberline', ticks: 10, width: 120,
-        labels: [{at: 0, text: dec(start, 2)}, {at: 10, text: dec(start + 10, 2)}],
-        marks: [{at: k, text: '甲'}]
-      }, decimalItem('數線上相鄰兩小格的距離都一樣。甲表示多少？', dec(start + k, 2), '', {
-        solution: [`兩端相差 0.1，分成 10 小格，每小格是 0.01。`, `從 ${dec(start, 2)} 往右數 ${k} 小格，甲是 ${dec(start + k, 2)}。`],
-        mistake: '把每小格誤看成 0.1。',
-        work: 'small'
+        labels: [{at: 0, text: String(w)}, {at: 10, text: String(w + 1)}],
+        marks: ['甲', '乙', '丙', '丁'].map((text, i) => ({at: first + i, text}))
+      }, choiceItem(`數線上相鄰兩小格的距離都一樣。${value} 在哪兩個位置之間？圈起來，再寫出理由。`, options, [gap], {
+        explain: true, work: 'small',
+        solution: [`${w} 到 ${w + 1} 平分成 10 格，每格是 0.1。`, `${value} 比 ${low} 大，比 ${high} 小，所以在${options[gap]}。`],
+        mistake: '只看小數點後面第二位，沒有先看十分位。'
       }));
     }),
     q('d-dec2-d3', '從表中選出符合條件的資料再合併', rng => {
