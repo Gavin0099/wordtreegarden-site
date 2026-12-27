@@ -123,3 +123,11 @@
 - fix: 新增只給這兩家的 b-teen 9 種；課綱規則改成十幾只乘 2 或 3，並測試康軒的考卷不會出現。判定超綱前，先查相鄰條文與三家的課程計畫。
 - fix_commit: 16659ea
 - test_evidence: tests/math_limits_unit.mjs、math_property、math_content 通過；9 種各 1,000 組獨立求解一致。NOT CLAIMED：老師已審、課本已核對
+
+### 舊考卷檢查只比對學生卷，漏掉只改答案的情況
+
+- status: CANDIDATE / UNREVIEWED
+- root_cause: 數學批改原型用學生看得到的題目判斷考卷是否過期；題目相同、只有答案改版時，會拿新答案批改舊考卷。原型沒有公開
+- fix: 比對整份考卷（題目加答案），批改前也再檢查一次，不符就回 STALE_VERSION
+- fix_commit: 34c801c
+- test_evidence: tests/math_loop_unit.mjs 19/19；拿掉檢查的兩個變異都會讓測試失敗
