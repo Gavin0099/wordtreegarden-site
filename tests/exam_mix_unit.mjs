@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mixedTargets, mixedCells, maxDraw, newDraw} from '../edu-hub/site/exam-mix.js';
+import {mixedTargets, mixedCells, mixedCharacters, maxDraw, newDraw} from '../edu-hub/site/exam-mix.js';
 
 const COUNTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 16, 17, 40, 300];
 const longest = list => list.reduce(([best, now], v, i) => { const n = i && v === list[i - 1] ? now + 1 : 1; return [Math.max(best, n), n]; }, [0, 0])[0];
@@ -69,4 +69,17 @@ test('characters that are not blank keep both and are not counted', () => {
   const partly = {...entry('一針一線', 'ㄧ ㄓㄣ ㄧ ㄒㄧㄢˋ'), blanks: [2]};
   const kinds = new Set(Array.from({length: 50}, (_, i) => String(mixedCells([partly], i + 1))));
   assert.deepEqual([...kinds].sort(), ['0,0,0,0', '0,1,0,0']);
+});
+
+test('a story asks for each character in one way only, on every page', () => {
+  const texts = ['陽光', '長大', '光', '大', '樹', '花園', '長'];
+  const seen = new Set();
+  for (let draw = 1; draw <= 500; draw++) {
+    const kinds = mixedCharacters(texts, draw);
+    assert.deepEqual([...kinds.keys()], ['陽', '光', '長', '大', '樹', '花', '園']);
+    assert.ok(Math.abs([...kinds.values()].filter(v => v === 0).length - 3.5) < 1);
+    assert.deepEqual(mixedCharacters(texts, draw), kinds);
+    seen.add([...kinds.values()].join(''));
+  }
+  assert.ok(seen.size > 30, `${seen.size}`);
 });

@@ -30,6 +30,13 @@ export function mixedTargets(count, draw) {
   return list.map(v => v === 0 ? first : 1 - first);
 }
 
+// A story keeps one kind for each character, on every page: asked both ways, one place would print the answer of the other.
+// `texts` holds the asked words in reading order; the result maps each character to 0 or 1.
+export function mixedCharacters(texts, draw) {
+  const chars = [...new Set(texts.flatMap(text => Array.from(text)))], kinds = mixedTargets(chars.length, draw);
+  return new Map(chars.map((char, i) => [char, kinds[i]]));
+}
+
 // What the child sees of a word: the reading of a character to write, or the character whose reading is asked.
 const seen = ({word, pronunciation, blanks}, targets) => JSON.stringify(Array.from(word, (char, i) =>
   !blanks.includes(i + 1) ? [char, pronunciation[i]] : targets[i] === 0 ? [null, pronunciation[i]] : [char, null]));

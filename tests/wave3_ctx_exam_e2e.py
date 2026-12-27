@@ -109,6 +109,16 @@ try:
     page.locator('#'+role).click(); path=Path(tmp)/'long.pdf'
     page.pdf(path=str(path),format='A4',prefer_css_page_size=True)
     assert len(PdfReader(path).pages)>=2
+  # Mixed: every press gives another arrangement, one character is asked in one way, and the answers match the child's paper.
+  cells=lambda: page.evaluate("()=>[...document.querySelectorAll('#pages .ctx-cell')].map(c=>[c.querySelector('.ctx-char').textContent,c.querySelector('.ctx-reading').textContent.trim()])")
+  previous=None
+  for _ in range(5):
+   page.locator('#ctx-generate').click();page.locator('#child').click();child=cells();page.locator('#answers').click();answers=cells();asks={}
+   for (char,reading),(full,sound) in zip(child,answers,strict=True):
+    assert full and sound and (char,reading) in ((full,''),('',sound)),(char,reading,full,sound)
+    asks.setdefault(full,set()).add(bool(char))
+   assert all(len(kinds)==1 for kinds in asks.values()) and len({k for kinds in asks.values() for k in kinds})==2,asks
+   assert child!=previous;previous=child
   page.locator('#ctx-article').fill('木');expect(page.locator('#print')).to_be_disabled();expect(page.locator('#ctx-coverage')).to_contain_text('尚未出現於文章中')
   page.set_viewport_size({'width':375,'height':800})
   assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
