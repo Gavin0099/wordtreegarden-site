@@ -115,3 +115,11 @@
 - fix: 縮小兩種題型的數字範圍；另用 5,000 組掃過 927 種，沒有再發現負數、超限或重複選項
 - fix_commit: 4216af7
 - test_evidence: 5,000 組掃描是單次執行，沒有加進 CI。改 MATH_ENGINE_VERSION 會改變所有抽樣，也會讓五、六年級的審查雜湊失效，所以沒有改
+
+### 只憑一條課綱條文就判定題目超綱
+
+- status: CANDIDATE / UNREVIEWED
+- root_cause: 只看 N-2-7「十十乘法」就把二年級十幾的乘法全部移除，沒有對照 N-2-6 的連加算式，也沒有先查三家的課程計畫；翰林、南一二年級下學期其實有教。
+- fix: 新增只給這兩家的 b-teen 9 種；課綱規則改成十幾只乘 2 或 3，並測試康軒的考卷不會出現。判定超綱前，先查相鄰條文與三家的課程計畫。
+- fix_commit: 16659ea
+- test_evidence: tests/math_limits_unit.mjs、math_property、math_content 通過；9 種各 1,000 組獨立求解一致。NOT CLAIMED：老師已審、課本已核對
