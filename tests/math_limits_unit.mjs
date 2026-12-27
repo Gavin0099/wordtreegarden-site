@@ -6,7 +6,8 @@ import assert from 'node:assert/strict';
 import {MATH_TEMPLATES} from '../edu-hub/site/math-templates.js';
 import {MATH_TOPICS} from '../edu-hub/site/math-topics.js';
 import {MATH_CURRICULUM} from '../edu-hub/site/math-curriculum.js';
-import {random} from '../edu-hub/site/math-engine.js';
+import {MATH_TEXTBOOKS} from '../edu-hub/site/math-textbooks.js';
+import {random, generateMathExam} from '../edu-hub/site/math-engine.js';
 
 const RUNS = 1000;
 const topicOf = Object.fromEntries(MATH_TOPICS.map(t => [t.id, t]));
@@ -21,7 +22,9 @@ const pairs = (text, sign) => [...text.matchAll(new RegExp(`(?<![\\d.])(\\d+) ${
 export const RULES = [
   ['N-1-6 不含曆法結構', t => t.topic === 'a-calendar', d => asked(d).match(/下個月|今天是星期.*(昨天|明天|後天)是星期|再過 \d+ 天也是星期/)?.[0]],
   // Reading the clock counts by fives up to 11, which is not the multiplication unit.
-  ['N-2-7 只到十十乘法', t => topicOf[t.topic].grade === 2 && t.topic !== 'b-time', d => pairs(`${asked(d)}\n${working(d)}`, '×').find(([a, b]) => a > 10 || b > 10)?.join(' × ')],
+  ['N-2-7 只到十十乘法', t => topicOf[t.topic].grade === 2 && !['b-time', 'b-teen'].includes(t.topic), d => pairs(`${asked(d)}\n${working(d)}`, '×').find(([a, b]) => a > 10 || b > 10)?.join(' × ')],
+  // N-2-6 lets children add equal groups, so 11 to 19 may be taken 2 or 3 times. Anything larger is column work of grade 3.
+  ['N-2-6 十幾只乘 2 或 3', t => t.topic === 'b-teen', d => pairs(`${asked(d)}\n${working(d)}`, '×').map(x => x.sort((a, b) => a - b)).find(([a, b]) => b > 19 || b > 10 && a !== 2 && a !== 3)?.join(' × ') ?? (d.items.some(x => x.response.type === 'vertical') ? '直式' : undefined)],
   // Estimates are worked with whole hundreds, so the exact numbers are never subtracted.
   ['N-2-2 減法限一次退位', t => topicOf[t.topic].grade === 2 && t.topic !== 'b-estimate', d => pairs(`${asked(d)}\n${working(d)}`, '－').find(([a, b]) => a >= b && borrows(a, b) > 1)?.join(' － ')],
   ['R-2-4 不用減法驗算加法', t => topicOf[t.topic].grade === 2, d => working(d).match(/檢查：\d+ － .*/)?.[0]],
@@ -50,13 +53,23 @@ for (const [name, applies, broken] of RULES) test(name, () => {
 test('every rule stops the question it was written for', () => {
   const ask = (prompt, solution = [], figure = null, answer = {}) => ({context: null, figure, items: [{prompt, response: {}, solution, answer}]});
   const bad = [
-    ask('下個月的 1 日是星期幾？'), ask('17 × 4 ＝（　　）'), ask('□裡的數字是多少？', ['120 － 61 ＝ 59']), ask('', ['檢查：91 － 64 ＝ 27']),
+    ask('下個月的 1 日是星期幾？'), ask('17 × 4 ＝（　　）'), ask('17 × 4 ＝（　　）'), ask('□裡的數字是多少？', ['120 － 61 ＝ 59']), ask('', ['檢查：91 － 64 ＝ 27']),
     ask('6 月 19 日是露營。再過幾天是露營？'), ask('就是這張紙的 [8/3]。'), ask('甲表示多少？', [], {type: 'numberline', ticks: 6, labels: [{at: 0, text: '1600'}]}),
     ask('在 16 時 53 分開始閱讀，經過 28 分鐘結束。'), ask('甲表示多少？', ['甲是 2.19。']), ask('把紙片平移後，和原來的三角形比。'),
   ];
   RULES.forEach(([name, , broken], i) => assert.ok(broken(bad[i]), name));
   assert.ok(rule('N-4-8')(ask('', ['甲是 [3 1/7]。'])));
   assert.ok(rule('N-3-17')(ask('從 9 時 40 分開始，經過 2 小時 35 分鐘結束。')));
+});
+
+// Course plans of 康軒 for grade 2 list 10, 1 and 0 only.
+test('11 to 19 times 2 or 3 reaches only the two publishers that teach it', () => {
+  const units = MATH_TEXTBOOKS.flatMap(b => b.units.filter(u => u.topics.includes('b-teen')).map(u => `${b.publisher} ${b.grade} ${u.id}`));
+  assert.deepEqual(units.sort(), ['han-lin 2 2-5', 'nan-yi 2 2-5']);
+  for (const [publisher, wanted] of [['kang-xuan', false], ['nan-yi', true], ['han-lin', true]]) {
+    const seen = Array.from({length: 40}, (_, i) => generateMathExam({publisher, grade: 2, level: 'mixed', count: 20, units: ['2-5']}, (i + 1).toString(16).padStart(8, '0'))).map(x => x.blocks.some(b => b.topic === 'b-teen'));
+    assert.ok(seen.every(x => x === wanted), publisher);
+  }
 });
 
 test('a code is claimed only by questions that use it', () => {
