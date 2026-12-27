@@ -38,6 +38,7 @@ export const MATH_TOPICS = Object.freeze([
   topic('b-estimate', 2, '用整百估算', ['N-2-4'], 1000),
   topic('b-date', 2, '年、月、日', ['N-2-14'], 366),
   topic('b-mul10', 2, '0、1、10 的乘法', ['N-2-6', 'N-2-7', 'R-2-3'], 100),
+  topic('b-teen', 2, '十幾乘以 2 或 3', ['N-2-6'], 60),
   topic('b-two-mul', 2, '乘與加減兩步驟', ['N-2-8'], 200),
   topic('b-metre', 2, '公尺和公分', ['N-2-11'], 1000),
   topic('b-solid', 2, '分類與立體形體', ['S-2-1', 'S-2-2', 'D-2-1'], 40),
