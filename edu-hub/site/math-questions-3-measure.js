@@ -2,6 +2,8 @@
 import {template, only, pictured, numberItem, wordItem, numbersItem, choiceItem, drawItem, until, range, countCarries, whole, steps, twoSteps, KIDS} from './math-kit.js';
 
 const q = (id, evidence, build, codes = null) => template(id, id.slice(0, id.lastIndexOf('-')), {b: 'basic', a: 'applied', d: 'data', r: 'reason'}[id.split('-').at(-1)[0]], evidence, build, codes);
+// A kind whose questions changed after release gets the next version.
+const revised = (version, ...rest) => ({...q(...rest), version});
 const claim = (who, text, right, solution, mistake, accepts = '寫字、寫算式或畫圖說明都可以。') => choiceItem(`${who}說：「${text}」說得對嗎？圈起來，再寫出理由。`, ['對', '不對'], [right ? 0 : 1], {explain: true, solution, mistake, accepts, work: 'small'});
 const table = (head, rows) => ({type: 'table', head, rows});
 
@@ -1280,7 +1282,7 @@ const cTime = (() => {
     }),
 
     // Grade 3 adds hours and minutes without carrying (N-3-17); crossing the hour belongs to grade 4.
-    q('c-time-a3', '計算經過幾小時幾分後的時刻', rng => {
+    revised(2, 'c-time-a3', '計算經過幾小時幾分後的時刻', rng => {
       const h = rng.int(8, 13), hours = rng.int(1, 3), m = rng.int(1, 7) * 5, minutes = rng.int(1, 11 - m / 5) * 5;
       const activity = rng.pick(['參觀博物館', '校外教學', '園遊會', '淨灘活動']);
       return only(numbersItem(`${activity}從 ${h} 時 ${m} 分開始，經過 ${hours} 小時 ${minutes} 分鐘結束。結束時是幾時幾分？`, [

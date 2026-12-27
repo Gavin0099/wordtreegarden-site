@@ -2,6 +2,8 @@
 import {template, only, pictured, group, numberItem, wordItem, numbersItem, verticalItem, choiceItem, fracItem, decimalItem, drawItem, dec, F, until, sum, range, whole, steps, twoSteps, KIDS} from './math-kit.js';
 
 const q = (id, evidence, build, codes = null) => template(id, id.slice(0, id.lastIndexOf('-')), {b: 'basic', a: 'applied', d: 'data', r: 'reason'}[id.split('-').at(-1)[0]], evidence, build, codes);
+// A kind whose questions changed after release gets the next version.
+const revised = (version, ...rest) => ({...q(...rest), version});
 const claim = (who, text, right, solution, mistake, accepts = '寫字、寫算式或畫圖說明都可以。') => choiceItem(`${who}說：「${text}」說得對嗎？圈起來，再寫出理由。`, ['對', '不對'], [right ? 0 : 1], {explain: true, solution, mistake, accepts, work: 'small'});
 const table = (head, rows) => ({type: 'table', head, rows});
 
@@ -135,7 +137,7 @@ const dFrac = (() => {
       ));
     }),
 
-    q('d-frac-d1', '判讀數線並比較帶分數', rng => {
+    revised(2, 'd-frac-d1', '判讀數線並比較帶分數', rng => {
       const d = rng.pick([3, 4, 5, 10]); // N-4-8: denominators up to 5, or tenths
       const w = rng.int(1, 4);
       const [a, b] = rng.sample(range(1, d - 1), 2);
@@ -903,7 +905,7 @@ const dDec2 = (() => {
         }));
     }),
     // N-4-8 marks at most one decimal place on a number line.
-    q('d-dec2-d2', '判讀數線上的小數', rng => {
+    revised(2, 'd-dec2-d2', '判讀數線上的小數', rng => {
       const w = rng.int(1, 30), k = until(() => rng.int(2, 18), v => v !== 10);
       return pictured({
         type: 'numberline', ticks: 20, width: 130,

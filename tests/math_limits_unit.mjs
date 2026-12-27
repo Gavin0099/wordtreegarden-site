@@ -25,7 +25,9 @@ export const RULES = [
   // Estimates are worked with whole hundreds, so the exact numbers are never subtracted.
   ['N-2-2 減法限一次退位', t => topicOf[t.topic].grade === 2 && t.topic !== 'b-estimate', d => pairs(`${asked(d)}\n${working(d)}`, '－').find(([a, b]) => a >= b && borrows(a, b) > 1)?.join(' － ')],
   ['R-2-4 不用減法驗算加法', t => topicOf[t.topic].grade === 2, d => working(d).match(/檢查：\d+ － .*/)?.[0]],
-  ['N-2-14 不做時間間隔', t => t.topic === 'b-date', d => asked(d).match(/再過幾天|還有幾天|經過幾天|相差幾天|滿幾年/)?.[0]],
+  ['N-2-14 不做時間間隔', t => t.topic === 'b-date', d => asked(d).match(/再過幾天|再過 \d+ 天[^。]*。是幾月幾日|還有幾天|經過幾天|相差幾天|滿幾年/)?.[0]],
+  ['N-3-9 分數不超過 2', t => t.topic === 'c-frac', d => [...`${asked(d)}\n${working(d)}`.matchAll(/\[(\d+)\/(\d+)\]/g)].find(m => Number(m[1]) > 2 * Number(m[2]))?.[0]],
+  ['N-3-11 數線從 0 開始', t => t.topic === 'c-line', d => { const f = d.figure; return f?.type === 'numberline' && (f.labels[0].at !== 0 || f.labels[0].text !== '0') ? `從 ${f.labels[0].text} 開始` : undefined; }],
   ['N-3-17 時、分加減無進退位', t => t.topic === 'c-time', d => { const m = asked(d).match(/\d+ 時 (\d+) 分開始[^。]*?經過 (?:\d+ 小時 )?(\d+) 分鐘/); return m && Number(m[1]) + Number(m[2]) >= 60 ? m[0] : undefined; }],
   ['N-4-8 數線限一位小數、分母不大於 5', t => codesOf(t).includes('N-4-8'), d => {
     const text = `${words(d.figure).join(' ')}\n${asked(d)}\n${working(d)}\n${words(d.items.map(x => x.answer)).join(' ')}`;
@@ -33,6 +35,7 @@ export const RULES = [
   ['S-4-6 不出現平移、旋轉、翻轉', t => codesOf(t).includes('S-4-6'), d => `${asked(d)}\n${working(d)}`.match(/平移|旋轉|翻轉/)?.[0]],
 ];
 
+const rule = code => RULES.find(([name]) => name.startsWith(code))[2];
 const draws = new Map();
 const drawsOf = t => { if (!draws.has(t.id)) draws.set(t.id, Array.from({length: RUNS}, (_, i) => t.build(random((Math.imul(i + 1, 2654435761) >>> 0).toString(16).padStart(8, '0'), t.id)))); return draws.get(t.id); };
 
@@ -48,11 +51,12 @@ test('every rule stops the question it was written for', () => {
   const ask = (prompt, solution = [], figure = null, answer = {}) => ({context: null, figure, items: [{prompt, response: {}, solution, answer}]});
   const bad = [
     ask('下個月的 1 日是星期幾？'), ask('17 × 4 ＝（　　）'), ask('□裡的數字是多少？', ['120 － 61 ＝ 59']), ask('', ['檢查：91 － 64 ＝ 27']),
-    ask('6 月 19 日是露營。再過幾天是露營？'), ask('在 16 時 53 分開始閱讀，經過 28 分鐘結束。'), ask('甲表示多少？', ['甲是 2.19。']), ask('把紙片平移後，和原來的三角形比。'),
+    ask('6 月 19 日是露營。再過幾天是露營？'), ask('就是這張紙的 [8/3]。'), ask('甲表示多少？', [], {type: 'numberline', ticks: 6, labels: [{at: 0, text: '1600'}]}),
+    ask('在 16 時 53 分開始閱讀，經過 28 分鐘結束。'), ask('甲表示多少？', ['甲是 2.19。']), ask('把紙片平移後，和原來的三角形比。'),
   ];
   RULES.forEach(([name, , broken], i) => assert.ok(broken(bad[i]), name));
-  assert.ok(RULES[6][2](ask('', ['甲是 [3 1/7]。'])));
-  assert.ok(RULES[5][2](ask('從 9 時 40 分開始，經過 2 小時 35 分鐘結束。')));
+  assert.ok(rule('N-4-8')(ask('', ['甲是 [3 1/7]。'])));
+  assert.ok(rule('N-3-17')(ask('從 9 時 40 分開始，經過 2 小時 35 分鐘結束。')));
 });
 
 test('a code is claimed only by questions that use it', () => {

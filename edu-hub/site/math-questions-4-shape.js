@@ -2,6 +2,8 @@
 import {template, only, pictured, numberItem, wordItem, numbersItem, choiceItem, orderItem, drawItem, F, until, sum, range, whole, steps, twoSteps, KIDS} from './math-kit.js';
 
 const q = (id, evidence, build, codes = null) => template(id, id.slice(0, id.lastIndexOf('-')), {b: 'basic', a: 'applied', d: 'data', r: 'reason'}[id.split('-').at(-1)[0]], evidence, build, codes);
+// A kind whose questions changed after release gets the next version.
+const revised = (version, ...rest) => ({...q(...rest), version});
 const claim = (who, text, right, solution, mistake, accepts = '寫字、寫算式或畫圖說明都可以。') => choiceItem(`${who}說：「${text}」說得對嗎？圈起來，再寫出理由。`, ['對', '不對'], [right ? 0 : 1], {explain: true, solution, mistake, accepts, work: 'small'});
 const table = (head, rows) => ({type: 'table', head, rows});
 
@@ -338,7 +340,7 @@ const dTri = (() => {
         work: 'small'
       }));
     }),
-    q('d-tri-r4', '判斷移動或翻面後的全等關係', rng => {
+    revised(2, 'd-tri-r4', '判斷移動或翻面後的全等關係', rng => {
       const action = rng.pick(['移到旁邊', '轉個方向', '翻到背面']);
       const [first, second] = rng.sample(KIDS, 2);
       const options = rng.shuffle([first, second]);
@@ -969,7 +971,7 @@ const dVolume = (() => {
         work: 'small'
       }));
     }),
-    q('d-volume-b5', '比較不同形狀作品的體積', rng => {
+    revised(2, 'd-volume-b5', '比較不同形狀作品的體積', rng => {
       const n = rng.int(16, 80), difference = rng.int(1, 12);
       const larger = rng.pick([true, false]), other = larger ? n + difference : n - difference;
       const options = ['甲作品較大', '乙作品較大', '一樣大'];

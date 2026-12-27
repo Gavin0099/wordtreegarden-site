@@ -316,7 +316,7 @@ b-time-r3,2,b-time,reason,agree,無意見,no,見 QA.md,,,no,no
 b-date-b1,2,b-date,basic,agree,無意見,no,見 QA.md,,,no,no
 b-date-b2,2,b-date,basic,agree,無意見,no,見 QA.md,,,no,no
 b-date-b3,2,b-date,basic,agree,小事,no,見 QA.md,,,no,no
-b-date-a1,2,b-date,applied,agree,小事,yes,見 QA.md,,,no,no
+b-date-a1,2,b-date,applied,agree,小事,yes,見 QA.md,一致,,yes,yes
 b-date-a2,2,b-date,applied,agree,應修,yes,見 QA.md,一致,,yes,yes
 b-date-d1,2,b-date,data,agree,無意見,no,見 QA.md,一致,中,no,no
 b-date-d2,2,b-date,data,agree,無意見,no,見 QA.md,一致,易,no,no
@@ -513,7 +513,7 @@ c-frac-a1,3,c-frac,applied,agree,應修,yes,無意見,,,no,no
 c-frac-a2,3,c-frac,applied,agree,應修,yes,無意見,,,no,no
 c-frac-d1,3,c-frac,data,agree,應修,yes,應修,一致,易,no,yes
 c-frac-d2,3,c-frac,data,agree,應修,yes,無意見,一致,中,yes,yes
-c-frac-r1,3,c-frac,reason,agree,無意見,no,無意見,,,no,no
+c-frac-r1,3,c-frac,reason,agree,無意見,no,無意見,一致,,yes,yes
 c-frac-r2,3,c-frac,reason,agree,應修,yes,無意見,,,no,no
 c-frac-r3,3,c-frac,reason,agree,錯誤,yes,無意見,,,no,yes
 c-fracadd-b1,3,c-fracadd,basic,agree,應修,yes,應修,,,no,no
@@ -550,17 +550,17 @@ c-kg-d2,3,c-kg,data,agree,小事,yes,無意見,一致,易,no,no
 c-kg-r1,3,c-kg,reason,agree,應修,no,無意見,,,no,no
 c-kg-r2,3,c-kg,reason,agree,應修,yes,無意見,,,no,no
 c-kg-r3,3,c-kg,reason,agree,應修,yes,無意見,,,no,no
-c-line-b1,3,c-line,basic,agree,無意見,no,無意見,,,no,no
-c-line-b2,3,c-line,basic,agree,小事,yes,無意見,,,no,no
+c-line-b1,3,c-line,basic,agree,無意見,no,無意見,一致,,yes,yes
+c-line-b2,3,c-line,basic,agree,小事,yes,無意見,一致,,yes,yes
 c-line-b3,3,c-line,basic,agree,應修,yes,無意見,,,no,no
 c-line-b4,3,c-line,basic,agree,第一次審題後新增,新增,無意見,,,no,no
 c-line-b5,3,c-line,basic,agree,第一次審題後新增,新增,無意見,一致,易,yes,yes
 c-line-a1,3,c-line,applied,agree,應修,yes,無意見,,,no,no
 c-line-a2,3,c-line,applied,agree,應修,yes,無意見,,,no,no
 c-line-a3,3,c-line,applied,agree,第一次審題後新增,新增,無意見,,,no,no
-c-line-d1,3,c-line,data,agree,應修,yes,應修,一致,中,no,yes
-c-line-d2,3,c-line,data,agree,應修,yes,無意見,一致,中,no,no
-c-line-r1,3,c-line,reason,agree,無意見,no,無意見,,,no,no
+c-line-d1,3,c-line,data,agree,應修,yes,應修,一致,中,yes,yes
+c-line-d2,3,c-line,data,agree,應修,yes,無意見,一致,中,yes,yes
+c-line-r1,3,c-line,reason,agree,無意見,no,無意見,一致,,yes,yes
 c-line-r2,3,c-line,reason,agree,應修,yes,應修,,,no,yes
 c-line-r3,3,c-line,reason,agree,應修,yes,無意見,,,no,no
 c-ml-b1,3,c-ml,basic,agree,無意見,no,無意見,,,no,no
