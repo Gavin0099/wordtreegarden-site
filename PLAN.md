@@ -15,7 +15,7 @@
 
 ## Active Sprint
 
-- EDU-NEXT-10H-R5 教材品質與驗收候選依既有 Q1～Q8 執行，結果及待真人驗收項目見 [R5 驗收報告](docs/math-300/EDU-NEXT-10H-R5.md)。
+- EDU-NEXT-10H-R5 教材品質與驗收候選依既有 Q1～Q8 執行，結果及待真人驗收項目見 [R5 驗收報告](docs/math-300/EDU-NEXT-10H-R5.md)；教材品質收斂與更正見 [R6 驗收](docs/math-300/EDU-NEXT-10H-R6.md)。
 
 ### RELEASED（2026-12-23，正式站）
 

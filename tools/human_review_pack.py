@@ -112,7 +112,7 @@ for band, name in BANDS.items():
         answer = ''.join(P(label, (MARK[q[t]['answer']] if t != 'fill' else e['term']) + '　' + q[t]['explanation']) for t, label in (('fill', '寫國字'), ('meaning', '選意思'), ('context', '選成語')))
         r = idiom_reviews[e['idiomId']]
         cards.append(card(e['idiomId'], f"{e['contentVersion']}-{r['hash']}", e['term'], body, f"{r['reviewer']} 盲答相符", answer))
-    note = '請特別決定「言行一致」：教育部辭典的「行」注ㄒㄧㄥˋ，另一位 AI 審稿者主張ㄒㄧㄥˊ。考卷不考這個字，也不印它的注音，要用哪一個由老師決定。也請看這類抽象成語放在這個年段合不合適。' if band == 'high' else '低年級考卷上每個字都有注音，注音請看附的 PDF。' if band == 'low' else ''
+    note = '請特別決定「言行一致」：教育部《重編國語辭典修訂本》的「行」注ㄒㄧㄥˋ，《國語辭典簡編本》的「言行」注ㄒㄧㄥˊ，兩本不一致。考卷不考這個字，也不印它的注音，要用哪一個由老師決定。也請看這類抽象成語放在這個年段合不合適。' if band == 'high' else '低年級考卷上每個字都有注音，注音請看附的 PDF。' if band == 'low' else ''
     links['chinese'].append(write(f'idiom-{band}', f'{name}成語審查表', cards, '請看：答案是不是只有一個、意思對不對、句子自不自然、適不適合這個年段。同一張考卷上，要寫的整個成語不會出現在別題，但「心、小、不」這種常用字可能會，請看這樣能不能接受。' + note))
 cards = []
 for e in DATA['characters']:

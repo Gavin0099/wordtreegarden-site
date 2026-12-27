@@ -1,93 +1,383 @@
-// R5 offline candidates: original questions; no publication or review status implied.
-import {q, only, numberItem, wordItem, decimalItem, claim, lowest, dec, F, KIDS, pickOne} from './math-g56-kit.mjs';
-
-const revised = (...args) => ({...q(...args), version: 2});
+// The 24 kinds added in R5 (EDU-NEXT-10H-R5). R6 rewrote 21 of them; the version number says which text a review belongs to. Offline candidates, never published.
+import {revised, only, pictured, numberItem, numbersItem, wordItem, decimalItem, claim, lowest, ends, until, gcd, dec, F, KIDS, pickOne} from './math-g56-kit.mjs';
 
 export const R5_TEMPLATES = [
-  q('e-r5-multi-b1','applied',['N-5-2'],'三步驟情境與合併算式',r=>{const a=r.int(3,9),b=r.int(2,8),c=r.int(2,6),d=r.int(2,8),n=(a+b)*c-d; return only(wordItem(`每盒有紅色貼紙 ${a} 張和藍色貼紙 ${b} 張，${c} 盒的內容都一樣。拿出 ${d} 張送人後，還剩多少張貼紙？請用一個算式表示並算出答案。`,n,'張',{rubric:[{points:5,desc:'用一個算式正確表示三步驟的數量關係'},{points:3,desc:'計算正確'},{points:2,desc:'寫出正確答案'}],accepts:'合併算式只要正確表示數量關係即可。',solution:[`每盒有 ${a} ＋ ${b} ＝ ${a+b} 張，${c} 盒共有 ${a+b} × ${c} ＝ ${(a+b)*c} 張。`,`送人後剩下（${a} ＋ ${b}）× ${c} － ${d} ＝ ${n} 張。`],mistake:'忘記每盒都有兩種貼紙，或忘記扣掉送出的貼紙。'}));}),
-  q('e-r5-share-b1','basic',['N-5-6'],'整數除法表示為分數',r=>{const a=r.int(1,7),b=r.int(8,12);return only(lowest(`有 ${a} 公尺長的繩子，平均分成 ${b} 段，每段長多少公尺？`,a,b,'公尺',{solution:[`平均分成 ${b} 份，每份是 ${a} ÷ ${b} ＝ ${F(a,b)} 公尺，必要時可約分。`],mistake:'把總長與份數顛倒。'}));}),
-  q('e-r5-frdiv-b1','basic',['N-5-7'],'真分數除以整數',r=>{const d=r.int(2,6),n=1,k=r.int(2,5);return only(lowest(`計算 ${F(n,d)} ÷ ${k}，結果是多少？`,n,d*k,'',{solution:[`把 ${F(n,d)} 再平均分成 ${k} 份，每份是 ${F(n,d*k)}。`],mistake:'分子分母都乘以除數，數值沒有變小。'}));}),
-  q('e-r5-frdiv-r1','reason',['N-5-7'],'比較分數平均分配',r=>{const d=r.int(2,8),k=r.int(2,5),right=r.int(0,1)===1;return only(claim(r.pick(KIDS),`${F(1,d)} 公升果汁平均分給 ${k} 人，每人得到 ${right?F(1,d*k):F(1,d)} 公升。`,right,[`把 ${F(1,d)} 再分成 ${k} 等份，每人是 ${F(1,d*k)} 公升。`],'把分配前的總量當成每人的量。'));}),
-  q('e-r5-decdiv-r1','reason',['N-5-9'],'判斷小數除法商的位值',r=>{const a=r.int(2,9),b=r.int(2,5),v=dec(a*b,1),ans=dec(a,1),right=r.int(0,1)===1;return only(claim(r.pick(KIDS),`${v} ÷ ${b} ＝ ${right?ans:a}。`,right,[`${v} 是 ${a*b} 個 0.1，平均分成 ${b} 份，每份 ${a} 個 0.1，也就是 ${ans}。`],'忽略小數的位值，直接把個數當成整數商。'));}),
-  q('e-r5-round-b1','basic',['N-5-11'],'小數四捨五入',r=>{const a=r.int(1,8),t=r.int(1,8),h=r.int(5,9),v=`${a}.${t}${h}`;return only(decimalItem(`把 ${v} 四捨五入到小數第一位，是多少？`,`${a}.${t+1}`,'',{solution:[`百分位是 ${h}，要進位，所以十分位 ${t} 增加 1，得到 ${a}.${t+1}。`],mistake:'只去掉百分位，沒有依它的數字決定進位。'}));}),
-  q('e-r5-area-b1','basic',['N-5-12'],'公頃與平方公尺換算',r=>{const a=r.int(2,9);return only(numberItem(`${a} 公頃等於多少平方公尺？`,a*10000,'平方公尺',{solution:[`1 公頃是 10000 平方公尺，所以 ${a} × 10000 ＝ ${a*10000} 平方公尺。`],mistake:'把公頃換算成平方公尺時只乘以 100。'}));}),
-  q('e-r5-weight-b1','basic',['N-5-13'],'公噸與公斤換算',r=>{const a=r.int(2,9);return only(numberItem(`${a} 公噸等於多少公斤？`,a*1000,'公斤',{solution:[`1 公噸是 1000 公斤，所以 ${a} × 1000 ＝ ${a*1000} 公斤。`],mistake:'把公噸換成公斤時乘以 100。'}));}),
-  q('e-r5-capacity-b1','basic',['N-5-15'],'立方公分與毫升',r=>{const a=r.int(3,9),b=r.int(4,9),c=r.int(2,8),v=a*b*c;return only(wordItem(`一個長方體容器的內部長 ${a} 公分、寬 ${b} 公分、高 ${c} 公分。裝滿水是幾毫升？`,v,'毫升',{solution:[`內部體積 ${a} × ${b} × ${c} ＝ ${v} 立方公分。`,`1 立方公分是 1 毫升，所以是 ${v} 毫升。`],mistake:'把三邊相加，沒有求內部體積。'}));}),
-  q('e-r5-shape-b1','basic',['S-5-1'],'四邊形內角和',r=>{const a=r.int(70,100),b=r.int(70,100),c=r.int(70,100),d=360-a-b-c;return only(numberItem(`一個四邊形的三個內角分別是 ${a} 度、${b} 度、${c} 度。第四個內角是多少度？`,d,'度',{solution:[`四邊形可分成兩個三角形，內角和是 360 度。`,`360 － ${a} － ${b} － ${c} ＝ ${d} 度。`],mistake:'把四邊形的內角和誤用成 180 度。'}));}),
-  q('e-r5-sector-a1','applied',['S-5-3'],'扇形角度與全圓',r=>{const k=r.pick([2,3,4,5,6,8,9,10,12]),v=360/k;return only(numberItem(`一個圓平均分成 ${k} 個一樣大的扇形，其中一個扇形的圓心角是多少度？`,v,'度',{solution:[`整個圓的圓心角是 360 度，平均分成 ${k} 份：360 ÷ ${k} ＝ ${v} 度。`],mistake:'用 180 度當作一整圈。'}));}),
-  q('e-r5-plane-b1','basic',['S-5-6'],'長方體相對面關係',r=>{const right=r.int(0,1)===1;const n=r.pick(['長方體紙盒','長方體木塊','長方體積木','長方體箱子']);return only(claim(r.pick(KIDS),`${n}的上面和下面${right?'互相平行':'互相垂直'}。`,right,[`長方體的上面和下面是相對的兩個面，互相平行。`],'把相鄰的面和相對的面混淆。'));}),
-  q('e-r5-plane-a1','applied',['S-5-6'],'長方體相鄰面關係',r=>{const n=r.pick(['紙盒','木箱','積木','禮物盒']),a=r.int(3,9),b=r.int(3,9),c=r.int(3,9),right=r.int(0,1)===1;return only(claim(r.pick(KIDS),`一個長方體${n}的長、寬、高分別是 ${a}、${b}、${c} 公分。它的底面和前面${right?'互相垂直':'互相平行'}。`,right,[`底面與前面相鄰，沿著共同的邊相交成直角，所以互相垂直。`],'只看邊長，忽略相鄰面的夾角。'));}),
-  revised('e-r5-expression-a1','applied',['R-5-1'],'三步驟整數算式', r => {
-    const a=r.int(3,8),b=r.int(4,9),c=r.int(2,6),d=r.int(2,5),v=(a*b+c)*d;
-    return only(wordItem(`每盒有 ${b} 袋珠子，每袋 ${a} 顆，另外還有 ${c} 顆。共有 ${d} 盒一樣的珠子。請用一個包含三個運算步驟的合併算式表示總顆數，並算出答案。`,
-      v, '顆',{
-        rubric: [{points:5,desc:'用一個合併算式正確表示三步驟的數量關係'},
-          {points:3,desc:'計算正確'},
-          {points:2,desc:'寫出正確答案'}],
-        accepts:'合併算式只要正確表示數量關係，等值的不同寫法都可接受。',
-        solution: [`一盒有 ${a} × ${b} ＋ ${c} ＝ ${a*b+c} 顆。`,`共有（${a} × ${b} ＋ ${c}）× ${d} ＝ ${v} 顆。`],
-        mistake:'只把袋裝珠子乘以盒數，漏掉每盒另外的珠子。'}));
+  revised(2,'e-r5-multi-b1','applied',['N-5-2'],'用併式和分配律解決三步驟問題', r => {
+    const [place,n1,n2,box,has,unit]=r.pick([['果園','上午收了','下午收了','箱水果','每箱重','公斤'],['倉庫','上午搬入','下午搬入','袋米','每袋重','公斤'],['工廠','上午製作了','下午製作了','盒積木','每盒有','個'],['農場','上午採收了','下午採收了','籃雞蛋','每籃有','顆']]);
+    const rubric=[{points:5,desc:'併成一個算式，正確表示題目的數量關係'},{points:3,desc:'依運算順序計算正確'},{points:2,desc:'寫出答案和單位'}];
+    const accepts='先合併份數再乘，或兩次分別相乘再合起來，都可以。';
+    const k=r.int(5,20), m=r.int(2,9), n=until(()=>r.int(3,15),x=>x!==m&&(x+m)*k>=60), all=(n+m)*k, start=`${place}${n1} ${n} ${box}，${n2} ${m} ${box}，${has} ${k} ${unit}。`;
+    const options=[2,3,4,5,6,8,9].filter(x=>all%x===0);
+    if(!options.length||r.int(0,1)===0){
+      const sold=r.int(2,Math.floor(all/20))*10;
+      return only(wordItem(`${start}從今天${place==='工廠'?'製作':place==='倉庫'?'搬入':'採收'}的這些裡運走 ${sold} ${unit}，還剩多少${unit}？請用一個算式記下做法。`,all-sold,unit,{rubric,accepts,solution:[`先算一共有幾${box[0]}，再乘以每${box[0]}的量，最後減去運走的：（${n} ＋ ${m}）× ${k} － ${sold} ＝ ${all-sold} ${unit}。`],mistake:'只算了上午的量就減去運走的。'}));
+    }
+    const cars=r.pick(options);
+    return only(wordItem(`${start}今天這些全部平均分給 ${cars} 家商店，每家可以分到多少${unit}？請用一個算式記下做法。`,all/cars,unit,{rubric,accepts,solution:[`先算一共有幾${box[0]}，再乘以每${box[0]}的量，最後平均分：（${n} ＋ ${m}）× ${k} ÷ ${cars} ＝ ${all/cars} ${unit}。`],mistake:'只把其中一次的量平均分。'}));
   }),
-  revised('e-r5-law-a1','applied',['R-5-2'],'乘法分配律', r => {
-    const a=r.int(3,9),b=r.int(11,19),c=r.int(2,8),v=a*(b+c);
-    return only(wordItem(`每個班有 ${a} 位同學，每位同學各領到 ${b} 張紅色貼紙和 ${c} 張藍色貼紙。這個班一共領到多少張貼紙？請列式計算，並指出可以用來合併計算的共同乘數。`,
-      v, '張',{
-        rubric: [{points:4,desc:'依情境正確列式'},
-          {points:2,desc:'指出共同乘數'},
-          {points:2,desc:'計算正確'},
-          {points:2,desc:'寫出正確答案'}],
-        accepts:'接受數學上等值的算式，以及搭配算式的圖示；未指出共同乘數只扣該項分數。',
-        solution: [`紅色和藍色貼紙分別有 ${a} × ${b}、${a} × ${c} 張。`,`共同乘數是 ${a}，所以 ${a} ×（${b} ＋ ${c}）＝ ${v} 張。`],
-        mistake:'合併後把共同的乘數加上去。'}));
+  revised(2,'e-r5-share-b1','basic',['N-5-6'],'從分裝觀點理解整數相除的分數表示', r => {
+    const c=r.pick([
+      {name:'水桶',unit:'公升',thing:'水',b:r.int(6,15),step:1},
+      {name:'米袋',unit:'公斤',thing:'米',b:r.int(5,12),step:1},
+      {name:'水族箱',unit:'公升',thing:'水',b:r.int(4,12)*5,step:5}
+    ]);
+    const small=r.int(1,4)!==1, count=c.b/c.step;
+    const a=(small?r.int(1,count-1):r.int(count+1,count*2-1))*c.step;
+    const word=c.name==='水桶'?'桶':c.name==='米袋'?'袋':'箱';
+    return only(lowest(`一個${c.name}裝滿需要 ${c.b} ${c.unit}${c.thing}，現在有 ${a} ${c.unit}${c.thing}，相當於${small?`幾分之幾${word}`:`幾${word}`}？請用最簡分數表示。`,a,c.b,word,{
+      equation:true, rubric:[{points:4,desc:'用除法、等分圖或其他正確方法表示現有的量是裝滿的幾分之幾或幾倍'},{points:4,desc:'分數數值正確並約成最簡分數'},{points:2,desc:'寫出答案和單位'}],
+      accepts:'可用圖示、等分或除法說明；等值分數可作為計算過程。',
+      solution:[`每個${c.name}裝滿需要 ${c.b} ${c.unit}，所以 ${a} ÷ ${c.b} ＝ ${ends(a,c.b)} ${word}。`],
+      mistake:'把裝滿一個容器的數量除以現有數量。'
+    }));
   }),
-  revised('e-r5-formula-a1','applied',['R-5-3'],'以公式求長方形邊長', r => {
-    const a=r.int(3,9),b=r.int(4,12),v=a*b;
-    return only(wordItem(`長方形面積公式是 A ＝ L × W，A 表示面積，L 表示長，W 表示寬。一塊長方形板面積 ${v} 平方公分，寬 ${a} 公分。請把已知數值代入原公式，用符號表示未知的長並列式求出長是多少公分。`,
-      b, '公分',{
-        rubric: [{points:5,desc:'以符號表示未知長，並將已知數值正確代入面積公式'},
-          {points:3,desc:'列出求未知長的運算並計算正確'},
-          {points:2,desc:'寫出正確答案'}],
-        accepts:'未知長可用 L、□ 等符號表示；正確的等值寫法均可接受。',
-        solution: [`代入原公式：${v} ＝ L × ${a}。`,`所以 L ＝ ${v} ÷ ${a} ＝ ${b}，長是 ${b} 公分。`],
-        mistake:'已知面積和寬時仍把兩數相乘。'}));
+  revised(2,'e-r5-frdiv-b1','basic',['N-5-7'],'以單位分數乘法計算分數除以整數', r => {
+    const {n,d,k}=until(() => {
+      const d=r.int(3,9), n=r.int(2,2*d+2), k=r.int(2,6);
+      return {n,d,k};
+    }, x => gcd(x.n,x.d)===1);
+    return only(lowest(`計算 ${F(n,d)} ÷ ${k}，請列式並將答案約成最簡分數。`,n,d*k,'',{
+      equation:true,
+      rubric:[{points:4,desc:`正確轉成乘以 ${F(1,k)}，或用其他正確方法表示除法`},{points:4,desc:'計算並約成正確的最簡分數'},{points:2,desc:'寫出正確答案'}],
+      accepts:'可先約分，或用等值分數、等分及其他正確方法計算。',
+      solution:[`除以 ${k} 等於乘以 ${F(1,k)}：${F(n,d)} × ${F(1,k)} ＝ ${ends(n,d*k)}。`],
+      mistake:'除以整數時直接把分數乘以該整數。'
+    }));
   }),
-  q('f-r5-mixed-r1','reason',['N-6-5'],'整數、小數與分數的生活運算',r=>{const a=r.int(1,5),b=r.int(1,9),right=r.int(0,1)===1,v=dec(a*10+b+5,1),wrong=dec(a*10+b,1);return only(claim(r.pick(KIDS),`一條緞帶長 ${a} 公尺，接上 ${dec(b,1)} 公尺，最後再接上 ${F(1,2)} 公尺，接好後全長 ${right?v:wrong} 公尺。`,right,[`半公尺是 0.5 公尺，三段長度相加：${a} ＋ ${dec(b,1)} ＋ 0.5 ＝ ${v} 公尺。`],'只加整數和小數，漏掉半公尺。'));}),
-  revised('f-r5-law-a1','applied',['R-6-1'],'小數乘法分配律', r => {
-    const a=r.int(2,8),b=r.int(2,9),c=r.int(2,9),v=dec(a*(b+c),1);
-    return only(decimalItem(`每份材料包各有 0.${b} 公尺紅緞帶和 0.${c} 公尺藍緞帶。${a} 份材料包共有多少公尺緞帶？請列式計算，並指出可以用來合併計算的共同乘數。`,
-      v, '公尺',{equation:true,work:'large',
-        rubric: [{points:4,desc:'依情境正確列式'},
-          {points:2,desc:'指出共同乘數'},
-          {points:2,desc:'計算正確'},
-          {points:2,desc:'寫出正確答案'}],
-        accepts:'接受數學上等值的算式，以及搭配算式的圖示；未指出共同乘數只扣該項分數。',
-        solution: [`紅、藍緞帶長度分別是 ${a} × 0.${b}、${a} × 0.${c} 公尺。`,`共同乘數是 ${a}，合併為 ${a} ×（0.${b} ＋ 0.${c}）＝ ${v} 公尺。`],
-        mistake:'把兩個乘積的共同乘數也相加。'}));
+  revised(2,'e-r5-frdiv-r1','reason',['N-5-7'],'選出等分分數的算式並說明', r => {
+    const {n,d,k}=until(() => {
+      const d=r.int(3,9), n=r.int(2,12), k=r.int(2,6);
+      return {n,d,k};
+    }, x => x.n!==x.d && gcd(x.n,x.d)===1 && x.n!==x.d*x.k && x.d!==x.n*x.k);
+    const c=r.pick([['緞帶','公尺'],['果汁','公升'],['麵糰','公斤']]);
+    const a=F(n,d), b=F(d,n), u=F(1,k);
+    return only(pickOne(r,`有 ${a} ${c[1]}的${c[0]}，平均分成 ${k} 份。哪個算式可以求出每份多少${c[1]}？請說明理由。`,
+      `${a} × ${u}`,[`${a} × ${k}`,`${b} × ${u}`,`${b} × ${k}`],{
+        explain:true,
+        rubric:[{points:4,desc:'選出正確算式'},{points:6,desc:'說明每份是原來的幾分之一，並連結到乘法'}],
+        accepts:'以等分或除以整數等於乘以其倒數說明均可。',
+        solution:[`平均分成 ${k} 份，每份是原來的 ${u}，所以用 ${a} × ${u}。`],
+        mistake:'把每份當成原來數量的 k 倍，或顛倒原來分數的分子和分母。'
+      }));
   }),
-  q('f-r5-rel-a1','applied',['R-6-2'],'固定總量的數量關係',r=>{const total=r.int(30,80),used=r.int(5,25);return only(wordItem(`一本筆記本有 ${total} 頁，已寫了 ${used} 頁，其餘都是空白頁。空白頁有多少頁？`,total-used,'頁',{solution:[`已寫頁數加空白頁數固定是 ${total}，所以空白頁數是 ${total} － ${used} ＝ ${total-used} 頁。`],mistake:'把已寫頁數加到總頁數上。'}));}),
-  q('f-r5-rel-r1','reason',['R-6-2'],'固定差的數量關係',r=>{const a=r.int(5,12),d=r.int(2,6),k=r.int(1,8),right=r.int(0,1)===1;return only(claim(r.pick(KIDS),`姐姐現在 ${a+d} 歲，妹妹現在 ${a} 歲。${k} 年後，兩人年齡相差 ${right?d:d+k} 歲。`,right,[`兩人都增加 ${k} 歲，差仍是 ${a+d} － ${a} ＝ ${d} 歲。`],'只替其中一人增加年齡。'));}),
-  q('f-r5-rel-expr-b1','basic',['R-6-3'],'從單價與數量表達總價',r=>{const a=r.int(3,9)*10,n=r.int(2,9),v=a*n;return only(wordItem(`每本筆記本 ${a} 元，買 ${n} 本共多少元？請列式計算。`,v,'元',{solution:[`每本價錢乘以本數：${a} × ${n} ＝ ${v} 元。`],mistake:'把單價與本數相加。'}));}),
-  revised('f-r5-rel-eq-b1','basic',['R-6-4'],'由數量關係求總數', r => {
-    const a=r.int(3,9),x=r.int(2,6),b=r.int(2,8),v=a*x+b;
-    return only(pickOne(r,`每袋有 ${a} 顆糖，買 ${x} 袋後再拿到 ${b} 顆糖。依照袋數、每袋顆數和另外拿到的顆數之間的關係，哪個算式可以求出總顆數？請選出算式，算出總顆數並說明理由。`,
-      `${a} × ${x} ＋ ${b}`,[`${a} ＋ ${x} ＋ ${b}`,
-      `${a} × ${x} － ${b}`,`${a} ×（${x} ＋ ${b}）`],{explain:true,
-        rubric: [{points:4,desc:'選出正確算式'},
-          {points:3,desc:'算出正確總顆數'},
-          {points:3,desc:'說明數量關係'}],
-        solution:[`袋裝的糖有 ${a} × ${x} 顆，再加另外的 ${b} 顆：${a} × ${x} ＋ ${b} ＝ ${v} 顆。`],
-        mistake:'把另外的糖也當作每袋都有。'}));
+  revised(2,'e-r5-decdiv-r1','reason',['N-5-9'],'判斷小數除以整數時，商的小數點位置', r => {
+    const places=r.pick([1,2]), a=until(()=>r.int(places===1?2:12,places===1?39:99),x=>x%10!==0), b=r.int(2,9), right=r.int(0,1)===1, up=r.int(0,1)===1;
+    const v=dec(a*b,places), ans=dec(a,places), says=right?ans:up?dec(a*10,places):dec(a,places+1), one=places===1?'0.1':'0.01';
+    return only(claim(r.pick(KIDS),`${v} ÷ ${b} ＝ ${says}。`,right,[`${v} 是 ${a*b} 個 ${one}，平均分成 ${b} 份，每份是 ${a*b} ÷ ${b} ＝ ${a} 個 ${one}，也就是 ${ans}。`],'只算數字，沒有對齊小數點的位置。'));
   }),
-  revised('f-r5-rel-eq-a1','applied',['R-6-4'],'由剩餘數量反求人數', r => {
-    const a=r.int(5,9),b=r.int(2,4),x=r.int(3,8),remaining=r.int(10,25),total=a*x+b+remaining;
-    return only(wordItem(`有 ${total} 張卡片，每人分 ${a} 張，分給一些人後，又送出 ${b} 張，最後剩下 ${remaining} 張。依照總數、分出的張數和剩餘張數之間的關係，請列式算出分給多少人。`,
-      x, '人',{
-        rubric: [{points:5,desc:'根據總數與剩餘數量的關係列出求分給人數的算式'},
-          {points:3,desc:'計算正確'},
-          {points:2,desc:'寫出正確答案'}],
-        accepts:'接受能呈現數量關係的等值算式或策略；單獨畫圖須明確呈現題目要求的數量關係，才能得到列式與關係的分數。',
-        solution: [`分給人的卡片共有 ${total} － ${b} － ${remaining} ＝ ${a*x} 張。`,`${a*x} ÷ ${a} ＝ ${x} 人。`],
-        mistake:'忘記扣除另外送出的卡片，或把分出的張數當成人數。'}));
+  revised(2,'e-r5-round-b1','basic',['N-5-11'],'在生活測量中用四捨五入法取概數', r => {
+    const places=r.pick([1,2]), c=r.pick([
+      ['一條繩子長','公尺',1,18],
+      ['一包米重','公斤',1,19],
+      ['一瓶水有','公升',1,4],
+      ['跑 50 公尺用了','秒',8,13]
+    ]);
+    const whole=r.int(c[2],c[3]), first=r.int(1,places===1?8:9), second=places===2?r.int(1,8):null;
+    const digit=r.int(1,9), prefix=places===1?`${whole}.${first}`:`${whole}.${first}${second}`;
+    const raw=prefix+digit, scaled=Number(prefix.replace('.',''))+(digit>=5?1:0), answer=dec(scaled,places);
+    return only(decimalItem(`${c[0]} ${raw} ${c[1]}。用四捨五入法取到小數第${places===1?'一':'二'}位，結果是多少${c[1]}？`,answer,c[1],{
+      rubric:[{points:8,desc:'取到指定位置的數值正確；位數對但該進位沒進位，或不該進位卻進位，得 4 分'},{points:2,desc:'寫出單位'}],
+      accepts:'可用位值表或文字說明判斷；答案末尾補零也可。',
+      solution:[`看小數第${places===1?'二':'三'}位是 ${digit}，${digit>=5?'進位':'捨去'}，得到 ${answer} ${c[1]}。`],
+      mistake:'看錯決定是否進位的數位。'
+    }));
   }),
-  q('f-r5-chance-a1','applied',['D-6-2'],'比較同總數的抽取機會',r=>{const a=r.int(2,7),b=a+r.int(1,3),total=12;return only(pickOne(r,`甲袋有紅球 ${a} 顆、白球 ${total-a} 顆；乙袋有紅球 ${b} 顆、白球 ${total-b} 顆。球大小重量相同，各袋隨機取一顆。想取到紅球，選哪袋較有利？`,'乙袋',['甲袋','兩袋一樣'],{explain:true,solution:[`兩袋各有 ${total} 顆球，乙袋紅球 ${b} 顆比甲袋 ${a} 顆多，所以選乙袋。`],mistake:'只比較白球的數量。'}));}),
+  revised(2,'e-r5-area-b1','basic',['N-5-12'],'運用大面積單位的換算', r => {
+    const mode=r.int(0,3), n=mode===2?r.int(15,90):r.int(2,35);
+    const cases=[
+      {prompt:`一座水庫的水面面積是 ${n} 平方公里，是多少公頃？`,value:n*100,unit:'公頃',factor:'1 平方公里 ＝ 100 公頃',calc:`${n} × 100 ＝ ${n*100}`},
+      {prompt:`一片農地的面積是 ${n} 公頃，是多少公畝？`,value:n*100,unit:'公畝',factor:'1 公頃 ＝ 100 公畝',calc:`${n} × 100 ＝ ${n*100}`},
+      {prompt:`一座公園的面積是 ${n} 公畝，是多少平方公尺？`,value:n*100,unit:'平方公尺',factor:'1 公畝 ＝ 100 平方公尺',calc:`${n} × 100 ＝ ${n*100}`},
+      {prompt:`一座校園的面積是 ${n*1000} 平方公尺，是多少公頃？`,value:dec(n,1),unit:'公頃',factor:'1 公頃 ＝ 10000 平方公尺',calc:`${n*1000} ÷ 10000 ＝ ${dec(n,1)}`}
+    ];
+    const c=cases[mode], extra={
+      equation:true, rubric:[{points:4,desc:'使用正確的面積單位換算關係'},{points:4,desc:'換算數值正確'},{points:2,desc:'寫出答案和單位'}],
+      accepts:'使用連續換算或其他正確方法均可。',
+      solution:[`${c.factor}，所以 ${c.calc} ${c.unit}。`],
+      mistake:'混淆面積單位間的換算倍數。'
+    };
+    return only(mode===3?decimalItem(c.prompt,c.value,c.unit,extra):numberItem(c.prompt,c.value,c.unit,extra));
+  }),
+  revised(2,'e-r5-weight-b1','basic',['N-5-13'],'換算公噸與公斤', r => {
+    const mode=r.int(0,2), tons=r.int(1,9), kg=r.int(1,9)*100, total=tons*1000+kg, t=dec(tons*10+kg/100);
+    const extra={
+      equation:true, rubric:[{points:4,desc:'使用 1 公噸等於 1000 公斤的關係'},{points:4,desc:'換算數值正確'},{points:2,desc:'完整寫出答案和單位'}],
+      accepts:'可用等值小數、複名數或其他正確方法換算。',
+      solution:[mode===0?`1 公噸 ＝ 1000 公斤，所以 ${t} × 1000 ＝ ${total} 公斤。`:mode===1?`1 公噸 ＝ 1000 公斤，所以 ${total} ÷ 1000 ＝ ${t} 公噸。`:`1 公噸 ＝ 1000 公斤，${total} 公斤 ＝ ${tons} 公噸 ＋ ${kg} 公斤。`],
+      mistake:'把公噸與公斤的換算倍數當成 100。'
+    };
+    if(mode===0) return only(numberItem(`一輛貨車載了 ${t} 公噸的農產品，這些農產品重多少公斤？`,total,'公斤',extra));
+    if(mode===1) return only(decimalItem(`一批回收紙重 ${total} 公斤，是多少公噸？`,t,'公噸',extra));
+    return only(numbersItem(`一批收成的稻米重 ${total} 公斤，是幾公噸幾公斤？`,[
+      {label:'公噸',unit:'公噸',value:tons},{label:'公斤',unit:'公斤',value:kg}
+    ],extra));
+  }),
+  revised(2,'e-r5-capacity-b1','applied',['N-5-15'],'由水量和底面積求水深', r => {
+    const length=r.pick([20,25,40,50]), width=until(()=>r.pick([20,25,40]),x=>x<=length), area=length*width, up=r.pick([10,20]), before=r.int(0,1)*r.int(5,15), litres=area*up/1000, height=before+up+r.int(5,15);
+    const box=`容器內部長 ${length} 公分、寬 ${width} 公分、高 ${height} 公分。`;
+    const rubric=[{points:4,desc:'正確處理公升和立方公分（或公分）的關係'},{points:4,desc:'用正確的方法求出水深'},{points:2,desc:'寫出答案和單位'}], accepts='先換算水的體積，或先求水每深 1 公分是多少公升，都可以。';
+    const solution=[`${litres} 公升是 ${litres*1000} 立方公分。`,`容器的底面積是 ${length} × ${width} ＝ ${area} 平方公分，${litres*1000} ÷ ${area} ＝ ${up} 公分。`];
+    return only(before
+      ? wordItem(`一個直立的長方體容器裡，水深 ${before} 公分。${box}再倒進 ${litres} 公升的水，水深變成多少公分？`,before+up,'公分',{rubric,accepts,solution:[...solution,`水深變成 ${before} ＋ ${up} ＝ ${before+up} 公分。`],mistake:'忘記加上原來的水深。'})
+      : wordItem(`把 ${litres} 公升的水倒進一個空的直立長方體容器。${box}水深多少公分？`,up,'公分',{rubric,accepts,solution,mistake:'只用水的體積除以容器的長，忽略寬。'}));
+  }),
+  revised(2,'e-r5-shape-b1','basic',['S-5-1'],'利用四邊形的內角和與平行四邊形的對角求角度', r => {
+    const type=r.int(0,2), extra=(solution,mistake)=>({solution,mistake,accepts:'用算式、畫圖或文字說明都可以。'});
+    if(type===0){
+      const a=r.int(70,100),b=r.int(70,100),c=r.int(70,100),d=360-a-b-c;
+      return only(numberItem(`一個四邊形的三個內角分別是 ${a} 度、${b} 度、${c} 度。第四個內角是多少度？`,d,'度',extra(['四邊形可分成兩個三角形，內角和是 360 度。',`360 － ${a} － ${b} － ${c} ＝ ${d} 度。`],'用三角形的內角和 180 度來減。')));
+    }
+    if(type===1){
+      const a=r.int(50,85);
+      return only(numberItem(`一個平行四邊形的一個內角是 ${a} 度。和它相鄰的內角是多少度？`,180-a,'度',extra([`平行四邊形的對角相等，兩個 ${a} 度的角一共 ${a} × 2 ＝ ${2*a} 度。`,`另外兩個角也相等：（360 － ${2*a}）÷ 2 ＝ ${180-a} 度。`],'以為相鄰的角也一樣大。')));
+    }
+    const a=until(()=>r.int(100,130),x=>x!==120), d=360-90-90-a;
+    return only(numberItem(`一個四邊形有兩個內角是直角，另一個內角是 ${a} 度。最後一個內角是多少度？`,d,'度',extra(['四邊形的內角和是 360 度，一個直角是 90 度。',`360 － 90 － 90 － ${a} ＝ ${d} 度。`],'只減去一個直角。')));
+  }),
+  revised(2,'e-r5-sector-a1','applied',['S-5-3'],'以圓心角求扇形占全圓的分數', r => {
+    const angle=r.pick([10,15,20,24,30,40,45,60,72,80,90,120,135,144,150,180,192,210,216,225,240,270,288,300,315,330]);
+    const c=r.pick(['圓形花圃','圓形蛋糕','圓形轉盤','圓形桌巾']);
+    return only(lowest(`一個${c}中的扇形部分，圓心角是 ${angle} 度。這個扇形是整個圓的幾分之幾？請約成最簡分數。`,angle,360,'',{
+      equation:true, rubric:[{points:4,desc:'用除法、等分或等值分數，正確表示扇形和整個圓的關係'},{points:4,desc:'算出正確分數並約成最簡分數'},{points:2,desc:'寫出正確答案'}],
+      accepts:'可用等值分數或其他正確方式推算。',
+      solution:[`全圓是 360 度，因此扇形占全圓的 ${angle} ÷ 360 ＝ ${ends(angle,360)}。`],
+      mistake:'把扇形圓心角當成全圓角度。'
+    }));
+  }),
+  revised(2,'e-r5-plane-b1','basic',['S-5-6'],'辨認長方體面與面的平行或垂直關係', r => {
+    const opposite=[['上面','下面'],['前面','後面'],['左面','右面']];
+    const parallel=r.pick([true,false]), target=r.int(0,2);
+    const pair=p=>`${p[0]}和${p[1]}`;
+    const perpendicular=[];
+    for(let i=0;i<3;i++) for(let j=i+1;j<3;j++) for(const a of opposite[i]) for(const b of opposite[j]) perpendicular.push([a,b]);
+    const right=parallel?opposite[target]:r.pick(perpendicular);
+    const wrong=parallel?r.sample(perpendicular,3):opposite;
+    const object=r.pick(['長方體紙箱','長方體積木盒','長方體餅乾盒','長方體收納盒']);
+    return only(pickOne(r,`從正面看一個${object}，它有上面、下面、前面、後面、左面和右面。下列哪一組面互相${parallel?'平行':'垂直'}？請說明理由。`,
+      pair(right),wrong.map(pair),{
+        explain:true,
+        rubric:[{points:4,desc:'選出正確的一組面'},{points:6,desc:parallel?'用文字、圖示或模型說明這兩個面互相平行':'用文字、圖示或模型說明這兩個面互相垂直'}],
+        accepts:'用長方體模型操作或圖示說明相對面或相鄰面的關係均可。',
+        solution:[parallel?'長方體相對的兩個面互相平行。':'長方體相鄰的兩個面互相垂直。'],
+        mistake:'把相對面和相鄰面的關係混淆。'
+      }));
+  }),
+  revised(2,'e-r5-plane-a1','applied',['S-5-6'],'在生活情境中推理長方體面與牆面、地面的關係', r => {
+    const wall=r.pick(['後面','左面','右面']), mode=r.int(0,2);
+    const opposite={'後面':'前面','左面':'右面','右面':'左面'};
+    const horizontal=['前面','後面','左面','右面'];
+    const side=horizontal.filter(x=>x!==wall && x!==opposite[wall]);
+    const object=r.pick(['櫃子','紙箱','鞋櫃','書櫃']);
+    let prompt, right, wrong;
+    if(mode===0){
+      prompt=`除了貼牆的面，哪一個面平行於牆面？`;
+      right=opposite[wall]; wrong=r.sample(['上面','下面',...side],3);
+    }else if(mode===1){
+      prompt=`除了接觸地面的下面，哪一個面平行於地面？`;
+      right='上面'; wrong=r.sample(horizontal,3);
+    }else{
+      right=r.pick(side);
+      prompt=`下列哪一個面同時垂直於牆面和地面？`;
+      wrong=['上面',wall,opposite[wall]];
+    }
+    return only(pickOne(r,`一個長方體${object}平放在水平地面上，下面接觸地面，${wall}平貼著垂直的牆面。${prompt}請說明理由。`,right,wrong,{
+      explain:true,
+      rubric:[{points:4,desc:'選出正確的面'},{points:6,desc:'依長方體相對面平行或相鄰面垂直的關係，說明與牆面或地面的關係'}],
+      accepts:'可用長方體模型、圖示或文字說明。',
+      solution:[mode===0?`${right}與貼牆的${wall}相對，因此平行於牆面。`:mode===1?'上面和下面相對，下面接觸地面，所以上面平行於地面。':`${right}與貼牆的${wall}及接觸地面的下面都相鄰，因此同時垂直於牆面和地面。`],
+      mistake:'混淆相對面平行與相鄰面垂直。'
+    }));
+  }),
+  revised(3,'e-r5-expression-a1','applied',['R-5-1'],'以三步驟併式解決平均問題', r => {
+    const mean=r.int(12,40), type=r.int(0,1);
+    const [what,unit,each]=r.pick([['小庭每天閱讀的頁數','頁','平均每天讀多少頁？'],['一個攤位每天賣出的麵包數','個','平均每天賣出多少個？'],['一座果園每天採收的南瓜數','個','平均每天採收多少個？']]);
+    const rubric=[{points:5,desc:'用一個算式正確表示平均的求法；先求總數再平均分，或其他等值的算式都可以'},{points:3,desc:'依運算順序計算正確'},{points:2,desc:'寫出答案和單位'}];
+    if(type===0){
+      const x=r.int(1,5), y=r.int(1,5), v=r.sample([mean-x-y,mean+x,mean+y],3);
+      return only(wordItem(`下面是${what}：第一天 ${v[0]} ${unit}、第二天 ${v[1]} ${unit}、第三天 ${v[2]} ${unit}。這三天${each}請用一個算式記下做法。`,mean,unit,{rubric,accepts:'加數的順序可以不同。',
+        solution:[`先求總數再平均分成 3 份：（${v[0]} ＋ ${v[1]} ＋ ${v[2]}）÷ 3 ＝ ${mean} ${unit}。`],mistake:'沒有加括號，只把最後一個數除以 3。'}));
+    }
+    const n=r.int(3,5), d=r.int(1,2), first=mean-d, last=mean+d*n;
+    return only(wordItem(`下面是${what}：前 ${n} 天平均每天 ${first} ${unit}，第 ${n+1} 天 ${last} ${unit}。這 ${n+1} 天${each}請用一個算式記下做法。`,mean,unit,{rubric,accepts:'加數的順序可以不同。',
+      solution:[`前 ${n} 天一共 ${first} × ${n} ${unit}，加上第 ${n+1} 天，再平均分成 ${n+1} 份：（${first} × ${n} ＋ ${last}）÷ ${n+1} ＝ ${mean} ${unit}。`],mistake:'直接把前幾天的平均和最後一天的數相加除以 2。'}));
+  }),
+  revised(3,'e-r5-law-a1','applied',['R-5-2'],'用分配律讓計算變簡單', r => {
+    const base=r.pick([100,200,300]), diff=r.pick([1,2,3]), less=r.int(0,1)===1, price=less?base-diff:base+diff, n=r.int(4,29), total=price*n, sign=less?'－':'＋';
+    const [one,unit]=r.pick([['一本故事書','本'],['一盒色鉛筆','盒'],['一個水壺','個'],['一組積木','組']]);
+    return only(wordItem(`${one} ${price} 元，買 ${n} ${unit}共要多少元？請把 ${price} 看成 ${base} ${sign} ${diff}，用分配律計算，並寫出作法。`,total,'元',{
+      rubric:[{points:6,desc:`把 ${base} 和 ${diff} 都乘以 ${n}，正確使用分配律`},{points:2,desc:'計算正確'},{points:2,desc:'寫出答案和單位'}],
+      accepts:'乘數的順序可以交換；這題要練習分配律，只用直式算出正確答案得 4 分。',
+      solution:[`${price} × ${n} ＝（${base} ${sign} ${diff}）× ${n} ＝ ${base*n} ${sign} ${diff*n} ＝ ${total} 元。`],
+      mistake:`只把 ${base} 乘以 ${n}，忘記 ${diff} 也要乘。`
+    }));
+  }),
+  revised(3,'e-r5-formula-a1','applied',['R-5-3'],'代入面積或體積公式並以除法求未知邊長', r => {
+    const mode=r.int(0,2), b=r.int(3,12), a=b+r.int(1,10), h=r.int(2,10);
+    let prompt, answer, equation, solution;
+    if(mode===0){
+      const s=a*b;
+      prompt=`長方形面積公式是 S ＝ a × b，S 代表面積，a 代表長，b 代表寬。一個長方形的面積是 ${s} 平方公分，寬是 ${b} 公分。`;
+      answer=a; equation=`${s} ＝ a × ${b}`; solution=`${s} ÷ ${b} ＝ ${a}`;
+    }else if(mode===1){
+      const s=a*h;
+      prompt=`平行四邊形面積公式是 S ＝ a × h，S 代表面積，a 代表底，h 代表對應的高。一個平行四邊形的面積是 ${s} 平方公分，高是 ${h} 公分。`;
+      answer=a; equation=`${s} ＝ a × ${h}`; solution=`${s} ÷ ${h} ＝ ${a}`;
+    }else{
+      const v=a*b*h;
+      prompt=`長方體體積公式是 V ＝ a × b × h，V 代表體積，a 代表長，b 代表寬，h 代表高。一個長方體的體積是 ${v} 立方公分，寬是 ${b} 公分，高是 ${h} 公分。`;
+      answer=a; equation=`${v} ＝ a × ${b} × ${h}`; solution=`${v} ÷（${b} × ${h}）＝ ${a}`;
+    }
+    return only(wordItem(`${prompt}請寫出（1）將已知數字代入公式後的等式；（2）未知的 a 是多少公分？`,answer,'公分',{
+      equation:true,
+      rubric:[{points:4,desc:'將所有已知數字正確代入公式，保留未知符號 a'},{points:3,desc:'用除法、逆推或其他正確方法求未知的邊長'},{points:1,desc:'計算正確'},{points:2,desc:'寫出答案和單位'}],
+      accepts:'代入公式的乘數順序可交換；可分步除或先求已知乘數的積。',
+      solution:[`代入公式：${equation}。`,`用除法求未知邊長：${solution} 公分。`],
+      mistake:'把已知面積或體積再乘以已知邊長。'
+    }));
+  }),
+  revised(2,'f-r5-mixed-r1','reason',['N-6-5'],'分清楚「全部的幾分之幾」和「幾分之幾公尺」', r => {
+    const category=r.int(0,2), k=r.pick([2,4,5]);
+    const a=category===1?10:until(()=>r.int(category===0?1:11,category===0?9:30),x=>x%k===0&&x*k>10);
+    const amount=dec(a), answer=['甲','一樣多','乙'][category], left=[dec(a*100-a*100/k,3),dec(a*100-1000/k,3)];
+    const c=r.pick([{object:'繩子',unit:'公尺',action:'剪掉'},{object:'果汁',unit:'公升',action:'喝掉'},{object:'麵粉',unit:'公斤',action:'用掉'}]);
+    return only(pickOne(r,`甲、乙各有 ${amount} ${c.unit}的${c.object}。甲${c.action}自己全部的 ${F(1,k)}，乙${c.action} ${F(1,k)} ${c.unit}。算一算兩人各剩下多少，誰剩下的較多？`,answer,
+      ['甲','乙','一樣多'].filter(x=>x!==answer),{explain:true,work:'large',
+        solution:[`甲${c.action} ${amount} × ${F(1,k)} ＝ ${dec(a*100/k,3)} ${c.unit}，剩下 ${amount} － ${dec(a*100/k,3)} ＝ ${left[0]} ${c.unit}。`,`乙${c.action} ${F(1,k)} ＝ ${dec(1000/k,3)} ${c.unit}，剩下 ${amount} － ${dec(1000/k,3)} ＝ ${left[1]} ${c.unit}，所以${category===1?'兩人剩下一樣多':`${answer}剩下的較多`}。`],
+        mistake:'把「全部的幾分之幾」直接當成「幾分之幾」個單位。',
+        rubric:[{points:4,desc:'正確求出甲剩下的量'},{points:4,desc:'正確求出乙剩下的量'},{points:2,desc:'選出正確答案'}],
+        accepts:'用分數或小數計算都可以。'
+      }));
+  }),
+  revised(3,'f-r5-law-a1','applied',['R-6-1'],'小數的分配律和整數一樣', r => {
+    const n=r.int(3,9), b=r.int(12,29), c=until(()=>r.int(2,11),x=>(x+b)%10!==0), minus=r.int(0,1)===1, v=dec(n*(minus?b-c:b+c)), sign=minus?'－':'＋';
+    const [one,big,small,unit,box]=r.pick([['每份材料包','紅緞帶','藍緞帶','公尺','份材料包'],['每個禮盒','蘋果汁','葡萄汁','公升','個禮盒'],['每個袋子','白米','紅豆','公斤','個袋子']]);
+    return only(decimalItem(`${one}有 ${dec(b)} ${unit}的${big}和 ${dec(c)} ${unit}的${small}。${n} ${box}裡，${minus?`${big}一共比${small}多`:`${big}和${small}一共有`}多少${unit}？請列式計算，並指出可以用來合併計算的共同乘數。`,v,unit,{equation:true,work:'large',
+      rubric:[{points:4,desc:'依情境正確列式'},{points:2,desc:'指出共同乘數'},{points:2,desc:'計算正確'},{points:2,desc:'寫出答案和單位'}],
+      accepts:'接受等值的算式或圖示；沒有指出共同乘數只扣那 2 分。',
+      solution:[`${big}一共 ${dec(b)} × ${n}，${small}一共 ${dec(c)} × ${n}，共同乘數是 ${n}。`,`合併成（${dec(b)} ${sign} ${dec(c)}）× ${n} ＝ ${v} ${unit}。`],
+      mistake:'只把其中一個數乘以共同乘數。'}));
+  }),
+  revised(2,'f-r5-rel-a1','data',['R-6-2'],'從表格找出每段時間的變化並推算', r => {
+    const type=r.int(0,2), start=type===0?r.int(18,30):type===1?r.int(40,90):r.int(100,400);
+    const change=type===0?r.int(1,2):type===1?r.int(3,6):r.int(20,50);
+    const t=type===0?r.int(4,7):type===1?r.int(3,6):r.int(3,9);
+    const value=i=>start+(type===2?1:-1)*change*i;
+    const time=type===0?'分鐘':type===1?'分鐘':'週', unit=['公分','公升','元'][type];
+    const name=['蠟燭長度','水箱裡的水量','存款'][type], interval=type===0?10:1;
+    const rows=(type===0?[0,1,2,3]:[0,1,2]).map(i=>[i*interval,value(i)]);
+    const context=['一支蠟燭燃燒','水箱持續排水','一筆存款持續增加'][type];
+    return pictured({type:'table',head:[`經過時間（${time}）`,`${name}（${unit}）`],rows},
+      wordItem(`下表記錄${context}的情形。假設每 ${interval} ${time}的變化量都相同，經過 ${t*interval} ${time}時，${name}是多少${unit}？`,value(t),unit,{
+        solution:[`由表中相鄰兩筆可知，每 ${interval} ${time}${type===2?'增加':'減少'} ${change} ${unit}。`,`經過 ${t} 個 ${interval} ${time}，${name}是 ${start} ${type===2?'＋':'－'} ${change} × ${t} ＝ ${value(t)} ${unit}。`],
+        mistake:'把表中最後一筆當成開始的數量。',
+        rubric:[{points:4,desc:'找出每段時間的變化量和方向'},{points:4,desc:'正確推算後來的數量'},{points:2,desc:'寫出答案和單位'}],
+        accepts:'逐步推算、列表或其他正確方法均可。'
+      }));
+  }),
+  revised(2,'f-r5-rel-r1','reason',['R-6-2'],'觀察表格中兩個數量不變的關係', r => {
+    const type=r.int(0,3), variant=r.int(0,1), a=r.int(2,5), b=r.int(6,10);
+    const rows=type===0?[[a,b+2],[a+1,b+1],[a+2,b]]:
+      type===1?[[4,4+a],[7,7+a],[11,11+a]]:
+      type===2?[[2,6*a],[3,4*a],[4,3*a]]:
+      [[2,2*a],[4,4*a],[7,7*a]];
+    const contexts=[
+      [
+        {head:['紅球數（顆）','白球數（顆）'],text:'盒中紅球與白球的顆數'},
+        {head:['男生人數（人）','女生人數（人）'],text:'不同小組的男生與女生人數'}
+      ],
+      [
+        {head:['弟弟的年齡（歲）','哥哥的年齡（歲）'],text:'弟弟與哥哥在不同年份的年齡'},
+        {head:['妹妹的年齡（歲）','姊姊的年齡（歲）'],text:'妹妹與姊姊在不同年份的年齡'}
+      ],
+      [
+        {head:['長方形的寬（公分）','長方形的長（公分）'],text:'幾個長方形的寬和長'},
+        {head:['每排座位數（個）','排數（排）'],text:'幾種座位排列的每排座位數和排數'}
+      ],
+      [
+        {head:['購買本數（本）','總價（元）'],text:'購買同價筆記本的本數和總價'},
+        {head:['盒數（盒）','總顆數（顆）'],text:'每盒裝相同數量的球時，盒數和總顆數'}
+      ]
+    ];
+    const options=['兩個數的和不變','兩個數的差不變','兩個數相乘的積不變','第二個數除以第一個數的商不變'];
+    const c=contexts[type][variant];
+    const explanation=[
+      `每列兩數的和都是 ${a+b+2}。`,
+      `每列第二個數減第一個數都是 ${a}。`,
+      `每列兩數的積都是 ${12*a}。`,
+      `每列第二個數除以第一個數的商都是 ${a}。`
+    ][type];
+    return pictured({type:'table',head:c.head,rows},
+      pickOne(r,`下表記錄${c.text}。觀察表中的每一列，哪個敘述成立？`,options[type],options.filter((_,i)=>i!==type),{
+        explain:true,solution:[explanation],mistake:'只檢查一列，沒有比較其他列。',
+        rubric:[{points:4,desc:'選出正確敘述'},{points:6,desc:'用表中各列說明該關係如何保持不變'}],
+        accepts:'用算式或文字逐列比較均可。'
+      }));
+  }),
+  revised(2,'f-r5-rel-expr-b1','basic',['R-6-3'],'用符號表示兩個數量的關係', r => {
+    const type=r.int(0,3), n=r.int(4,12), k=r.int(2,5);
+    const prompts=[
+      `一條繩子剪成兩段，長度分別是 x 公尺和 y 公尺，全長 ${n} 公尺。`,
+      `哥哥有 y 張卡片，弟弟有 x 張，哥哥比弟弟多 ${n} 張。`,
+      `長方形長 x 公分、寬 y 公分，面積是 ${n} 平方公分。`,
+      `每盒裝 ${k} 顆球，x 盒共有 y 顆球。`
+    ];
+    const opts=type===3?
+      [`y ＝ ${k} × x`,`y ＝ x ＋ ${k}`,`y ＝ x － ${k}`,`x ＝ ${k} × y`]:
+      [`x ＋ y ＝ ${n}`,`y － x ＝ ${n}`,`x × y ＝ ${n}`,`y ＝ ${n} × x`];
+    return only(pickOne(r,`${prompts[type]}哪個式子表示題意？`,opts[type===3?0:type],opts.filter((_,i)=>i!==(type===3?0:type)),{
+      solution:[type===0?`兩段長度合起來是 ${n} 公尺，所以 x ＋ y ＝ ${n}。`:type===1?`哥哥的張數減弟弟的張數是 ${n}，所以 y － x ＝ ${n}。`:type===2?`長乘以寬等於面積，所以 x × y ＝ ${n}。`:`每盒 ${k} 顆，x 盒共 y 顆，所以 y ＝ ${k} × x。`],
+      mistake:'沒有依照情境分辨數量之間的運算關係。',
+      rubric:[{points:10,desc:'選出正確關係式'}],
+      accepts:'選出與題意相符的選項即可。'
+    }));
+  }),
+  revised(3,'f-r5-rel-eq-b1','applied',['R-6-4'],'用乘法與加法原理計數', r => {
+    const a=r.int(2,6), b=r.int(2,6), c=r.int(2,5), type=r.int(0,2), total=a*b+c;
+    const prompts=[
+      `從甲地到乙地有 ${a} 條路，從乙地到丙地有 ${b} 條路，另有 ${c} 條從甲地直接到丙地的路。這些路只在甲、乙、丙三地相接。從甲地到丙地，不走回頭路，共有幾種走法？`,
+      `餐廳有 ${a} 種主餐和 ${b} 種飲料，套餐選一種主餐和一種飲料；也可以只選 ${c} 種單點餐點中的一種。選一份套餐或一份單點，共有幾種選法？`,
+      `活動入場可以先選 ${a} 種導覽之一，再選 ${b} 種手作之一；也可以只選 ${c} 種展覽票中的一種。選一組導覽加手作或一張展覽票，共有幾種選法？`
+    ];
+    return only(wordItem(prompts[type],total,'種',{
+      solution:[`第一類有 ${a} × ${b} ＝ ${a*b} 種。`,`再加上另一類 ${c} 種，共 ${a*b} ＋ ${c} ＝ ${total} 種。`],
+      mistake:'把兩階段的選擇直接相加，或漏掉另一類。',
+      rubric:[{points:4,desc:'正確求出第一類的種數'},{points:4,desc:'正確加上另一類的種數'},{points:2,desc:'寫出答案和單位'}],
+      accepts:'分步列式、列表、樹狀圖或有系統的枚舉均可。'
+    }));
+  }),
+  revised(3,'f-r5-rel-eq-a1','applied',['R-6-4'],'利用年齡差不變解決倍數問題', r => {
+    const past=r.int(0,1)===1;
+    const x=until(()=> {
+      const c=r.int(4,14), d=r.int(24,38), k=past?r.int(3,5):r.int(2,3);
+      const target=d/(k-1), years=past?c-target:target-c;
+      return {c,d,k,target,years};
+    },z=>Number.isInteger(z.years)&&z.years>=1&&z.years<=15&&z.target>=1&&z.c+z.d<=60);
+    const p=x.c+x.d;
+    return only(wordItem(`媽媽今年 ${p} 歲，孩子今年 ${x.c} 歲。${past?'幾年前':'再過幾年'}媽媽的年齡剛好是孩子的 ${x.k} 倍？`,x.years,'年',{
+      solution:[`兩人的年齡差固定是 ${p} － ${x.c} ＝ ${x.d} 歲；當媽媽是孩子的 ${x.k} 倍時，年齡差相當於孩子年齡的 ${x.k-1} 倍。`,`那時孩子是 ${x.d} ÷ ${x.k-1} ＝ ${x.target} 歲，因此是${past?`${x.c} － ${x.target}`:`${x.target} － ${x.c}`} ＝ ${x.years} 年${past?'前':'後'}。`],
+      mistake:'以為兩人的年齡差會隨時間改變。',
+      rubric:[{points:4,desc:'用年齡差、列表、畫圖或逐年嘗試，正確表示兩人年齡的變化'},{points:4,desc:'找出剛好符合倍數的那一年'},{points:2,desc:'寫出相差的年數和單位'}],
+      accepts:'列表、畫圖、依序嘗試或其他正確方法均可。'
+    }));
+  }),
+  revised(2,'f-r5-chance-a1','data',['D-6-2'],'根據統計紀錄判斷可能性', r => {
+    const high=r.int(78,88), low=r.int(2,5), mid=100-high-low, type=r.int(0,2), ask=r.int(0,2);
+    const c=[
+      {head:['天氣','天數'],names:['晴天','陰天','雨天'],intro:'某地記錄最近 100 天的天氣',next:'下一天的天氣',verb:'是'},
+      {head:['午餐選擇','人次'],names:['飯','麵','水餃'],intro:'餐廳記錄最近 100 人次各選一種午餐的情形',next:'下一位客人的午餐選擇',verb:'選'},
+      {head:['交通方式','人次'],names:['公車','自行車','步行'],intro:'園區記錄最近 100 人次各以一種交通方式到訪的情形',next:'下一位訪客的交通方式',verb:'搭乘或使用'}
+    ][type];
+    const h=c.names[0], l=c.names[2], subject=type===0?'下一天':'下一位';
+    const event=x=>type===0?`${subject}是${x}`:type===1?`${subject}選${x}`:`${subject}以${x}到訪`;
+    const right=[`${event(h)}很有可能`,`${event(l)}很不可能`,`${event(h)}比${event(l)}更有可能`][ask];
+    const wrong=[`${event(l)}比${event(h)}更有可能`,`${event(h)}一定會發生`,`${event(l)}一定不會發生`];
+    return pictured({type:'table',head:c.head,rows:[[h,high],[c.names[1],mid],[l,low]]},
+      pickOne(r,`${c.intro}。根據這份紀錄，對${c.next}的推測，哪個說法最合適？`,right,wrong,{
+        explain:true,
+        solution:[`${h}有 ${high} ${type===0?'天':'人次'}，${l}有 ${low} ${type===0?'天':'人次'}，差距很大；紀錄可作為推測參考，但不能確定下一次的結果。`],
+        mistake:'把過去的次數當成下一次一定發生或一定不發生。',
+        rubric:[{points:4,desc:'選出最合適的說法'},{points:6,desc:'引用表中的次數說明理由；和總次數比，或和另一類比，都可以'}],
+        accepts:'以次數或比例比較並正確說明均可。'
+      }));
+  }),
 ];

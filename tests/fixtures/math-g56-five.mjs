@@ -1,5 +1,5 @@
 // 五年級離線候選（Issue #152 R4-S02）：不在正式題庫、不會發布，未經教師審閱。說明見 docs/math-300/G56-CANDIDATES.md。
-import {q, only, pictured, numberItem, wordItem, numbersItem, choiceItem, compareItem, decimalItem, fracItem, dec, F, KIDS, steps, twoSteps, until, sum, gcd, lcm, claim, EQUAL, pickOne, lowest, ends} from './math-g56-kit.mjs';
+import {q, revised, anyTwo, only, pictured, numberItem, wordItem, numbersItem, choiceItem, compareItem, decimalItem, fracItem, dec, F, KIDS, steps, twoSteps, until, sum, gcd, lcm, claim, EQUAL, pickOne, lowest, ends} from './math-g56-kit.mjs';
 
 export const TEMPLATES = [
   q('e-place-b1', 'basic', ['N-5-1'], '理解多位小數的位值與進位', rng => {
@@ -93,7 +93,7 @@ export const TEMPLATES = [
     return only(claim(rng.pick(KIDS), `用邊長 ${s} 公分的正方形磁磚，不切割，可以剛好鋪滿長 ${long} 公分、寬 ${wide} 公分的長方形牆面。`, right,
       [`${long} ÷ ${s} ＝ ${m}，長可以剛好排滿。`, right ? `${wide} ÷ ${s} ＝ ${n}，寬也可以剛好排滿，所以可以。` : `${wide} ÷ ${s} ＝ ${n} 餘 ${d}，寬不能剛好排滿，所以不可以。`], '只檢查長，或只檢查面積能不能整除，沒有檢查長和寬都要整除。'));
   }),
-  q('e-steps-b1', 'basic', ['R-5-1'], '依四則運算順序完成三步驟計算', rng => {
+  revised(2, 'e-steps-b1', 'basic', ['R-5-2'], '熟練整數四則混合計算', rng => {
     const a = rng.int(12, 48), b = rng.int(6, 29), c = rng.int(3, 9), d = rng.int(11, 59), k = rng.int(3, 9), m = rng.int(12, 36);
     const [text, value, ...solution] = rng.pick([
       [`（${a} ＋ ${b}）× ${c} － ${d}`, (a + b) * c - d, `先算括號：${a} ＋ ${b} ＝ ${a + b}，再算 ${a + b} × ${c} ＝ ${(a + b) * c}。`, `${(a + b) * c} － ${d} ＝ ${(a + b) * c - d}。`],
@@ -167,11 +167,11 @@ export const TEMPLATES = [
       [`${n * 100} ÷ 25 ÷ 4`, n, `先算 25 ÷ 4，或改成除以 25 ＋ 4。`, `連續除以 25 和 4，就是除以 25 × 4 ＝ 100，${n * 100} ÷ 100 ＝ ${n}。`]]);
     return only(numberItem(`用簡便的方法計算，並寫出你的作法：${text} ＝？`, value, '', {solution, mistake, rubric: [{points: 5, desc: '寫出簡便的作法'}, {points: 5, desc: '答案正確'}], accepts: '簡便的作法不限一種。只有直接計算而答案正確，得答案的分數。', work: 'large'}));
   }),
-  q('e-laws-r1', 'reason', ['R-5-2'], '判斷兩個算式的結果是否一樣', rng => {
-    const [b, c] = until(() => [rng.int(3, 9), rng.int(3, 9)], ([b, c]) => b !== c), k = rng.int(3, 9), a = b * c * k, big = rng.int(20, 60) * 10, x = rng.int(12, 48), y = rng.int(12, 48);
+  revised(2, 'e-laws-r1', 'reason', ['R-5-2'], '判斷兩個算式的結果是否一樣', rng => {
+    const [b, c] = until(() => [rng.int(3, 9), rng.int(3, 9)], ([b, c]) => b !== c), k = rng.int(3, 9), a = b * c * k, x = rng.int(12, 48), y = until(() => rng.int(12, 48), y => y !== x), [hi, lo] = x > y ? [x, y] : [y, x];
     const [left, other, right, why] = rng.pick([
       [`${a} ÷ ${b} ÷ ${c}`, `${a} ÷（${b} × ${c}）`, true, `連續除以 ${b} 和 ${c}，就是除以 ${b * c}，結果都是 ${k}。`], [`${a} ÷ ${b} ÷ ${c}`, `${a} ÷（${b} ＋ ${c}）`, false, `連續除以 ${b} 和 ${c}，是除以 ${b} × ${c} ＝ ${b * c}，不是除以 ${b + c}。`],
-      [`${big} － ${x} － ${y}`, `${big} －（${x} ＋ ${y}）`, true, `先減 ${x} 再減 ${y}，一共減去 ${x + y}，結果都是 ${big - x - y}。`], [`${big} － ${x} － ${y}`, `${big} －（${x} － ${y}）`, false, `先減 ${x} 再減 ${y}，一共減去 ${x} ＋ ${y} ＝ ${x + y}，不是減去兩數的差。`],
+      [`${k} ×（${hi} － ${lo}）`, `${k} × ${hi} － ${k} × ${lo}`, true, `括號裡的兩個數都要乘以 ${k}，結果都是 ${k * (hi - lo)}。`], [`${k} ×（${hi} － ${lo}）`, `${k} × ${hi} － ${lo}`, false, `減去的是 ${k} 個 ${lo}，不是 1 個 ${lo}。`],
       [`${k} ×（${x} ＋ ${y}）`, `${k} × ${x} ＋ ${k} × ${y}`, true, `括號裡的兩個數都要乘以 ${k}，結果都是 ${k * (x + y)}。`], [`${k} ×（${x} ＋ ${y}）`, `${k} × ${x} ＋ ${y}`, false, `括號裡的 ${y} 也要乘以 ${k}，少乘了一次。`]]);
     return only(claim(rng.pick(KIDS), `${left} 和 ${other} 的結果一樣。`.replace('） 的', '）的').replace('） 和', '）和'), right, [why], '只看數字一樣就認為結果一樣，沒有想每個數要怎麼算。'));
   }),
@@ -191,17 +191,18 @@ export const TEMPLATES = [
       }
     ));
   }),
-  q('e-formula-r1', 'reason', ['R-5-3'], '用符號公式說明邊長改變後的倍數', rng => {
+  revised(2, 'e-formula-r1', 'reason', ['R-5-3'], '用符號寫出邊長改變後的面積或周長', rng => {
     const k = rng.pick([3, 5, 6]), RECT = '長方形的長是 a 公分、寬是 b 公分', SQUARE = '正方形的邊長是 a 公分', both = `長和寬都變成原來的 ${k} 倍`, side = `邊長變成原來的 ${k} 倍`;
     // Each wrong answer belongs to one mistake: [times, how it comes about].
     const area = [[k, `只算到一邊變成 ${k} 倍`], [k * 2, `把兩邊的 ${k} 倍加起來，成為 ${k * 2} 倍`]];
-    const [figure, change, ask, n, why, slips] = rng.pick([
-      [RECT, `長變成原來的 ${k} 倍，寬不變`, '面積', k, `新的面積是 a × ${k} × b ＝ a × b × ${k}`, [[k * k, `以為寬也變成 ${k} 倍`], [k * 2, `以為長方形有 2 條長，就再乘以 2`]]],
-      [RECT, both, '面積', k * k, `新的面積是 a × ${k} × b × ${k} ＝ a × b × ${k * k}`, area], [RECT, both, '面積', k * k, `新的面積是 a × ${k} × b × ${k} ＝ a × b × ${k * k}`, area],
-      [RECT, both, '周長', k, `新的周長是（a × ${k} ＋ b × ${k}）× 2 ＝（a ＋ b）× 2 × ${k}`, [[k * k, '求成面積的倍數'], [k * 2, `把長和寬的 ${k} 倍加起來，成為 ${k * 2} 倍`]]],
-      [SQUARE, side, '面積', k * k, `新的面積是 a × ${k} × a × ${k} ＝ a × a × ${k * k}`, area],
-      [SQUARE, side, '周長', k, `新的周長是 a × ${k} × 4 ＝ a × 4 × ${k}`, [[k * k, '求成面積的倍數'], [k * 4, `以為有 4 條邊，就再乘以 4`]]]]);
-    return only(pickOne(rng, `${figure}。${change}，${ask}會變成原來的幾倍？`, `${n} 倍`, slips.map(x => `${x[0]} 倍`), {explain: true, solution: [`${why}，是原來的 ${n} 倍。`], mistake: `${slips.map(x => x[1]).join('；或')}。`, accepts: '可以用符號說明；代數字的話，要說出換成別的數字也一樣。'}));
+    const [figure, change, ask, base, n, why, slips] = rng.pick([
+      [RECT, `長變成原來的 ${k} 倍，寬不變`, '面積', 'a × b', k, `新的長是 a × ${k}，寬還是 b，所以面積是 a × ${k} × b`, [[k * k, `以為寬也變成 ${k} 倍`], [k * 2, '以為長方形有 2 條長，就再乘以 2']]],
+      [RECT, both, '面積', 'a × b', k * k, `新的長是 a × ${k}，寬是 b × ${k}，所以面積是 a × ${k} × b × ${k}`, area],
+      [RECT, both, '周長', '（a ＋ b）× 2', k, `新的長是 a × ${k}，寬是 b × ${k}，所以周長是（a × ${k} ＋ b × ${k}）× 2`, [[k * k, '求成面積的倍數'], [k * 2, `把長和寬的 ${k} 倍加起來，成為 ${k * 2} 倍`]]],
+      [SQUARE, side, '面積', 'a × a', k * k, `新的邊長是 a × ${k}，所以面積是 a × ${k} × a × ${k}`, area],
+      [SQUARE, side, '周長', 'a × 4', k, `新的邊長是 a × ${k}，所以周長是 a × ${k} × 4`, [[k * k, '求成面積的倍數'], [k * 4, '以為有 4 條邊，就再乘以 4']]]]);
+    const write = n => `${base} × ${n}`;
+    return only(pickOne(rng, `${figure}。${change}。哪一個式子可以表示新的${ask}？`, write(n), slips.map(x => write(x[0])), {explain: true, solution: [`${why}，也就是 ${write(n)}。`], mistake: `${slips.map(x => x[1]).join('；或')}。`, accepts: '可以用符號說明；代數字的話，要說出換成別的數字也一樣。'}));
   }),
   q('e-fracmul-b1', 'basic', ['N-5-5'], '分數乘以分數', rng => {
     const [a, b, c, d, w] = until(() => [rng.int(1, 8), rng.int(2, 9), rng.int(1, 8), rng.int(2, 9), rng.int(0, 2)], ([a, b, c, d]) => a < b && c < d && gcd(a, b) === 1 && gcd(c, d) === 1 && b * d <= 60), n = (w * b + a) * c;
@@ -237,29 +238,12 @@ export const TEMPLATES = [
     const [thing, unit, low, high, piece, m] = rng.pick([['果汁', '公升', 2, 5, '瓶', '每瓶裝幾公升'], ['緞帶', '公尺', 2, 9, '段', '每段長幾公尺'], ['黏土', '公斤', 1, 5, '份', '每份重幾公斤']]), [n, k] = until(() => [rng.int(low, high), rng.int(3, 12)], ([n, k]) => n % k !== 0);
     return only(lowest(`把 ${n} ${unit}的${thing}平分成 ${k} ${piece}，${m}？用分數表示。`, n, k, unit, {equation: true, rubric: steps, solution: [`${n} ÷ ${k} ＝ ${ends(n, k)}。`], mistake: `寫成 ${F(1, k)}，那是每份占全部的幾分之幾。`, work: 'small'}));
   }),
-  q('e-fracdiv-r1', 'reason', ['N-5-6'], '分辨每份的長度與每份占全部的分數', rng => {
-    const length = rng.int(2, 8);
-    const parts = until(() => rng.int(length + 1, 13), n => gcd(n, length) === 1);
-    const askLength = rng.pick([true, false]);
-    const right = askLength ? F(length, parts) : F(1, parts);
-    const wrong = askLength
-      ? [F(1, parts), F(parts, length), F(1, length)]
-      : [F(length, parts), F(parts, length), F(1, length)];
-
-    return only(pickOne(
-      rng,
-      `把 ${length} 公尺長的繩子平分成 ${parts} 段。${askLength ? '每段長多少公尺？' : '每段占全長的幾分之幾？'}`,
-      right, wrong, {
-        explain: true,
-        solution: askLength
-          ? [`${length} ÷ ${parts} ＝ ${F(length, parts)}，每段長 ${F(length, parts)} 公尺。`]
-          : [`1 ÷ ${parts} ＝ ${F(1, parts)}，每段占全長的 ${F(1, parts)}。`],
-        mistake: askLength
-          ? '把每段占全長的分數當成每段的長度。'
-          : '把每段的長度當成每段占全長的分數。',
-        work: 'small'
-      }
-    ));
+  revised(2, 'e-fracdiv-r1', 'reason', ['N-5-6'], '整數相除不夠分時，商是分數', rng => {
+    const a = rng.int(2, 8), n = until(() => rng.int(a + 1, 13), n => gcd(n, a) === 1);
+    const [thing, unit, piece, each] = rng.pick([['長的繩子', '公尺', '段', '每段長多少公尺'], ['的果汁', '公升', '杯', '每杯有多少公升'], ['的麵團', '公斤', '份', '每份重多少公斤']]);
+    return only(pickOne(rng, `把 ${a} ${unit}${thing}平分成 ${n} ${piece}，${each}？`, F(a, n), [F(1, n), F(n, a), F(1, a)], {explain: true,
+      solution: [`平分成 ${n} ${piece}，列式是 ${a} ÷ ${n}。`, `先分 1 ${unit}，每${piece}分到 ${F(1, n)} ${unit}；${a} ${unit}都這樣分，每${piece}分到 ${a} 個 ${F(1, n)} ${unit}，所以 ${a} ÷ ${n} ＝ ${F(a, n)}。`],
+      mistake: `寫成 ${F(1, n)}：那是每${piece}占全部的幾分之幾，不是每${piece}有多少${unit}。`, accepts: '畫圖、文字或算式說明都可以。', work: 'small'}));
   }),
   q('e-fracdiv-a2', 'applied', ['N-5-7'], '分數除以整數', rng => {
     const [thing, unit, piece, m] = rng.pick([['果汁', '公升', '杯', '每杯有幾公升'], ['緞帶', '公尺', '段', '每段長幾公尺'], ['麵團', '公斤', '份', '每份重幾公斤']]), [a, b, k] = until(() => [rng.int(1, 8), rng.int(2, 9), rng.int(2, 6)], ([a, b, k]) => a < b && gcd(a, b) === 1);
@@ -291,12 +275,6 @@ export const TEMPLATES = [
     const [n, k] = until(() => [rng.int(2, 20), rng.pick([3, 6, 7, 9, 11])], ([n, k]) => { const far = Math.floor(n * 10 ** (places + 1) / k), near = Math.floor((2 * n * 10 ** places + k) / (2 * k)); return n * 1000 % k !== 0 && n > k / 3 && far % 10 !== 0 && near % 10 !== 0; });
     const far = Math.floor(n * 10 ** (places + 1) / k), near = Math.floor((2 * n * 10 ** places + k) / (2 * k)), last = far % 10, at = ['一', '二', '三'];
     return only(decimalItem(`把 ${n} ${thing}平分給 ${k} 人，${ask}？用四捨五入法取到小數第${at[places - 1]}位。`, dec(near, places), unit, {rubric: twoSteps, solution: [`${n} ÷ ${k} ＝ ${dec(far, places + 1)}……。`, `小數第${at[places]}位是 ${last}，${last > 4 ? '要進 1' : '直接捨去'}，大約是 ${dec(near, places)}。`], mistake: `只除到小數第${at[places - 1]}位就停下來，沒有看下一位。`, accepts: '要取到題目指定的位數。', work: 'large'}));
-  }),
-  q('e-round-r1', 'reason', ['N-5-11'], '用估算判斷錢夠不夠', rng => {
-    const less = rng.int(0, 1) === 1, list = rng.sample([['鉛筆盒', 1, 2], ['水壺', 2, 4], ['故事書', 2, 3], ['外套', 6, 9], ['書包', 7, 9]], 3).map(([name, a, b]) => { const h = rng.int(a, b) * 100, d = rng.int(2, 12); return {name, near: h, price: less ? h - d : h + d}; });
-    const money = sum(list.map(x => x.near)), says = rng.int(0, 1) === 1;
-    return pictured({type: 'table', head: ['商品', '價錢（元）'], rows: list.map(x => [x.name, x.price])}, {...claim(rng.pick(KIDS), `我帶 ${money} 元，表中的三樣東西各買一個，錢${says ? '夠' : '不夠'}。`, says === less,
-      [`把價錢看成整百的數：${list.map(x => x.near).join(' ＋ ')} ＝ ${money}。`, `每樣東西的價錢都比整百的數${less ? '少' : '多'}一點，所以總價比 ${money} 元${less ? '少，錢夠' : '多，錢不夠'}。`], '估算後剛好相等就停下來，沒有想實際的價錢是比較多還是比較少。'), accepts: '用估算或算出實際的總價來說明都可以。'});
   }),
   q('e-area-unit-a1', 'applied', ['N-5-12'], '換算農地的面積單位', rng => {
     const hectares = rng.int(1, 9);
@@ -367,25 +345,6 @@ export const TEMPLATES = [
       ],
       '只比較完成的朵數，沒有比較平均做一朵所需的時間。'));
   }),
-  q('e-line-d1', 'data', ['D-5-1'], '由折線圖找出增加最多的時段', rng => {
-    const at = [9, 10, 11, 12, 13, 14, 15], rise = v => v.slice(1).map((x, i) => x - v[i]);
-    const v = until(() => at.map(() => rng.int(1, 9) * 5), v => { const r = rise(v), top = Math.max(...r); return top >= 10 && r.filter(x => x === top).length === 1 && Math.min(...r) < 0 && !r.includes(0); }), r = rise(v), top = Math.max(...r), i = r.indexOf(top);
-    return pictured({type: 'linechart', title: '圖書館各時刻的人數', unit: '人', step: 5, max: 50, items: at.map((h, k) => ({label: `${h} 時`, value: v[k]}))}, numberItem('在圖中相鄰的兩個時刻之間，人數增加最多的那一段，增加了幾人？', top, '人', {
-      solution: [`線往上最陡的是 ${at[i]} 時到 ${at[i + 1]} 時，從 ${v[i]} 人增加到 ${v[i + 1]} 人。`, `${v[i + 1]} － ${v[i]} ＝ ${top}。`], rubric: twoSteps, mistake: '回答人數最多的時刻有幾人，或把減少最多的一段當成增加。', work: 'small'}));
-  }),
-  q('e-line-d2', 'data', ['D-5-1'], '讀有省略符號的折線圖並求平均', rng => {
-    const more = rng.pick([1, 2]), big = rng.sample([0, 1, 2, 3, 4], more), v = [rng.int(21, 23) * 5];
-    for (let i = 0; i < 5; i++) v.push(v[i] + (big.includes(i) ? 10 : 5));
-    const who = rng.pick(KIDS), total = v[5] - v[0];
-    return pictured({type: 'linechart', title: `${who} 6 歲到 11 歲的身高`, unit: '公分', start: 100, step: 5, max: 155, items: v.map((value, i) => ({label: `${i + 6} 歲`, value}))}, numberItem(`${who}從 6 歲到 11 歲，平均每年長高幾公分？`, total / 5, '公分', {rubric: twoSteps,
-      solution: [`6 歲是 ${v[0]} 公分，11 歲是 ${v[5]} 公分，5 年長高 ${v[5]} － ${v[0]} ＝ ${total} 公分。`, `${total} ÷ 5 ＝ ${total / 5}。`], mistake: '圖上有 6 個點，就除以 6；或從 0 數格子，沒有看到省略符號。', work: 'small'}));
-  }),
-  q('e-line-r1', 'reason', ['D-5-1'], '省略刻度的折線圖不能用高度比倍數', rng => {
-    const [start, step] = rng.pick([[20, 5], [40, 10]]), up = rng.int(1, 2), low = start + step * up, right = rng.int(0, 1) === 1, high = right ? low * 2 : start + step * up * 2, [i, j] = rng.sample([0, 1, 2, 3, 4], 2), max = start + step * 9;
-    const v = [0, 1, 2, 3, 4].map(k => k === i ? low : k === j ? high : start + step * rng.int(1, 8));
-    return pictured({type: 'linechart', title: '全校每週回收的紙類', unit: '公斤', start, step, max, items: v.map((value, k) => ({label: `第 ${k + 1} 週`, value}))}, claim(rng.pick(KIDS), `第 ${j + 1} 週回收的重量是第 ${i + 1} 週的 2 倍。`, right,
-      [`第 ${i + 1} 週是 ${low} 公斤，第 ${j + 1} 週是 ${high} 公斤。`, `${low} × 2 ＝ ${low * 2}，${right ? '剛好是 2 倍。' : `不是 ${high}。圖的下面省略了一段，不能只比點的高度。`}`], '只比兩個點離橫軸的高度，沒有看縱軸的刻度。'));
-  }),
   q('e-sym-b1', 'basic', ['S-5-4'], '對稱點到對稱軸的距離相等', rng => {
     const k = rng.int(2, 6), m = rng.int(1, k), y = rng.int(2, 3), z = rng.int(5, 6), side = rng.pick([-1, 1]), points = [[7, 1], [7 + side * k, y], [7 + side * m, z], [7, 7]];
     return pictured({type: 'gridfigure', cols: 14, rows: 8, shapes: [{points}], marks: [{at: points[1], text: 'A', ...side < 0 ? {side: 'l'} : {}}], axis: [[7, 0], [7, 8]], note: '每一小格的邊長是 1 公分，虛線是對稱軸。'}, numberItem('圖中只畫出線對稱圖形的一半。把另一半畫完整後，A 點和它的對稱點相距幾公分？', k * 2, '公分', {
@@ -406,16 +365,12 @@ export const TEMPLATES = [
     return back ? only(numberItem(`一個扇形占整個圓的 ${part}。這個扇形的圓心角是幾度？`, angle, '度', {solution: [`整個圓是 360 度，360 × ${part} ＝ ${angle}。`], mistake: '用 180 度當成整個圓。', accepts: '列式的順序不同也可以。', work: 'small'}))
       : pictured({type: 'sector', angle, whole: true, turn: true}, fracItem('圖中塗色的扇形占整個圓的幾分之幾？', 'fraction', {numerator: angle / g, denominator: 360 / g}, '', {solution: [`整個圓是 360 度，${angle} ÷ 360 ＝ ${part}。`], mistake: '用 180 度當成整個圓。', accepts: EQUAL, work: 'small'}));
   }),
-  q('e-sector-r1', 'reason', ['S-5-3'], '由剩餘份數倒推圓心角', rng => {
-    const total = rng.pick([6, 8, 9, 10, 12]);
-    const removed = rng.int(1, total - 2);
-    const remaining = total - removed;
-    const angle = 360 / total;
-    return only(wordItem(`一個圓形紙片平分成 ${total} 份。拿走其中 ${removed} 份。剩下每一份的圓心角加起來是多少度？`, remaining * angle, '度', {
-      solution: [`360 ÷ ${total} ＝ ${angle} 度。`, `（${total} － ${removed}）× ${angle} ＝ ${remaining * angle} 度。`],
-      mistake: '把拿走的部分的圓心角當成剩下部分的圓心角。',
-      rubric: twoSteps
-    }));
+  revised(2, 'e-sector-r1', 'reason', ['S-5-3'], '由份數和圓心角互相推算', rng => {
+    const total = rng.pick([5, 6, 8, 9, 10, 12]), removed = rng.int(1, total - 2), left = total - removed, angle = 360 / total, back = rng.int(0, 1) === 1;
+    const start = `一張圓形紙片平分成 ${total} 個大小一樣的扇形。`;
+    return only(back
+      ? wordItem(`${start}拿走幾個以後，剩下的扇形圓心角加起來是 ${left * angle} 度。拿走了幾個？`, removed, '個', {solution: [`每個扇形的圓心角是 360 ÷ ${total} ＝ ${angle} 度。`, `拿走的角度是 360 － ${left * angle} ＝ ${removed * angle} 度，${removed * angle} ÷ ${angle} ＝ ${removed} 個。`], mistake: '算出剩下的個數就停下來。', rubric: anyTwo})
+      : wordItem(`${start}拿走其中 ${removed} 個。剩下的扇形，圓心角加起來是多少度？`, left * angle, '度', {solution: [`每個扇形的圓心角是 360 ÷ ${total} ＝ ${angle} 度。`, `剩下 ${total} － ${removed} ＝ ${left} 個，${angle} × ${left} ＝ ${left * angle} 度。`], mistake: '把拿走的部分的圓心角當成剩下部分的圓心角。', rubric: anyTwo}));
   }),
   q('e-tri-a1', 'applied', ['S-5-1'], '由等腰三角形的已知角求另一個角', rng => {
     const base = rng.int(25, 80);
@@ -442,9 +397,9 @@ export const TEMPLATES = [
     const four = rng.sample(Object.keys(clues), 4), i = rng.int(0, 3), [clue, name] = clues[four[i]], names = ['甲', '乙', '丙', '丁'];
     return pictured({type: 'solidrow', items: four.map((solid, k) => ({solid, label: names[k]}))}, choiceItem(`哪一個立體圖形${clue}？`, names, [i], {solution: [`${names[i]}是${name}，${clue}。`], mistake: '把柱體和錐體弄混，或只看其中一個面。'}));
   }),
-  q('e-solid-r1', 'reason', ['S-5-7'], '由頂點數和面數辨認柱體或錐體', rng => {
-    const n = rng.int(3, 6), prism = rng.int(0, 1) === 1, C = '　　　三四五六七', name = (k, p) => `${C[k]}角${p ? '柱' : '錐'}`, v = prism ? n * 2 : n + 1, f = prism ? n + 2 : n + 1;
-    return only(pickOne(rng, `一個柱體或錐體有 ${v} 個頂點、${f} 個面。它是哪一種立體圖形？`, name(n, prism), [name(n, !prism), name(n + 1, prism), n > 3 ? name(n - 1, prism) : name(n + 1, !prism)], {explain: true,
+  revised(2, 'e-solid-r1', 'reason', ['S-5-7'], '由頂點數和面數辨認柱體或錐體', rng => {
+    const n = rng.int(3, 6), prism = rng.int(0, 1) === 1, C = '　　　三四五六', name = (k, p) => `${C[k]}角${p ? '柱' : '錐'}`, v = prism ? n * 2 : n + 1, f = prism ? n + 2 : n + 1;
+    return only(pickOne(rng, `一個柱體或錐體有 ${v} 個頂點、${f} 個面。它是哪一種立體圖形？請說明理由。`, name(n, prism), [name(n, !prism), ...rng.sample([3, 4, 5, 6].filter(k => k !== n), 2).map(k => name(k, prism))], {explain: true,
       solution: [`${name(n, prism)}的底面有 ${n} 個頂點，${prism ? `兩個底面一共 ${n} × 2 ＝ ${v} 個頂點` : `加上最上面的 1 個，一共 ${v} 個頂點`}。`, `側面有 ${n} 個，加上 ${prism ? 2 : 1} 個底面，一共 ${f} 個面。`], mistake: '沒有分清楚柱體有兩個底面、錐體只有一個底面。'}));
   }),
   q('e-solid-a1', 'applied', ['S-5-7'], '計算立體模型的邊數與頂點數', rng => {
@@ -486,45 +441,21 @@ export const TEMPLATES = [
     return only(claim(rng.pick(KIDS), `兩個一樣的長方體積木，長 ${w} 公分、寬 ${d} 公分、高 ${h} 公分。把兩個 ${x} 公分 × ${y} 公分的面完全黏在一起，表面積比黏之前兩個積木的總和少 ${x * y * (right ? 2 : 1)} 平方公分。`, right,
       [`一個黏住的面是 ${x} × ${y} ＝ ${x * y} 平方公分。`, `兩個積木各有一個面被黏住，一共少了 ${x * y} × 2 ＝ ${x * y * 2} 平方公分。`], '只扣掉一個黏住的面。'));
   }),
-  q('e-volume-b1', 'basic', ['N-5-14'], '計算長方體體積', rng => {
-    const w = rng.int(6, 12);
-    const d = rng.int(3, 6);
-    const h = rng.int(2, 5);
-    const volume = w * d * h;
-    const figure = {
-      type: 'cuboidfigure', w, d, h,
-      texts: [`${w} 公分`, `${d} 公分`, `${h} 公分`]
-    };
-    return pictured(figure, numberItem(
-      '這個長方體的體積是多少立方公分？',
-      volume, '立方公分',
-      {
-        solution: [`${w} × ${d} × ${h} ＝ ${volume} 立方公分。`],
-        mistake: '只算長乘以寬，忘記乘以高。',
-        work: 'small'
-      }
-    ));
+  revised(2, 'e-volume-b1', 'basic', ['S-5-5'], '計算長方體和正方體的體積', rng => {
+    const cube = rng.int(1, 3) === 1, w = cube ? rng.int(3, 9) : rng.int(6, 12), d = cube ? w : rng.int(3, 6), h = cube ? w : rng.int(2, 5), name = cube ? '正方體' : '長方體';
+    return pictured({type: 'cuboidfigure', w, d, h, texts: [`${w} 公分`, `${d} 公分`, `${h} 公分`]}, numberItem(`這個${name}的體積是多少立方公分？`, w * d * h, '立方公分', {
+      solution: [`${name}的體積是${cube ? '邊長 × 邊長 × 邊長' : '長 × 寬 × 高'}：${w} × ${d} × ${h} ＝ ${w * d * h} 立方公分。`], mistake: '只把兩個邊長相乘，忘記第三個方向。', work: 'small'}));
   }),
-  q('e-volume-a1', 'applied', ['N-5-14'], '用小正方體的體積求裝滿盒子所需數量', rng => {
-    const a = rng.int(4, 8);
-    const b = rng.int(3, 6);
-    const c = rng.int(2, 5);
-    const side = rng.int(2, 3);
-    const count = a * b * c;
-    return only(wordItem(
-      `一個長方體盒子的內部長 ${a * side} 公分、寬 ${b * side} 公分、高 ${c * side} 公分。用邊長 ${side} 公分的小正方體積木裝滿盒子，積木不留空隙，也不超出盒子。需要幾個積木？`,
-      count, '個',
-      {
-        solution: [
-          `盒子的內部體積是 ${a * side} × ${b * side} × ${c * side} ＝ ${count * side * side * side} 立方公分。`,
-          `每個積木的體積是 ${side} × ${side} × ${side} ＝ ${side * side * side} 立方公分，${count * side * side * side} ÷ ${side * side * side} ＝ ${count} 個。`
-        ],
-        mistake: '把盒子的體積直接當成積木的個數。',
-        rubric: twoSteps
-      }
-    ));
+  revised(2, 'e-volume-a1', 'applied', ['S-5-5'], '用小正方體裝滿盒子，推算個數或盒子的高', rng => {
+    const a = rng.int(4, 8), b = rng.int(3, 6), c = rng.int(2, 5), side = rng.int(2, 3), count = a * b * c, back = rng.int(0, 1) === 1;
+    const fill = `用邊長 ${side} 公分的小正方體積木裝滿盒子，積木不留空隙，也不超出盒子。`, accepts = '用體積相除，或數每一排、每一層的積木，都可以。';
+    return only(back
+      ? wordItem(`一個長方體盒子的內部長 ${a * side} 公分、寬 ${b * side} 公分。${fill}一共用了 ${count} 個積木。盒子的內部高多少公分？`, c * side, '公分', {accepts, rubric: anyTwo, mistake: '算出有幾層就停下來，沒有換成公分。',
+        solution: [`一層可以排 ${a} × ${b} ＝ ${a * b} 個，${count} ÷ ${a * b} ＝ ${c} 層。`, `每層高 ${side} 公分，${c} × ${side} ＝ ${c * side} 公分。`]})
+      : wordItem(`一個長方體盒子的內部長 ${a * side} 公分、寬 ${b * side} 公分、高 ${c * side} 公分。${fill}需要幾個積木？`, count, '個', {accepts, rubric: anyTwo, mistake: '把盒子的體積直接當成積木的個數。',
+        solution: [`沿著長、寬、高各可以排 ${a} 個、${b} 個、${c} 個。`, `一共 ${a} × ${b} × ${c} ＝ ${count} 個。`]}));
   }),
-  q('e-volume-r1', 'reason', ['N-5-14'], '切掉一角後剩下的體積', rng => {
+  revised(2, 'e-volume-r1', 'reason', ['S-5-5'], '切掉一角後剩下的體積', rng => {
     const [a, b, c, x, y, z] = until(() => [rng.int(8, 15), rng.int(6, 12), rng.int(5, 10), rng.int(2, 5), rng.int(2, 4), rng.int(2, 4)], ([a, b, c, x, y, z]) => a > b && x < a / 2 && y < b / 2 && z < c && a * b * c - x * y * z !== (a - x) * (b - y) * (c - z)), whole = a * b * c, cut = x * y * z, right = rng.int(0, 1) === 1, says = right ? whole - cut : (a - x) * (b - y) * (c - z);
     return only(claim(rng.pick(KIDS), `一塊長方體豆腐長 ${a} 公分、寬 ${b} 公分、高 ${c} 公分。從一個角切掉長 ${x} 公分、寬 ${y} 公分、高 ${z} 公分的小長方體，剩下的體積是 ${says} 立方公分。`, right,
       [`原來的體積：${a} × ${b} × ${c} ＝ ${whole}；切掉的體積：${x} × ${y} × ${z} ＝ ${cut}。`, `剩下 ${whole} － ${cut} ＝ ${whole - cut} 立方公分。`], '把長、寬、高分別相減後再相乘。'));
@@ -553,10 +484,9 @@ export const TEMPLATES = [
       }
     ));
   }),
-  q('e-plane-r1', 'reason', ['S-5-6'], '長方體中面和面、面和邊的關係', rng => {
+  revised(2, 'e-plane-r1', 'reason', ['S-5-6'], '長方體中面和面的關係', rng => {
     const f = rng.pick(['上面', '下面', '前面', '後面', '左面', '右面']), across = {上面: '下面', 下面: '上面', 前面: '後面', 後面: '前面', 左面: '右面', 右面: '左面'}[f];
-    const missed = t => t.includes('條邊') ? `把${f}和${across}四周的邊也算進去，或只數看得見的邊。` : '把相鄰的面和相對的面弄混。';
-    const [text, right, why] = rng.pick([[`有 4 個面和${f}互相垂直`, true, `和${f}相鄰的 4 個面都和它垂直`], [`只有 2 個面和${f}互相垂直`, false, `和${f}相鄰的面有 4 個，都和它垂直`], [`只有 1 個面和${f}互相平行`, true, `只有相對的${across}和它平行`], [`有 2 個面和${f}互相平行`, false, `只有相對的${across}和它平行，${f}不算自己`], [`有 4 條邊和${f}互相垂直`, true, `${f}的 4 個頂點各連著 1 條和它垂直的邊`], [`有 8 條邊和${f}互相垂直`, false, `和${f}垂直的邊只有連接${f}和${across}的 4 條`], [`${f}和${across}互相垂直`, false, `${f}和${across}是相對的面，互相平行`], [`${f}和${across}互相平行`, true, `相對的兩個面之間，距離處處一樣`]]);
-    return only({...claim(rng.pick(KIDS), `在長方體中，${text}。`, right, [`${why}。`], missed(text)), accepts: '畫圖、用盒子比畫或寫字說明都可以。'});
+    const [text, right, why] = rng.pick([[`有 4 個面和${f}互相垂直`, true, `和${f}相鄰的 4 個面都和它垂直`], [`只有 2 個面和${f}互相垂直`, false, `和${f}相鄰的面有 4 個，都和它垂直`], [`只有 1 個面和${f}互相平行`, true, `只有相對的${across}和它平行`], [`有 2 個面和${f}互相平行`, false, `只有相對的${across}和它平行，${f}不算自己`], [`${f}和${across}互相垂直`, false, `${f}和${across}是相對的面，互相平行`], [`${f}和${across}互相平行`, true, `相對的兩個面之間，距離處處一樣`]]);
+    return only({...claim(rng.pick(KIDS), `在長方體中，${text}。`, right, [`${why}。`], '把相鄰的面和相對的面弄混。'), accepts: '畫圖、用盒子比畫或寫字說明都可以。'});
   }),
 ];
