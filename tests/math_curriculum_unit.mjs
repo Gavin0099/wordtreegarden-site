@@ -82,9 +82,9 @@ const written = {
 const lines = {
   // N-3-11: a whole-number line starts at 0.
   'c-line': f => f.labels[0].at !== 0 || f.labels[0].text !== '0' ? '數線不從 0 開始' : f.labels.some(l => !/^\d+$/.test(l.text)) && '不是整數',
-  // N-4-8: marks are tenths, or fractions with a denominator of 5 or less.
+  // N-4-8: marks are tenths (the note equates them with a denominator of 10), or fractions with a denominator of 5 or less.
   'd-dec2': f => f.ticks / (f.labels.at(-1).text - f.labels[0].text) !== 10 && '不是一位小數的刻度',
-  'd-frac': f => f.ticks / (f.labels.at(-1).text - f.labels[0].text) > 5 && '分母大於 5'
+  'd-frac': f => { const parts = f.ticks / (f.labels.at(-1).text - f.labels[0].text); return parts > 5 && parts !== 10 && '分母大於 5'; }
 };
 const broken = (id, topic, draw) => [
   ...draw.items.map(x => [draw.context ?? '', x.prompt, ...(x.response.options ?? []), ...x.solution].join(' ')).flatMap(text => [LIMITS[topic]?.(text, id), written[{a: 1, b: 2, c: 3, d: 4}[id[0]]]?.(text, id)]),

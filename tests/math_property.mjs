@@ -23,9 +23,6 @@ if (!only) for (const name of ['1', '2', 'measure', 'shape', ...MATH_TOPICS.filt
 }
 const MEASURE = ['a-len', 'a-len2', 'a-clock', 'a-calendar', 'b-cm', 'b-metre', 'b-time', 'b-date', 'b-area', 'b-capacity', 'b-weight'];
 const SHAPE = ['a-shape', 'a-figure', 'a-sort', 'b-shape', 'b-solid', 'b-share', 'b-fraction'];
-// These kinds were rewritten after release and have a solver written from their new wording.
-const REVISED = ['a-calendar-r1', 'a-calendar-r2', 'b-date-a1', 'b-date-a2', 'b-date-r2', 'c-time-a3', 'd-tri-r4', 'd-dec2-d2'];
-if (!only) SOLVERS.revised = (await import('./math_oracle/revised.mjs')).solve;
 const solverFor = topic => /^[cd]-/.test(topic) ? topic : MEASURE.includes(topic) ? 'measure' : SHAPE.includes(topic) ? 'shape' : topic[0] === 'a' ? '1' : '2';
 
 // Numbers in the visible text and answers that go past what children have learned by then.
@@ -96,13 +93,12 @@ for (const topic of topics) {
         if (/\[(?!(\d+ )?\d+\/\d+\])/.test([...text, ...x.solution, x.accepts, x.mistake].join())) fail(t.id, 'broken fraction markup');
         if (/他|她|康軒|南一|翰林|課本|習作/.test(text.join().replaceAll('其他', ''))) fail(t.id, 'word not allowed');
       }
-      const solve = only ? null : SOLVERS[REVISED.includes(t.id) ? 'revised' : solverFor(topic.id)];
-      if (solve) {
+      if (!only && SOLVERS[solverFor(topic.id)]) {
         const block = structuredClone({context: data.context, figure: data.figure, items: data.items.map(({prompt, figure, response}) => ({prompt, ...(figure ? {figure} : {}), response}))});
-        let found; try { found = solve(block); } catch (error) { found = null; fail(t.id, `solver error ${error.message}`); }
+        let found; try { found = SOLVERS[solverFor(topic.id)](block); } catch (error) { found = null; fail(t.id, `solver error ${error.message}`); }
         // A question about a picture or table must need it: without the picture the solver may not find the answer.
         if (t.kind === 'data' && i < 60) {
-          let blind; try { blind = solve({...block, figure: null, items: block.items.map(({figure, ...x}) => x)}); } catch { blind = null; }
+          let blind; try { blind = SOLVERS[solverFor(topic.id)]({...block, figure: null, items: block.items.map(({figure, ...x}) => x)}); } catch { blind = null; }
           data.items.forEach((x, k) => { if (same(blind?.[k], x.answer)) blindHits.set(`${t.id}#${k + 1}`, (blindHits.get(`${t.id}#${k + 1}`) || 0) + 1); });
         }
         data.items.forEach((x, k) => {

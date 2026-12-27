@@ -8,4 +8,4 @@
 
 - Update this file when task state changes.
 
-- R7 課綱修正：18 種公開題型改寫，Draft PR 待 owner 決定，未部署。 <!-- memory_record_projection:active-task-summary:06a1d9dd7b244526421c999f2275493a0964f4d5a4d05e6c54cddc5923693f91 -->
+- PR 178 merges main with PR 176; the reviewed PR 178 wording stays; owner approved merging once CI passes, no deploy <!-- memory_record_projection:active-task-summary:3837f3e6d965c57f44dfb0ccda4ca44d75dccd6f20a3c6a77d89f3b6590dc49b -->

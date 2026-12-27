@@ -186,7 +186,7 @@ const cLine = (() => {
             `0 到 ${end} 平分成 ${ticks} 格，每格表示 ${step}。`,
             `從 0 往右數 ${at} 格，甲是 ${value}。`
           ],
-          mistake: '沒有數一共平分成幾格，就把一格當成 1、10 或 100。',
+          mistake: '沒有先算一格表示多少，就把一格當成 1。',
           work: 'small'
         })
       );
@@ -368,10 +368,11 @@ const cLine = (() => {
 
     revised(2, 'c-line-d2', '從數線選出符合兩個條件的位置', rng => {
       const {start, step} = lineValues(rng);
-      const positions = rng.shuffle([1, 3, 5]);
-      const names = ['甲', '乙', '丙'];
-      const lower = start + step / 2;
-      const upper = start + 4 * step;
+      // One mark is below the limits and one is above them, so each condition rules something out.
+      const positions = rng.shuffle([1, 3, 4, 5]);
+      const names = ['甲', '乙', '丙', '丁'];
+      const lower = start + 2 * step;
+      const upper = start + 4 * step + step / 2;
       const indexes = positions.flatMap((at, i) =>
         start + at * step > lower && start + at * step < upper ? [i] : []
       );
@@ -387,7 +388,7 @@ const cLine = (() => {
               ...positions.map((at, i) => `${names[i]}表示 ${start + at * step}。`),
               `${selected.join('、')}表示的數同時符合兩個條件。`
             ],
-            mistake: '只看比下限大，忘了也要比上限小。',
+            mistake: `只看比 ${lower} 大，忘了也要比 ${upper} 小。`,
             work: 'small'
           }
         )
@@ -549,7 +550,7 @@ const cAdd4 = (() => {
           work: 'small'
         }
       ));
-    }),
+    }, ['N-3-2', 'N-3-8']),
 
     q('c-add4-b4', '用整百估算減法', rng => {
       const [a, b] = estimateNumbers(rng).sort((x, y) => y - x);
@@ -567,7 +568,7 @@ const cAdd4 = (() => {
           work: 'small'
         }
       ));
-    }),
+    }, ['N-3-2', 'N-3-8']),
 
     q('c-add4-a1', '用兩步計算活動後的剩餘數量', rng => {
       const {a, b} = add4(rng);
