@@ -1,0 +1,110 @@
+# 紙本批改與再測：離線原型規格
+
+EDU-NEXT-10H-R7，Issue #15、#152。**這是離線原型，不在正式站，不存檔、不連網。** 只用合成的家庭與孩子。程式在 `prototypes/math-loop/`，建站程式不會收進去。
+
+一份考卷 → 家長逐題批改 → 列出要複習的能力 → 用同單元的新題出再測卷 → 再批改 → 更新狀態。
+
+## 試點單元
+
+三年級「兩步驟的計算」（主題 `c-twostep`，課綱 N-3-7）。只開放單元裡只有這個主題的版本：南一三下第 4 單元、翰林三下第 5 單元。康軒三下第 7 單元同時含「乘除互逆」，還沒有建立對應，所以拒絕。
+
+領綱 N-3-7：「解題：兩步驟應用問題（加減與除、連乘）。連乘、加與除、減與除之應用解題。不含併式。」備註：「乘除混合、連除在四年級（N-4-3）。」
+
+| 能力 | 題型 | 先要會 |
+| --- | --- | --- |
+| `chain` 連乘兩步 | b1、a1 | — |
+| `share` 先合起來或扣掉，再平均分 | b2、b3、a2、a3、r1 | — |
+| `table` 從表格選出需要的數，再分兩步算 | d1、d2 | `share` |
+| `back` 從分配結果倒推原來的數量 | r2 | `share` |
+
+`r3`（比較兩個除法）仍會出現在考卷，但它只有兩個一步驟除法，不屬於 N-3-7，所以不用來判斷能力。
+
+單元外的先備：四位數以內的加減 `c-add4`（N-3-2）、乘以一位數 `c-mul1`（N-3-3）、除以一位數 `c-div2`（N-3-5）。三個版本都在這個單元之前教過，測試會檢查順序。
+
+## 批改
+
+每題只有四種記號：`right` 對、`wrong` 錯、`partial` 部分對或說明待確認、`unmarked` 還沒批改。只有 `right` 和 `wrong` 是證據；`partial` 與 `unmarked` 不算對也不算錯。
+
+## 能力狀態
+
+依考卷建立的先後，只看每份考卷**第一次出現**的題目。同一題重印或重做不算新證據。
+
+| 狀態 | 條件 |
+| --- | --- |
+| `unassessed` 尚未評估 | 沒有對或錯的證據 |
+| `review` 待複習 | 答錯過，而且最後一份有答錯的考卷之後，新題答對還不到 2 題 |
+| `retested` 再測答對 | 答錯過，最後一份有答錯的考卷之後，新題答對至少 2 題 |
+| `seen` 目前都答對 | 有答對，沒有答錯 |
+
+沒有「精熟」狀態：這個原型沒有隔日證據。改批改會重新計算，狀態可以退回。狀態只說「哪一種題要再練」，不推測粗心或原因。
+
+## 再測卷
+
+用現有的 `generateMathExam`，不改引擎、題數、配分和難度比例。固定 10 題，依序試原本的難度、混合、進階、挑戰，換種子找到符合條件的一份：
+
+- 每個要練的能力至少有 1 題。
+- 每一題都沒有在這個孩子之前的考卷出現過（比對題目、圖、表與選項，不比編號或種子）。
+- 所有題型與版本都在對應表裡。
+
+找不到就回報 `NOT_ENOUGH`，不放寬條件。
+
+## 介面
+
+`skills.mjs`
+
+```js
+export const PILOT      // {topic:'c-twostep', grade:3, code:'N-3-7', source:'https://…', units:{'nan-yi':'2-4','han-lin':'2-5'}, before:['c-add4','c-mul1','c-div2']}
+export const SKILLS     // 凍結陣列 [{id, name, needs:[skillId], why}]，順序為 chain, share, table, back
+export const TEMPLATE_SKILLS // 凍結物件 {templateId: {version, skill: skillId|null, why}}，11 種都要有；r3 的 skill 是 null
+export function skillOf(templateId, version) // 回傳 skillId 或 null；不在表中或版本不同丟 LoopError('UNMAPPED')
+export function checkSkills(skills, map) // 回傳問題字串陣列：重複編號、needs 指向不存在的能力、循環、對應到不存在的能力、沒有題型的能力、缺 why
+export class LoopError extends Error // .code
+```
+
+`loop.mjs`
+
+```js
+export function createDesk({now = () => Date.now()} = {})
+```
+
+回傳的 desk 只在記憶體裡。錯誤一律丟 `LoopError`，`code` 如下。
+
+| 方法 | 行為 |
+| --- | --- |
+| `signIn({account, children:[{id,name}], expiresAt})` | 開始合成登入，清掉目前選的孩子。`expiresAt` 是毫秒。不同帳號的資料互相看不到；同帳號再登入看得到原資料 |
+| `signOut()` | 之後所有操作都是 `NO_SCOPE` |
+| `selectChild(id)` | 回傳 `scope`（不透明物件）。不屬於這個帳號丟 `NO_CHILD`。每次切換、登入、登出都讓舊 scope 失效 |
+| `start(scope, {publisher, level='mixed', seed})` | 出第一份 10 題，存成收據，回傳收據。版本不在 `PILOT.units` 丟 `UNSUPPORTED`。同一孩子同一份考卷（同設定同種子）再叫一次，回傳原收據，不新增 |
+| `papers(scope)` | 這個孩子的收據，依建立順序 |
+| `exam(scope, receiptId)` | 用設定和種子重新產生考卷，和收據的學生卷內容、題型版本逐一比對；不同丟 `STALE_VERSION`。回傳引擎的考卷物件 |
+| `grade(scope, receiptId, marks, revision)` | `marks` 是 `{題號:記號}`，題號 1～10，可以只給一部分，沒給的維持原樣。`revision` 要等於收據目前的 revision，否則：內容和目前相同就當成重送、直接回傳現況；內容不同丟 `CONFLICT`。題號或記號不合法、空物件丟 `BAD_MARK`，而且什麼都不改。成功後 revision 加 1，並在 `history` 留下修改前的整份記號。內容沒有改變時 revision 不變 |
+| `status(scope)` | `[{id, name, state, right, wrong, since, reasons}]`，依 SKILLS 順序。right／wrong 是證據題數，`since` 是最後一份有答錯的考卷之後新題答對的題數（沒有答錯過為 0），`reasons` 是 `[{receiptId, number, mark}]` |
+| `retest(scope, {skills, seed})` | `skills` 省略時用所有 `review` 的能力。沒有要複習的能力丟 `NOTHING_TO_REVIEW`；不認得的能力丟 `UNMAPPED`。沿用最近一份考卷的版本。找到就存成收據回傳，收據的 `targets` 是要練的能力；找不到丟 `NOT_ENOUGH`。`seed` 是 8 位十六進位的起點，同樣輸入得到同樣結果 |
+
+所有帶 scope 的方法先檢查：沒登入或 `now() >= expiresAt` 丟 `NO_SCOPE`；scope 不是最新的那一個丟 `STALE_SCOPE`。
+
+收據（凍結的複本，改它不影響內部資料）：
+
+```js
+{id, examId, config, seed, engineVersion, targets:[skillId], revision, marks:{1:'unmarked',…}, history:[marks],
+ items:[{number, templateId, templateVersion, skill}], student}   // student = JSON.stringify(studentView(exam))，不含答案
+```
+
+`examId` 只是短雜湊，不能當身分或防竄改證明；比對用完整的 `student` 內容。
+
+其他錯誤：種子格式不對丟 `BAD_SEED`，找不到考卷丟 `NO_PAPER`，合成帳號格式不對丟 `BAD_ACCOUNT`，出題引擎的其他錯誤丟 `ENGINE_ERROR`。畫面對這些顯示「操作沒有完成」。
+
+## 執行與檢查
+```text
+python -m http.server 8080 --bind 127.0.0.1      # 開 http://127.0.0.1:8080/prototypes/math-loop/index.html
+node --test tests/math_loop_unit.mjs
+python -X utf8 tests/math_loop_e2e.py chrome|webkit
+```
+
+在 Windows 上，內建伺服器可能把 `.mjs` 送成錯的類型，畫面就沒有反應；測試程式已自己指定類型。
+
+## 還沒做，也不能假設已經可以做
+- 正式儲存、跨裝置同步、家庭與孩子身分。資料要存什麼、存多久、怎麼刪，要 owner 先決定。
+- 前置能力的順序由 AI 依題型結構訂出，沒有教師確認，也沒有孩子實測。
+- 「再測答對」只代表兩題新題答對，不是精熟。這個門檻同樣沒有實測依據。
+- 登入過期時，還沒儲存的批改不會保留，畫面會說明。

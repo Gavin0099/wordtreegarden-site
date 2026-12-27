@@ -1,0 +1,264 @@
+import {generateMathExam, studentView} from '../../edu-hub/site/math-engine.js';
+import {PILOT, SKILLS, LoopError, skillOf} from './skills.mjs';
+
+const MARKS = new Set(['right', 'wrong', 'partial', 'unmarked']);
+const LEVELS = ['easy', 'mixed', 'medium', 'hard'];
+const SKILL_IDS = new Set(SKILLS.map(skill => skill.id));
+
+function freeze(value) {
+  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+    Object.values(value).forEach(freeze);
+    Object.freeze(value);
+  }
+  return value;
+}
+
+const copy = value => freeze(structuredClone(value));
+
+function makeExam(config, seed) {
+  try {
+    return generateMathExam(config, seed);
+  } catch (error) {
+    if (error instanceof LoopError) throw error;
+    throw new LoopError(error?.code || 'ENGINE_ERROR');
+  }
+}
+
+function itemData(exam) {
+  return exam.blocks.flatMap(block => block.items.map(item => ({
+    number: item.number,
+    templateId: block.templateId,
+    templateVersion: block.templateVersion,
+    skill: skillOf(block.templateId, block.templateVersion),
+    key: JSON.stringify([
+      block.context ?? null, block.figure ?? null,
+      item.prompt, item.figure ?? null, item.response
+    ])
+  })));
+}
+
+function checkSeed(seed) {
+  if (typeof seed !== 'string' || !/^[0-9a-f]{8}$/.test(seed)) {
+    throw new LoopError('BAD_SEED');
+  }
+}
+
+export function createDesk({now = () => Date.now()} = {}) {
+  const accounts = new Map();
+  let session = null;
+  let currentScope = null;
+  let selected = null;
+  let nextId = 1;
+
+  function scoped(scope) {
+    if (!session || now() >= session.expiresAt) throw new LoopError('NO_SCOPE');
+    if (!currentScope || scope !== currentScope) throw new LoopError('STALE_SCOPE');
+    return selected;
+  }
+
+  function findPaper(child, id) {
+    const paper = child.papers.find(paper => paper.id === id);
+    if (!paper) throw new LoopError('NO_PAPER');
+    return paper;
+  }
+
+  function snapshot(paper) {
+    const {keys, ...receipt} = paper;
+    return copy(receipt);
+  }
+
+  function save(child, exam, targets) {
+    const items = itemData(exam);
+    const paper = {
+      id: `p${nextId++}`,
+      examId: exam.examId,
+      config: structuredClone(exam.config),
+      seed: exam.seed,
+      engineVersion: exam.engineVersion,
+      targets: [...targets],
+      revision: 0,
+      marks: Object.fromEntries(items.map(item => [item.number, 'unmarked'])),
+      history: [],
+      items: items.map(({key, ...item}) => item),
+      student: JSON.stringify(studentView(exam)),
+      keys: items.map(item => item.key)
+    };
+    child.papers.push(paper);
+    return snapshot(paper);
+  }
+
+  function states(child) {
+    const evidence = new Map(SKILLS.map(skill => [skill.id, []]));
+    const seen = new Set();
+
+    child.papers.forEach((paper, paperIndex) => {
+      paper.items.forEach((item, index) => {
+        const key = paper.keys[index];
+        if (seen.has(key)) return;
+        seen.add(key);
+        const mark = paper.marks[item.number];
+        if (item.skill && (mark === 'right' || mark === 'wrong')) {
+          evidence.get(item.skill).push({
+            receiptId: paper.id, number: item.number, mark, paperIndex
+          });
+        }
+      });
+    });
+
+    return SKILLS.map(skill => {
+      const entries = evidence.get(skill.id);
+      const right = entries.filter(entry => entry.mark === 'right').length;
+      const wrong = entries.filter(entry => entry.mark === 'wrong').length;
+      const lastWrong = entries.reduce(
+        (last, entry) => entry.mark === 'wrong' ? Math.max(last, entry.paperIndex) : last,
+        -1
+      );
+      const since = lastWrong < 0 ? 0 : entries.filter(
+        entry => entry.mark === 'right' && entry.paperIndex > lastWrong
+      ).length;
+      const state = wrong ? (since >= 2 ? 'retested' : 'review')
+        : right ? 'seen' : 'unassessed';
+      return {
+        id: skill.id, name: skill.name, state, right, wrong, since,
+        reasons: entries.map(({receiptId, number, mark}) => ({receiptId, number, mark}))
+      };
+    });
+  }
+
+  return {
+    signIn({account, children, expiresAt}) {
+      if (typeof account !== 'string' || !account ||
+          !Array.isArray(children) || !Number.isFinite(expiresAt) ||
+          children.some(child => !child || typeof child.id !== 'string' ||
+            !child.id || typeof child.name !== 'string') ||
+          new Set(children.map(child => child.id)).size !== children.length) {
+        throw new LoopError('BAD_ACCOUNT');
+      }
+      if (!accounts.has(account)) accounts.set(account, new Map());
+      const family = accounts.get(account);
+      for (const child of children) {
+        if (!family.has(child.id)) family.set(child.id, {papers: []});
+      }
+      session = {family, childIds: new Set(children.map(child => child.id)), expiresAt};
+      currentScope = null;
+      selected = null;
+    },
+
+    signOut() {
+      session = null;
+      currentScope = null;
+      selected = null;
+    },
+
+    selectChild(id) {
+      if (!session || now() >= session.expiresAt) throw new LoopError('NO_SCOPE');
+      if (!session.childIds.has(id)) throw new LoopError('NO_CHILD');
+      selected = session.family.get(id);
+      currentScope = Object.freeze({});
+      return currentScope;
+    },
+
+    start(scope, {publisher, level = 'mixed', seed}) {
+      const child = scoped(scope);
+      if (!Object.hasOwn(PILOT.units, publisher)) throw new LoopError('UNSUPPORTED');
+      checkSeed(seed);
+      const config = {
+        publisher, grade: PILOT.grade, level, count: 10,
+        units: [PILOT.units[publisher]]
+      };
+      const existing = child.papers.find(paper =>
+        paper.seed === seed && JSON.stringify(paper.config) === JSON.stringify(config)
+      );
+      if (existing) return snapshot(existing);
+      return save(child, makeExam(config, seed), []);
+    },
+
+    papers(scope) {
+      return copy(scoped(scope).papers.map(snapshot));
+    },
+
+    exam(scope, receiptId) {
+      const paper = findPaper(scoped(scope), receiptId);
+      let exam;
+      try {
+        exam = makeExam(paper.config, paper.seed);
+        const items = itemData(exam).map(({key, ...item}) => item);
+        if (exam.engineVersion !== paper.engineVersion ||
+            JSON.stringify(studentView(exam)) !== paper.student ||
+            JSON.stringify(items) !== JSON.stringify(paper.items)) {
+          throw new LoopError('STALE_VERSION');
+        }
+      } catch {
+        throw new LoopError('STALE_VERSION');
+      }
+      return exam;
+    },
+
+    grade(scope, receiptId, marks, revision) {
+      const paper = findPaper(scoped(scope), receiptId);
+      if (!marks || typeof marks !== 'object' || Array.isArray(marks)) {
+        throw new LoopError('BAD_MARK');
+      }
+      const entries = Object.entries(marks);
+      if (!entries.length || entries.some(([number, mark]) =>
+        !/^(?:[1-9]|10)$/.test(number) || !MARKS.has(mark)
+      )) throw new LoopError('BAD_MARK');
+
+      const changed = entries.some(([number, mark]) => paper.marks[number] !== mark);
+      if (revision !== paper.revision) {
+        if (!changed) return snapshot(paper);
+        throw new LoopError('CONFLICT');
+      }
+      if (changed) {
+        paper.history.push({...paper.marks});
+        Object.assign(paper.marks, marks);
+        paper.revision++;
+      }
+      return snapshot(paper);
+    },
+
+    status(scope) {
+      return copy(states(scoped(scope)));
+    },
+
+    retest(scope, {skills, seed}) {
+      const child = scoped(scope);
+      checkSeed(seed);
+      if (skills !== undefined &&
+          (!Array.isArray(skills) || skills.some(id => !SKILL_IDS.has(id)))) {
+        throw new LoopError('UNMAPPED');
+      }
+      const targets = skills === undefined
+        ? states(child).filter(skill => skill.state === 'review').map(skill => skill.id)
+        : [...new Set(skills)];
+      if (!targets.length) throw new LoopError('NOTHING_TO_REVIEW');
+
+      const latest = child.papers.at(-1);
+      if (!latest) throw new LoopError('NOT_ENOUGH');
+      const levels = [...new Set([latest.config.level, 'mixed', 'medium', 'hard'])];
+      const previous = new Set(child.papers.flatMap(paper => paper.keys));
+      const start = parseInt(seed, 16);
+
+      for (let levelIndex = 0; levelIndex < levels.length; levelIndex++) {
+        for (let attempt = 0; attempt < 300; attempt++) {
+          const candidateSeed = ((start + levelIndex * 300 + attempt) >>> 0)
+            .toString(16).padStart(8, '0');
+          const config = {...latest.config, level: levels[levelIndex]};
+          let exam;
+          try {
+            exam = makeExam(config, candidateSeed);
+          } catch (error) {
+            if (error.code === 'NOT_ENOUGH') continue;
+            throw error;
+          }
+          const items = itemData(exam);
+          const keys = items.map(item => item.key);
+          if (keys.some(key => previous.has(key)) || new Set(keys).size !== keys.length) continue;
+          if (!targets.every(target => items.some(item => item.skill === target))) continue;
+          return save(child, exam, targets);
+        }
+      }
+      throw new LoopError('NOT_ENOUGH');
+    }
+  };
+}
