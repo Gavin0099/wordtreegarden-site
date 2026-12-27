@@ -8,4 +8,4 @@
 
 - Update this file when task state changes.
 
-- EDU-NEXT-10H-R5 修正六種候選及答案卷反例，完成獨立差異複驗。逐題評分與真人驗收仍待完成。 <!-- memory_record_projection:active-task-summary:915c1b57a90b7249cf95d8529b0e4f674270ecc9efedc7187f3caeaf985cbc40 -->
+- EDU-NEXT-10H-R6：高年級數學 46/46 碼達 Q1–Q7（AI 審查），Q8 真人待驗；PR 174 維持 Draft。 <!-- memory_record_projection:active-task-summary:221884de765feb2d2be24da3ad5aef843ac70e668926ca5b506ca2ce350aa555 -->

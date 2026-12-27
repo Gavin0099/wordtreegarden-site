@@ -597,3 +597,14 @@
 - Validation boundary: N-5-2 到 R-6-4 相關題型仍按逐題門檻裁定。24,000 組獨立求解與 181 項 Node 檢查通過，Chromium 和 WebKit 三輪驗證通過，種子 0000005d 重現舊測試失敗並通過修正版本。
 - Next action: 以最終提交重驗離線包和 Draft PR CI，保留候選狀態。
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:221884de765feb2d2be24da3ad5aef843ac70e668926ca5b506ca2ce350aa555 -->
+### Canonical memory checkpoint — cli-20261227-113723
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `221884de765feb2d2be24da3ad5aef843ac70e668926ca5b506ca2ce350aa555`
+- Commit binding: `80e8b85c14fd912e6362fd923346a5fdeac9478b` (bound)
+- Record: EDU-NEXT-10H-R6 五、六年級候選教材品質收斂審查完成：逐題對照數學領綱原文，撤下 7 種、改 19 種、R5 草稿 24 種全部改寫、新寫 11 種；46/46 碼各至少 3 種通過 Q1–Q7。更正 R4 的 26/46 完整說法。國語內容未改，只補言行一致的第二個辭典來源。
+- Validation boundary: Node 166 項與國語 12 項通過；149 種各 1,000 組獨立求解一致；54 種改寫題的盲答、第二審 L01–L12 通過；149 種 A4 三輪 Chromium、WebKit 通過；hub/legacy 建置檢查通過。NOT CLAIMED：Q8 真人、真機、實體列印。
+- Next action: 推送 PR 174（維持 Draft）等 CI；老師先看優先 30 種。未核准前不合併、不部署。
+- PLAN reconciliation: `updated`

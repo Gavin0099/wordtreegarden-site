@@ -99,3 +99,11 @@
 - fix: 改 2 則句子、7 則稱謂讀音；題庫驗證拒絕這兩種情況；60 則都補第二次全文審查
 - fix_commit: c5eaf96
 - test_evidence: tests/idiom_content.mjs 含反例、idiom_e2e.py 通過。NOT CLAIMED：老師已審
+
+### 題型標了課綱代碼，內容卻超出或沒考到條文
+
+- status: CANDIDATE / UNREVIEWED
+- root_cause: R4、R5 只核對課綱代碼與短標題，沒有拿題目對照領綱的條目說明和備註；R5 把國教院課程手冊勘誤頁當成課綱來源，審查者也拿不到原文，所以「通過」不含這一項
+- fix: 對照 law.moe.gov.tw GL001788 原文，撤下 7 種、改 19 種、R5 草稿 24 種全改寫、新寫 11 種；備註裡可計算的限制寫成測試
+- fix_commit: 80e8b85
+- test_evidence: tests/math_g56_candidates.mjs 166 項（含引擎）通過；149 種 × 1,000 組獨立求解一致；A4 Chromium、WebKit 通過。NOT CLAIMED：老師已審、孩子做過、可以公開
