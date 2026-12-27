@@ -1,0 +1,160 @@
+#lesson-words-save,
+#lesson-words-library {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  margin-block: 12px;
+  padding: 12px;
+  border: 1px solid var(--wtg-line, #dce8e1);
+  border-radius: var(--wtg-radius, 12px);
+  background: var(--wtg-surface, #fff);
+  overflow-wrap: anywhere;
+  /* WebKit counts a select's longest option as page width. */
+  overflow-x: clip;
+}
+
+#lesson-words-save *,
+#lesson-words-library * {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+#lesson-words-save [hidden],
+#lesson-words-library [hidden],
+#lesson-words-save[hidden],
+#lesson-words-library[hidden] {
+  display: none !important;
+}
+
+#lesson-words-save form,
+#lesson-words-library form {
+  margin-block: 8px;
+}
+
+#lesson-words-save label,
+#lesson-words-library label {
+  display: block;
+  margin: 8px 0;
+  font-weight: 700;
+}
+
+#lesson-words-save label > span,
+#lesson-words-library label > span {
+  overflow-wrap: anywhere;
+}
+
+#lesson-words-save input:not([type="checkbox"]),
+#lesson-words-save select,
+#lesson-words-library input:not([type="checkbox"]),
+#lesson-words-library select {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 8px;
+  border: 1px solid var(--wtg-line, #b8c9bf);
+  border-radius: var(--wtg-control-radius, 8px);
+  font: inherit;
+}
+
+#lesson-words-save button,
+#lesson-words-library button {
+  min-height: 44px;
+  max-width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--wtg-line, #b8c9bf);
+  border-radius: var(--wtg-control-radius, 8px);
+  background: var(--wtg-surface, #fff);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  white-space: normal;
+}
+
+#lesson-words-save button:disabled,
+#lesson-words-library button:disabled {
+  cursor: default;
+  opacity: .6;
+}
+
+#lesson-words-library > summary {
+  min-height: 44px;
+  padding-block: 10px;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+#lesson-words-save .lw-actions,
+#lesson-words-library .lw-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 8px;
+}
+
+#lesson-words-save ul,
+#lesson-words-library ul {
+  margin-block: 8px;
+  padding-inline-start: 24px;
+}
+
+#lesson-words-save li,
+#lesson-words-library li {
+  padding-block: 6px;
+  overflow-wrap: anywhere;
+}
+
+#lesson-words-save li + li,
+#lesson-words-library li + li {
+  border-top: 1px solid var(--wtg-line, #dce8e1);
+}
+
+#lesson-words-save .lw-check,
+#lesson-words-library .lw-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: 0;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+#lesson-words-save input[type="checkbox"],
+#lesson-words-library input[type="checkbox"] {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+}
+
+#lesson-words-library fieldset {
+  min-width: 0;
+  margin: 8px 0;
+  border: 1px solid var(--wtg-line, #dce8e1);
+  border-radius: var(--wtg-control-radius, 8px);
+}
+
+#lesson-words-library fieldset > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+}
+
+#lesson-words-save [role="status"],
+#lesson-words-library [role="status"] {
+  overflow-wrap: anywhere;
+}
+
+#lesson-words-save [role="status"]:empty,
+#lesson-words-library [role="status"]:empty {
+  display: none;
+}
+
+@media print {
+  #lesson-words-save,
+  #lesson-words-library {
+    display: none !important;
+  }
+}
