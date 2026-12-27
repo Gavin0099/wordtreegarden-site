@@ -2,6 +2,8 @@
 import {template, only, pictured, group, numberItem, wordItem, numbersItem, verticalItem, choiceItem, orderItem, fracItem, decimalItem, dec, F, until, range, steps, twoSteps, KIDS} from './math-kit.js';
 
 const q = (id, evidence, build, codes = null) => template(id, id.slice(0, id.lastIndexOf('-')), {b: 'basic', a: 'applied', d: 'data', r: 'reason'}[id.split('-').at(-1)[0]], evidence, build, codes);
+// A kind whose questions changed after release gets the next version.
+const revised = (version, ...rest) => ({...q(...rest), version});
 const claim = (who, text, right, solution, mistake, accepts = '寫字、寫算式或畫圖說明都可以。') => choiceItem(`${who}說：「${text}」說得對嗎？圈起來，再寫出理由。`, ['對', '不對'], [right ? 0 : 1], {explain: true, solution, mistake, accepts, work: 'small'});
 const table = (head, rows) => ({type: 'table', head, rows});
 
@@ -77,8 +79,10 @@ const cFrac = (() => {
       return pictured(fig, choiceItem(`三人各讀一本一樣的書。已讀完超過 ${F(threshold, d)} 的人中，誰還沒讀完的部分比較多？`, options, [options.indexOf(kids[1])],
         {solution: [`超過 ${F(threshold, d)} 的是${kids[1]}和${kids[2]}。`, `兩人分別還沒讀完 ${F(d - ns[1], d)} 和 ${F(d - ns[2], d)}，所以是${kids[1]}。`], mistake: `選了已讀最多的${kids[2]}。`, work: 'small'}));
     }),
-    q('c-frac-r1', '檢查分數分子與分母的意思', rng => {
-      const d = rng.int(3, 12), n = rng.int(1, d - 1), right = rng.pick([true, false]);
+    revised(2, 'c-frac-r1', '檢查分數分子與分母的意思', rng => {
+      const right = rng.pick([true, false]);
+      // Fractions stay at 2 or less, also in the wrong claim.
+      const [d, n] = until(() => [rng.int(3, 12), rng.int(1, 11)], ([d, n]) => n < d && (right || d <= 2 * n));
       return only(claim(rng.pick(KIDS),
         `把一張紙平分成 ${d} 份，取其中 ${n} 份，就是這張紙的 ${right ? F(n, d) : F(d, n)}。`,
         right, [`平分成 ${d} 份，分母是 ${d}；取 ${n} 份，分子是 ${n}。`, `應該寫成 ${F(n, d)}。`],

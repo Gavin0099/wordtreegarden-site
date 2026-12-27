@@ -2,6 +2,8 @@
 import {template, only, pictured, numberItem, wordItem, verticalItem, choiceItem, orderItem, divItem, drawItem, until, sum, range, countCarries, countBorrows, steps, twoSteps, KIDS} from './math-kit.js';
 
 const q = (id, evidence, build, codes = null) => template(id, id.slice(0, id.lastIndexOf('-')), {b: 'basic', a: 'applied', d: 'data', r: 'reason'}[id.split('-').at(-1)[0]], evidence, build, codes);
+// A kind whose questions changed after release gets the next version.
+const revised = (version, ...rest) => ({...q(...rest), version});
 const claim = (who, text, right, solution, mistake, accepts = '寫字、寫算式或畫圖說明都可以。') => choiceItem(`${who}說：「${text}」說得對嗎？圈起來，再寫出理由。`, ['對', '不對'], [right ? 0 : 1], {explain: true, solution, mistake, accepts, work: 'small'});
 const table = (head, rows) => ({type: 'table', head, rows});
 
@@ -170,34 +172,27 @@ const cLine = (() => {
     marks
   });
 
-  const lineValues = rng => {
-    const step = rng.pick([10, 20, 50, 100, 200, 500]);
-    const start = until(
-      () => rng.int(1, 80) * 100,
-      n => n + 6 * step <= 10000
-    );
-    return {start, step};
-  };
+  // The curriculum note for N-3-11: a number line starts at 0.
+  const lineValues = rng => ({start: 0, step: rng.pick([10, 20, 50, 100, 200, 500, 1000])});
 
   const TEMPLATES = [
-    q('c-line-b1', '報讀數線上的數', rng => {
-      const {start, step} = lineValues(rng);
-      const at = rng.pick([1, 3, 4, 5]);
-      const value = start + at * step;
+    revised(2, 'c-line-b1', '由平分的格數報讀數線上的數', rng => {
+      const ticks = rng.pick([5, 10]), step = rng.pick([10, 20, 50, 100, 200, 500, 1000]), end = ticks * step;
+      const at = rng.int(1, ticks - 1), value = at * step;
       return pictured(
-        lineFigure(start, step, [{at, text: '甲'}]),
+        {type: 'numberline', ticks, width: 64, labels: [{at: 0, text: '0'}, {at: ticks, text: String(end)}], marks: [{at, text: '甲'}]},
         numberItem('數線上，甲表示多少？', value, '', {
           solution: [
-            `${start} 到 ${start + 2 * step} 是 2 格，每格表示 ${step}。`,
-            `從 ${start} 往右數 ${at} 格，甲是 ${value}。`
+            `0 到 ${end} 平分成 ${ticks} 格，每格表示 ${step}。`,
+            `從 0 往右數 ${at} 格，甲是 ${value}。`
           ],
-          mistake: '把兩格的差當成一格表示的數。',
+          mistake: '沒有數一共平分成幾格，就把一格當成 1、10 或 100。',
           work: 'small'
         })
       );
     }),
 
-    q('c-line-b2', '在數線上標示整數', rng => {
+    revised(2, 'c-line-b2', '在數線上標示整數', rng => {
       const {start, step} = lineValues(rng);
       const at = rng.pick([1, 3, 4, 5]);
       const value = start + at * step;
@@ -260,7 +255,7 @@ const cLine = (() => {
       );
     }),
 
-    q('c-line-b5', '利用數線比較整數大小', rng => {
+    revised(2, 'c-line-b5', '利用數線比較整數大小', rng => {
       const {start, step} = lineValues(rng);
       const left = rng.pick([1, 3]);
       const right = rng.pick([4, 5]);
@@ -339,7 +334,7 @@ const cLine = (() => {
       ));
     }),
 
-    q('c-line-d1', '判讀數線並比較兩段距離', rng => {
+    revised(2, 'c-line-d1', '判讀數線並比較兩段距離', rng => {
       const {start, step} = lineValues(rng);
       const a = 1;
       const b = 3;
@@ -371,7 +366,7 @@ const cLine = (() => {
       );
     }),
 
-    q('c-line-d2', '從數線選出符合兩個條件的位置', rng => {
+    revised(2, 'c-line-d2', '從數線選出符合兩個條件的位置', rng => {
       const {start, step} = lineValues(rng);
       const positions = rng.shuffle([1, 3, 5]);
       const names = ['甲', '乙', '丙'];
@@ -399,7 +394,7 @@ const cLine = (() => {
       );
     }),
 
-    q('c-line-r1', '檢查數線刻度的常見錯誤', rng => {
+    revised(2, 'c-line-r1', '檢查數線刻度的常見錯誤', rng => {
       const {start, step} = lineValues(rng);
       const right = rng.pick([true, false]);
       const said = right ? step : 2 * step;
