@@ -1,5 +1,5 @@
 // Grade 2 numbers and calculation. See docs/math-300/CONTRACT.md for the rules each topic keeps.
-import {template, only, pictured, group, numberItem, wordItem, verticalItem, compareItem, choiceItem, orderItem, until, sum, range, countCarries, countBorrows, twoSteps, KIDS} from './math-kit.js';
+import {template, only, pictured, group, numberItem, wordItem, verticalItem, compareItem, choiceItem, orderItem, until, sum, range, countCarries, countBorrows, twoSteps, KIDS, steps} from './math-kit.js';
 
 const q = (id, evidence, build, codes) => template(id, id.slice(0, id.lastIndexOf('-')), {b: 'basic', a: 'applied', d: 'data', r: 'reason'}[id.split('-').at(-1)[0]], evidence, build, codes);
 // A kind whose questions changed after release gets the next version.
@@ -165,6 +165,22 @@ const mul10 = [
       : numberItem(`${a} × ${b} 和 10 × □ 的結果一樣。□是多少？`, k, '', {solution: [`${a} × ${b} ＝ ${a * b}`, `想：10 × □ ＝ ${a * b}，□是 ${k}。`], mistake: `以為□也是 ${b}，沒有先算出結果。`, work: 'small'})); }),
 ];
 
+// ---- 11 to 19 taken 2 or 3 times, by adding (N-2-6). Only two of the three publishers teach it, so only their units use it.
+const teenTimes = rng => ({e: rng.int(11, 19), t: rng.int(2, 3)});
+const addUp = (e, t) => `${Array(t).fill(e).join(' ＋ ')} ＝ ${e * t}`;
+const TEEN_WAYS = '連加、拆成 10 和幾來算，或畫圖都可以。';
+const teen = [
+  q('b-teen-b1', '用連加算出十幾的 2 倍或 3 倍', rng => { const {e, t} = teenTimes(rng); return only(numberItem(`${e} × ${t} ＝（　　）`, e * t, '', {solution: [`${e} × ${t} 是 ${t} 個 ${e}。`, addUp(e, t)], mistake: `把兩個數相加，寫成 ${e + t}。`, work: 'large', accepts: TEEN_WAYS})); }),
+  q('b-teen-b2', '把十幾拆成 10 和幾，再合起來', rng => { const {e, t} = teenTimes(rng), one = e - 10; return only(numberItem(`${e} 可以分成 10 和 ${one}。\n10 × ${t} ＝ ${10 * t}，${one} × ${t} ＝ ${one * t}\n${e} × ${t} 是多少？`, e * t, '', {solution: [`把兩部分合起來：${10 * t} ＋ ${one * t} ＝ ${e * t}`], mistake: `只寫 ${10 * t}，忘了加上 ${one * t}。`, work: 'small', accepts: TEEN_WAYS})); }),
+  q('b-teen-b3', '由 2 倍再加一個，算出 3 倍', rng => { const e = rng.int(11, 19); return only(numberItem(`${e} × 2 ＝ ${2 * e}，${e} × 3 是多少？`, 3 * e, '', {solution: [`3 個 ${e} 比 2 個 ${e} 多 1 個 ${e}。`, `${2 * e} ＋ ${e} ＝ ${3 * e}`], mistake: `以為只多 1，寫成 ${2 * e + 1}。`, work: 'small', accepts: TEEN_WAYS})); }),
+  q('b-teen-a1', '每份十幾個，算出 2 份或 3 份的總數', rng => { const {e, t} = teenTimes(rng), [pack, thing, unit] = rng.pick([['盒', '蠟筆', '支'], ['袋', '橘子', '顆'], ['排', '樹苗', '棵'], ['包', '貼紙', '張']]); return only(wordItem(`一${pack}有 ${e} ${unit}${thing}，${t} ${pack}一共有幾${unit}？`, e * t, unit, {solution: [`${e} × ${t} ＝ ${e * t}`, `可以用連加：${addUp(e, t)}`], mistake: `把 ${e} 和 ${t} 相加。`, accepts: TEEN_WAYS})); }),
+  q('b-teen-a2', '每份 2 個或 3 個，算出十幾份的總數', rng => { const {e, t} = teenTimes(rng), [pack, thing, unit] = rng.pick([['盤', '布丁', '個'], ['桌', '小朋友', '位'], ['盒', '橡皮擦', '個'], ['束', '花', '朵']]); return only(wordItem(`每${pack}有 ${t} ${unit}${thing}，${e} ${pack}一共有幾${unit}？`, e * t, unit, {solution: [`${t} × ${e} 和 ${e} × ${t} 的結果一樣。`, addUp(e, t)], mistake: `把 ${t} 和 ${e} 相加。`, accepts: `${TEEN_WAYS}寫成 ${e} × ${t} 也對。`})); }, ['N-2-6', 'R-2-3']),
+  q('b-teen-d1', '看排列圖算出全部的個數', rng => { const {e, t} = until(() => teenTimes(rng), v => v.e <= 15); return pictured({type: 'array', rows: t, cols: e}, numberItem('圖中的圓圈排得很整齊。算算看，一共有幾個？', e * t, '個', {equation: true, solution: [`每排 ${e} 個，有 ${t} 排。`, `${e} × ${t} ＝ ${e * t}`], mistake: '數錯一排的個數。', rubric: [{points: 5, desc: '寫出能表示題意的算式'}, {points: 5, desc: '結果正確'}], work: 'small', accepts: `寫成 ${addUp(e, t)}，或先算 10 個的部分再合起來都可以。直著看每行 ${t} 個、有 ${e} 行，寫成 ${t} × ${e} 也對。`})); }),
+  q('b-teen-d2', '從價目牌找出價錢，算出買 2 個或 3 個的錢', rng => { const names = rng.sample(['茶葉蛋', '餐包', '布丁', '饅頭', '果凍'], 3), prices = rng.sample(range(11, 19), 3), i = rng.int(0, 2), t = rng.int(2, 3), e = prices[i]; return pictured({type: 'prices', items: names.map((name, k) => ({name, price: prices[k]}))}, numberItem(`${rng.pick(KIDS)}買了 ${t} 個${names[i]}，一共要付幾元？`, e * t, '元', {equation: true, rubric: steps, solution: [`一個${names[i]} ${e} 元，${e} × ${t} ＝ ${e * t}`, `可以用連加：${addUp(e, t)}`], mistake: '看成別種東西的價錢。', work: 'large', accepts: TEEN_WAYS})); }),
+  q('b-teen-r1', '檢查拆成 10 和幾的算法', rng => { const {e, t} = teenTimes(rng), one = e - 10, right = rng.pick([true, false]); return only(claim(rng.pick(KIDS), `${e} × ${t} 可以想成 10 × ${t} 再加 ${right ? `${one} × ${t}` : one}。`, right, [`${e} 是 10 和 ${one}，兩部分都要算 ${t} 次。`, `${10 * t} ＋ ${one * t} ＝ ${e * t}`], `只把 10 算 ${t} 次，${one} 只算了一次。`)); }),
+  q('b-teen-r2', '算出總數，判斷夠不夠', rng => { const {e, t} = teenTimes(rng), all = e * t, need = until(() => all + rng.pick([-4, -2, 0, 1, 2, 4]), v => v <= 60), enough = all >= need, [pack, thing, unit] = rng.pick([['盒', '蠟筆', '支'], ['袋', '橘子', '顆'], ['包', '貼紙', '張']]); return only(claim(rng.pick(KIDS), `我要 ${need} ${unit}${thing}。一${pack}有 ${e} ${unit}，拿 ${t} ${pack}就夠了。`, enough, [`${e} × ${t} ＝ ${all}`, `${all} ${unit}${all > need ? `比 ${need} ${unit}多，夠` : all === need ? '和要的一樣多，夠' : `比 ${need} ${unit}少，不夠`}。`], '算出了總數，但沒有和需要的數量比。')); }),
+];
+
 // ---- Multiply, then add or subtract
 const mulAdd = rng => until(() => ({e: rng.int(2, 9), t: rng.int(3, 9), c: rng.int(3, 45)}), v => countCarries(v.e * v.t, v.c) <= 2);
 const mulSub = rng => until(() => ({e: rng.int(3, 9), t: rng.int(3, 9), c: rng.int(3, 40)}), v => v.e * v.t - v.c >= 2 && countBorrows(v.e * v.t, v.c) <= 1);
@@ -213,4 +229,4 @@ const estimate = [
 ];
 
 export const TEMPLATES = [...estimate, ...numberTopic('b-n200', 101, 200), ...numberTopic('b-n1000', 201, 1000), ...calcTopic('b-calc2', plus2, minus2, false), ...calcTopic('b-calc3', plus3, minus3, true),
-  ...inverse, ...twoAddSub, ...mulTopic('b-mul2548', [2, 5, 4, 8]), ...mulTopic('b-mul3679', [3, 6, 7, 9]), ...mul10, ...twoMul];
+  ...inverse, ...twoAddSub, ...mulTopic('b-mul2548', [2, 5, 4, 8]), ...mulTopic('b-mul3679', [3, 6, 7, 9]), ...mul10, ...teen, ...twoMul];

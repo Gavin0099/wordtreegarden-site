@@ -230,6 +230,15 @@ b-mul10-d2,2,b-mul10,data,agree,應修,yes,見 QA.md,一致,中,yes,yes
 b-mul10-r1,2,b-mul10,reason,agree,無意見,no,見 QA.md,,,no,no
 b-mul10-r2,2,b-mul10,reason,agree,無意見,no,見 QA.md,一致,,yes,yes
 b-mul10-r3,2,b-mul10,reason,agree,應修,yes,見 QA.md,一致,,yes,yes
+b-teen-b1,2,b-teen,basic,agree,無意見,no,,一致,,yes,yes
+b-teen-b2,2,b-teen,basic,agree,無意見,no,,一致,,yes,yes
+b-teen-b3,2,b-teen,basic,agree,無意見,no,,一致,,yes,yes
+b-teen-a1,2,b-teen,applied,agree,無意見,no,,一致,,yes,yes
+b-teen-a2,2,b-teen,applied,agree,無意見,no,,一致,,yes,yes
+b-teen-d1,2,b-teen,data,agree,應修,yes,無意見,一致,,yes,yes
+b-teen-d2,2,b-teen,data,agree,應修,yes,無意見,一致,,yes,yes
+b-teen-r1,2,b-teen,reason,agree,無意見,no,,一致,,yes,yes
+b-teen-r2,2,b-teen,reason,agree,應修,yes,無意見,一致,,yes,yes
 b-two-mul-b1,2,b-two-mul,basic,agree,無意見,yes,見 QA.md,,,no,no
 b-two-mul-b2,2,b-two-mul,basic,agree,無意見,yes,見 QA.md,,,no,no
 b-two-mul-b3,2,b-two-mul,basic,agree,應修,yes,見 QA.md,,,no,no
