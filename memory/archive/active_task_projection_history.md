@@ -135,3 +135,5 @@ projection superseded them. History only; not current state.
 - PR 178 merges main with PR 176; the reviewed PR 178 wording stays; owner approved merging once CI passes, no deploy <!-- memory_record_projection:active-task-summary:3837f3e6d965c57f44dfb0ccda4ca44d75dccd6f20a3c6a77d89f3b6590dc49b -->
 
 - 混合題型逐字隨機：PR 待 owner 決定，未部署。 <!-- memory_record_projection:active-task-summary:4f6bf857e5e91b86d48a5ad9ea735b004a8ebbc465b7e4e24c4a52eb9b6bc48c -->
+
+- Nine grade 2 types for 11-19 times 2 or 3 added for two publishers only; PR open, not merged or deployed <!-- memory_record_projection:active-task-summary:f6c7873576438b7d472e850f1f2209c23d8166b99b4e5302b38d54885b7fa3ac -->
