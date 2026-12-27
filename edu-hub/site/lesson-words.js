@@ -192,7 +192,7 @@ export async function commitSave(identityKey, {meta, bookId, entries, replace = 
     }
     // Consent covers exactly the two readings the parent compared, once per word.
     const allowed = new Map(replace.map(item => [item.word, item]));
-    if (allowed.size !== replace.length) throw new Error('同一個詞語勾選了兩種注音，請只選一種。');
+    if (replace.some(item => !sameReading([item.from, item.to], [allowed.get(item.word).from, allowed.get(item.word).to]))) throw new Error('同一個詞語勾選了兩種注音，請只選一種。');
     let added = 0, same = 0, replaced = 0, kept = 0;
     for (const entry of entries) {
       const value = candidate(entry, book.id, normalized.lesson, id());

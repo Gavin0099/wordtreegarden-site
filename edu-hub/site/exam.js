@@ -124,6 +124,13 @@ const wordLines = () => $('words').value.split(/\r?\n/u).map(line => line.trim()
   const [word, ...pronunciation] = line.split(/\s+/u);
   return {word, pronunciation};
 });
+// Kept by word and reading, so moving a line keeps its blanks; a corrected reading falls back to the word.
+function rememberBlanks(items) {
+  const kept = new Map();
+  for (const {word, pronunciation, blanks} of items) for (const key of [word, `${word} ${pronunciation.join(' ')}`]) if (!kept.has(key)) kept.set(key, [...blanks]);
+  return kept;
+}
+const blanksOf = ({word, pronunciation}) => photoBlanks?.get(`${word} ${pronunciation.join(' ')}`) ?? photoBlanks?.get(word) ?? everyCharacter(word);
 const everyCharacter = word => Array.from(word, (_, i) => i + 1);
 // Load words from the saved lesson bank. Every line keeps its own blanks.
 function loadBankWords(entries, message) {
@@ -625,7 +632,7 @@ async function selectSource(button) {
         tabDraft?.reset();
         clearConversionUndo();
         appliedLesson = null;
-        photoBlanks = new Map(items.map(item => [item.word, [...item.blanks]]));
+        photoBlanks = rememberBlanks(items);
         photoEntries = items.map(item => ({...item, blanks: [...item.blanks]})); photoScope = scope.value; photoToWorksheet.hidden = false; photoToClass.hidden = !classTransferAvailable();
         $('words').value = items.map(item => `${item.word} ${item.pronunciation.join(' ')}`).join('\n');
         photoSnapshot = $('words').value;
@@ -744,7 +751,7 @@ async function receiveWorksheetTransfer(scope, isEditing, openPicker, initialSou
         const checked = transfer.photoEntries.map((item, i) => makeWord({id:String(i), bookId:'custom', lesson:1, word:item.word, pronunciation:item.pronunciation.join(' '), blanks:item.blanks, confirmed:true}));
         const flat = checked.flatMap(item => [...item.word].map((char, i) => ({char, zhuyin:item.pronunciation[i]})));
         if (JSON.stringify(flat) !== JSON.stringify(transfer.readings)) throw Error('照片內容不相符');
-        photoBlanks = new Map(checked.map(item => [item.word, [...item.blanks]]));
+        photoBlanks = rememberBlanks(checked);
         photoEntries = checked; photoToWorksheet.hidden = false; photoToClass.hidden = !classTransferAvailable();
         clearConversionUndo();
         $('words').value = checked.map(item => `${item.word} ${item.pronunciation.join(' ')}`).join('\n');
@@ -1017,7 +1024,7 @@ lessonWords = mountLessonWords({
     ? wordLines().map((entry, i) => {
         const own = photoEntries?.[i];
         const intact = own?.word === entry.word && own.pronunciation.join(' ') === entry.pronunciation.join(' ');
-        return {...entry, blanks:(intact ? own.blanks : photoBlanks.get(entry.word)) ?? everyCharacter(entry.word)};
+        return {...entry, blanks:intact ? own.blanks : blanksOf(entry)};
       }) : null,
   getPickerSelection:() => pickerApi?.getSelection() ?? null,
   libraryVisible:() => activeSource === 'textbook' && !context.active(),
@@ -1032,7 +1039,7 @@ lessonWords = mountLessonWords({
     const incomplete = current.filter(entry => entry.pronunciation.length !== Array.from(entry.word).length);
     if (incomplete.length) return {ok:false, message:`目前內容有 ${incomplete.length} 行還缺注音，補齊後再加入。`};
     const key = entry => JSON.stringify([entry.word, entry.pronunciation]);
-    const kept = current.map((entry, i) => ({...entry, blanks:blanks?.[i] && key(blanks[i]) === key(entry) ? blanks[i].blanks : everyCharacter(entry.word)}));
+    const kept = current.map((entry, i) => ({...entry, blanks:blanks?.[i] && key(blanks[i]) === key(entry) ? blanks[i].blanks : blanksOf(entry)}));
     const seen = new Set(kept.map(key)), added = words.filter(entry => !seen.has(key(entry)));
     if (!added.length) return {ok:false, message:'這些詞語都已經在目前內容裡。'};
     if (kept.length + added.length > maxExamQuestions) return {ok:false, message:`一次最多 ${maxExamQuestions} 題，請先減少詞語。`};
@@ -1089,7 +1096,7 @@ const initializeDraft = (async () => {
         appliedLesson = baseline === content.words ? baseline : null;
         $('type').value = content.type;
         photoEntries = content.photoEntries;
-        photoBlanks = content.fromPhoto && photoEntries ? new Map(photoEntries.map(item => [item.word, [...item.blanks]])) : null;
+        photoBlanks = content.fromPhoto && photoEntries ? rememberBlanks(photoEntries) : null;
         photoScope = getScope().value;
         photoToWorksheet.hidden = !photoEntries?.length;
         photoToClass.hidden = !classTransferAvailable();

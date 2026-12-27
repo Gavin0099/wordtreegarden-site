@@ -165,6 +165,11 @@ test('取代只限家長比對過的兩個注音', async () => {
   }), o);
   assert.equal(both.ok, false);
   assert.equal(JSON.stringify(data(s)), before);
+  // The same line twice, both ticked, is one decision.
+  const twice = { word: '天空', from: b, to: c };
+  assert.deepEqual(counts(await commitSave('guest', request({
+    entries: [word(c), word(c)], replace: [twice, { ...twice }],
+  }), o)), { ok: true, added: 0, same: 1, replaced: 1, kept: 0 });
 });
 
 test('同批重複依同音或不同音分類', async () => {

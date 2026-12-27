@@ -313,6 +313,22 @@ try:
                         assert_true(word["pronunciation"] == entries[0]["pronunciation"], "勾選後沒有取代注音")
                 check("注音不同時預設保留原注音", conflict_test)
 
+                def moved_lines_test():
+                    two = [dict(WORDS[0], word="長大", pronunciation=["ㄓㄤˇ", "ㄉㄚˋ"], blanks=[1]),
+                           dict(WORDS[0], word="長大", pronunciation=["ㄔㄤˊ", "ㄉㄚˋ"], blanks=[2])]
+                    open_photo(page, two)
+                    lines = page.locator("#words").input_value().splitlines()
+                    page.locator("#words").fill("\n".join(reversed(lines)))
+                    form, rows = preview(page, two[::-1])
+                    form.locator("[data-lw-commit]").click()
+                    success(page)
+                    word = next(w for w in saved(page)["words"] if w["word"] == "長大")
+                    assert_true(word["pronunciation"] == two[1]["pronunciation"] and word["blanks"] == [2],
+                                f"移動行後挖空跟錯注音: {word}")
+                    page.evaluate("""key => { const d = JSON.parse(localStorage.getItem(key));
+                        d.words = d.words.filter(w => w.word !== '長大'); localStorage.setItem(key, JSON.stringify(d)); }""", VOCAB_KEY)
+                check("移動詞語的行，挖空仍跟著原本的注音", moved_lines_test)
+
                 def reopen_test():
                     page.close()
                     reopened = context.new_page()
