@@ -1,3 +1,4 @@
+import { mixedCharacters, newDraw } from '/exam-mix.js';
 import {checkedLessonScope, readToolScope, captureToolScope, checkToolScope} from '/lesson-transfer.js';
 import {retestId} from '/retest-store.js';
 import {contextDraftKey, readLessonState, writeLessonState, onLessonScopeCheck} from '/lesson-session.js';
@@ -124,6 +125,7 @@ export function mountContextExam({loadReadings, phraseReadings, invalidate, edit
     });
   }
   $('ctx-story-retry').addEventListener('click', loadLessonStories);
+  let lastKinds = null;
   const payload = () => ({title:$('ctx-title').value, article:$('ctx-article').value, paragraphs:paragraphs(), targetsText:$('ctx-targets-input').value, occurrences:structuredClone(occurrences), mode:$('ctx-mode').value, bodyZhuyin:$('ctx-body-zhuyin').checked, bodyZhuyinChosen:true, sampleId:sample?.id || null, lessonStoryId:lessonStory?.id || restoredStoryId, id:savedId});
   function saveDraft() { if (initialized && scopeKey !== null && checkedLessonScope()?.value === owner) writeLessonState(contextDraftKey,payload(),owner); }
   function currentKey(scope) { if (!scope) return null; if (scope.mode === 'signed-in-local') return 'signed-in-local:' + scope.value; if (scope.value === null) return 'guest'; const identity=window.EduFamilyLearning?.selection?.(); return identity?.child ? 'child:' + JSON.stringify([identity.owner,identity.family,identity.child]) : null; }
@@ -394,10 +396,15 @@ export function mountContextExam({loadReadings, phraseReadings, invalidate, edit
     if(!parts.length || !parts.every(part=>validateContextExamSpec(part.spec).valid)){blocked('invalid_input'); $('ctx-status').textContent='請填寫標題、文章並選擇至少一個有效題項。';return;}
     snapshotToken = captureToolScope();
     if (!snapshotToken) { blocked('other'); return; }
-    $('ctx-confirm-partial').hidden=true; snapshot={revision,parts:parts.map(({spec,...part})=>({...part,sheet:buildContextExamSnapshot(spec,$('ctx-mode').value,1,{revision,showBodyZhuyin:$('ctx-body-zhuyin').checked})}))};lastTargets=parts.flatMap(part=>part.spec.targets.map(t=>({text:t.text,readings:[...t.readings],lessonLabel:part.lessonLabel})));render();$('ctx-occurrence-editor').open=false;for(const id of ['child','answers','print']) $(id).disabled=false;$('ctx-occurrence-editor').open=false;$('ctx-status').dataset.tone='success';
+    // Every press draws a new arrangement; a short story has few, so draw again while it is the one just shown.
+    const texts=parts.flatMap(part=>[...part.spec.targets].sort((a,b)=>a.paragraphIndex-b.paragraphIndex||a.start-b.start).map(t=>t.text));
+    let kinds=null;
+    if($('ctx-mode').value==='mixed') for(let tries=0; tries<20; tries++) { kinds=mixedCharacters(texts,newDraw()); if(JSON.stringify([...kinds])!==lastKinds) break; }
+    lastKinds=kinds && JSON.stringify([...kinds]);
+    $('ctx-confirm-partial').hidden=true; snapshot={revision,parts:parts.map(({spec,...part})=>({...part,sheet:buildContextExamSnapshot(spec,$('ctx-mode').value,1,{revision,showBodyZhuyin:$('ctx-body-zhuyin').checked,...(kinds && {kinds})})}))};lastTargets=parts.flatMap(part=>part.spec.targets.map(t=>({text:t.text,readings:[...t.readings],lessonLabel:part.lessonLabel})));render();$('ctx-occurrence-editor').open=false;for(const id of ['child','answers','print']) $(id).disabled=false;$('ctx-occurrence-editor').open=false;$('ctx-status').dataset.tone='success';
     // Only built-in stories carry readings chosen for the context; other articles leave these blank.
     const blank=$('ctx-body-zhuyin').checked ? new Set([...$('pages').querySelectorAll('.ctx-text')].filter(e=>/^\p{Script=Han}/u.test(e.textContent) && !e.querySelector('.ctx-body-reading')).map(e=>e.textContent)) : [];
-    $('ctx-status').textContent='已產生，請核對讀音後列印。'+(blank.size ? `另有 ${blank.size} 個字有多種讀音，沒有自動標注音：${[...blank].slice(0,12).join('、')}${blank.size>12?'等':''}。` : ''); onGenerated?.();
+    $('ctx-status').textContent='已產生，請核對讀音後列印。'+(kinds?'再按一次產生會換一種排法。':'')+(blank.size ? `另有 ${blank.size} 個字有多種讀音，沒有自動標注音：${[...blank].slice(0,12).join('、')}${blank.size>12?'等':''}。` : ''); onGenerated?.();
   }
   $('ctx-generate').addEventListener('click',()=>runGenerate());
   $('ctx-confirm-partial').addEventListener('click',()=>runGenerate(true));

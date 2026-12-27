@@ -110,3 +110,11 @@ test('fingerprint ignores input array toJSON overrides',()=>{
 });
 
 test('original manifest matches every sample and is deeply frozen',()=>{ assert.ok(Object.isFrozen(manifest)); assert.equal(manifest.length,samples.length); assert.equal(new Set(manifest.map(x=>x.id)).size,samples.length); for(const [i,m] of manifest.entries()){ const s=samples[i]; assert.ok(Object.isFrozen(m) && Object.isFrozen(m.targetCoverage)); assert.deepEqual(m,{id:s.id,version:s.version,title:s.title,gradeBand:s.gradeBand,targetCoverage:[...new Set(s.targets.map(t=>t.text))],source:'original-sample',rights:'WordTreeGarden original sample (public)',reviewStatus:'reviewed',availableScope:'public'}); } });
+test('drawn kinds decide mixed blanks by character and enter the fingerprint',()=>{
+ const chars=[...new Set(build(samples[0]).answers.map(a=>a.answerChar))];
+ const kinds=new Map(chars.map((c,i)=>[c,i%3===0?0:1])), a=build(samples[0],'mixed',1,{kinds});
+ for(const t of a.answers) { assert.equal(t.showZhuyin,kinds.get(t.answerChar)===0); assert.notEqual(t.showChar,t.showZhuyin); }
+ const turned=new Map([...kinds].map(([c,k])=>[c,1-k]));
+ assert.notEqual(build(samples[0],'mixed',1,{kinds:turned}).specHash,a.specHash);
+ assert.ok(build(samples[0],'writing',1,{kinds}).answers.every(t=>t.showZhuyin));
+});
