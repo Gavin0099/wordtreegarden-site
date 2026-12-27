@@ -92,6 +92,14 @@
 - fix_commit: c5eaf96
 - test_evidence: tests/idiom_content.mjs 含反例、idiom_e2e.py 通過。NOT CLAIMED：老師已審
 
+### 公開的一到四年級題型違反課綱備註
+
+- status: CANDIDATE / UNREVIEWED
+- root_cause: 題型只登記課綱碼，沒有把條文「備註」裡的限制寫成可檢查的規則；AI 審題看的是題目通不通，沒有逐條對照備註。
+- fix: 18 種題型改寫成第 2 版；限制寫成規則，掃描所有題型。
+- fix_commit: 35c1c2b85782358de4a66af893b19b2634534812
+- test_evidence: `tests/math_curriculum_unit.mjs` 6 項通過，同一份規則用在修正前的題庫會列出這 18 種；`tests/math_property.mjs` 四段都 PASS；Chrome、WebKit 一到四年級考卷通過。 NOT CLAIMED：老師已審、正式站已更新
+
 ### 數學題超出課綱條文，代碼標了沒考的內容
 
 - status: CANDIDATE / UNREVIEWED

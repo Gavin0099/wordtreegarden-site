@@ -127,3 +127,5 @@ projection superseded them. History only; not current state.
 - PR 171 merged and deployed; idiom sheets are on the home page <!-- memory_record_projection:active-task-summary:8fb7f65e3a9c9141db93e83bbecb936424cc499ca420981c31f359056ca335c8 -->
 
 - Grade 1-4 maths: 17 types brought back inside the curriculum clauses, codes retagged; not deployed <!-- memory_record_projection:active-task-summary:960e16fd57761b1642a7c98bec4fb5995aea6f8a01d06a369cf95b66feec8fab -->
+
+- R7 課綱修正：18 種公開題型改寫，Draft PR 待 owner 決定，未部署。 <!-- memory_record_projection:active-task-summary:06a1d9dd7b244526421c999f2275493a0964f4d5a4d05e6c54cddc5923693f91 -->

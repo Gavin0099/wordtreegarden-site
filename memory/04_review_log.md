@@ -576,6 +576,17 @@
 - Next action: 擁有者決定合併與部署；老師用審閱包審題
 - PLAN reconciliation: `not_applicable`
 
+<!-- memory_record_projection:review-log:06a1d9dd7b244526421c999f2275493a0964f4d5a4d05e6c54cddc5923693f91 -->
+### Canonical memory checkpoint — cli-20261227-140515
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `06a1d9dd7b244526421c999f2275493a0964f4d5a4d05e6c54cddc5923693f91`
+- Commit binding: `35c1c2b85782358de4a66af893b19b2634534812` (bound)
+- Record: R7：927 種一到四年級題型各抽 2 例對照課綱備註，確認 18 種違反並改寫成第 2 版；限制寫成掃描全題庫的規則。
+- Validation boundary: math_property 四段 PASS；curriculum/engine unit 12 項以上通過；math_content 無問題；Chrome、WebKit 一到四年級 A4 考卷 PASS；hub/legacy build 檢查通過；盲解 54 題，53 題一致，另一題重算後答案鍵正確。
+- Next action: Draft PR 等 owner 決定；規律、估算等存疑題型待教師確認。
+- PLAN reconciliation: `not_applicable`
+
 <!-- memory_record_projection:review-log:960e16fd57761b1642a7c98bec4fb5995aea6f8a01d06a369cf95b66feec8fab -->
 ### Canonical memory checkpoint — cli-20261227-140923
 

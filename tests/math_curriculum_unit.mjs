@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MATH_SOURCE, MATH_CURRICULUM } from '../edu-hub/site/math-curriculum.js';
 import { MATH_TEMPLATES } from '../edu-hub/site/math-templates.js';
+import { random } from '../edu-hub/site/math-engine.js';
 import { MATH_TOPICS } from '../edu-hub/site/math-topics.js';
 import { MATH_TEXTBOOKS } from '../edu-hub/site/math-textbooks.js';
 
@@ -58,4 +59,53 @@ test('a curriculum item is marked implemented only when a question template cove
     assert.equal(row.status, covered.has(row.code) ? 'implemented' : 'catalogued', row.code);
     if (row.grade <= 2) assert.equal(row.status === 'catalogued', missing.has(row.code), row.code);
   }
+});
+
+// Limits written in the notes of the 108 curriculum. They hold for every kind of the grade, not only for the kinds that once broke them.
+const borrows = (a, b) => { let count = 0, borrow = 0; for (; a || b; a = Math.floor(a / 10), b = Math.floor(b / 10)) { borrow = a % 10 - b % 10 - borrow < 0 ? 1 : 0; count += borrow; } return count; };
+const LIMITS = {
+  // N-1-6: no structure of the calendar. A date some days later is read from the printed calendar.
+  'a-calendar': text => /再過 \d+ 天也是|下個月/.test(text) && '月曆結構',
+  // N-2-14: relations between the units only, no intervals. The pattern of the calendar may be observed.
+  'b-date': text => /再過幾天|再過 \d+ 天.*幾月幾日|滿幾年/.test(text) && '時間間隔',
+  // N-3-9: fractions and results are at most 2.
+  'c-frac': text => [...text.matchAll(/\[(\d+)\/(\d+)\]/g)].some(m => +m[1] > 2 * m[2]) && '分數大於 2',
+  // N-3-17: hours and minutes are added without carrying.
+  'c-time': text => [...text.matchAll(/(\d+) 時 (\d+) 分(?:開始|出發)[^。]*經過 (?:\d+ 小時 )?(\d+) 分/g)].some(m => +m[2] + +m[3] >= 60) && '時間進位',
+  // S-4-6: these names are not used with children.
+  'd-tri': text => /平移|旋轉|翻轉/.test(text) && '不該出現的名詞'
+};
+const written = {
+  // N-2-2: a subtraction borrows once. An estimate shows the exact numbers but does not subtract them.
+  2: (text, id) => !id.startsWith('b-estimate') && [...text.matchAll(/(\d+) － (\d+)/g)].some(m => borrows(+m[1], +m[2]) > 1) && '退位兩次'
+};
+const lines = {
+  // N-3-11: a whole-number line starts at 0.
+  'c-line': f => f.labels[0].at !== 0 || f.labels[0].text !== '0' ? '數線不從 0 開始' : f.labels.some(l => !/^\d+$/.test(l.text)) && '不是整數',
+  // N-4-8: marks are tenths (the note equates them with a denominator of 10), or fractions with a denominator of 5 or less.
+  'd-dec2': f => f.ticks / (f.labels.at(-1).text - f.labels[0].text) !== 10 && '不是一位小數的刻度',
+  'd-frac': f => { const parts = f.ticks / (f.labels.at(-1).text - f.labels[0].text); return parts > 5 && parts !== 10 && '分母大於 5'; }
+};
+const broken = (id, topic, draw) => [
+  ...draw.items.map(x => [draw.context ?? '', x.prompt, ...(x.response.options ?? []), ...x.solution].join(' ')).flatMap(text => [LIMITS[topic]?.(text, id), written[{a: 1, b: 2, c: 3, d: 4}[id[0]]]?.(text, id)]),
+  ...[draw.figure, ...draw.items.map(x => x.figure)].filter(f => f?.type === 'numberline').map(f => lines[topic]?.(f))
+].filter(Boolean);
+
+test('every kind stays inside the written limits of its grade', () => {
+  const found = new Set();
+  for (const t of MATH_TEMPLATES) for (let i = 0; i < 300; i++) {
+    const draw = t.build(random((Math.imul(i + 1, 2654435761) >>> 0).toString(16).padStart(8, '0'), t.id));
+    for (const what of broken(t.id, t.topic, draw)) found.add(`${t.id}: ${what}`);
+  }
+  assert.deepEqual([...found], []);
+});
+
+test('the limits catch the questions they were written for', () => {
+  const says = (prompt, figure = null) => ({context: null, figure, items: [{prompt, response: {}, solution: []}]});
+  const line = (labels, ticks) => says('', {type: 'numberline', ticks, labels: labels.map(([at, text]) => ({at, text}))});
+  for (const [id, draw] of [
+    ['a-calendar-r1', says('6 日是星期五，再過 7 天也是星期五。')], ['b-date-a1', says('今天是 9 月 27 日，再過 5 天觀察種子。是幾月幾日？')],
+    ['b-calc3-r3', says('561 － 162 ＝ 399')], ['c-frac-r1', says('就是這張紙的 [8/3]')], ['c-time-a3', says('小宇在 12 時 53 分開始閱讀，經過 34 分鐘結束。')],
+    ['c-line-b1', line([[0, '1600'], [6, '2200']], 6)], ['d-dec2-d2', line([[0, '3.3'], [10, '3.4']], 10)], ['d-frac-d1', line([[0, '1'], [9, '2']], 9)], ['d-tri-r4', says('把紙片平移後')]
+  ]) assert.equal(broken(id, id.replace(/-[a-z]\d+$/, ''), draw).length, 1, id);
 });
