@@ -576,6 +576,50 @@
 - Next action: 擁有者決定合併與部署；老師用審閱包審題
 - PLAN reconciliation: `not_applicable`
 
+<!-- memory_record_projection:review-log:06a1d9dd7b244526421c999f2275493a0964f4d5a4d05e6c54cddc5923693f91 -->
+### Canonical memory checkpoint — cli-20261227-140515
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `06a1d9dd7b244526421c999f2275493a0964f4d5a4d05e6c54cddc5923693f91`
+- Commit binding: `35c1c2b85782358de4a66af893b19b2634534812` (bound)
+- Record: R7：927 種一到四年級題型各抽 2 例對照課綱備註，確認 18 種違反並改寫成第 2 版；限制寫成掃描全題庫的規則。
+- Validation boundary: math_property 四段 PASS；curriculum/engine unit 12 項以上通過；math_content 無問題；Chrome、WebKit 一到四年級 A4 考卷 PASS；hub/legacy build 檢查通過；盲解 54 題，53 題一致，另一題重算後答案鍵正確。
+- Next action: Draft PR 等 owner 決定；規律、估算等存疑題型待教師確認。
+- PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:960e16fd57761b1642a7c98bec4fb5995aea6f8a01d06a369cf95b66feec8fab -->
+### Canonical memory checkpoint — cli-20261227-140923
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `960e16fd57761b1642a7c98bec4fb5995aea6f8a01d06a369cf95b66feec8fab`
+- Commit binding: `4216af7c67f51bd1880ed58319e0ec7333d55cee` (bound)
+- Record: 一到四年級 927 種數學題對照課綱條文：17 種超限題改寫、2 種低機率錯誤修正、代碼改標（S-3-4、N-4-3 改為未涵蓋），新增條文限制測試；16 種待老師判斷的題沒改
+- Validation boundary: math_property 370,800 題、math_content、math_limits_unit、math_g56_candidates 通過；19 種各 1,000 組獨立求解一致；盲解 95 題一致；對照條文審查後複審通過；math_exam_e2e 全部群組與 math_live_check --local 在 Chrome 通過。未驗證：WebKit（PR CI）、教師、真機；未部署
+- Next action: PR CI 通過後由擁有者決定合併；老師判斷 16 種待判題
+- PLAN reconciliation: `updated`
+
+<!-- memory_record_projection:review-log:30687ce2883e34fffdc4c18949d4d77e83ae4ac874e640e894e416e07a3c428c -->
+### Canonical memory checkpoint — cli-20261227-141636
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `30687ce2883e34fffdc4c18949d4d77e83ae4ac874e640e894e416e07a3c428c`
+- Commit binding: `e4e35ab4fc5deb24319c13d41d022e4b077dd554` (bound)
+- Record: 擁有者決定把 PR 176 獨有的修正併進 PR 178：c-line 6 種、b-date-a1、c-frac-r1 與 b-date-a2 的新題意，加 N-3-9、N-3-11 測試規則與版本標記；審查另修 c-line-d2 無作用的條件。176 沒有改動
+- Validation boundary: math_property、math_content、math_limits_unit（10 條規則）、math_g56_candidates 通過；27 種各 1,000 組獨立求解一致；9 種審查，要改的 4 種改完複審通過；math_exam_e2e 在 Chrome 對移入後的版本通過，最終版本的重跑結果見 PR 178。未驗證：WebKit（PR CI）、教師、真機；未部署
+- Next action: 擁有者決定合併 178 並關閉 176；老師判斷 10 種待判題
+- PLAN reconciliation: `updated`
+
+<!-- memory_record_projection:review-log:f6c7873576438b7d472e850f1f2209c23d8166b99b4e5302b38d54885b7fa3ac -->
+### Canonical memory checkpoint — cli-20261227-155113
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `f6c7873576438b7d472e850f1f2209c23d8166b99b4e5302b38d54885b7fa3ac`
+- Commit binding: `16659eab77374e0ba488c9ac9d60571261f6a75a` (bound)
+- Record: 查公開課程計畫：翰林、南一二年級下學期有教十幾的乘法，康軒沒有列出；先前判為超綱過重。新增 b-teen 9 種，只給翰林、南一的下學期第 5 單元，並加規則與測試
+- Validation boundary: math_property 936 種、math_content、math_limits_unit（11 條規則）、math_g56_candidates 通過；9 種各 1,000 組獨立求解一致；盲解 45 題一致；全文審查要改的 3 種改完複審通過；math_exam_e2e 與 math_live_check --local 在 Chrome 通過。未驗證：WebKit（PR CI）、課本、教師、真機；未部署
+- Next action: 擁有者決定合併；老師確認 N-2-6 的解讀
+- PLAN reconciliation: `updated`
+
 <!-- memory_record_projection:review-log:fb3151fba2dc73e546bc3ccef8d6a442c0abd699b7654dd3f54cd5768898408e -->
 ### Canonical memory checkpoint — cli-20261227-013531
 

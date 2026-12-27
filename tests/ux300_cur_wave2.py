@@ -170,9 +170,14 @@ def exam(page, base):
         expect(questions).to_have_count(2)
         for i, (word, *readings) in enumerate(rows):
             row = questions.nth(i)
-            zhuyin = mode == 'zhuyin' or (mode == 'mixed' and i == 1)
-            assert row.locator('.reading').all_text_contents() == (['＿＿＿'] * 2 if zhuyin else readings)
-            assert row.locator('.character').all_text_contents() == (list(word) if zhuyin else ['　'] * 2)
+            shown = row.locator('.reading').all_text_contents()
+            # In a mixed paper every character is drawn on its own: one side is given, the other is blank.
+            asks = [mode == 'zhuyin' or (mode == 'mixed' and text == '＿＿＿') for text in shown]
+            assert shown == ['＿＿＿' if ask else reading for ask, reading in zip(asks, readings)]
+            assert row.locator('.character').all_text_contents() == [char if ask else '　' for ask, char in zip(asks, word)]
+            assert row.locator('.question-type').text_content() == '\n'.join(name for name, ask in (('寫國字', False), ('寫注音', True)) if ask in asks)
+        if mode == 'mixed':
+            assert questions.locator('.reading').all_text_contents().count('＿＿＿') == 2
         page.locator('#answers').click()
         for i, (word, *readings) in enumerate(rows):
             assert questions.nth(i).locator('.character').all_text_contents() == list(word)

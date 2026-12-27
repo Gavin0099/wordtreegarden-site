@@ -252,6 +252,10 @@ def worksheet(page, base, out, manifest):
         previous = (data, out / f'worksheet-360-{version}-page-1.png')
 
 
+# The arrangement of a mixed paper is random, so the PDF is compared with the blanks the page drew.
+MIXED_ASKS = []
+
+
 def exam_text(reader, mode, answers):
     for index, sheet in enumerate(reader.pages):
         text = re.sub(r'\s+', '', sheet.extract_text())
@@ -261,19 +265,18 @@ def exam_text(reader, mode, answers):
         assert ('國語詞語測驗・答案' in text) == answers, 'wrong exam version in PDF'
         # Split at printed question labels and verify that both ends of each
         # question are on the expected sheet, including the ten-character row.
-        rows = re.split(r'(\d+)\.(寫國字|寫注音)', text.split('共9題', 1)[0])
+        rows = re.split(r'(\d+)\.(寫國字寫注音|寫國字|寫注音)', text.split('共9題', 1)[0])
         expected = EXAM[index * 5:(index + 1) * 5]
         assert len(rows) == 1 + 3 * len(expected), f'wrong question count on sheet {index + 1}: {rows}'
         for position, (word, readings) in enumerate(expected):
-            # This fixed, conflict-free fixture alternates the mixed question types.
-            writes_char = mode == 'character' or (mode == 'mixed' and (index * 5 + position) % 2 == 0)
+            asks = MIXED_ASKS[index * 5 + position] if mode == 'mixed' else [mode == 'zhuyin'] * len(word)
             number, label, body = rows[1 + 3 * position:4 + 3 * position]
             assert int(number) == index * 5 + position + 1, number
-            assert label == ('寫國字' if writes_char else '寫注音'), (mode, position, label)
+            assert label == ('寫國字' if False in asks else '') + ('寫注音' if True in asks else ''), (mode, position, label)
             characters = ''.join(re.findall(HAN, body))
             sounds = ''.join(re.findall(ZHUYIN, body))
-            assert characters == (word if answers or not writes_char else ''), f'wrong characters: {body}'
-            assert sounds == (''.join(readings) if answers or writes_char else ''), f'wrong readings: {body}'
+            assert characters == ''.join(char for char, ask in zip(word, asks) if answers or ask), f'wrong characters: {body}'
+            assert sounds == ''.join(reading for reading, ask in zip(readings, asks) if answers or not ask), f'wrong readings: {body}'
             if answers:
                 pairs = ''.join(reading + char for reading, char in zip(readings, word))
                 assert ''.join(re.findall(f'{HAN}|{ZHUYIN}', body)) == pairs, f'wrong answer pairs: {body}'
@@ -319,6 +322,10 @@ def exam(page, base, out, manifest, mode):
     expect(page.locator('#words')).to_have_value(material)
     page.locator('#generate').tap()
     expect(page.locator('#status')).to_contain_text('已產生 9 題')
+    if mode == 'mixed':
+        MIXED_ASKS[:] = [[text == '＿＿＿' for text in row.locator('.reading').all_text_contents()]
+                         for row in page.locator('#pages .question').all()]
+        assert len({ask for row in MIXED_ASKS for ask in row}) == 2, MIXED_ASKS
     for role in ('child', 'answers'):
         page.locator(f'#{role}').tap()
         data = capture(page, '#print')

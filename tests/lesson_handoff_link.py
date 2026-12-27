@@ -72,10 +72,13 @@ def exam_round_trip(browser, base, source):
         share_button(page).click()
         expect(page.get_by_text('已複製連結，請在電腦上開啟。')).to_be_visible()
         link, = page.evaluate('shared')
-        assert parse_qs(urlsplit(link).fragment) == {
+        shared = parse_qs(urlsplit(link).fragment)
+        # The arrangement of a mixed paper is drawn at random and travels with the link.
+        assert re.fullmatch(r'family-exam-v1\.[1-9]\d{0,3}', shared.pop('seed')[0]), link
+        assert shared == {
             'practice': ['1'], 'tool': ['exam'], 'pub': ['kang-xuan'], 'year': ['115'],
             'grade': ['1'], 'term': ['1'], 'edition': ['v.synthetic-ret-02-a'], 'lessons': ['1.2'],
-            'kind': ['both'], 'type': ['mixed'], 'count': ['4'], 'answers': ['1'], 'seed': ['family-exam-v1'],
+            'kind': ['both'], 'type': ['mixed'], 'count': ['4'], 'answers': ['1'],
         }
         assert set(parse_qs(urlsplit(link).query)) == {
             'openExternalBrowser', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content',

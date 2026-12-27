@@ -183,6 +183,14 @@ export function solve(block) {
   if(f?.type==='clocks' && /最早|最晚/.test(p)) return extreme(f.items,clockTime,p.includes('最晚'));
   if(!f && /短針指著.*下一個數/.test(p)) {const m=p.match(/短針指著\s*(\d+)\s*的下一個數/); if(m&&/長針指著\s*12/.test(p)) return choice([`${+m[1]%12+1} 點`]);}
   const weekdays='日一二三四五六';
+  if(!f && item.response.type==='choice') {
+   let m; const only=ok=>choice(item.response.options.filter(o=>{const t=o.match(/^(\d+) 月(?: (\d+) 日)?$/); return t&&ok(+t[1],+t[2]);}));
+   if((m=p.match(/今天是 (\d+) 月 (\d+) 日，(昨天|明天)是幾月幾日/))) return only((a,b)=>a===+m[1]&&b===+m[2]+(m[3]==='明天'?1:-1));
+   if((m=p.match(/昨天是 (\d+) 月 (\d+) 日，明天是 (\d+) 月 (\d+) 日/))) return choice([m[1]===m[3]&&+m[4]-+m[2]===2?'對':'不對']);
+   if((m=p.match(/比 (\d+) 月 (\d+) 日晚，比 (\d+) 月 (\d+) 日早/))) return only((a,b)=>a*100+b>+m[1]*100+ +m[2]&&a*100+b<+m[3]*100+ +m[4]);
+   if((m=p.match(/這個月有 (\d+) 天，下個月也?有 (\d+) 天/))) return only(a=>daysInMonth(a)===+m[1]&&daysInMonth(a%12+1)===+m[2]);
+  }
+  if(!f && item.response.type==='number' && /每天都|個星期又/.test(p)) {let m=p.match(/(\d+) 月和 (\d+) 月每天/); if(m) return {kind:'number',value:daysInMonth(+m[1])+daysInMonth(+m[2])}; m=p.match(/(\d+) 個星期又 (\d+) 天。一共是幾天/); if(m) return {kind:'number',value:+m[1]*7+ +m[2]};}
   if(!f && /今天是星期/.test(p)) {const m=p.match(/今天是星期([日一二三四五六]).*?(昨天|前天|明天|後天)/); if(m) return choice(['星期'+weekdays[(weekdays.indexOf(m[1])+({昨天:-1,前天:-2,明天:1,後天:2}[m[2]])+7)%7]]);}
   if(f?.type==='calendar') {
    const weekday=d=>(f.first+d-1)%7, label=d=>'星期'+weekdays[weekday(d)];
