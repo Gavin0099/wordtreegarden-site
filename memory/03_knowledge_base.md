@@ -124,6 +124,22 @@
 - fix_commit: 16659ea
 - test_evidence: tests/math_limits_unit.mjs、math_property、math_content 通過；9 種各 1,000 組獨立求解一致。NOT CLAIMED：老師已審、課本已核對
 
+### 取代注音只看詞語，會覆蓋家長沒比對過的注音
+
+- status: CANDIDATE / UNREVIEWED
+- root_cause: commitSave 的取代同意只帶詞語文字；別的分頁先改過注音，或同一批有同詞兩種注音時，會覆蓋沒有同意的版本。合併前由獨立審查發現，沒有上線
+- fix: 同意改為「詞語＋原注音＋新注音」，在鎖內再比對；不符就整批不寫並要求重新核對
+- fix_commit: 14b13dfb8bc9876c1dd7f8e9317c5abb6bcdb3b7
+- test_evidence: tests/lesson_words_unit.mjs「取代只限家長比對過的兩個注音」
+
+### 用 position 排注音會打亂 PDF 文字順序
+
+- status: CANDIDATE / UNREVIEWED
+- root_cause: 有 position 的元素最後才繪製，Chrome 產生的 PDF 會把所有注音排到文字最後；畫面看不出來
+- fix: 聲調改用 grid 欄位放置，不用絕對定位
+- fix_commit: 14b13dfb8bc9876c1dd7f8e9317c5abb6bcdb3b7
+- test_evidence: tests/pdf_acceptance_pack.py 的 exam 三種題型
+
 ### 數學答案卷反例可能沒有替換到答案
 
 - status: CANDIDATE / UNREVIEWED

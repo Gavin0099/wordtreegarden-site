@@ -137,5 +137,9 @@ projection superseded them. History only; not current state.
 - 混合題型逐字隨機：PR 待 owner 決定，未部署。 <!-- memory_record_projection:active-task-summary:4f6bf857e5e91b86d48a5ad9ea735b004a8ebbc465b7e4e24c4a52eb9b6bc48c -->
 
 - Nine grade 2 types for 11-19 times 2 or 3 added for two publishers only; PR open, not merged or deployed <!-- memory_record_projection:active-task-summary:f6c7873576438b7d472e850f1f2209c23d8166b99b4e5302b38d54885b7fa3ac -->
+
+- 短文情境混合題型逐字隨機：PR 檢查中，通過後合併部署。詞語測驗的逐字隨機已上線。 <!-- memory_record_projection:active-task-summary:107056a82e4c37c83610c5cd7d1db035bb8768799dc55ee65a59e19cc3ce28e4 -->
+
+- 拍照詞語存課次詞庫與直式詞語考卷：PR 檢查中，等 owner 決定合併。PR 181 已部署成功（Run 52093288126）。PR 174、177 仍是草稿 <!-- memory_record_projection:active-task-summary:3db99a9bee04cc1ec694c1d47d497133008719a5b1671db3f3cc5b62d1067f88 -->
 - EDU-NEXT-10H-R5 教材品質與離線審閱包已在候選分支驗證。新增 24 種列 DRAFT，教師、實機與紙本仍 PENDING。 <!-- memory_record_projection:active-task-summary:fb3151fba2dc73e546bc3ccef8d6a442c0abd699b7654dd3f54cd5768898408e -->
 - EDU-NEXT-10H-R5 修正六種候選及答案卷反例，完成獨立差異複驗。逐題評分與真人驗收仍待完成。 <!-- memory_record_projection:active-task-summary:915c1b57a90b7249cf95d8529b0e4f674270ecc9efedc7187f3caeaf985cbc40 -->
