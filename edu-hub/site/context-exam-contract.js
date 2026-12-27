@@ -48,7 +48,7 @@ export function buildContextExamSnapshot(spec, mode='mixed', seed=1, options={})
     for (let j = 0; j < t.readings.length; j++) readings.push(t.readings[j]);
     targetFingerprint.push({id:t.id,paragraphIndex:t.paragraphIndex,start:t.start,length:t.length,text:t.text,readings,promptType:t.promptType});
   }
-  const specHash = JSON.stringify([spec.version,spec.id,spec.title,spec.gradeBand,spec.source,paragraphFingerprint,targetFingerprint,mode,seed,revision,Boolean(options.showBodyZhuyin)]);
+  const specHash = JSON.stringify([spec.version,spec.id,spec.title,spec.gradeBand,spec.source,paragraphFingerprint,targetFingerprint,mode,seed,revision,Boolean(options.showBodyZhuyin),...(options.kinds ? [[...options.kinds]] : [])]);
   const targets = [...spec.targets].sort((a,b) => a.paragraphIndex-b.paragraphIndex || a.start-b.start);
   const answers = []; let questionNumber = 0;
   const baseParity = Math.abs(seed % 2);
@@ -60,7 +60,7 @@ export function buildContextExamSnapshot(spec, mode='mixed', seed=1, options={})
       addText(p.slice(offset,t.start), tokens);
       let j=0;
       for (const char of Array.from(t.text)) {
-        const n=++questionNumber, selected = mode !== 'mixed' ? mode : t.promptType !== 'mixed' ? t.promptType : ((baseParity+n-1)%2 === 0 ? 'writing' : 'zhuyin');
+        const n=++questionNumber, selected = mode !== 'mixed' ? mode : t.promptType !== 'mixed' ? t.promptType : ((options.kinds?.get(char) ?? (baseParity+n-1)%2) === 0 ? 'writing' : 'zhuyin');
         const token={type:'blank', showChar:selected === 'zhuyin', showZhuyin:selected === 'writing', answerChar:char, answerZhuyin:t.readings[j++], questionNumber:n};
         tokens.push(token); answers.push({...token, targetId:t.id});
       }

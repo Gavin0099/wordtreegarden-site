@@ -138,7 +138,7 @@ const dFrac = (() => {
     }),
 
     revised(2, 'd-frac-d1', '判讀數線並比較帶分數', rng => {
-      const d = rng.int(3, 5);
+      const d = rng.pick([3, 4, 5, 10]); // N-4-8: denominators up to 5, or tenths
       const w = rng.int(1, 4);
       const [a, b] = rng.sample(range(1, d - 1), 2);
       const figure = {
@@ -154,11 +154,11 @@ const dFrac = (() => {
             `${w} 到 ${w + 1} 平分成 ${d} 格。甲是 ${F(a, d, w)}，乙是 ${F(b, d, w)}。`,
             `整數部分和分母相同，${Math.max(a, b)} 較大，所以${a > b ? '甲' : '乙'}表示的數比較大。`
           ],
-          mistake: '把刻度線的條數當成平分的格數，或只看箭頭名稱。',
+          mistake: '把刻度線的條數當成平分的格數，理由裡的分母寫錯。',
           accepts: '可以讀出兩個數再比較，也可以說明數線上右邊的數較大。'
         }
       ));
-    }),
+    }, ['N-4-5', 'N-4-8']),
 
     q('d-frac-d2', '從表格找出符合兩個條件的分數', rng => {
       const d = rng.int(5, 20);
@@ -904,20 +904,19 @@ const dDec2 = (() => {
           mistake: '只比較其中一人和第三人的距離，忘了先合併兩人的長度。'
         }));
     }),
-    revised(2, 'd-dec2-d2', '在一位小數的數線上找出二位小數的位置', rng => {
-      const w = rng.int(1, 30), first = rng.int(1, 6), gap = rng.int(0, 2), tenth = first + gap;
-      const value = dec(w * 100 + tenth * 10 + rng.int(1, 9), 2), low = dec(w * 10 + tenth), high = dec(w * 10 + tenth + 1);
-      const options = ['甲和乙之間', '乙和丙之間', '丙和丁之間'];
+    // N-4-8 marks at most one decimal place on a number line.
+    revised(2, 'd-dec2-d2', '判讀數線上的小數', rng => {
+      const w = rng.int(1, 30), k = until(() => rng.int(2, 18), v => v !== 10);
       return pictured({
-        type: 'numberline', ticks: 10, width: 120,
-        labels: [{at: 0, text: String(w)}, {at: 10, text: String(w + 1)}],
-        marks: ['甲', '乙', '丙', '丁'].map((text, i) => ({at: first + i, text}))
-      }, choiceItem(`數線上相鄰兩小格的距離都一樣。${value} 在哪兩個位置之間？圈起來，再寫出理由。`, options, [gap], {
-        explain: true, work: 'small',
-        solution: [`${w} 到 ${w + 1} 平分成 10 格，每格是 0.1。`, `${value} 比 ${low} 大，比 ${high} 小，所以在${options[gap]}。`],
-        mistake: '只看小數點後面第二位，沒有先看十分位。'
+        type: 'numberline', ticks: 20, width: 130,
+        labels: [{at: 0, text: String(w)}, {at: 10, text: String(w + 1)}, {at: 20, text: String(w + 2)}],
+        marks: [{at: k, text: '甲'}]
+      }, decimalItem('數線上每一小格都一樣長。甲表示多少？', dec(w * 10 + k), '', {
+        solution: [`${w} 到 ${w + 1} 平分成 10 小格，每小格是 0.1。`, `從 ${w + (k > 10 ? 1 : 0)} 往右數 ${k % 10} 小格，甲是 ${dec(w * 10 + k)}。`],
+        mistake: '沒有看清楚從哪個整數開始數。',
+        work: 'small'
       }));
-    }),
+    }, ['N-4-8']),
     q('d-dec2-d3', '從表中選出符合條件的資料再合併', rng => {
       const names = rng.sample(KIDS, 3);
       const values = rng.shuffle([

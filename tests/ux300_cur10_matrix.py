@@ -149,12 +149,14 @@ def mixed_exam(page, text):
     questions = pages.locator('.question')
     expect(questions).to_have_count(len(expected))
     products = {}
+    kinds = questions.locator('.question-type').all_text_contents()
+    assert abs(kinds.count('寫國字') - kinds.count('寫注音')) <= 4, kinds
     for answers, name in [(False, 'exam-sheet'), (True, 'exam-answer')]:
         if answers:
             page.locator('#answers').click()
         for i, (char, reading) in enumerate(expected):
             row = questions.nth(i)
-            character_blank = i % 2 == 0
+            character_blank = kinds[i] == '寫國字'
             expect(row.locator('.question-type')).to_have_text('寫國字' if character_blank else '寫注音')
             assert row.locator('.character').text_content() == (char if answers or not character_blank else '　')
             assert row.locator('.reading').text_content() == (reading if answers or character_blank else '＿＿＿')

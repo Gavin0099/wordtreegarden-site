@@ -95,6 +95,11 @@ export function solve(block) {
         const n = num(m[1]);
         return numbers([Math.floor(n / 60), n % 60]);
       }
+      m = match(p, N + "\\s*時\\s*" + N + "\\s*分開始.*?經過\\s*" + N + "\\s*小時\\s*" + N + "\\s*分鐘結束。結束時是幾時幾分");
+      if (m && JSON.stringify(r.units) === JSON.stringify(["時", "分"])) {
+        const total = (num(m[1]) + num(m[3])) * 60 + num(m[2]) + num(m[4]);
+        return numbers([Math.floor(total / 60) % 24, total % 60]);
+      }
       m = match(p, N + "\\s*時\\s*" + N + "\\s*分開始.*?經過\\s*" + N + "\\s*分鐘結束。結束時是幾時幾分");
       if (m && JSON.stringify(r.units) === JSON.stringify(["時", "分"])) {
         const total = (num(m[1]) * 60 + num(m[2]) + num(m[3])) % 1440;

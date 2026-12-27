@@ -323,3 +323,68 @@ test('no printed question comes back in ten retests in a row', () => {
     assert.equal(new Set(printed).size, printed.length);
   }
 });
+
+// A later question bank: same settings and seed, one thing about the paper differs.
+function laterBank(change) {
+  let edit = null;
+  const desk = createDesk({
+    now: () => 0,
+    generate(config, value) {
+      const exam = clone(engine.generateMathExam(config, value));
+      edit?.(exam);
+      return exam;
+    },
+  });
+  desk.signIn({ account: 'family-a', children: [{ id: 'a', name: '小安' }], expiresAt: 1000 });
+  const scope = desk.selectChild('a');
+  return { desk, scope, upgrade: () => { edit = change; } };
+}
+
+const laterVersions = {
+  'the question': exam => { exam.blocks[0].items[0].prompt += '（改）'; },
+  'only the answer': exam => {
+    const item = exam.blocks[0].items[0];
+    assert.ok(item.answer !== undefined, 'the bank keeps its answer on the item');
+    item.answer = { changed: true };
+  },
+  'only the engine version': exam => { exam.engineVersion = 'math-later'; },
+  'a kind that is gone': () => { throw Object.assign(new Error('gone'), { code: 'UNSUPPORTED' }); },
+};
+for (const [name, change] of Object.entries(laterVersions)) {
+  test(`an old paper is refused when a later bank changes ${name}`, () => {
+    const { desk, scope, upgrade } = laterBank(change);
+    const receipt = start(desk, scope);
+    const marked = desk.grade(scope, receipt.id, { 1: 'wrong' }, 0);
+    desk.exam(scope, receipt.id);
+    upgrade();
+    error('STALE_VERSION', () => desk.exam(scope, receipt.id));
+    error('STALE_VERSION', () => desk.grade(scope, receipt.id, { 1: 'right' }, 1));
+    assert.deepEqual(desk.papers(scope)[0], marked, 'refused marks leave the record as it was');
+    assert.deepEqual(desk.grade(scope, receipt.id, { 1: 'wrong' }, 0), marked, 'repeating a saved mark stays harmless');
+  });
+}
+
+test('both publishers print ten questions worth 100 and retests hold every target', () => {
+  assert.deepEqual(Object.keys(PILOT.units).sort(), ['han-lin', 'nan-yi']);
+  for (const publisher of ['nan-yi', 'han-lin']) for (let n = 1; n <= 20; n++) {
+    const { desk, scope } = setup();
+    const receipt = desk.start(scope, { publisher, seed: seed(n * 7919) });
+    const present = [...new Set(receipt.items.map(item => item.skill).filter(Boolean))];
+    desk.grade(scope, receipt.id, Object.fromEntries(receipt.items.map(item => [item.number, 'wrong'])), 0);
+    for (const paper of [receipt, desk.retest(scope, { seed: seed(n) })]) {
+      const exam = desk.exam(scope, paper.id);
+      assert.equal(exam.blocks.flatMap(block => block.items).length, 10);
+      assert.equal(exam.totalPoints, 100);
+      if (paper !== receipt) for (const id of present) assert.ok(paper.items.some(item => item.skill === id), `${publisher} ${n} ${id}`);
+    }
+  }
+});
+
+test('running out of new questions stops with NOT_ENOUGH and saves nothing', () => {
+  const desk = createDesk({ now: () => 0, generate: config => engine.generateMathExam({ ...config, level: 'mixed' }, seed(1)) });
+  desk.signIn({ account: 'family-a', children: [{ id: 'a', name: '小安' }], expiresAt: 1000 });
+  const scope = desk.selectChild('a');
+  start(desk, scope);
+  error('NOT_ENOUGH', () => desk.retest(scope, { skills: ['chain'], seed: seed(9) }));
+  assert.equal(desk.papers(scope).length, 1);
+});

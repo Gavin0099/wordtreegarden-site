@@ -6,6 +6,7 @@ import { convertSingleCharsToPhrases, PHRASE_READINGS } from '/common-words.js';
 import { createPrivateSurface } from '/private-surface.js';
 import { retestId, recordWrongItems, markMasteredItems, readRetestBankResult, toExamLines } from '/retest-store.js';
 import { addLessonShare, examSeed, maxExamQuestions, mountLessonHandoff, privateLessonMessage, takeLessonHandoff } from '/lesson-handoff.js';
+import { mixedCells, newDraw } from '/exam-mix.js';
 import { lessonSourceLabel, showGenerateStep, showPreview } from '/lesson-ui.js';
 import { draftKey, earlyLessonDraft, readLessonState } from '/lesson-session.js';
 
@@ -14,6 +15,8 @@ const blocked = reason => window.wtgToolStep?.('generate_blocked', reason);
 const mobileLayout = matchMedia('(max-width: 800px)');
 let exam = null, part = 'child', editRevision = 0, sourceRevision = 0, photoControl = null, photoEntries = null, photoScope = null;
 let handoffAnswer = false;
+// The arrangement the next mixed paper gets. A shared link sets it, so both devices print the same paper.
+let nextDraw = newDraw();
 let activeSource = 'textbook';
 let previousBeforeConvert = null, convertRevision = 0;
 function clearConversionUndo() { previousBeforeConvert = null; if ($('undo-convert-words')) $('undo-convert-words').hidden = true; }
@@ -827,14 +830,15 @@ function render() {
     page.append(el('h2', '', part === 'child' ? '國語詞語測驗' : '國語詞語測驗・答案'));
     if (exam.source) page.append(el('p', 'sheet-source', exam.source));
     page.append(el('p', 'sheet-meta', part === 'child' ? '姓名＿＿＿＿＿＿＿＿　日期＿＿＿＿＿＿＿＿' : '家長答案　請與孩子考卷分開列印'));
-    const list = el('ol', 'questions'); list.style.setProperty('--columns', columns); list.style.setProperty('--cell', `${cellSize}mm`); list.style.setProperty('--letters', longest); list.start = offset + 1;
+    const list = el('ol', 'questions'); list.style.setProperty('--columns', columns); list.style.setProperty('--print-cell', `${cellSize}mm`); list.style.setProperty('--letters', longest); list.start = offset + 1;
     for (const q of exam.questions.slice(offset, offset + perPage)) {
-      const row = el('li', 'question');
-      const target = exam.examType === 'mixed' ? q.target : (exam.examType || 'character');
-      const label = el('span', 'question-type', target === 'character' ? '寫國字' : '寫注音'); row.append(label);
+      const row = el('li', 'question'); row.style.setProperty('--own-letters', Array.from(q.word).length);
+      const targets = exam.examType === 'mixed' ? q.targets : Array.from(q.word, () => exam.examType || 'character');
+      const asked = new Set(targets.filter((_, index) => q.blanks.includes(index + 1)));
+      row.append(el('span', 'question-type', [asked.has('character') && '寫國字', asked.has('zhuyin') && '寫注音'].filter(Boolean).join('\n')));
       const word = el('span', 'word');
       Array.from(q.word).forEach((char, index) => {
-        const blank = part === 'child' && q.blanks.includes(index + 1);
+        const blank = part === 'child' && q.blanks.includes(index + 1), target = targets[index];
         const cell = el('span', blank && target === 'character' ? 'cell cell-write' : 'cell');
         cell.append(el('span', 'reading', blank && target === 'zhuyin' ? '＿＿＿' : q.pronunciation[index]));
         cell.append(el('span', 'character', blank && target === 'character' ? '　' : char));
@@ -910,15 +914,19 @@ $('generate').addEventListener('click', () => {
     });
     const seen = new Set();
     const unique = words.filter(w => { const key = JSON.stringify([w.word, w.pronunciation]); if (seen.has(key)) return false; seen.add(key); return true; });
-    const type = $('type').value, targets = assignTargets(unique, type);
+    const type = $('type').value, draw = nextDraw;
+    // Whole words take turns in links made earlier, and when single characters cannot keep words with the same sound apart.
+    const cells = type === 'mixed' && draw ? mixedCells(unique, draw) : null;
+    const targets = cells ?? assignTargets(unique, type).map((target, i) => Array.from(unique[i].word, () => target));
     reason = 'other';
     const questions = unique.map((word, i) => {
       const item = makeExam({ id: 'custom', createdAt: '', book: { id: 'custom' }, words: [word], from: 1, to: 1, count: 1, seed: examSeed, blankMode: 'all' }).questions[0];
       if (photoEntries) item.blanks = word.blanks;
-      if (type === 'mixed') item.target = targets[i] === 0 ? 'character' : 'zhuyin';
+      if (type === 'mixed') item.targets = targets[i].map(t => t === 0 ? 'character' : 'zhuyin');
       return item;
     });
-    exam = { questions, count: questions.length, examType: type, source: examSourceLabel(questions) };
+    exam = { questions, count: questions.length, examType: type, draw, source: examSourceLabel(questions) };
+    nextDraw = newDraw();
     part = handoffAnswer ? 'answers' : 'child'; render();
     for (const id of ['child', 'answers', 'print']) $(id).disabled = false;
     const isRetest = pendingRetestFlag; pendingRetestFlag = false;
@@ -926,7 +934,7 @@ $('generate').addEventListener('click', () => {
     renderRetestPanel(exam.questions.map(q => ({ word: q.word, readings: [...q.pronunciation], lessonLabel: lessonTag })), isRetest);
     $('status').dataset.tone = 'success';
     window.wtgTrack?.('tool_generate', {tool: 'zh_exam', source: isRetest ? 'review' : activeSource});
-    $('status').textContent = `已產生 ${exam.count} 題。${words.length !== unique.length ? `已合併 ${words.length - unique.length} 筆相同詞語與注音。` : ''}請核對注音後列印。`;
+    $('status').textContent = `已產生 ${exam.count} 題。${words.length !== unique.length ? `已合併 ${words.length - unique.length} 筆相同詞語與注音。` : ''}${type === 'mixed' && exam.count > 1 ? '再按一次「產生考卷」會換一種排法。' : ''}請核對注音後列印。`;
     if (!isRetest) showPreview($('pages').closest('.result'));
   } catch (error) { blocked(reason); $('status').dataset.tone = 'error'; $('status').textContent = error.message; }
 });
@@ -985,7 +993,7 @@ const initializeDraft = (async () => {
     const openPicker = () => openSource('textbook');
     tabDraft = lessonDraft('exam', {picker, card:summary, status:$('status'), editor:$('words'), openPicker, transferReason:transfer.reason,
       onSummary: (selection, intact) => addLessonShare(summary, 'exam', selection, () =>
-        intact() && !context.active() ? {type:$('type').value, answers:exam ? part === 'answers' : handoffAnswer} : null,
+        intact() && !context.active() ? {type:$('type').value, answers:exam ? part === 'answers' : handoffAnswer, draw:exam?.draw ?? nextDraw} : null,
         async lesson => {
           const prompts = lesson.contentKind === 'extension' ? lesson.extensions : [...lesson.text];
           const {resolved} = await resolveExamReadings(Array.from(prompts.join(''), char => ({char, zhuyin:''})));
@@ -1050,6 +1058,7 @@ mountLessonHandoff('exam', handoffCard, incomingHandoff, initializeDraft, {
     if (!await applyLesson(selection.text, {...selection, kind:selection.contentKind, current:unchanged}, true) || !current()) return false;
     $('type').value = options.type;
     handoffAnswer = options.answers;
+    nextDraw = options.type === 'mixed' ? options.draw : newDraw();
     appliedLesson = $('words').value;
     tabDraft.accepted(selection);
     return true;

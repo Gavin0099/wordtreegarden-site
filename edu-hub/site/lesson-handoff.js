@@ -10,6 +10,8 @@ const types = ['character', 'zhuyin', 'mixed'];
 const grids = ['tian', 'mi', 'square'];
 const papers = ['a4', 'b5'];
 export const examSeed = 'family-exam-v1';
+// A mixed paper adds the number of its arrangement: family-exam-v1.123
+const seedPattern = /^family-exam-v1(?:\.([1-9]\d{0,3}))?$/;
 export const privateLessonMessage = '自備教材無法用連結傳送，可用教材分享檔';
 const invalidLink = '練習連結的格式不正確，已忽略。';
 const unavailable = '此裝置的教材版本或課次已變更，請重新選課。';
@@ -54,8 +56,8 @@ function parse(hash, target) {
   record.editionId = 'included:' + courseKey({...record, sourceVersion:record.catalogId});
   if (target === 'exam') {
     if (!types.includes(values.type) || !/^[1-9]\d{0,2}$/.test(values.count) || Number(values.count) > maxExamQuestions ||
-        !/^[01]$/.test(values.answers) || values.seed !== examSeed) return null;
-    return {record, options:{type:values.type, count:Number(values.count), answers:values.answers === '1'}};
+        !/^[01]$/.test(values.answers) || !seedPattern.test(values.seed)) return null;
+    return {record, options:{type:values.type, count:Number(values.count), answers:values.answers === '1', draw:Number(seedPattern.exec(values.seed)[1] ?? 0)}};
   }
   if (!grids.includes(values.grid) || !papers.includes(values.paper) ||
       !/^[01]$/.test(values.zhuyin) || !/^[01]$/.test(values.strokes)) return null;
@@ -77,7 +79,7 @@ function fragmentFor(target, lesson, options) {
   const {publisher, academicYear, grade, semester, catalogId, lessons, contentKind} = lesson;
   const pub = [...publishers].find(([, label]) => label === publisher)?.[0];
   const settings = target === 'exam'
-    ? {type:options.type, count:questionCount(lesson), answers:Number(options.answers), seed:examSeed}
+    ? {type:options.type, count:questionCount(lesson), answers:Number(options.answers), seed:options.type === 'mixed' && options.draw ? `${examSeed}.${options.draw}` : examSeed}
     : {grid:options.grid, paper:options.paper, zhuyin:Number(options.showZhuyin), strokes:Number(options.largeStrokes)};
   const values = {practice:1, tool:target, pub, year:academicYear, grade, term:semester, edition:encodeEdition(catalogId),
     lessons:lessons.map(l => l.number).join('.'), kind:contentKind, ...settings};

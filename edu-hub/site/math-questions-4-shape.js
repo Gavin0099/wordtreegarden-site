@@ -341,12 +341,12 @@ const dTri = (() => {
       }));
     }),
     revised(2, 'd-tri-r4', '判斷移動或翻面後的全等關係', rng => {
-      const n = rng.int(5, 40), action = rng.pick(['移到旁邊', '轉一個方向', '翻到背面']);
+      const action = rng.pick(['移到旁邊', '轉個方向', '翻到背面']);
       const [first, second] = rng.sample(KIDS, 2);
       const options = rng.shuffle([first, second]);
-      return only(choiceItem(`一個三角形紙片的一邊長 ${n} 公分。把紙片${action}後，和原來的三角形比。\n${first}說：「兩個三角形全等。」${second}說：「方向或位置變了，就不全等。」誰說得對？圈起來，再說明理由。`, options, [options.indexOf(first)], {
+      return only(choiceItem(`先沿著三角形紙片在紙上描出一個三角形，再把紙片${action}。比一比紙片和描出的三角形。\n${first}說：「兩個三角形全等。」${second}說：「方向或位置變了，就不全等。」誰說得對？圈起來，再說明理由。`, options, [options.indexOf(first)], {
         explain: true,
-        solution: [`${action}不會改變紙片的形狀和大小。`, '把紙片移回去疊合，可以完全重疊，所以兩個三角形全等。'],
+        solution: [`${action}不會改變紙片的形狀和大小。`, `${action === '翻到背面' ? '再翻回來' : '把紙片'}放在描出的三角形上，可以完全重疊，所以兩個三角形全等。`],
         mistake: '以為方向或位置不同，就不是全等圖形。',
         work: 'small'
       }));
@@ -971,8 +971,8 @@ const dVolume = (() => {
         work: 'small'
       }));
     }),
-    q('d-volume-b5', '比較不同形狀作品的體積', rng => {
-      const n = rng.int(10, 80), difference = rng.int(1, 12);
+    revised(2, 'd-volume-b5', '比較不同形狀作品的體積', rng => {
+      const n = rng.int(16, 80), difference = rng.int(1, 12);
       const larger = rng.pick([true, false]), other = larger ? n + difference : n - difference;
       const options = ['甲作品較大', '乙作品較大', '一樣大'];
       return only(choiceItem(`甲、乙兩個作品的形狀不同。甲用了 ${n} 個積木，乙用了 ${other} 個積木。每個積木的體積都是 1 立方公分，作品都沒有重疊或空隙。哪個作品的體積較大？`, options, [larger ? 1 : 0], {

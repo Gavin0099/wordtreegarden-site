@@ -15,15 +15,6 @@ function freeze(value) {
 
 const copy = value => freeze(structuredClone(value));
 
-function makeExam(config, seed) {
-  try {
-    return generateMathExam(config, seed);
-  } catch (error) {
-    if (error instanceof LoopError) throw error;
-    throw new LoopError(error?.code || 'ENGINE_ERROR');
-  }
-}
-
 function itemData(exam) {
   return exam.blocks.flatMap(block => block.items.map(item => ({
     number: item.number,
@@ -43,7 +34,8 @@ function checkSeed(seed) {
   }
 }
 
-export function createDesk({now = () => Date.now()} = {}) {
+// `generate` is replaceable so tests can stand in for a later question bank.
+export function createDesk({now = () => Date.now(), generate = generateMathExam} = {}) {
   const accounts = new Map();
   let session = null;
   let currentScope = null;
@@ -56,6 +48,25 @@ export function createDesk({now = () => Date.now()} = {}) {
     return selected;
   }
 
+  function makeExam(config, seed) {
+    try {
+      return generate(config, seed);
+    } catch (error) {
+      if (error instanceof LoopError) throw error;
+      throw new LoopError(error?.code || 'ENGINE_ERROR');
+    }
+  }
+
+  // The printed paper can only be marked against the answers it was made with.
+  // Compare the whole exam: a corrected answer may leave the question unchanged.
+  function currentExam(paper) {
+    try {
+      const exam = makeExam(paper.config, paper.seed);
+      if (JSON.stringify(exam) === paper.source) return exam;
+    } catch { /* Papers the bank can no longer make are stale too. */ }
+    throw new LoopError('STALE_VERSION');
+  }
+
   function findPaper(child, id) {
     const paper = child.papers.find(paper => paper.id === id);
     if (!paper) throw new LoopError('NO_PAPER');
@@ -63,7 +74,7 @@ export function createDesk({now = () => Date.now()} = {}) {
   }
 
   function snapshot(paper) {
-    const {keys, ...receipt} = paper;
+    const {keys, source, ...receipt} = paper;
     return copy(receipt);
   }
 
@@ -81,6 +92,7 @@ export function createDesk({now = () => Date.now()} = {}) {
       history: [],
       items: items.map(({key, ...item}) => item),
       student: JSON.stringify(studentView(exam)),
+      source: JSON.stringify(exam),
       keys: items.map(item => item.key)
     };
     child.papers.push(paper);
@@ -178,20 +190,7 @@ export function createDesk({now = () => Date.now()} = {}) {
     },
 
     exam(scope, receiptId) {
-      const paper = findPaper(scoped(scope), receiptId);
-      let exam;
-      try {
-        exam = makeExam(paper.config, paper.seed);
-        const items = itemData(exam).map(({key, ...item}) => item);
-        if (exam.engineVersion !== paper.engineVersion ||
-            JSON.stringify(studentView(exam)) !== paper.student ||
-            JSON.stringify(items) !== JSON.stringify(paper.items)) {
-          throw new LoopError('STALE_VERSION');
-        }
-      } catch {
-        throw new LoopError('STALE_VERSION');
-      }
-      return exam;
+      return currentExam(findPaper(scoped(scope), receiptId));
     },
 
     grade(scope, receiptId, marks, revision) {
@@ -210,6 +209,7 @@ export function createDesk({now = () => Date.now()} = {}) {
         throw new LoopError('CONFLICT');
       }
       if (changed) {
+        currentExam(paper);
         paper.history.push({...paper.marks});
         Object.assign(paper.marks, marks);
         paper.revision++;

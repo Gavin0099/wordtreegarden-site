@@ -126,4 +126,15 @@ projection superseded them. History only; not current state.
 
 - PR 171 merged and deployed; idiom sheets are on the home page <!-- memory_record_projection:active-task-summary:8fb7f65e3a9c9141db93e83bbecb936424cc499ca420981c31f359056ca335c8 -->
 
+- Grade 1-4 maths: 17 types brought back inside the curriculum clauses, codes retagged; not deployed <!-- memory_record_projection:active-task-summary:960e16fd57761b1642a7c98bec4fb5995aea6f8a01d06a369cf95b66feec8fab -->
+
+- R7 課綱修正：18 種公開題型改寫，Draft PR 待 owner 決定，未部署。 <!-- memory_record_projection:active-task-summary:06a1d9dd7b244526421c999f2275493a0964f4d5a4d05e6c54cddc5923693f91 -->
+
+- PR 178 now holds the PR 176 fixes too: 25 grade 1-4 maths types back inside the clauses; not merged or deployed <!-- memory_record_projection:active-task-summary:30687ce2883e34fffdc4c18949d4d77e83ae4ac874e640e894e416e07a3c428c -->
+
+- PR 178 merges main with PR 176; the reviewed PR 178 wording stays; owner approved merging once CI passes, no deploy <!-- memory_record_projection:active-task-summary:3837f3e6d965c57f44dfb0ccda4ca44d75dccd6f20a3c6a77d89f3b6590dc49b -->
+
+- 混合題型逐字隨機：PR 待 owner 決定，未部署。 <!-- memory_record_projection:active-task-summary:4f6bf857e5e91b86d48a5ad9ea735b004a8ebbc465b7e4e24c4a52eb9b6bc48c -->
+
+- Nine grade 2 types for 11-19 times 2 or 3 added for two publishers only; PR open, not merged or deployed <!-- memory_record_projection:active-task-summary:f6c7873576438b7d472e850f1f2209c23d8166b99b4e5302b38d54885b7fa3ac -->
 - R7 離線原型完成，Draft PR 待 owner 決定，不公開、不部署。 <!-- memory_record_projection:active-task-summary:fb55d3e29eb6378dbe6000eb6b20750996e78384ac343e8aabe1899409317f9f -->

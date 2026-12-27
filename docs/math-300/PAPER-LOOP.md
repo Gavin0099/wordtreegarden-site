@@ -76,7 +76,7 @@ export function createDesk({now = () => Date.now()} = {})
 | `selectChild(id)` | 回傳 `scope`（不透明物件）。不屬於這個帳號丟 `NO_CHILD`。每次切換、登入、登出都讓舊 scope 失效 |
 | `start(scope, {publisher, level='mixed', seed})` | 出第一份 10 題，存成收據，回傳收據。版本不在 `PILOT.units` 丟 `UNSUPPORTED`。同一孩子同一份考卷（同設定同種子）再叫一次，回傳原收據，不新增 |
 | `papers(scope)` | 這個孩子的收據，依建立順序 |
-| `exam(scope, receiptId)` | 用設定和種子重新產生考卷，和收據的學生卷內容、題型版本逐一比對；不同丟 `STALE_VERSION`。回傳引擎的考卷物件 |
+| `exam(scope, receiptId)` | 用設定和種子重新產生考卷，和出卷當時的整份內容（題目、答案、題型與引擎版本）比對；有任何不同就丟 `STALE_VERSION`，不拿新版答案批改舊考卷。`grade` 要改批改結果前也做同樣的檢查。回傳引擎的考卷物件 |
 | `grade(scope, receiptId, marks, revision)` | `marks` 是 `{題號:記號}`，題號 1～10，可以只給一部分，沒給的維持原樣。`revision` 要等於收據目前的 revision，否則：內容和目前相同就當成重送、直接回傳現況；內容不同丟 `CONFLICT`。題號或記號不合法、空物件丟 `BAD_MARK`，而且什麼都不改。成功後 revision 加 1，並在 `history` 留下修改前的整份記號。內容沒有改變時 revision 不變 |
 | `status(scope)` | `[{id, name, state, right, wrong, since, reasons}]`，依 SKILLS 順序。right／wrong 是證據題數，`since` 是最後一份有答錯的考卷之後新題答對的題數（沒有答錯過為 0），`reasons` 是 `[{receiptId, number, mark}]` |
 | `retest(scope, {skills, seed})` | `skills` 省略時用所有 `review` 的能力。沒有要複習的能力丟 `NOTHING_TO_REVIEW`；不認得的能力丟 `UNMAPPED`。沿用最近一份考卷的版本。找到就存成收據回傳，收據的 `targets` 是要練的能力；找不到丟 `NOT_ENOUGH`。`seed` 是 8 位十六進位的起點，同樣輸入得到同樣結果 |

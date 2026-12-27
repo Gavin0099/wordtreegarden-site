@@ -119,6 +119,8 @@ export function solve(block) {
       if(equal) {const a=expression(equal[1]),b=expression(equal[2]); if(a!==null&&b!==null) correct=a===b;}
       const split=p.match(/「\s*([\d\s×]+)\s*可以想成\s*([\d\s×]+)\s*再加\s*([\d\s×]+)\s*。?」/);
       if(split) {const vals=split.slice(1).map(expression); if(vals.every(x=>x!==null)) correct=vals[0]===vals[1]+vals[2];}
+      const less=p.match(/「\s*([\d\s×]+)\s*可以想成\s*([\d\s×]+)\s*再減\s*(\d+)\s*。?」/);
+      if(less) {const x=expression(less[1]),y=expression(less[2]); if(x!==null&&y!==null) correct=x===y-Number(less[3]);}
       if(correct!==null) return {kind:'choice',indexes:[r.options.indexOf(correct?'對':'不對')]};
     }
     if (r.type === 'number' && /^\d+\s*×\s*\d+\s*＝\s*\d+\s*×\s*（\s*）$/.test(p)) return n[2] ? answer(n[0]*n[1]/n[2]) : null;
@@ -192,6 +194,18 @@ export function solve(block) {
     }
     if (/人數最多的一天比最少/.test(p) && f?.type==='table') {let v=f.rows[0].slice(1).map(x=>parseInt(x));return answer(Math.max(...v)-Math.min(...v));}
     if (/照表格的順序算/.test(p) && f?.head?.join(',')==='原有,又增加,再拿走,最後') {let v=f.rows[0].map(Number);return answer(v[0]+v[1]-v[2]);}
+    // 11 to 19 taken 2 or 3 times.
+    const parts10 = p.match(/^(\d+) 可以分成 10 和 (\d+)。\n.*\n(\d+) × (\d+) 是多少？$/);
+    if (r.type==='number' && parts10) return +parts10[1]===10+ +parts10[2] && parts10[1]===parts10[3] ? answer(parts10[3]*parts10[4]) : null;
+    const next = p.match(/^(\d+) × 2 ＝ (\d+)，(\d+) × 3 是多少？$/);
+    if (r.type==='number' && next) return next[1]===next[3] && next[1]*2===+next[2] ? answer(+next[2]+ +next[1]) : null;
+    const share = p.match(/^每(.)有 (\d+) .+，(\d+) (.)一共有幾.？$/);
+    if (r.type==='number' && share) return share[1]===share[4] ? answer(share[2]*share[3]) : null;
+    const bought = p.match(/買了 (\d+) 個([^\d，]+)，一共要付幾元？$/);
+    if (r.type==='number' && bought && f?.type==='prices') { const hit=f.items.filter(x=>x.name===bought[2]); return hit.length===1 ? answer(hit[0].price*bought[1]) : null; }
+    if (r.type==='number' && /^每.有 \d+ .+，10 .一共有幾/.test(p) && n.length===2) return answer(n[0]*n[1]);
+    if (r.type==='number' && /^\d+ × \d+ 比 \d+ × \d+ 多多少/.test(p)) return answer(n[0]*n[1]-n[2]*n[3]);
+    if (r.type==='number' && f?.type==='array' && /圖中一共有幾個圓圈/.test(p) && f.cols===(/少 1 個/.test(p) ? n[0]-1 : n[0])) return answer(f.rows*f.cols);
     if (f?.type==='array' && /圓圈排得很整齊/.test(p)) return answer(f.rows*f.cols);
     if (/\d+ × \d+ 比 \d+ × \d+ 多多少/.test(p)) return answer(n[0]*n[1]-n[2]*n[3]);
     if (/先拿走 \d+ 顆，再拿走 \d+ 顆，還剩下 \d+ 顆。原來/.test(p)) return answer(n[0]+n[1]+n[2]);

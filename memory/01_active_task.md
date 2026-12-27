@@ -8,6 +8,7 @@
 
 - Update this file when task state changes.
 
+- main 4ed8ab50 deployed (Run 52086864410) and verified live; PR 178, 179, 180 released; PLAN correction PR open <!-- memory_record_projection:active-task-summary:af039b6cf17de54ff47ed58fe9d5d3fc1d29f0bc33238a6d35d454ef249aab7f -->
+- 短文情境混合題型逐字隨機：PR 檢查中，通過後合併部署。詞語測驗的逐字隨機已上線。 <!-- memory_record_projection:active-task-summary:107056a82e4c37c83610c5cd7d1db035bb8768799dc55ee65a59e19cc3ce28e4 -->
 - R7 課綱修正：18 種公開題型改寫，Draft PR 待 owner 決定，未部署。 <!-- memory_record_projection:active-task-summary:06a1d9dd7b244526421c999f2275493a0964f4d5a4d05e6c54cddc5923693f91 -->
-
 - PR 176（課綱修正）已合併，未部署；PR 177（離線原型）Draft，待 owner 決定。 <!-- memory_record_projection:active-task-summary:10dbc74434c97ce9709565af2036e823c62ee72629742d927b4b5259b7aa631c -->

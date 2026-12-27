@@ -330,7 +330,7 @@ export function solve(block) {
         return choice(response, o => winners.includes(o));
       }
 
-      if (/(翻面|旋轉|平移)後/.test(text) && /誰說得對/.test(text)) {
+      if (/再把紙片(翻到背面|轉個方向|移到旁邊)/.test(text) && /誰說得對/.test(text)) {
         if (!Array.isArray(response.options)) return null;
         const winners = [];
         for (const option of response.options) {
