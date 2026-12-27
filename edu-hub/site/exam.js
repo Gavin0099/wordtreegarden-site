@@ -8,12 +8,18 @@ import { retestId, recordWrongItems, markMasteredItems, readRetestBankResult, to
 import { addLessonShare, examSeed, maxExamQuestions, mountLessonHandoff, privateLessonMessage, takeLessonHandoff } from '/lesson-handoff.js';
 import { mixedCells, newDraw } from '/exam-mix.js';
 import { lessonSourceLabel, showGenerateStep, showPreview } from '/lesson-ui.js';
+import { mountLessonWords } from '/lesson-words-ui.js';
 import { draftKey, earlyLessonDraft, readLessonState } from '/lesson-session.js';
 
 const $ = id => document.getElementById(id);
 const blocked = reason => window.wtgToolStep?.('generate_blocked', reason);
 const mobileLayout = matchMedia('(max-width: 800px)');
 let exam = null, part = 'child', editRevision = 0, sourceRevision = 0, photoControl = null, photoEntries = null, photoScope = null;
+// Blanks chosen for the words that came from a photo, kept while the parent corrects the
+// text so the corrected words can still be saved. Null once other material is loaded.
+let photoBlanks = null, lessonWords = null;
+// Deferred: callers change the entries right after they invalidate.
+const refreshLessonWords = () => queueMicrotask(() => lessonWords?.refresh());
 let handoffAnswer = false;
 // The arrangement the next mixed paper gets. A shared link sets it, so both devices print the same paper.
 let nextDraw = newDraw();
@@ -64,6 +70,7 @@ function retestScopeStillValid(kind) {
   return kind === 'bank' ? bankOk : kind === 'panel' ? panelOk : panelOk && bankOk;
 }
 function invalidate() {
+  refreshLessonWords();
   $('generate').disabled = activeSource === 'review' && !$('words').value.trim();
   const hadPreview = $('pages').querySelector('.sheet, .ctx-sheet, [data-edited-preview]');
   tryMixed.hidden = true;
@@ -113,6 +120,32 @@ photoToClass.addEventListener('click', () => {
     location.href = '/teacher/vocabulary.html?photo=1';
   } catch (_) { $('status').textContent = '無法帶入詞庫，請檢查瀏覽器儲存設定。'; }
 });
+const wordLines = () => $('words').value.split(/\r?\n/u).map(line => line.trim()).filter(Boolean).map(line => {
+  const [word, ...pronunciation] = line.split(/\s+/u);
+  return {word, pronunciation};
+});
+const everyCharacter = word => Array.from(word, (_, i) => i + 1);
+// Load words from the saved lesson bank. Every line keeps its own blanks.
+function loadBankWords(entries, message) {
+  tabDraft?.reset();
+  clearConversionUndo();
+  appliedLesson = null;
+  handoffAnswer = false;
+  photoBlanks = null;
+  photoEntries = entries.map(({word, pronunciation, blanks}) => ({word, pronunciation:[...pronunciation], blanks:[...blanks]}));
+  photoScope = getScope().value;
+  photoToWorksheet.hidden = photoEntries.length > 60;
+  photoToClass.hidden = true;
+  $('words').value = photoEntries.map(item => `${item.word} ${item.pronunciation.join(' ')}`).join('\n');
+  editRevision++; invalidate(); tabDraft?.save();
+  $('status').textContent = message;
+  showGenerateStep($('generate'));
+  return {ok:true, message};
+}
+const bankReady = () => editorScopeValid() && !!surface?.allowPrivateRead() && !context.active();
+const lessonWordsSave = el('div', ''), lessonWordsLibrary = el('div', '');
+photoToClass.after(lessonWordsSave);
+$('exam-picker').closest('details').after(lessonWordsLibrary);
 const importButton = document.querySelector('.convert-actions .import-week');
 const convertButton = $('convert-words');
 const undoButton = $('undo-convert-words');
@@ -168,7 +201,7 @@ convertButton.addEventListener('click', async () => {
   }).join('\n');
   if (convertedCount) {
     $('words').value = converted;
-    photoEntries = null; photoToWorksheet.hidden = true; photoToClass.hidden = true;
+    photoEntries = photoBlanks = null; photoToWorksheet.hidden = true; photoToClass.hidden = true;
     editRevision++; invalidate(); tabDraft?.save();
     previousBeforeConvert = original; undoButton.hidden = false;
   }
@@ -184,7 +217,7 @@ importButton.addEventListener('click', () => {
     tabDraft?.reset();
     clearConversionUndo(); editRevision++;
     appliedLesson = null;
-    photoEntries = null; photoToWorksheet.hidden = true; if (typeof photoToClass !== 'undefined') photoToClass.hidden = true;
+    photoEntries = photoBlanks = null; photoToWorksheet.hidden = true; if (typeof photoToClass !== 'undefined') photoToClass.hidden = true;
     $('words').value = recipe.readings.map(item => `${item.char}${item.zhuyin ? ' ' + item.zhuyin : ''}`).join('\n');
     invalidate();
     const missing = recipe.readings.filter(item => !item.zhuyin).length;
@@ -264,7 +297,7 @@ async function applyReadings(readings, label, expectedScope = checkedLessonScope
   const result = await resolveExamReadings(readings, canApply);
   if (!result || !canApply()) return false;
   const {resolved, failed} = result;
-  photoEntries = null; photoToWorksheet.hidden = true; if (typeof photoToClass !== 'undefined') photoToClass.hidden = true;
+  photoEntries = photoBlanks = null; photoToWorksheet.hidden = true; if (typeof photoToClass !== 'undefined') photoToClass.hidden = true;
   clearConversionUndo();
   const prompts = words || resolved.map(entry => entry.char);
   tabDraft?.reset();
@@ -297,7 +330,7 @@ function runRetestExam(chosen, nextType, recorded) {
   if (context.active()) document.querySelector('[data-exam-mode="words"]')?.click();
   if (nextType && nextType !== 'same' && ['character', 'zhuyin', 'mixed'].includes(nextType)) $('type').value = nextType;
   clearConversionUndo();
-  photoEntries = null; photoToWorksheet.hidden = true; photoToClass.hidden = true;
+  photoEntries = photoBlanks = null; photoToWorksheet.hidden = true; photoToClass.hidden = true;
   $('words').value = toExamLines(chosen);
   appliedLesson = null;
   editRevision++;
@@ -496,7 +529,7 @@ const context = mountContextExam({
 });
 picker.addEventListener('change', () => { sourceRevision++; if (!context.active()) { convertRevision++; clearConversionUndo(); } summary.replaceChildren(); });
 let appliedLesson = null, tabDraft = null;
-const examDraftContent = () => ({words:$('words').value, type:$('type').value, photoEntries});
+const examDraftContent = () => ({words:$('words').value, type:$('type').value, photoEntries, fromPhoto:!!photoBlanks});
 const examDraftSource = () => sourceButtons.find(b => b.getAttribute('aria-pressed') === 'true')?.dataset.source;
 const hasExamDraftContent = () => !!$('words').value || $('type').value !== 'character';
 const earlyDraft = earlyLessonDraft('exam', {
@@ -533,6 +566,7 @@ const sourceDrafts = new Map();
 function markSource(source) {
   sourceButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.source === source)));
   privateLessonNote.hidden = source !== 'custom' || !$('words').value;
+  refreshLessonWords();
 }
 $('exam-example').addEventListener('click', () => {
   if ($('words').value.trim() && !confirm('目前已有詞語。確定換成範例？')) return;
@@ -591,6 +625,7 @@ async function selectSource(button) {
         tabDraft?.reset();
         clearConversionUndo();
         appliedLesson = null;
+        photoBlanks = new Map(items.map(item => [item.word, [...item.blanks]]));
         photoEntries = items.map(item => ({...item, blanks: [...item.blanks]})); photoScope = scope.value; photoToWorksheet.hidden = false; photoToClass.hidden = !classTransferAvailable();
         $('words').value = items.map(item => `${item.word} ${item.pronunciation.join(' ')}`).join('\n');
         photoSnapshot = $('words').value;
@@ -609,7 +644,7 @@ async function selectSource(button) {
   }
   if (source === 'review') {
     $('words').value = ''; clearConversionUndo();
-    photoEntries = []; photoToWorksheet.hidden = true; photoToClass.hidden = true;
+    photoEntries = []; photoBlanks = null; photoToWorksheet.hidden = true; photoToClass.hidden = true;
     editRevision++; invalidate(); context.applyTargets([]);
     const reviewEdit = editRevision, wasContext = context.active(), beforeCtxRev = context.modeRevision(), beforeCtxTargets = $('ctx-targets-input')?.value;
     const reviewToken = captureToolScope();
@@ -709,6 +744,7 @@ async function receiveWorksheetTransfer(scope, isEditing, openPicker, initialSou
         const checked = transfer.photoEntries.map((item, i) => makeWord({id:String(i), bookId:'custom', lesson:1, word:item.word, pronunciation:item.pronunciation.join(' '), blanks:item.blanks, confirmed:true}));
         const flat = checked.flatMap(item => [...item.word].map((char, i) => ({char, zhuyin:item.pronunciation[i]})));
         if (JSON.stringify(flat) !== JSON.stringify(transfer.readings)) throw Error('照片內容不相符');
+        photoBlanks = new Map(checked.map(item => [item.word, [...item.blanks]]));
         photoEntries = checked; photoToWorksheet.hidden = false; photoToClass.hidden = !classTransferAvailable();
         clearConversionUndo();
         $('words').value = checked.map(item => `${item.word} ${item.pronunciation.join(' ')}`).join('\n');
@@ -767,8 +803,9 @@ function clearFamilyEditor({keepDrafts = false} = {}) {
   photoControl?.destroy();
   photoControl = null;
   $('exam-photo').hidden = true;
-  photoEntries = null;
+  photoEntries = photoBlanks = null;
   photoToWorksheet.hidden = photoToClass.hidden = true;
+  lessonWords?.clear();
   appliedLesson = null;
   summary.replaceChildren();
   picker.hidden = document.querySelector('[data-source=textbook]').getAttribute('aria-pressed') !== 'true';
@@ -802,37 +839,47 @@ function examSourceLabel(questions) {
   return questions.every(q => Array.from(q.word).some(c => chars.has(c)))
     ? lessonSourceLabel(selection, selection.lessons.map(l => l.number)) : '';
 }
-// Fit the questions to the A4 list area: fewest pages first, then the largest writing cells.
-// Sizes are millimetres. Each row holds a number, a label, the cells, and the reading above them.
-const LIST_WIDTH = 172, LIST_HEIGHT = 196, LABEL_WIDTH = 29, MIN_CELL = 13.5, MAX_CELL = 26;
+// The paper reads like a school test: each question is one vertical column, columns run
+// from right to left, and a page holds one or more tiers of columns.
+// Sizes are millimetres. A column holds a number, a label, the cells, and zhuyin on their right.
+const LIST_WIDTH = 180, LIST_HEIGHT = 190, HEAD_HEIGHT = 17, COLUMN_GAP = 3, CELL_WIDTH = 1.5, MIN_CELL = 13.5, MAX_CELL = 26;
 function sheetLayout(count, longest) {
-  const cellFor = (columns, rows) => Math.min(MAX_CELL, (LIST_WIDTH / columns - LABEL_WIDTH) / longest, (LIST_HEIGHT / rows - 4) / 1.5);
-  const maxRows = Math.floor(LIST_HEIGHT / (MIN_CELL * 1.5 + 4));
-  let capacity = maxRows;
-  for (let columns = 2; columns <= 4; columns++) if (cellFor(columns, maxRows) >= MIN_CELL) capacity = maxRows * columns;
-  const pages = Math.ceil(count / capacity), perPage = Math.ceil(count / pages);
-  let best = {columns: 1, cell: 0};
-  for (let columns = 1; columns <= Math.min(4, perPage); columns++) {
-    const cell = cellFor(columns, Math.ceil(perPage / columns));
-    if (cell >= best.cell) best = {columns, cell};
+  const cellFor = (columns, tiers) => Math.min(MAX_CELL, (LIST_WIDTH / columns - COLUMN_GAP) / CELL_WIDTH, (LIST_HEIGHT / tiers - HEAD_HEIGHT) / longest);
+  const maxColumns = Math.floor(LIST_WIDTH / (MIN_CELL * CELL_WIDTH + COLUMN_GAP));
+  const maxTiers = Math.max(1, Math.floor(LIST_HEIGHT / (MIN_CELL * longest + HEAD_HEIGHT)));
+  const pages = Math.ceil(count / (maxColumns * maxTiers)), perPage = Math.ceil(count / pages);
+  let best = null;
+  for (let tiers = 1; tiers <= maxTiers; tiers++) {
+    const columns = Math.ceil(perPage / tiers);
+    if (columns > maxColumns) continue;
+    const cell = cellFor(columns, tiers), empty = columns * tiers - perPage;
+    if (!best || cell > best.cell || (cell === best.cell && empty < best.empty)) best = {columns, tiers, cell, empty};
   }
-  return {pages, perPage, columns: best.columns, cell: Math.floor(best.cell * 10) / 10};
+  return {pages, perPage, columns: best.columns, tiers: best.tiers, cell: Math.floor(best.cell * 10) / 10};
+}
+// Zhuyin stands upright beside its character: symbols stacked, the tone mark right of the
+// last symbol, the light-tone dot on top. The text itself keeps its written order.
+function readingColumn(text) {
+  const reading = el('span', 'reading'), stack = el('span', 'reading-stack');
+  for (const mark of text) stack.append(el('span', /[ˊˇˋ]/u.test(mark) ? 'reading-tone' : mark === '˙' ? 'reading-light' : '', mark));
+  reading.append(stack);
+  return reading;
 }
 function render() {
   $('child').setAttribute('aria-pressed', String(part === 'child'));
   $('answers').setAttribute('aria-pressed', String(part === 'answers'));
   const pages = $('pages'); pages.replaceChildren();
   const longest = Math.max(...exam.questions.map(q => Array.from(q.word).length));
-  const {pages: pageCount, perPage, columns, cell: cellSize} = sheetLayout(exam.questions.length, longest);
+  const {pages: pageCount, perPage, columns, tiers, cell: cellSize} = sheetLayout(exam.questions.length, longest);
   for (let offset = 0; offset < exam.questions.length; offset += perPage) {
     const page = el('article', 'sheet');
     page.append(el('div', 'print-brand', '字樹花園 · 字樹學習園地 · wordtreegarden.com'));
     page.append(el('h2', '', part === 'child' ? '國語詞語測驗' : '國語詞語測驗・答案'));
     if (exam.source) page.append(el('p', 'sheet-source', exam.source));
     page.append(el('p', 'sheet-meta', part === 'child' ? '姓名＿＿＿＿＿＿＿＿　日期＿＿＿＿＿＿＿＿' : '家長答案　請與孩子考卷分開列印'));
-    const list = el('ol', 'questions'); list.style.setProperty('--columns', columns); list.style.setProperty('--print-cell', `${cellSize}mm`); list.style.setProperty('--letters', longest); list.start = offset + 1;
+    const list = el('ol', 'questions'); list.style.setProperty('--columns', columns); list.style.setProperty('--print-cell', `${cellSize}mm`); list.style.setProperty('--tiers', tiers); list.style.setProperty('--letters', longest); list.start = offset + 1; list.style.counterReset = `question ${offset}`;
     for (const q of exam.questions.slice(offset, offset + perPage)) {
-      const row = el('li', 'question'); row.style.setProperty('--own-letters', Array.from(q.word).length);
+      const row = el('li', 'question');
       const targets = exam.examType === 'mixed' ? q.targets : Array.from(q.word, () => exam.examType || 'character');
       const asked = new Set(targets.filter((_, index) => q.blanks.includes(index + 1)));
       row.append(el('span', 'question-type', [asked.has('character') && '寫國字', asked.has('zhuyin') && '寫注音'].filter(Boolean).join('\n')));
@@ -840,7 +887,7 @@ function render() {
       Array.from(q.word).forEach((char, index) => {
         const blank = part === 'child' && q.blanks.includes(index + 1), target = targets[index];
         const cell = el('span', blank && target === 'character' ? 'cell cell-write' : 'cell');
-        cell.append(el('span', 'reading', blank && target === 'zhuyin' ? '＿＿＿' : q.pronunciation[index]));
+        cell.append(blank && target === 'zhuyin' ? el('span', 'reading reading-write', '＿＿＿') : readingColumn(q.pronunciation[index]));
         cell.append(el('span', 'character', blank && target === 'character' ? '　' : char));
         word.append(cell);
       });
@@ -962,8 +1009,38 @@ surface = createPrivateSurface({name:'exam', clear(reason) {
   if ($('ctx-status')) $('ctx-status').textContent = message;
 }, onState: () => pickerApi?.refreshLastChoice()});
 for (const node of [document.querySelector('.lesson-summary'), $('exam-picker'), $('retest-bank-panel'), $('word-exam-panel'),
-  $('context-exam-panel'), $('retest-panel'), $('pages')]) if (node) surface.root(node);
+  $('context-exam-panel'), $('retest-panel'), $('pages'), lessonWordsLibrary]) if (node) surface.root(node);
 surface.check();
+lessonWords = mountLessonWords({
+  saveHost:lessonWordsSave, libraryHost:lessonWordsLibrary,
+  getEntries:() => photoBlanks && photoScope === getScope().value
+    ? wordLines().map((entry, i) => {
+        const own = photoEntries?.[i];
+        const intact = own?.word === entry.word && own.pronunciation.join(' ') === entry.pronunciation.join(' ');
+        return {...entry, blanks:(intact ? own.blanks : photoBlanks.get(entry.word)) ?? everyCharacter(entry.word)};
+      }) : null,
+  getPickerSelection:() => pickerApi?.getSelection() ?? null,
+  libraryVisible:() => activeSource === 'textbook' && !context.active(),
+  useWords(words) {
+    if (!bankReady()) return {ok:false, message:'使用身分已變更，請重新選擇。'};
+    if ($('words').value.trim() && !confirm('只用詞庫的詞語會取代目前輸入，確定繼續嗎？')) return {ok:false, message:''};
+    return loadBankWords(words, `已帶入詞庫的 ${words.length} 個詞語，請產生考卷。`);
+  },
+  mergeWords(words) {
+    if (!bankReady()) return {ok:false, message:'使用身分已變更，請重新選擇。'};
+    const current = wordLines(), blanks = photoEntries;
+    const incomplete = current.filter(entry => entry.pronunciation.length !== Array.from(entry.word).length);
+    if (incomplete.length) return {ok:false, message:`目前內容有 ${incomplete.length} 行還缺注音，補齊後再加入。`};
+    const key = entry => JSON.stringify([entry.word, entry.pronunciation]);
+    const kept = current.map((entry, i) => ({...entry, blanks:blanks?.[i] && key(blanks[i]) === key(entry) ? blanks[i].blanks : everyCharacter(entry.word)}));
+    const seen = new Set(kept.map(key)), added = words.filter(entry => !seen.has(key(entry)));
+    if (!added.length) return {ok:false, message:'這些詞語都已經在目前內容裡。'};
+    if (kept.length + added.length > maxExamQuestions) return {ok:false, message:`一次最多 ${maxExamQuestions} 題，請先減少詞語。`};
+    return loadBankWords([...kept, ...added], `已保留原有 ${kept.length} 個，加入詞庫的 ${added.length} 個詞語，請產生考卷。`);
+  },
+});
+for (const button of document.querySelectorAll('[data-exam-mode]')) button.addEventListener('click', () => refreshLessonWords());
+picker.addEventListener('change', () => refreshLessonWords());
 // The initial source may read private data, so it is selected once the surface exists.
 const initialSource = new URLSearchParams(location.search).get('source') || 'textbook';
 const initialPicker = initialSource === 'textbook' ? selectSource(sourceButtons.find(button => button.dataset.source === 'textbook')) : null;
@@ -1012,6 +1089,7 @@ const initializeDraft = (async () => {
         appliedLesson = baseline === content.words ? baseline : null;
         $('type').value = content.type;
         photoEntries = content.photoEntries;
+        photoBlanks = content.fromPhoto && photoEntries ? new Map(photoEntries.map(item => [item.word, [...item.blanks]])) : null;
         photoScope = getScope().value;
         photoToWorksheet.hidden = !photoEntries?.length;
         photoToClass.hidden = !classTransferAvailable();

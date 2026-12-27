@@ -195,7 +195,7 @@ jobs:
           python tests/funnel04_app_page.py "$RUNNER_TEMP/hub" chromium
           python tests/ux_cleanup_pr1.py "$RUNNER_TEMP/hub" chromium
           python tests/home_mobile_entry.py "$RUNNER_TEMP/hub" chromium
-          node --test tests/exam_word_to_phrase_unit.mjs tests/exam_mix_unit.mjs
+          node --test tests/exam_word_to_phrase_unit.mjs tests/exam_mix_unit.mjs tests/lesson_words_unit.mjs
           python tests/exam_word_to_phrase.py "$RUNNER_TEMP/hub" chromium
           python tests/wave_a_polish.py "$RUNNER_TEMP/hub" chromium
           python tests/zh_mobile_p0.py "$RUNNER_TEMP/hub" chromium
@@ -219,6 +219,9 @@ jobs:
           node --test tests/private_surface_unit.mjs
           python tests/ctx05_vertical_layout.py "$RUNNER_TEMP/hub" chromium
           python tests/wave3_ctx_exam_e2e.py "$RUNNER_TEMP/hub" chromium
+          python tests/lesson_words_e2e.py --directory "$RUNNER_TEMP/hub" --browser chromium --width 390
+          python tests/lesson_words_identity_e2e.py "$RUNNER_TEMP/hub" chromium
+          python tests/exam_vertical_paper.py "$RUNNER_TEMP/hub" chromium
           python tests/wave4_ctx07_e2e.py "$RUNNER_TEMP/hub" chromium
           python tests/retest_exam_e2e.py "$RUNNER_TEMP/hub" chromium
           python tests/retest_identity_gate_e2e.py "$RUNNER_TEMP/hub" chromium

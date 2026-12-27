@@ -97,7 +97,9 @@ window.EduChinese = {
     const engine = $(".zh-engine");
     const preview = $("[data-zh-preview]");
     const pagination = $(".zh-pagination");
-    let scopeApi = null, outputToken = null, surface = null;
+    let scopeApi = null, outputToken = null, surface = null, lessonWords = null;
+    // Deferred: callers change the entries right after they invalidate.
+    const refreshLessonWords = () => queueMicrotask(() => lessonWords?.refresh());
     import('/lesson-transfer.js').then(api => { scopeApi = api; updateOutputControls(); }).catch(() => {});
     const mobile = matchMedia("(max-width: 768px)");
     const focusedEditorField = () => document.activeElement?.matches(
@@ -322,6 +324,7 @@ window.EduChinese = {
         (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     }
     function invalidate() {
+      refreshLessonWords();
       revision++;
       activeExport?.abort();
       clearMobilePdf();
@@ -414,6 +417,8 @@ window.EduChinese = {
     });
     const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "/lesson-picker.css"; document.head.append(css);
     let pickerApi = null, localOnly = false, sourceRevision = 0, photoControl = null, photoEntries = null;
+    // Words confirmed from a photo. Their readings follow the editor, so corrections can still be saved.
+    let photoWords = null;
     picker.addEventListener('change', () => { sourceRevision++; summary.replaceChildren(); });
     const photoHost = $(".zh-photo");
     const getScope = () => window.EduWeek?.readScope() ?? {ok:false, value:null};
@@ -421,7 +426,7 @@ window.EduChinese = {
     function clearFamilyEditor({keepDrafts = false} = {}) {
       earlyDraft.reset();
       tabDraft?.reset();
-      photoControl?.destroy(); photoControl = null; photoEntries = null; photoHost.hidden = true;
+      photoControl?.destroy(); photoControl = null; photoEntries = photoWords = null; photoHost.hidden = true; lessonWords?.clear();
       summary.replaceChildren();
       picker.hidden = $('[data-source=textbook]').getAttribute('aria-pressed') !== 'true';
       currentScope = getScope(); sourceRevision++; cleared = null; composing = false;
@@ -441,6 +446,7 @@ window.EduChinese = {
     function markSource(source) {
       sourceButtons.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.source === source)));
       updatePrivateLessonNote();
+      refreshLessonWords();
     }
     markSource("custom");
     // A returning parent's textbook picker opens after its modules load. Reserve
@@ -496,6 +502,7 @@ window.EduChinese = {
             try { adapter.loadRecipe({text: readings.map(item => item.char).join(''), readings}); }
             catch (_) { sourceStatus.textContent = "詞語或注音格式不符，原有輸入未變更。"; return false; }
             photoEntries = items.map(item => ({word:item.word, pronunciation:[...item.pronunciation], blanks:[...item.blanks]}));
+            photoWords = photoEntries; refreshLessonWords();
             localOnly = true; host.dispatchEvent(new Event("edu-local-only-source"));
             photoSnapshot = input.value;
             photoRevision = revision;
@@ -563,7 +570,7 @@ window.EduChinese = {
       initialSource === 'review';
     const draftEntry = useExplicitRecipe ? location.search : 'worksheet';
     const worksheetDraftSource = () => sourceButtons.find(b => b.getAttribute('aria-pressed') === 'true')?.dataset.source;
-    const worksheetDraftContent = () => ({recipe:adapter.getRecipe(), localOnly, photoEntries});
+    const worksheetDraftContent = () => ({recipe:adapter.getRecipe(), localOnly, photoEntries, photoWords});
     const earlyDraft = lessonSession.earlyLessonDraft('worksheet', {
       getSource:worksheetDraftSource, snapshot:worksheetDraftContent, entry:draftEntry, explicitEntry:useExplicitRecipe,
       clearEditor:clearFamilyEditor,
@@ -998,7 +1005,7 @@ window.EduChinese = {
       isLocalOnly() { return localOnly; },
       getRecipe() { return { text: input.value, readings: entries.map(({char, zhuyin}) => ({char, zhuyin})), ...options() }; },
       loadRecipe(recipe, provenance) {
-        photoEntries = null;
+        photoEntries = photoWords = null;
         if (!recipe || typeof recipe.text !== "string" || !Array.isArray(recipe.readings)) throw new TypeError("無效的國語教材");
         if (!validOptions(recipe)) throw new TypeError("無效的練習紙設定");
         const {chars, invalid, overflow} = parseDraft(recipe.text);
@@ -1011,6 +1018,55 @@ window.EduChinese = {
         tabDraft?.save();
       }
     };
+    async function mountWordBank() {
+      const saveHost = document.createElement('div'), libraryHost = document.createElement('div');
+      photoHost.after(saveHost); picker.after(libraryHost);
+      try {
+        const {mountLessonWords} = await import('/lesson-words-ui.js');
+        const ready = () => !!surface?.allowPrivateRead();
+        const load = (readings, words, message) => {
+          try { adapter.loadRecipe({...adapter.getRecipe(), text:readings.map(item => item.char).join(''), readings}); }
+          catch (_) { return {ok:false, message:'詞語或注音格式不符，原有輸入未變更。'}; }
+          // Null when part of the sheet has no known word boundaries or blanks.
+          photoEntries = words; localOnly = true; host.dispatchEvent(new Event('edu-local-only-source'));
+          tabDraft?.save();
+          sourceStatus.textContent = message;
+          import('/lesson-ui.js').then(ui => ui.showGenerateStep($('#zh-generate'))).catch(() => {});
+          return {ok:true, message};
+        };
+        const characters = words => words.flatMap(item => Array.from(item.word, (char, i) => ({char, zhuyin:item.pronunciation[i]})));
+        lessonWords = mountLessonWords({
+          saveHost, libraryHost,
+          getEntries() {
+            if (!photoWords || photoWords.map(item => item.word).join('') !== entries.map(item => item.char).join('')) return null;
+            let at = 0;
+            return photoWords.map(item => ({word:item.word, blanks:[...item.blanks],
+              pronunciation:Array.from(item.word, () => entries[at++].zhuyin)}));
+          },
+          getPickerSelection:() => pickerApi?.getSelection() ?? null,
+          libraryVisible:() => $('[data-source=textbook]').getAttribute('aria-pressed') === 'true',
+          useWords(words) {
+            if (!ready()) return {ok:false, message:'使用身分已變更，請重新選擇。'};
+            if (input.value.trim() && !confirm('只用詞庫的詞語會取代目前輸入，確定繼續嗎？')) return {ok:false, message:''};
+            return load(characters(words), words.map(item => ({...item})), `已帶入詞庫的 ${words.length} 個詞語，請產生練習紙。`);
+          },
+          mergeWords(words) {
+            if (!ready()) return {ok:false, message:'使用身分已變更，請重新選擇。'};
+            const current = entries.map(({char, zhuyin}) => ({char, zhuyin}));
+            // Blanks of the existing words survive only while they still match the sheet.
+            const kept = photoEntries?.map(item => ({...item})) ?? null;
+            const has = item => current.some((_, i) => Array.from(item.word).every((char, j) =>
+              current[i + j]?.char === char && current[i + j].zhuyin === item.pronunciation[j]));
+            const added = words.filter(item => !has(item));
+            if (!added.length) return {ok:false, message:'這些詞語都已經在目前內容裡。'};
+            return load([...current, ...characters(added)], current.length ? kept && [...kept, ...added] : added, `已保留原有 ${current.length} 字，加入詞庫的 ${added.length} 個詞語，請產生練習紙。`);
+          },
+        });
+        for (const node of [saveHost, libraryHost]) surface.root(node);
+        picker.addEventListener('change', refreshLessonWords);
+        refreshLessonWords();
+      } catch (_) { saveHost.remove(); libraryHost.remove(); }
+    }
     async function receivePhotoTransfer(checkedLessonScope) {
     try {
       const bridge = window.EduFamilyLearning;
@@ -1023,7 +1079,7 @@ window.EduChinese = {
         if (scope && binding && transfer.identityKey === binding.identityKey && transfer.bindingKey === binding.bindingKey && transfer.scope === scope.value && Number.isFinite(transfer.createdAt) && transfer.createdAt <= Date.now() && Date.now() - transfer.createdAt <= 600000 && Array.isArray(items) && items.length > 0 && items.length <= 60 && items.every(item => item && typeof item.word === 'string' && /^\p{Script=Han}{1,10}$/u.test(item.word) && Array.isArray(item.pronunciation) && item.pronunciation.length === [...item.word].length && item.pronunciation.every(value => typeof value === 'string' && validReading(value) && value) && Array.isArray(item.blanks) && item.blanks.length > 0 && item.blanks.every(n => Number.isInteger(n) && n > 0 && n <= [...item.word].length))) {
           const readings = items.flatMap(item => [...item.word].map((char, i) => ({char, zhuyin:item.pronunciation[i]})));
           adapter.loadRecipe({text:readings.map(item => item.char).join(''), readings});
-          photoEntries = items; localOnly = true; host.dispatchEvent(new Event('edu-local-only-source'));
+          photoEntries = photoWords = items; refreshLessonWords(); localOnly = true; host.dispatchEvent(new Event('edu-local-only-source'));
           sourceStatus.textContent = '已帶入確認的詞語與注音，僅限本機使用。';
         }
       }
@@ -1104,6 +1160,7 @@ window.EduChinese = {
             localOnly = content !== null && content.localOnly !== false;
             if (localOnly) host.dispatchEvent(new Event('edu-local-only-source'));
             photoEntries = content?.photoEntries ?? null;
+            photoWords = content?.photoWords ?? null; refreshLessonWords();
             return true;
           }});
         const editedEarly = earlyDraft.edited;
@@ -1158,7 +1215,7 @@ window.EduChinese = {
         earlyDraft.reset();
         outputToken = null; revision++; sourceRevision++;
         activeExport?.abort(); clearMobilePdf();
-        photoControl?.destroy(); photoControl = null; photoEntries = null;
+        photoControl?.destroy(); photoControl = null; photoEntries = photoWords = null; lessonWords?.clear();
         photoHost.replaceChildren(); photoHost.hidden = true;
         // Keep the picker's own DOM (it clears itself on family changes) and its visibility in step with the selected source.
         pickerApi?.clearSelection(); picker.hidden = $('[data-source=textbook]').getAttribute('aria-pressed') !== 'true';
@@ -1177,6 +1234,7 @@ window.EduChinese = {
       }});
       for (const selector of ['.zh-editor', '.lesson-summary', '.zh-picker', '.zh-photo', '.zh-source-status', '.zh-preview', '.zh-status', '.zh-warning', '.zh-action-status']) { const el = $(selector); if (el) surface.root(el); }
       surface.check(); updateOutputControls();
+      void mountWordBank();
       void receive();
     } catch (error) {
       restoringDraft = false;
