@@ -619,3 +619,25 @@
 - Validation boundary: math_property 936 種、math_content、math_limits_unit（11 條規則）、math_g56_candidates 通過；9 種各 1,000 組獨立求解一致；盲解 45 題一致；全文審查要改的 3 種改完複審通過；math_exam_e2e 與 math_live_check --local 在 Chrome 通過。未驗證：WebKit（PR CI）、課本、教師、真機；未部署
 - Next action: 擁有者決定合併；老師確認 N-2-6 的解讀
 - PLAN reconciliation: `updated`
+
+<!-- memory_record_projection:review-log:3db99a9bee04cc1ec694c1d47d497133008719a5b1671db3f3cc5b62d1067f88 -->
+### Canonical memory checkpoint — cli-20261227-201102
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `3db99a9bee04cc1ec694c1d47d497133008719a5b1671db3f3cc5b62d1067f88`
+- Commit binding: `14b13dfb8bc9876c1dd7f8e9317c5abb6bcdb3b7` (bound)
+- Record: 拍照確認的詞語可存到指定課次詞庫並帶回國語考卷與練習紙（訪客與各孩子分開，只存在這個瀏覽器）；國語詞語測驗改成直式考卷；PLAN 補上 PR #181 部署 Run 52093288126 成功
+- Validation boundary: lesson_words_unit 15/15；lesson_words_e2e 16 項 Chrome 360、WebKit 390 與 1280 通過；identity e2e 8 項 Chrome、WebKit 通過；exam_vertical_paper 5 組 Chrome、WebKit 通過；r12b lifecycle 12/12；unittest 298；PDF 驗收包考卷 3 種通過。Codex 獨立審查 4 項（P1 三項、P2 一項）已修。第一輪 wave3、wave4 各失敗一次，重跑通過，判斷為測試伺服器連線佇列，未證實。真實 OCR 模型只在 CI 跑；真機與印表機未驗證
+- Next action: PR CI 通過後由 owner 決定合併與部署；真機照 docs/acceptance/iphone-line-checklist.md 第 24 至 28 項
+- PLAN reconciliation: `updated`
+
+<!-- memory_record_projection:review-log:e8f384c97251fe166b996d5914e5086d1e55f887ca75919593520cad619bdba0 -->
+### Canonical memory checkpoint — cli-20261227-201409
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `e8f384c97251fe166b996d5914e5086d1e55f887ca75919593520cad619bdba0`
+- Commit binding: `c2b9bbff1a70496717d3970cfa52a560eb0ae4cc` (bound)
+- Record: PR #183 複審修正：移動詞語的行後挖空仍跟著原本的注音；同一個取代同意勾兩次不再擋下儲存
+- Validation boundary: lesson_words_unit 15/15；lesson_words_e2e 17 項 Chrome 360、WebKit 390 通過；identity、word_to_phrase、wave3、early_draft、transfer、retest 通過
+- Next action: PR #183 CI 通過後由 owner 決定合併與部署
+- PLAN reconciliation: `not_applicable`
