@@ -67,6 +67,7 @@
 ### CANDIDATE（尚未合併）
 
 - PR #174（Draft）：五、六年級數學離線候選與教材品質修正，不公開；細節以該 PR 為準。
+- 紙本適性學習離線原型（Draft）：`prototypes/math-loop/`，合成資料、不儲存、不進網站；範圍與限制見 `docs/math-300/PAPER-LOOP.md`。正式儲存與同步要 owner 另外決定。
 - `english-vocab-trainer` PR #612：縮成公開封存的故事內容防線（`611600d6`），疊在 PR #610；Xcode 未執行。
 - The Red Hat 繪本共享 PR #96：預覽與可列印的 A4 教材 PDF 已完成；使用權利未確認，不公開。
 - 官網直接發布 PR #61：落後 `main`，需重新固定來源 commit、重建清冊與雜湊並重跑 CI。

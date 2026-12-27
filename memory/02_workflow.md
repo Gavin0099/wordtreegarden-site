@@ -10,3 +10,4 @@
 - PWA：`edu-hub/site/sw.js`、`pwa-install.js`。
 - 內容 Skill：`.agents/skills/wordtreegarden-*`（設計系統、情境考卷、閱讀內容、閱讀插畫、英文內容）。
 - AI Governance：framework submodule 在 `additional/ai-governance-framework`（1.3.0，pin 記在 `governance/framework.lock.json`）。CI 的 checkout 不抓 submodule，網站建置不依賴它。
+- 紙本適性學習（2026-12-27）：原型放 `prototypes/math-loop/`，只引用公開出題引擎，不進網站建置；批改只存在記憶體。沒有改 Family、同步或錯題儲存，正式儲存前須先由 owner 確認資料契約。

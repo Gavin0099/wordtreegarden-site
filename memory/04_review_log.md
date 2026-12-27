@@ -575,3 +575,14 @@
 - Validation boundary: math_g56_candidates 5 項、每種 1000 組獨立求解一致；math_g56_paper、idiom_e2e、character_e2e、math_exam_e2e 在 Chrome 通過；26 組回歸通過；成長測試 123 項通過。未驗證：WebKit 等 PR CI、教師、孩子、真機、印表機
 - Next action: 擁有者決定合併與部署；老師用審閱包審題
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:fb55d3e29eb6378dbe6000eb6b20750996e78384ac343e8aabe1899409317f9f -->
+### Canonical memory checkpoint — cli-20261227-140525
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `fb55d3e29eb6378dbe6000eb6b20750996e78384ac343e8aabe1899409317f9f`
+- Commit binding: `7452edb744d1c12f550571cebeb2ebb2043272da` (bound)
+- Record: R7：三年級兩步驟應用題的離線原型，從考卷、家長批改、待複習能力到同能力新題再測。
+- Validation boundary: math_loop_unit 13 項通過，10 種故意改壞都被抓到（其中 4 種先漏掉，補測試後抓到）；Chrome、WebKit 在 1280、390、360 寬度走完全程；攻擊式審查找到 2 項並修正。
+- Next action: Draft PR 等 owner 決定；正式儲存、同步與能力順序需 owner 及教師確認。
+- PLAN reconciliation: `updated`
