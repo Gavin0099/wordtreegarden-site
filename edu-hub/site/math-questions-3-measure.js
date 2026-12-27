@@ -397,7 +397,7 @@ const cAngle = (() => {
 
 // c-area
 const cArea = (() => {
-  const AREA_CODES = ['N-3-14', 'S-3-4'];
+  const AREA_CODES = ['N-3-14'];
 
   const TEMPLATES = [
     q('c-area-b1', '用平方公分的方格點數面積', rng => {
@@ -1279,19 +1279,18 @@ const cTime = (() => {
       }));
     }),
 
-    q('c-time-a3', '計算跨整點的結束時刻', rng => {
-      const h = rng.int(8, 16), m = rng.int(40, 55);
-      const duration = rng.int(61 - m, 59);
-      const endMinute = m + duration - 60;
-      const activity = rng.pick(['閱讀', '畫畫', '練琴', '做手工']);
-      return only(numbersItem(`${rng.pick(KIDS)}在 ${h} 時 ${m} 分開始${activity}，經過 ${duration} 分鐘結束。結束時是幾時幾分？`, [
-        {unit: '時', value: h + 1},
-        {unit: '分', value: endMinute}
+    // Grade 3 adds hours and minutes without carrying (N-3-17); crossing the hour belongs to grade 4.
+    q('c-time-a3', '計算經過幾小時幾分後的時刻', rng => {
+      const h = rng.int(8, 13), hours = rng.int(1, 3), m = rng.int(1, 7) * 5, minutes = rng.int(1, 11 - m / 5) * 5;
+      const activity = rng.pick(['參觀博物館', '校外教學', '園遊會', '淨灘活動']);
+      return only(numbersItem(`${activity}從 ${h} 時 ${m} 分開始，經過 ${hours} 小時 ${minutes} 分鐘結束。結束時是幾時幾分？`, [
+        {unit: '時', value: h + hours},
+        {unit: '分', value: m + minutes}
       ], {
         rubric: twoSteps,
         equation: true,
-        solution: [`從 ${h} 時 ${m} 分到 ${h + 1} 時，經過 ${60 - m} 分鐘。`, `${duration} － ${60 - m} ＝ ${endMinute}，所以是 ${h + 1} 時 ${endMinute} 分。`],
-        mistake: '分鐘滿 60 時，忘了把時數加 1。',
+        solution: [`幾時：${h} ＋ ${hours} ＝ ${h + hours}`, `幾分：${m} ＋ ${minutes} ＝ ${m + minutes}，所以是 ${h + hours} 時 ${m + minutes} 分。`],
+        mistake: '只加了分鐘，忘了加小時。',
         work: 'large'
       }));
     }),

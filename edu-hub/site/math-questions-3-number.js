@@ -554,7 +554,7 @@ const cAdd4 = (() => {
           work: 'small'
         }
       ));
-    }),
+    }, ['N-3-2', 'N-3-8']),
 
     q('c-add4-b4', '用整百估算減法', rng => {
       const [a, b] = estimateNumbers(rng).sort((x, y) => y - x);
@@ -572,7 +572,7 @@ const cAdd4 = (() => {
           work: 'small'
         }
       ));
-    }),
+    }, ['N-3-2', 'N-3-8']),
 
     q('c-add4-a1', '用兩步計算活動後的剩餘數量', rng => {
       const {a, b} = add4(rng);

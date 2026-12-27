@@ -165,14 +165,14 @@ b-calc2-r2,2,b-calc2,reason,agree,無意見,no,見 QA.md,,,no,no
 b-calc2-r3,2,b-calc2,reason,agree,應修,yes,見 QA.md,,,no,no
 b-calc3-b1,2,b-calc3,basic,agree,應修,yes,見 QA.md,,,no,no
 b-calc3-b2,2,b-calc3,basic,agree,應修,yes,見 QA.md,,,no,no
-b-calc3-b3,2,b-calc3,basic,agree,無意見,no,見 QA.md,,,no,no
+b-calc3-b3,2,b-calc3,basic,agree,無意見,no,見 QA.md,一致,,yes,yes
 b-calc3-a1,2,b-calc3,applied,agree,應修,yes,見 QA.md,,,no,no
 b-calc3-a2,2,b-calc3,applied,agree,無意見,yes,見 QA.md,,,no,no
 b-calc3-d1,2,b-calc3,data,agree,無意見,no,見 QA.md,一致,中,no,no
 b-calc3-d2,2,b-calc3,data,agree,無意見,no,見 QA.md,一致,中,no,no
 b-calc3-r1,2,b-calc3,reason,agree,應修,yes,見 QA.md,,,no,no
 b-calc3-r2,2,b-calc3,reason,agree,無意見,no,見 QA.md,,,no,no
-b-calc3-r3,2,b-calc3,reason,agree,小事,yes,見 QA.md,,,no,no
+b-calc3-r3,2,b-calc3,reason,agree,小事,yes,見 QA.md,一致,,yes,yes
 b-inverse-b1,2,b-inverse,basic,agree,無意見,no,見 QA.md,,,no,no
 b-inverse-b2,2,b-inverse,basic,agree,小事,yes,見 QA.md,,,no,no
 b-inverse-b3,2,b-inverse,basic,agree,無意見,no,見 QA.md,,,no,no
@@ -182,7 +182,7 @@ b-inverse-a3,2,b-inverse,applied,agree,無意見,yes,見 QA.md,,,no,no
 b-inverse-d1,2,b-inverse,data,agree,無意見,no,見 QA.md,一致,中,no,no
 b-inverse-d2,2,b-inverse,data,agree,應修,yes,見 QA.md,一致,中,no,no
 b-inverse-r1,2,b-inverse,reason,agree,無意見,no,見 QA.md,,,no,no
-b-inverse-r2,2,b-inverse,reason,agree,應修,yes,見 QA.md,,,no,no
+b-inverse-r2,2,b-inverse,reason,agree,應修,yes,見 QA.md,一致,,yes,yes
 b-inverse-r3,2,b-inverse,reason,agree,無意見,no,見 QA.md,,,no,no
 b-two-addsub-b1,2,b-two-addsub,basic,agree,無意見,yes,見 QA.md,,,no,no
 b-two-addsub-b2,2,b-two-addsub,basic,agree,應修,yes,見 QA.md,,,no,no
@@ -192,7 +192,7 @@ b-two-addsub-a2,2,b-two-addsub,applied,agree,無意見,yes,見 QA.md,,,no,no
 b-two-addsub-a3,2,b-two-addsub,applied,agree,無意見,yes,見 QA.md,,,no,no
 b-two-addsub-d1,2,b-two-addsub,data,agree,無意見,yes,見 QA.md,一致,中,no,no
 b-two-addsub-d2,2,b-two-addsub,data,agree,無意見,yes,見 QA.md,一致,中,yes,yes
-b-two-addsub-r1,2,b-two-addsub,reason,agree,應修,yes,見 QA.md,,,no,no
+b-two-addsub-r1,2,b-two-addsub,reason,agree,應修,yes,見 QA.md,一致,,yes,yes
 b-two-addsub-r2,2,b-two-addsub,reason,agree,無意見,yes,見 QA.md,,,no,no
 b-two-addsub-r3,2,b-two-addsub,reason,agree,無意見,no,見 QA.md,,,no,no
 b-mul2548-b1,2,b-mul2548,basic,agree,無意見,no,見 QA.md,,,no,no
@@ -221,15 +221,15 @@ b-mul3679-r2,2,b-mul3679,reason,agree,無意見,no,見 QA.md,,,no,no
 b-mul3679-r3,2,b-mul3679,reason,agree,應修,yes,見 QA.md,,,no,no
 b-mul10-b1,2,b-mul10,basic,agree,無意見,no,見 QA.md,,,no,no
 b-mul10-b2,2,b-mul10,basic,agree,無意見,no,見 QA.md,,,no,no
-b-mul10-b3,2,b-mul10,basic,agree,小事,no,見 QA.md,,,no,no
+b-mul10-b3,2,b-mul10,basic,agree,小事,no,見 QA.md,一致,,yes,yes
 b-mul10-b4,2,b-mul10,basic,agree,無意見,no,見 QA.md,,,no,no
 b-mul10-a1,2,b-mul10,applied,agree,應修,yes,見 QA.md,,,no,no
-b-mul10-a2,2,b-mul10,applied,agree,應修,yes,見 QA.md,,,no,no
+b-mul10-a2,2,b-mul10,applied,agree,應修,yes,見 QA.md,一致,,yes,yes
 b-mul10-d1,2,b-mul10,data,agree,應修,yes,見 QA.md,一致,中,no,no
-b-mul10-d2,2,b-mul10,data,agree,應修,yes,見 QA.md,一致,中,no,no
+b-mul10-d2,2,b-mul10,data,agree,應修,yes,見 QA.md,一致,中,yes,yes
 b-mul10-r1,2,b-mul10,reason,agree,無意見,no,見 QA.md,,,no,no
-b-mul10-r2,2,b-mul10,reason,agree,無意見,no,見 QA.md,,,no,no
-b-mul10-r3,2,b-mul10,reason,agree,應修,yes,見 QA.md,,,no,no
+b-mul10-r2,2,b-mul10,reason,agree,無意見,no,見 QA.md,一致,,yes,yes
+b-mul10-r3,2,b-mul10,reason,agree,應修,yes,見 QA.md,一致,,yes,yes
 b-two-mul-b1,2,b-two-mul,basic,agree,無意見,yes,見 QA.md,,,no,no
 b-two-mul-b2,2,b-two-mul,basic,agree,無意見,yes,見 QA.md,,,no,no
 b-two-mul-b3,2,b-two-mul,basic,agree,應修,yes,見 QA.md,,,no,no
@@ -271,14 +271,14 @@ a-clock-r1,1,a-clock,reason,agree,應修,yes,見 QA.md,,,no,no
 a-clock-r2,1,a-clock,reason,agree,應修,yes,見 QA.md,,,no,no
 a-clock-r3,1,a-clock,reason,agree,應修,yes,見 QA.md,一致,易,no,no
 a-calendar-b1,1,a-calendar,basic,agree,無意見,no,見 QA.md,,,no,no
-a-calendar-b2,1,a-calendar,basic,agree,無意見,no,見 QA.md,,,no,no
+a-calendar-b2,1,a-calendar,basic,agree,無意見,no,見 QA.md,一致,,yes,yes
 a-calendar-b3,1,a-calendar,basic,agree,無意見,no,見 QA.md,,,no,no
 a-calendar-a1,1,a-calendar,applied,agree,無意見,no,見 QA.md,,,no,no
 a-calendar-a2,1,a-calendar,applied,agree,無意見,no,見 QA.md,,,no,no
 a-calendar-d1,1,a-calendar,data,agree,無意見,no,見 QA.md,一致,中,no,no
 a-calendar-d2,1,a-calendar,data,agree,無意見,no,見 QA.md,一致,中,no,no
-a-calendar-r1,1,a-calendar,reason,agree,小事,no,見 QA.md,,,no,no
-a-calendar-r2,1,a-calendar,reason,agree,應修,yes,見 QA.md,,,no,no
+a-calendar-r1,1,a-calendar,reason,agree,小事,no,見 QA.md,一致,,yes,yes
+a-calendar-r2,1,a-calendar,reason,agree,應修,yes,見 QA.md,一致,,yes,yes
 a-calendar-r3,1,a-calendar,reason,agree,無意見,no,見 QA.md,,,no,no
 b-cm-b1,2,b-cm,basic,agree,無意見,no,見 QA.md,,,no,no
 b-cm-b2,2,b-cm,basic,agree,應修,yes,見 QA.md,,,no,no
@@ -317,11 +317,11 @@ b-date-b1,2,b-date,basic,agree,無意見,no,見 QA.md,,,no,no
 b-date-b2,2,b-date,basic,agree,無意見,no,見 QA.md,,,no,no
 b-date-b3,2,b-date,basic,agree,小事,no,見 QA.md,,,no,no
 b-date-a1,2,b-date,applied,agree,小事,yes,見 QA.md,,,no,no
-b-date-a2,2,b-date,applied,agree,應修,yes,見 QA.md,,,no,no
+b-date-a2,2,b-date,applied,agree,應修,yes,見 QA.md,一致,,yes,yes
 b-date-d1,2,b-date,data,agree,無意見,no,見 QA.md,一致,中,no,no
 b-date-d2,2,b-date,data,agree,無意見,no,見 QA.md,一致,易,no,no
 b-date-r1,2,b-date,reason,agree,應修,yes,見 QA.md,,,no,no
-b-date-r2,2,b-date,reason,agree,應修,yes,見 QA.md,一致,中,no,no
+b-date-r2,2,b-date,reason,agree,應修,yes,見 QA.md,一致,中,yes,yes
 b-date-r3,2,b-date,reason,agree,小事,yes,見 QA.md,,,no,no
 b-area-b1,2,b-area,basic,agree,無意見,no,見 QA.md,,,no,no
 b-area-b2,2,b-area,basic,agree,無意見,no,見 QA.md,,,no,no
@@ -642,7 +642,7 @@ c-time-b3,3,c-time,basic,agree,應修,yes,無意見,,,no,no
 c-time-b4,3,c-time,basic,agree,第一次審題後新增,新增,應修,一致,易,no,no
 c-time-a1,3,c-time,applied,agree,應修,yes,無意見,,,no,no
 c-time-a2,3,c-time,applied,agree,應修,yes,無意見,,,no,no
-c-time-a3,3,c-time,applied,agree,第一次審題後新增,新增,無意見,,,no,no
+c-time-a3,3,c-time,applied,agree,第一次審題後新增,新增,無意見,一致,,yes,yes
 c-time-d1,3,c-time,data,agree,應修,yes,無意見,一致,中,no,no
 c-time-d2,3,c-time,data,agree,小事,yes,無意見,一致,易,no,no
 c-time-r1,3,c-time,reason,agree,小事,yes,應修,,,no,yes
@@ -724,7 +724,7 @@ d-dec2-b7,4,d-dec2,basic,agree,第一次審題後新增,新增,無意見,,,no,no
 d-dec2-a1,4,d-dec2,applied,agree,應修,yes,無意見,,,no,no
 d-dec2-a2,4,d-dec2,applied,agree,應修,yes,無意見,,,no,no
 d-dec2-d1,4,d-dec2,data,agree,應修,yes,無意見,一致,中,yes,yes
-d-dec2-d2,4,d-dec2,data,agree,應修,no,無意見,一致,中,no,no
+d-dec2-d2,4,d-dec2,data,agree,應修,no,無意見,一致,中,yes,yes
 d-dec2-d3,4,d-dec2,data,agree,第一次審題後新增,新增,無意見,一致,中,no,no
 d-dec2-r1,4,d-dec2,reason,agree,應修,yes,無意見,,,no,no
 d-dec2-r2,4,d-dec2,reason,agree,應修,yes,無意見,,,no,no
@@ -769,7 +769,7 @@ d-frac-b4,4,d-frac,basic,agree,第一次審題後新增,新增,無意見,一致,
 d-frac-a1,4,d-frac,applied,agree,應修,yes,應修,一致,易,yes,yes
 d-frac-a2,4,d-frac,applied,agree,小事,yes,無意見,一致,易,yes,yes
 d-frac-a3,4,d-frac,applied,agree,第一次審題後新增,新增,無意見,一致,中,yes,yes
-d-frac-d1,4,d-frac,data,agree,應修,yes,應修,一致,易,no,yes
+d-frac-d1,4,d-frac,data,agree,應修,yes,應修,一致,易,yes,yes
 d-frac-d2,4,d-frac,data,agree,應修,yes,無意見,一致,易,no,no
 d-frac-d3,4,d-frac,data,agree,第一次審題後新增,新增,應修,一致,易,yes,yes
 d-frac-r1,4,d-frac,reason,agree,無意見,yes,應修,,,no,yes
@@ -909,14 +909,14 @@ d-tri-d2,4,d-tri,data,agree,錯誤,yes,無意見,一致,中,no,yes
 d-tri-r1,4,d-tri,reason,agree,應修,yes,應修,,,no,yes
 d-tri-r2,4,d-tri,reason,agree,錯誤,yes,無意見,一致,易,yes,yes
 d-tri-r3,4,d-tri,reason,agree,小事,yes,無意見,,,no,no
-d-tri-r4,4,d-tri,reason,agree,第一次審題後新增,新增,無意見,,,no,no
+d-tri-r4,4,d-tri,reason,agree,第一次審題後新增,新增,無意見,一致,,yes,yes
 d-tri-d3,4,d-tri,data,agree,第一次審題後新增,新增,無意見,一致,中,no,no
 d-tri-d4,4,d-tri,data,agree,第一次審題後新增,新增,無意見,一致,中,yes,yes
 d-volume-b1,4,d-volume,basic,agree,應修,yes,無意見,,,no,no
 d-volume-b2,4,d-volume,basic,agree,應修,yes,無意見,,,no,no
 d-volume-b3,4,d-volume,basic,agree,應修,yes,應修,,,no,no
 d-volume-b4,4,d-volume,basic,agree,第一次審題後新增,新增,無意見,,,no,no
-d-volume-b5,4,d-volume,basic,agree,第一次審題後新增,新增,無意見,,,no,no
+d-volume-b5,4,d-volume,basic,agree,第一次審題後新增,新增,無意見,一致,,yes,yes
 d-volume-a1,4,d-volume,applied,agree,應修,yes,無意見,,,no,no
 d-volume-a2,4,d-volume,applied,agree,小事,yes,無意見,,,no,no
 d-volume-d1,4,d-volume,data,agree,應修,yes,無意見,一致,易,no,no

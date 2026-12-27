@@ -136,7 +136,7 @@ const dFrac = (() => {
     }),
 
     q('d-frac-d1', '判讀數線並比較帶分數', rng => {
-      const d = rng.int(3, 10);
+      const d = rng.pick([3, 4, 5, 10]); // N-4-8: denominators up to 5, or tenths
       const w = rng.int(1, 4);
       const [a, b] = rng.sample(range(1, d - 1), 2);
       const figure = {
@@ -152,11 +152,11 @@ const dFrac = (() => {
             `${w} 到 ${w + 1} 平分成 ${d} 格。甲是 ${F(a, d, w)}，乙是 ${F(b, d, w)}。`,
             `整數部分和分母相同，${Math.max(a, b)} 較大，所以${a > b ? '甲' : '乙'}表示的數比較大。`
           ],
-          mistake: '把刻度線的條數當成平分的格數，或只看箭頭名稱。',
+          mistake: '把刻度線的條數當成平分的格數，理由裡的分母寫錯。',
           accepts: '可以讀出兩個數再比較，也可以說明數線上右邊的數較大。'
         }
       ));
-    }),
+    }, ['N-4-5', 'N-4-8']),
 
     q('d-frac-d2', '從表格找出符合兩個條件的分數', rng => {
       const d = rng.int(5, 20);
@@ -902,18 +902,19 @@ const dDec2 = (() => {
           mistake: '只比較其中一人和第三人的距離，忘了先合併兩人的長度。'
         }));
     }),
-    q('d-dec2-d2', '判讀數線上的二位小數', rng => {
-      const start = rng.int(10, 80) * 10, k = rng.int(2, 9);
+    // N-4-8 marks at most one decimal place on a number line.
+    q('d-dec2-d2', '判讀數線上的小數', rng => {
+      const w = rng.int(1, 30), k = until(() => rng.int(2, 18), v => v !== 10);
       return pictured({
-        type: 'numberline', ticks: 10, width: 120,
-        labels: [{at: 0, text: dec(start, 2)}, {at: 10, text: dec(start + 10, 2)}],
+        type: 'numberline', ticks: 20, width: 130,
+        labels: [{at: 0, text: String(w)}, {at: 10, text: String(w + 1)}, {at: 20, text: String(w + 2)}],
         marks: [{at: k, text: '甲'}]
-      }, decimalItem('數線上相鄰兩小格的距離都一樣。甲表示多少？', dec(start + k, 2), '', {
-        solution: [`兩端相差 0.1，分成 10 小格，每小格是 0.01。`, `從 ${dec(start, 2)} 往右數 ${k} 小格，甲是 ${dec(start + k, 2)}。`],
-        mistake: '把每小格誤看成 0.1。',
+      }, decimalItem('數線上每一小格都一樣長。甲表示多少？', dec(w * 10 + k), '', {
+        solution: [`${w} 到 ${w + 1} 平分成 10 小格，每小格是 0.1。`, `從 ${w + (k > 10 ? 1 : 0)} 往右數 ${k % 10} 小格，甲是 ${dec(w * 10 + k)}。`],
+        mistake: '沒有看清楚從哪個整數開始數。',
         work: 'small'
       }));
-    }),
+    }, ['N-4-8']),
     q('d-dec2-d3', '從表中選出符合條件的資料再合併', rng => {
       const names = rng.sample(KIDS, 3);
       const values = rng.shuffle([
