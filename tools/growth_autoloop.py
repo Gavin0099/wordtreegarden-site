@@ -155,6 +155,14 @@ def verify_handoff_packet(packet, brief_md_text):
     return {'ok': True, 'status': 'OK'}
 
 
+METRIC_NOTES = {
+    'views_yesterday': 'GA4 白名單公開路由 screenPageViews（非 sessions）',
+    'views_7d': 'GA4 白名單公開路由 screenPageViews 7 日合計（非 sessions）',
+    'fb_clicks_7d': 'FB Graph API post_clicks（全類型貼文點擊，非純外部連結點擊）',
+    'fb_engagement_7d': 'FB Graph API post_reactions_by_type_total（不含留言與分享，窗口截至昨日）',
+}
+
+
 def _owner_markdown(pack):
     lines = [f"# 每日成長審閱包 {pack['date']}", '', f"資料類型 `{pack['data_class']}`。",
              '', '## 昨日與七日狀態', '', f"資料窗口截至 {pack['metrics_through']}（含當日）。"]
@@ -164,13 +172,15 @@ def _owner_markdown(pack):
     metrics = dict.fromkeys(('views_yesterday', 'tool_generate_yesterday', 'views_7d', 'tool_generate_7d'))
     metrics.update(pack['aggregate_signals'])
     for key, value in metrics.items():
-        lines.append(f"- `{key}` — {value if value is not None else 'WAIT_DATA'}")
+        note = f'（{METRIC_NOTES[key]}）' if key in METRIC_NOTES else ''
+        lines.append(f"- `{key}` — {value if value is not None else 'WAIT_DATA'}{note}")
     lines += ['', '## 候選題材', '', f"`{pack['topic_radar']['status']}`"]
     for topic in pack['topic_radar']['selected']:
         lines += [f"- {topic['title']}（{topic['observed_date']}，{topic['signal_origin']}）",
                   f"  - 訊號：{topic['visible_demand_signal']}。家長需求：{topic['parent_pain_point']}。",
                   f"  - 產品證據 `{topic['product_fact_id']}`。來源 {topic['source_url']}"]
-    lines += ['', '## Facebook／Threads 草稿', '']
+    lines += ['', '## Facebook／Threads 草稿', '',
+              '> 審閱提醒：草稿中任何具體產品操作宣稱，須於發布前由 Owner 對照正式站實測確認。', '']
     if not pack['channel_drafts']:
         lines.append('`WAIT_DATA`')
     for item in pack['channel_drafts']:
@@ -218,6 +228,7 @@ def run_autoloop_packet(config_data, *, today, out_dir, allow_in_repo=False):
     )
     copy_by_topic = config_data.get('drafts_by_topic', {})
     drafts = []
+    used_campaigns = set()
     for topic in radar['selected']:
         key = topic['topic_key']
         if key not in copy_by_topic:
@@ -225,7 +236,7 @@ def run_autoloop_packet(config_data, *, today, out_dir, allow_in_repo=False):
         else:
             copy = copy_by_topic[key]
             result = growth_social_post.build_channel_drafts(
-                topic, **{field: copy.get(field) for field in DRAFT_FIELDS},
+                topic, used_campaigns=used_campaigns, **{field: copy.get(field) for field in DRAFT_FIELDS},
             )
         drafts.append({'topic_key': key, **result})
 

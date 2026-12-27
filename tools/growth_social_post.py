@@ -28,9 +28,19 @@ def _registered_url(campaign, content, route_key):
     if len(paths) != 1:
         raise ValueError('invalid route')
     path = paths[0]
+    campaign_meta = next((c for c in registry.get('campaigns', []) if c.get('utm_campaign') == campaign), None)
+    if campaign_meta is None or campaign_meta.get('historical_only') or campaign_meta.get('exclude_from_reports'):
+        raise ValueError('unregistered or non-reusable campaign')
     campaign_posts = [post for post in registry['posts'] if post['utm_campaign'] == campaign]
     if campaign_posts:
-        matches = [post for post in campaign_posts if post['variant'] == content and post['landing'] == path and post['utm_source'] == 'facebook']
+        matches = [
+            post for post in campaign_posts
+            if post['variant'] == content
+            and post['landing'] == path
+            and post['utm_source'] == 'facebook'
+            and post['utm_medium'] == 'social'
+            and post.get('status') == 'draft'
+        ]
         if len(matches) != 1:
             raise ValueError('unregistered post')
         medium = matches[0]['utm_medium']
@@ -39,7 +49,7 @@ def _registered_url(campaign, content, route_key):
     return utm_registry.candidate(registry, path, 'facebook', medium, campaign, content)
 
 
-def build_channel_drafts(topic, *, fb_body, threads_body, utm_campaign=None, utm_content=None, route_key=None, threads_utm_allowed=False, author_id='growth-agent'):
+def build_channel_drafts(topic, *, fb_body, threads_body, utm_campaign=None, utm_content=None, route_key=None, threads_utm_allowed=False, author_id='growth-agent', used_campaigns=None):
     """Build drafts; the flag cannot enable a currently unregistered Threads channel."""
     if not isinstance(author_id, str) or not author_id.strip():
         return _failure('INVALID_AUTHOR')
@@ -59,10 +69,14 @@ def build_channel_drafts(topic, *, fb_body, threads_body, utm_campaign=None, utm
     if any(value is not None for value in args):
         if not all(isinstance(value, str) and value for value in args):
             return _failure('UNREGISTERED_POST')
+        if used_campaigns is not None and utm_campaign in used_campaigns:
+            return _failure('DUPLICATE_CAMPAIGN')
         try:
             url = _registered_url(*args)
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
             return _failure('UNREGISTERED_POST')
+        if used_campaigns is not None:
+            used_campaigns.add(utm_campaign)
     drafts = []
     for channel, body, link in (('facebook', fb_body, url), ('threads', threads_body, None)):
         draft = {'voice_version': VOICE_VERSION, 'source_topic_key': topic['topic_key'], 'channel': channel,
