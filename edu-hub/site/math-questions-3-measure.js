@@ -2,6 +2,8 @@
 import {template, only, pictured, numberItem, wordItem, numbersItem, choiceItem, drawItem, until, range, countCarries, whole, steps, twoSteps, KIDS} from './math-kit.js';
 
 const q = (id, evidence, build, codes = null) => template(id, id.slice(0, id.lastIndexOf('-')), {b: 'basic', a: 'applied', d: 'data', r: 'reason'}[id.split('-').at(-1)[0]], evidence, build, codes);
+// A kind whose questions changed after release gets the next version.
+const revised = (version, ...rest) => ({...q(...rest), version});
 const claim = (who, text, right, solution, mistake, accepts = '寫字、寫算式或畫圖說明都可以。') => choiceItem(`${who}說：「${text}」說得對嗎？圈起來，再寫出理由。`, ['對', '不對'], [right ? 0 : 1], {explain: true, solution, mistake, accepts, work: 'small'});
 const table = (head, rows) => ({type: 'table', head, rows});
 
@@ -1279,19 +1281,18 @@ const cTime = (() => {
       }));
     }),
 
-    q('c-time-a3', '計算跨整點的結束時刻', rng => {
-      const h = rng.int(8, 16), m = rng.int(40, 55);
-      const duration = rng.int(61 - m, 59);
-      const endMinute = m + duration - 60;
-      const activity = rng.pick(['閱讀', '畫畫', '練琴', '做手工']);
-      return only(numbersItem(`${rng.pick(KIDS)}在 ${h} 時 ${m} 分開始${activity}，經過 ${duration} 分鐘結束。結束時是幾時幾分？`, [
-        {unit: '時', value: h + 1},
-        {unit: '分', value: endMinute}
+    revised(2, 'c-time-a3', '用時和分分別相加算出結束時刻', rng => {
+      const h = rng.int(8, 16), hours = rng.int(1, 3);
+      const [m, minutes] = until(() => [rng.int(5, 45), rng.int(5, 45)], ([x, y]) => x + y < 60);
+      const activity = rng.pick(['參觀展覽', '爬山', '練習打球', '做手工']);
+      return only(numbersItem(`${rng.pick(KIDS)}在 ${h} 時 ${m} 分開始${activity}，經過 ${hours} 小時 ${minutes} 分鐘結束。結束時是幾時幾分？`, [
+        {unit: '時', value: h + hours},
+        {unit: '分', value: m + minutes}
       ], {
         rubric: twoSteps,
         equation: true,
-        solution: [`從 ${h} 時 ${m} 分到 ${h + 1} 時，經過 ${60 - m} 分鐘。`, `${duration} － ${60 - m} ＝ ${endMinute}，所以是 ${h + 1} 時 ${endMinute} 分。`],
-        mistake: '分鐘滿 60 時，忘了把時數加 1。',
+        solution: [`${h} 時加 ${hours} 小時是 ${h + hours} 時。`, `${m} 分加 ${minutes} 分鐘是 ${m + minutes} 分，所以是 ${h + hours} 時 ${m + minutes} 分。`],
+        mistake: '只加了分鐘，忘了加小時。',
         work: 'large'
       }));
     }),

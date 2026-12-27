@@ -2,6 +2,8 @@
 import {template, only, pictured, numberItem, wordItem, numbersItem, choiceItem, orderItem, drawItem, F, until, sum, range, whole, steps, twoSteps, KIDS} from './math-kit.js';
 
 const q = (id, evidence, build, codes = null) => template(id, id.slice(0, id.lastIndexOf('-')), {b: 'basic', a: 'applied', d: 'data', r: 'reason'}[id.split('-').at(-1)[0]], evidence, build, codes);
+// A kind whose questions changed after release gets the next version.
+const revised = (version, ...rest) => ({...q(...rest), version});
 const claim = (who, text, right, solution, mistake, accepts = '寫字、寫算式或畫圖說明都可以。') => choiceItem(`${who}說：「${text}」說得對嗎？圈起來，再寫出理由。`, ['對', '不對'], [right ? 0 : 1], {explain: true, solution, mistake, accepts, work: 'small'});
 const table = (head, rows) => ({type: 'table', head, rows});
 
@@ -338,8 +340,8 @@ const dTri = (() => {
         work: 'small'
       }));
     }),
-    q('d-tri-r4', '判斷移動或翻面後的全等關係', rng => {
-      const n = rng.int(5, 40), action = rng.pick(['平移', '旋轉', '翻面']);
+    revised(2, 'd-tri-r4', '判斷移動或翻面後的全等關係', rng => {
+      const n = rng.int(5, 40), action = rng.pick(['移到旁邊', '轉一個方向', '翻到背面']);
       const [first, second] = rng.sample(KIDS, 2);
       const options = rng.shuffle([first, second]);
       return only(choiceItem(`一個三角形紙片的一邊長 ${n} 公分。把紙片${action}後，和原來的三角形比。\n${first}說：「兩個三角形全等。」${second}說：「方向或位置變了，就不全等。」誰說得對？圈起來，再說明理由。`, options, [options.indexOf(first)], {
