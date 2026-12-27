@@ -586,3 +586,14 @@
 - Validation boundary: math_property 370,800 題、math_content、math_limits_unit、math_g56_candidates 通過；19 種各 1,000 組獨立求解一致；盲解 95 題一致；對照條文審查後複審通過；math_exam_e2e 全部群組與 math_live_check --local 在 Chrome 通過。未驗證：WebKit（PR CI）、教師、真機；未部署
 - Next action: PR CI 通過後由擁有者決定合併；老師判斷 16 種待判題
 - PLAN reconciliation: `updated`
+
+<!-- memory_record_projection:review-log:30687ce2883e34fffdc4c18949d4d77e83ae4ac874e640e894e416e07a3c428c -->
+### Canonical memory checkpoint — cli-20261227-141636
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `30687ce2883e34fffdc4c18949d4d77e83ae4ac874e640e894e416e07a3c428c`
+- Commit binding: `e4e35ab4fc5deb24319c13d41d022e4b077dd554` (bound)
+- Record: 擁有者決定把 PR 176 獨有的修正併進 PR 178：c-line 6 種、b-date-a1、c-frac-r1 與 b-date-a2 的新題意，加 N-3-9、N-3-11 測試規則與版本標記；審查另修 c-line-d2 無作用的條件。176 沒有改動
+- Validation boundary: math_property、math_content、math_limits_unit（10 條規則）、math_g56_candidates 通過；27 種各 1,000 組獨立求解一致；9 種審查，要改的 4 種改完複審通過；math_exam_e2e 在 Chrome 對移入後的版本通過，最終版本的重跑結果見 PR 178。未驗證：WebKit（PR CI）、教師、真機；未部署
+- Next action: 擁有者決定合併 178 並關閉 176；老師判斷 10 種待判題
+- PLAN reconciliation: `updated`

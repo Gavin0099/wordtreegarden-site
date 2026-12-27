@@ -8,4 +8,4 @@
 
 - Update this file when task state changes.
 
-- Grade 1-4 maths: 17 types brought back inside the curriculum clauses, codes retagged; not deployed <!-- memory_record_projection:active-task-summary:960e16fd57761b1642a7c98bec4fb5995aea6f8a01d06a369cf95b66feec8fab -->
+- PR 178 now holds the PR 176 fixes too: 25 grade 1-4 maths types back inside the clauses; not merged or deployed <!-- memory_record_projection:active-task-summary:30687ce2883e34fffdc4c18949d4d77e83ae4ac874e640e894e416e07a3c428c -->
