@@ -68,6 +68,7 @@ def risk(t):
     r = g56_reviews.get(t['id'])
     reasons = []
     if r is None or r.get('status', '').upper() in ('DRAFT', 'UNVERIFIED'): reasons.append('新題型或草稿，尚無有效審查紀錄')
+    if r and r.get('gates'): reasons.append('R5、R6 新寫或改寫')
     if r and r.get('rounds', 0) > 2: reasons.append(f"曾經 {r['rounds']} 輪修審")
     if t['kind'] in ('reason', 'data'): reasons.append('推理或圖表資料')
     if any(word in (str(t['codes']) + t['evidence']) for word in ('分數', '小數', '單位', '換算', '比例', '速率')): reasons.append('分數、小數或單位換算等複雜概念')
@@ -75,7 +76,7 @@ def risk(t):
 def rank(t):
     r = g56_reviews.get(t['id'])
     reasons = risk(t)
-    return (-(8 if r is None or r.get('status', '').upper() in ('DRAFT', 'UNVERIFIED') else 0) - (4 if r and r.get('rounds', 0) > 2 else 0) - (2 if t['kind'] in ('reason', 'data') else 0) - (1 if any('複雜概念' in x for x in reasons) else 0), t['id'])
+    return (-(8 if r is None or r.get('status', '').upper() in ('DRAFT', 'UNVERIFIED') or r.get('gates') else 0) - (4 if r and r.get('rounds', 0) > 2 else 0) - (2 if t['kind'] in ('reason', 'data') else 0) - (1 if any('複雜概念' in x for x in reasons) else 0), t['id'])
 if len(all_candidates) < 30 or len({t['id'] for t in all_candidates}) != len(all_candidates):
     sys.exit('候選題型不足 30 種或編號重複，無法產生優先審查包')
 priority = {t['id'] for t in sorted(all_candidates, key=rank)[:30]}
@@ -89,7 +90,7 @@ for grade, mark in ((5, 'e'), (6, 'f')):
         ai = f"{r['solver']} 求解相符，{r['secondQa']} 第二次審查通過（歷史紀錄，須確認內容未變）" if reviewed else 'DRAFT／未驗證：缺少有效審查紀錄，不得標為通過'
         body = P('優先依據', '；'.join(risk(t))) + P('想看的能力', t['evidence']) + P('課綱', '；'.join(t['codes'])) + '<div class="examples">' + ''.join(f'<div class="math-paper-part"><article class="math-page">{x}</article></div>' for x in t['html']) + '</div>'
         cards.append(card(t['id'], version, KINDS[t['kind']], body, ai, f'<div class="examples"><div><article class="math-page math-answers">{t["key"]}</article></div></div>', t['id'] in priority))
-    links['math'].append(write(f'math-candidates-grade-{grade}', f'{GRADES[grade]}年級數學候選題型（未公開）', cards, '兩個年級合計優先審 30 種；排序依新題型、修審輪次、推理或圖表、複雜概念，並以編號決定同分順序。請確認答案、條件、課綱和難度。', css))
+    links['math'].append(write(f'math-candidates-grade-{grade}', f'{GRADES[grade]}年級數學候選題型（未公開）', cards, '兩個年級合計優先審 30 種；排序依新寫或改寫的題型、修審輪次、推理或圖表、複雜概念，並以編號決定同分順序。請確認答案、條件、課綱和難度。', css))
 CARDS.unlink()
 total = 0
 for grade in range(1, 7):
