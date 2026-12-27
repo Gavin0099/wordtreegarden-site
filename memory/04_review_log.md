@@ -575,3 +575,14 @@
 - Validation boundary: math_g56_candidates 5 項、每種 1000 組獨立求解一致；math_g56_paper、idiom_e2e、character_e2e、math_exam_e2e 在 Chrome 通過；26 組回歸通過；成長測試 123 項通過。未驗證：WebKit 等 PR CI、教師、孩子、真機、印表機
 - Next action: 擁有者決定合併與部署；老師用審閱包審題
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:960e16fd57761b1642a7c98bec4fb5995aea6f8a01d06a369cf95b66feec8fab -->
+### Canonical memory checkpoint — cli-20261227-140923
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `960e16fd57761b1642a7c98bec4fb5995aea6f8a01d06a369cf95b66feec8fab`
+- Commit binding: `4216af7c67f51bd1880ed58319e0ec7333d55cee` (bound)
+- Record: 一到四年級 927 種數學題對照課綱條文：17 種超限題改寫、2 種低機率錯誤修正、代碼改標（S-3-4、N-4-3 改為未涵蓋），新增條文限制測試；16 種待老師判斷的題沒改
+- Validation boundary: math_property 370,800 題、math_content、math_limits_unit、math_g56_candidates 通過；19 種各 1,000 組獨立求解一致；盲解 95 題一致；對照條文審查後複審通過；math_exam_e2e 全部群組與 math_live_check --local 在 Chrome 通過。未驗證：WebKit（PR CI）、教師、真機；未部署
+- Next action: PR CI 通過後由擁有者決定合併；老師判斷 16 種待判題
+- PLAN reconciliation: `updated`

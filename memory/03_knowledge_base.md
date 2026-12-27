@@ -91,3 +91,19 @@
 - fix: 改 2 則句子、7 則稱謂讀音；題庫驗證拒絕這兩種情況；60 則都補第二次全文審查
 - fix_commit: c5eaf96
 - test_evidence: tests/idiom_content.mjs 含反例、idiom_e2e.py 通過。NOT CLAIMED：老師已審
+
+### 數學題超出課綱條文，代碼標了沒考的內容
+
+- status: CANDIDATE / UNREVIEWED
+- root_cause: 題型沿用主題的課綱碼，驗收只數代碼有沒有題目，沒有對照條文；三、四年級的 boundaryNotes 全是空的，一、二年級有寫但沒有測試在擋
+- fix: 改 17 種題型、改標 8 個主題的代碼，S-3-4 與 N-4-3 改成未涵蓋；新增 tests/math_limits_unit.mjs
+- fix_commit: 4216af7
+- test_evidence: math_limits_unit 每種 1,000 組、8 條規則都有反例；獨立求解 19,000 組一致。NOT CLAIMED：其他條文都有測試、老師已審、正式站已更新
+
+### 固定抽樣測不到低機率的錯誤數字
+
+- status: CANDIDATE / UNREVIEWED
+- root_cause: math_property.mjs 每種固定抽 400 組，d-volume-b5 的負積木數（約 0.24%）和 b-calc3-b3 的 1002（約 0.12%）剛好沒抽到
+- fix: 縮小兩種題型的數字範圍；另用 5,000 組掃過 927 種，沒有再發現負數、超限或重複選項
+- fix_commit: 4216af7
+- test_evidence: 5,000 組掃描是單次執行，沒有加進 CI。改 MATH_ENGINE_VERSION 會改變所有抽樣，也會讓五、六年級的審查雜湊失效，所以沒有改
