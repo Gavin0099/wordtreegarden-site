@@ -167,7 +167,7 @@
 ### 選課程式漏載一次，Safari 要重新整理才救得回來
 
 - status: CANDIDATE / UNREVIEWED
-- root_cause: WebKit 會記住載入失敗的模組，同一頁再 import 不會重新請求；畫面卻寫「可重新選課」。Chrome 會重試，但舊訊息沒有清掉
+- root_cause: WebKit 和較舊的 Chromium（148）會記住載入失敗的模組，同一頁再 import 不會重新請求；畫面卻寫「可重新選課」。新版 Chrome（158）會重試，但舊訊息沒有清掉
 - fix: 說明和「重新整理頁面」按鈕放在選課區，選課載入後一起消失；已輸入的字保留。國字練習紙已修，國語考卷另行處理
 - fix_commit: 70bbd3a3928f0350389a1c1616517096e351e496
 - test_evidence: tests/worksheet_picker_reload.py，Chrome、WebKit 新版通過、舊版失敗。NOT CLAIMED：iPhone 實機

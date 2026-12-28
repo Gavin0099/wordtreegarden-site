@@ -15,6 +15,8 @@ class Server(http.server.ThreadingHTTPServer):
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
+    protocol_version = 'HTTP/1.1'  # reuse connections, or a busy machine runs out of ports
+
     def log_message(self, *args):
         pass
 
@@ -38,6 +40,9 @@ def visit(browser, script, always=False):
         request.continue_()
 
     page.route('**/*', route)
+    # A file the server lost, not one this test refused: name it, or a failure below looks like a product fault.
+    page.on('requestfailed', lambda r: r.url.startswith(BASE) and not (script and script in r.url)
+            and 'ABORTED' not in (r.failure or '') and print('LOST', r.failure, r.url[len(BASE):], flush=True))
     page.goto(BASE + '/tools/chinese-worksheet/?source=textbook')
     return page, failures
 
@@ -57,22 +62,34 @@ with sync_playwright() as p:
         expect(page.locator('main')).to_contain_text(FAILED)
         assert failures and page.evaluate('document.documentElement.scrollWidth <= innerWidth')
         page.locator('#zh-input').fill('山水')
-        reload.click()
+        with page.expect_navigation():
+            reload.click()
         expect(page.locator('.zh-picker [data-field="publisher"]')).to_have_count(1)
         expect(page.locator('main')).not_to_contain_text(FAILED)
         expect(page.locator('#zh-input')).to_have_value('山水')
 
-    # Chrome asks for the script again when the source is chosen again: the old message must go.
-    if BROWSER != 'webkit':
-        page, _ = visit(browser, '/lesson-picker.js')
-        expect(page.locator('main')).to_contain_text(FAILED)
-        page.locator('[data-source="textbook"]').click()
-        expect(page.locator('.zh-picker [data-field="publisher"]')).to_have_count(1)
-        expect(page.locator('main')).not_to_contain_text(FAILED)
+    # Choosing the source again: new Chrome (158) asks for the script again, Safari and older Chromium
+    # (148) do not. Either the picker is there and the note is gone, or the way out is still offered.
+    page, _ = visit(browser, '/lesson-picker.js')
+    note, picker = page.get_by_text(FAILED), page.locator('.zh-picker [data-field="publisher"]')
+    expect(note).to_be_visible()
+    page.locator('[data-source="textbook"]').click()
+    page.wait_for_timeout(1500)
+    if picker.count():
+        expect(note).to_have_count(0)
+        expect(page.get_by_role('button', name='重新整理頁面')).to_have_count(0)
+    else:
+        assert BROWSER != 'chrome', 'new Chrome loads the picker again'
+        expect(note).to_be_visible()
+        with page.expect_navigation():  # the old page shows the same button until it is gone
+            page.get_by_role('button', name='重新整理頁面').click()
+        expect(picker).to_have_count(1)
+        expect(note).to_have_count(0)
 
     # Still offline: the message comes back and typing by hand keeps working.
     page, _ = visit(browser, '/lesson-picker.js', always=True)
-    page.get_by_role('button', name='重新整理頁面').click()
+    with page.expect_navigation():  # the old page shows the same button until it is gone
+        page.get_by_role('button', name='重新整理頁面').click()
     expect(page.get_by_role('button', name='重新整理頁面')).to_be_visible()
     page.locator('#zh-input').fill('花')
     page.locator('#zh-generate').click()

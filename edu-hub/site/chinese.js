@@ -535,7 +535,7 @@ window.EduChinese = {
           }});
         } catch (_) {
           if (pickerApi) return pickerApi;
-          // Safari keeps a script that failed to load as failed until the page is reloaded,
+          // Safari and older Chrome keep a script that failed to load as failed until a reload,
           // so choosing the lesson source again is not enough. The note lives in the picker:
           // it goes away with it when another source is chosen or the picker loads after all.
           const note = document.createElement("p"), reload = document.createElement("button");
