@@ -268,6 +268,8 @@ try:
                 details.locator('[data-lw-use]').click()
                 assert_true('晴天' in page.locator('#words').input_value(), '未帶入詞語')
                 details.locator('[data-lw-delete-list]').click()
+                # Deleting waits for the storage lock, so look only once the page shows the result.
+                expect(details.locator('[data-lw-lesson] option')).to_have_count(0)
                 assert_true(not any(b['name'] == '期中考複習' for b in saved(page)['books']), '詞單未刪除')
                 open_photo(page, WORDS)
             check('照片詞語存成詞單，重新載入、使用並刪除', list_test)
