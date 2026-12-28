@@ -25,6 +25,10 @@ let handoffAnswer = false;
 let nextDraw = newDraw();
 let activeSource = 'textbook';
 let previousBeforeConvert = null, convertRevision = 0;
+// The picker selection the word box already answers for, and the generate press waiting on a lesson.
+let settledLesson = null, paperRequest = null, lessonReadingsFailed = false;
+const lessonKey = s => s ? JSON.stringify([s.editionId, s.catalogId, s.contentKind, s.lessons.map(l => l.number), s.extensions]) : null;
+const settleLesson = () => { settledLesson = lessonKey(pickerApi?.getSelection()); };
 function clearConversionUndo() { previousBeforeConvert = null; if ($('undo-convert-words')) $('undo-convert-words').hidden = true; }
 const getScope = () => window.EduWeek?.readScope() ?? {ok:false, value:null};
 const sameScope = (a, b) => a?.ok && b?.ok && a.value === b.value;
@@ -81,8 +85,11 @@ function invalidate() {
   const empty = el('div', 'empty', hadPreview ? '內容已更新，請重新產生考卷。' : '選擇教材或填入詞語，為孩子準備一份練習。');
   if (hadPreview) empty.dataset.editedPreview = '';
   $('pages').replaceChildren(empty);
-  $('status').textContent = '';
-  delete $('status').dataset.tone;
+  // The only way to get a failed picker back must survive typing.
+  if (!$('status').querySelector('[data-reload-picker]')) {
+    $('status').textContent = '';
+    delete $('status').dataset.tone;
+  }
 }
 for (const id of ['words', 'type']) $(id).addEventListener('input', () => { if (id === 'words') { clearConversionUndo(); photoEntries = null; $('photo-to-worksheet').hidden = true; } editRevision++; invalidate(); });
 const photoToWorksheet = el('button', '', '用這批詞語製作生字練習紙');
@@ -144,7 +151,7 @@ function loadBankWords(entries, message) {
   photoToWorksheet.hidden = photoEntries.length > 60;
   photoToClass.hidden = true;
   $('words').value = photoEntries.map(item => `${item.word} ${item.pronunciation.join(' ')}`).join('\n');
-  editRevision++; invalidate(); tabDraft?.save();
+  editRevision++; invalidate(); tabDraft?.save(); settleLesson();
   $('status').textContent = message;
   showGenerateStep($('generate'));
   return {ok:true, message};
@@ -226,7 +233,7 @@ importButton.addEventListener('click', () => {
     appliedLesson = null;
     photoEntries = photoBlanks = null; photoToWorksheet.hidden = true; if (typeof photoToClass !== 'undefined') photoToClass.hidden = true;
     $('words').value = recipe.readings.map(item => `${item.char}${item.zhuyin ? ' ' + item.zhuyin : ''}`).join('\n');
-    invalidate();
+    invalidate(); settleLesson();
     const missing = recipe.readings.filter(item => !item.zhuyin).length;
     $('status').textContent = `已將 ${recipe.readings.length} 個字各帶入一行，尚未組成詞語；可自行編輯成詞語並逐字校對注音。${missing ? `其中 ${missing} 個缺注音，請補齊後產生。` : '請核對注音後產生。'}${recipe.readings.length > maxExamQuestions ? ` 一次最多 ${maxExamQuestions} 題，請刪減。` : ''}`;
   } catch (_) { $('status').textContent = '無法讀取已保留的國語教材，原有輸入未變更。'; }
@@ -313,6 +320,7 @@ async function applyReadings(readings, label, expectedScope = checkedLessonScope
   $('words').value = formatExamWords(prompts, resolved);
   editRevision++; invalidate();
   const missing = resolved.filter(item => !item.zhuyin).length;
+  lessonReadingsFailed = failed && missing > 0;
   $('status').textContent = `已帶入${label}，每${words ? '詞' : '字'}一題。${failed ? '注音資料載入失敗；' : ''}${missing ? `有 ${missing} 字需補注音；` : ''}請核對內容與注音後產生。${prompts.length > maxExamQuestions ? `一次最多 ${maxExamQuestions} 題，請刪減。` : ''}`;
   return true;
 }
@@ -344,6 +352,7 @@ function runRetestExam(chosen, nextType, recorded) {
   invalidate();
   pendingRetestFlag = true;
   activeRetestIds = chosen.map(item => retestId(item.word, item.readings));
+  settleLesson();
   $('generate').click();
   if (!exam) {
     pendingRetestFlag = false; activeRetestIds = [];
@@ -702,8 +711,9 @@ async function selectSource(button) {
           return true;
         }
         const token = captureToolScope();
-        const ok = await applyLesson(text, meta);
+        const ok = await applyLesson(text, meta, meta.confirmed === true);
         if (ok && meta.current() && checkToolScope(token).status === 'valid') {
+          settleLesson();
           context.applyLesson(meta, meta.kind === 'extension' ? text.split('\n') : Array.from(text));
           appliedLesson = $('words').value;
           tabDraft?.accepted(meta);
@@ -713,6 +723,7 @@ async function selectSource(button) {
         return ok;
       },
     });
+    if ($('status').querySelector('[data-reload-picker]')) $('status').textContent = '';
     pickerApi.ready.then(finishPickerLoading, finishPickerLoading);
   } catch (_) {
     if (request === sourceRevision) {
@@ -720,6 +731,11 @@ async function selectSource(button) {
       picker.replaceChildren();
       picker.hidden = true;
       $('status').textContent = '教材選擇器無法載入，仍可直接輸入詞語。';
+      delete $('status').dataset.tone;
+      // WebKit never retries a failed module import; only a reload does.
+      const reload = el('button', '', '重新整理頁面'); reload.type = 'button'; reload.dataset.reloadPicker = '';
+      reload.addEventListener('click', () => location.reload());
+      $('status').append(' ', reload);
     }
   }
   return pickerApi;
@@ -814,6 +830,7 @@ function clearFamilyEditor({keepDrafts = false} = {}) {
   photoToWorksheet.hidden = photoToClass.hidden = true;
   lessonWords?.clear();
   appliedLesson = null;
+  settledLesson = paperRequest = null;
   summary.replaceChildren();
   picker.hidden = document.querySelector('[data-source=textbook]').getAttribute('aria-pressed') !== 'true';
   sourceScope = getScope();
@@ -950,8 +967,7 @@ function assignTargets(entries, type) {
   }
   return targets;
 }
-$('generate').addEventListener('click', () => {
-  if (!editorScopeValid()) { blocked('other'); return; }
+function generatePaper() {
   invalidate();
   let reason = 'invalid_input';
   try {
@@ -991,6 +1007,54 @@ $('generate').addEventListener('click', () => {
     $('status').textContent = `已產生 ${exam.count} 題。${words.length !== unique.length ? `已合併 ${words.length - unique.length} 筆相同詞語與注音。` : ''}${type === 'mixed' && exam.count > 1 ? '再按一次「產生考卷」會換一種排法。' : ''}請核對注音後列印。`;
     if (!isRetest) showPreview($('pages').closest('.result'));
   } catch (error) { blocked(reason); $('status').dataset.tone = 'error'; $('status').textContent = error.message; }
+}
+// A ticked lesson the word box does not answer for yet.
+function lessonToApply() {
+  if (context.active() || activeSource !== 'textbook') return null;
+  const selection = pickerApi?.getSelection(), box = $('words').value;
+  if (!selection) return null;
+  if (!box.trim()) return selection;
+  if (!selection.text) return null;
+  const key = lessonKey(selection);
+  if (key !== settledLesson && key !== lessonKey(tabDraft?.currentSelection())) return selection;
+  return lessonReadingsFailed && box === appliedLesson ? selection : null;
+}
+async function generateFromLesson() {
+  const box = $('words').value;
+  // A run already in flight was started by the parent, who has answered for it.
+  if (!pickerApi.applying() && box.trim() && box !== appliedLesson) {
+    const selection = pickerApi.getSelection();
+    const label = lessonSourceLabel(selection, selection.lessons.map(l => l.number));
+    if (!window.confirm(`目前的詞語內容不是從「${label}」帶入的。\n\n按「確定」：用這一課取代目前內容，再產生考卷。\n按「取消」：保留目前內容，直接用它產生考卷。`)) {
+      if (!editorScopeValid()) { blocked('other'); return; }
+      settleLesson(); generatePaper(); return;
+    }
+  }
+  const request = paperRequest = {}, mode = context.modeRevision(), waiting = '正在帶入所選課次，完成後會產生考卷。';
+  const fail = (reason, message) => { blocked(reason); $('status').dataset.tone = 'error'; $('status').textContent = message; };
+  invalidate();
+  $('status').textContent = waiting;
+  let result;
+  try { result = await pickerApi.applySelection({confirmed:true}); } catch (_) { result = null; }
+  // Cleared for another child or account: keep the message that says so.
+  if (request !== paperRequest) { blocked('other'); return; }
+  paperRequest = null;
+  if (!editorScopeValid() || !result?.ok || $('words').value !== appliedLesson || activeSource !== 'textbook' || mode !== context.modeRevision()) {
+    const shown = $('status').textContent;
+    if (shown && shown !== waiting) blocked('other');
+    else fail('other', ($('words').value === box && !result?.ok && result?.message) || '內容或課次已變更，請再按一次「產生考卷」。');
+    return;
+  }
+  if (lessonReadingsFailed) return fail('load_failed', '注音資料載入失敗，考卷還沒產生。請確認網路後，再按一次「產生考卷」；還是不行時，請重新整理頁面。');
+  generatePaper();
+}
+$('generate').addEventListener('click', () => {
+  if (!editorScopeValid()) { blocked('other'); return; }
+  // A retest paper replaces whatever is loading, and its caller reads `exam` right after the click.
+  if (pendingRetestFlag) paperRequest = null;
+  else if (paperRequest) return;
+  else if ((activeSource === 'textbook' && pickerApi?.applying()) || lessonToApply()) { void generateFromLesson(); return; }
+  generatePaper();
 });
 for (const id of ['child', 'answers']) $(id).addEventListener('click', () => {
   if (!editorScopeValid()) return;
