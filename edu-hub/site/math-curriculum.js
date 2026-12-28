@@ -71,7 +71,7 @@ export const MATH_CURRICULUM = deepFreeze([
   {"code": "D-3-1", "grade": 3, "stage": "II", "domain": "D", "performanceCodes": ["d-II-1"], "topic": "一維二維表格", "page": 26, "boundaryNotes": [], "paperAssessability": "pending", "status": "implemented"},
   {"code": "N-4-1", "grade": 4, "stage": "II", "domain": "N", "performanceCodes": ["n-II-1"], "topic": "億以內數與位值", "page": 26, "boundaryNotes": [], "paperAssessability": "pending", "status": "implemented"},
   {"code": "N-4-2", "grade": 4, "stage": "II", "domain": "N", "performanceCodes": ["n-II-2", "n-II-3"], "topic": "多位數乘除計算", "page": 26, "boundaryNotes": [], "paperAssessability": "pending", "status": "implemented"},
-  {"code": "N-4-3", "grade": 4, "stage": "II", "domain": "N", "performanceCodes": ["n-II-5", "r-II-3"], "topic": "乘除兩步驟問題", "page": 26, "boundaryNotes": [], "paperAssessability": "pending", "status": "catalogued"},
+  {"code": "N-4-3", "grade": 4, "stage": "II", "domain": "N", "performanceCodes": ["n-II-5", "r-II-3"], "topic": "乘除兩步驟問題", "page": 26, "boundaryNotes": [], "paperAssessability": "pending", "status": "implemented"},
   {"code": "N-4-4", "grade": 4, "stage": "II", "domain": "N", "performanceCodes": ["n-II-4"], "topic": "大數的概數處理", "page": 26, "boundaryNotes": [], "paperAssessability": "pending", "status": "implemented"},
   {"code": "N-4-5", "grade": 4, "stage": "II", "domain": "N", "performanceCodes": ["n-II-6"], "topic": "同分母分數運算", "page": 26, "boundaryNotes": [], "paperAssessability": "pending", "status": "implemented"},
   {"code": "N-4-6", "grade": 4, "stage": "II", "domain": "N", "performanceCodes": ["n-II-6"], "topic": "等值分數的認識", "page": 27, "boundaryNotes": [], "paperAssessability": "pending", "status": "implemented"},

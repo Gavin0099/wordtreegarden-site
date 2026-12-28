@@ -148,6 +148,22 @@
 - fix_commit: 8a553080
 - test_evidence: tests/photo_layout_unit.mjs 12 項、tests/photo_practice_words.py（舊程式會失敗）。NOT CLAIMED：真實手寫與真實紙本照片的正確率
 
+### 忙碌時測試伺服器會拒絕連線，看起來像草稿不見
+
+- status: CANDIDATE / UNREVIEWED
+- root_cause: ThreadingHTTPServer 預設只排 5 個連線。12 個分頁同時開時，Windows 拒絕部分模組檔，頁面沒有啟動，測試以為草稿遺失。不是產品缺陷
+- fix: 身分測試的伺服器把 request_queue_size 設為 128，並直接報出沒送到的檔案；沒有加長等待時間
+- fix_commit: 0ecb59b91e70acc6b12c8fbf0aae77fa71523d5a
+- test_evidence: 同時開 60 頁，佇列 5 時 36 頁缺檔、21 頁沒有草稿，其中檔案齊全卻沒有草稿的是 0 頁；佇列 128 時都是 0。tests/retest_identity_gate_e2e.py 17/17
+
+### 每次部署後，拍照辨識的模型都要重新下載
+
+- status: CANDIDATE / UNREVIEWED
+- root_cause: GitHub Pages 每次部署都換掉檔案的日期與 ETag，瀏覽器快取的 28 MB 模型因此失效；內容其實相同
+- fix: 兩個大檔依 SHA-256 存在 Cache Storage，每次下載都核對內容，存不進去時照常辨識；不存照片
+- fix_commit: 9b81b7acf6b366ba0ffa3d8e292a31db100fae57
+- test_evidence: tests/photo_practice_words.py 的 model_kept，Chrome 與 WebKit 通過。NOT CLAIMED：iPhone 實機
+
 ### 選了課次沒按帶入，產生考卷卻說沒有內容
 
 - status: CANDIDATE / UNREVIEWED
