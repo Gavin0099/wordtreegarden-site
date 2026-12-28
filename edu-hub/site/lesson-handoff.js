@@ -105,6 +105,7 @@ export async function addLessonShare(card, target, selection, getOptions, verify
   window.EduShare?.mount(area, {label:'傳到電腦', getFragment() {
     const options = getOptions();
     if (!options) return {message:'這份練習已編輯，請重新帶入課本教材後再傳送。'};
+    if (options.message) return {message:options.message};
     const fragment = fragmentFor(target, lesson, options);
     return {fragment, message:'這份練習超過連結可帶入的範圍，請減少課次後重試。'};
   }});

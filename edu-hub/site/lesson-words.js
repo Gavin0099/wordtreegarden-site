@@ -1,5 +1,6 @@
 import {makeBook, makeWord, saveWord, readVocabulary, updateVocabulary} from '/zh-worksheet/vocabularyData.mjs';
 
+export const LIST_PUBLISHER = '自訂詞單';
 export const PHOTO_BOOK_NAME = '我的拍照詞庫';
 
 const identityValid = value => typeof value === 'string' && (
@@ -30,8 +31,12 @@ export function lessonWordsStorage(identityKey, storage = globalThis.localStorag
 
 function normalizedMeta(meta) {
   if (!meta || typeof meta !== 'object') throw new Error('請填寫課次資料。');
+  const named = Object.hasOwn(meta, 'name');
+  if (named && (typeof meta.name !== 'string' || !meta.name.trim() || meta.name.trim().length > 40)) throw new Error('詞單名稱請輸入 1 到 40 個字。');
+  if (named && meta.publisher !== LIST_PUBLISHER) throw new Error('詞單資料不正確。');
+  if (!named && meta.publisher === LIST_PUBLISHER) throw new Error('「自訂詞單」不能作為其他出版社。');
   const book = makeBook({
-    id:'', name:PHOTO_BOOK_NAME, publisher:meta.publisher,
+    id:'', name:named ? meta.name.trim() : PHOTO_BOOK_NAME, publisher:meta.publisher,
     year:meta.year, grade:meta.grade, semester:meta.semester,
     edition:meta.edition ?? ''
   });
@@ -39,6 +44,7 @@ function normalizedMeta(meta) {
   if (!Number.isInteger(lesson) || lesson < 1 || lesson > 60) {
     throw new Error('請輸入 1 至 60 之間的課次。');
   }
+  if (named && (lesson !== 1 || book.edition !== '')) throw new Error('詞單資料不正確。');
   return {...book, lesson};
 }
 
@@ -51,10 +57,10 @@ function matchingBook(book, meta) {
 function resolveBook(data, meta, bookId) {
   if (bookId != null && bookId !== '') {
     const book = data.books.find(item => item.id === bookId);
-    if (!book || !matchingBook(book, meta)) throw new Error('請重新選擇同版本的班級詞庫。');
+    if (!book || !matchingBook(book, meta) || (meta.publisher === LIST_PUBLISHER && book.name !== meta.name)) throw new Error('請重新選擇同版本的班級詞庫。');
     return book;
   }
-  return data.books.find(book => matchingBook(book, meta) && book.name === PHOTO_BOOK_NAME) ?? null;
+  return data.books.find(book => matchingBook(book, meta) && book.name === meta.name) ?? null;
 }
 
 function candidate(entry, bookId, lesson, wordId = '') {
@@ -187,7 +193,7 @@ export async function commitSave(identityKey, {meta, bookId, entries, replace = 
     const invalid = rows.find(row => row.state === 'invalid');
     if (invalid) throw new Error(invalid.error);
     if (!book) {
-      book = makeBook({...normalized, id:id(), name:PHOTO_BOOK_NAME});
+      book = makeBook({...normalized, id:id(), name:normalized.name});
       data.books.push(book);
     }
     // Consent covers exactly the two readings the parent compared, once per word.
@@ -233,12 +239,18 @@ export function savedLessons(identityKey, {storage} = {}) {
     }
     for (const [lesson, words] of groups) {
       const edition = book.edition ? `・${book.edition}` : '';
-      const label = `${book.publisher} ${book.year} 學年度 ${grades[book.grade - 1]}年級${book.semester === 1 ? '上' : '下'}學期${edition}・第 ${lesson} 課（${book.name}，${words.length} 個詞）`;
+      let label = `${book.publisher} ${book.year} 學年度 ${grades[book.grade - 1]}年級${book.semester === 1 ? '上' : '下'}學期${edition}・第 ${lesson} 課（${book.name}，${words.length} 個詞）`;
+      if (book.publisher === LIST_PUBLISHER) {
+        const duplicate = data.books.some(other => other.id !== book.id && other.publisher === LIST_PUBLISHER && other.name === book.name && (other.year !== book.year || other.grade !== book.grade || other.semester !== book.semester));
+        label = `${book.name}（自訂詞單，${words.length} 個詞${duplicate ? `，${book.year} 學年度 ${grades[book.grade - 1]}年級 ${book.semester === 1 ? '上' : '下'}學期` : ''}）`;
+      }
       lessons.push({key:JSON.stringify([book.id, lesson]), bookId:book.id, book, lesson, label, words});
     }
   }
   const compareText = (a, b) => String(a ?? '').localeCompare(String(b ?? ''), 'zh-Hant');
   return lessons.sort((a, b) =>
+    Number(b.book.publisher === LIST_PUBLISHER) - Number(a.book.publisher === LIST_PUBLISHER) ||
+    (a.book.publisher === LIST_PUBLISHER && b.book.publisher === LIST_PUBLISHER ? compareText(a.book.name, b.book.name) : 0) ||
     compareText(a.book.publisher, b.book.publisher) ||
     a.book.year - b.book.year || a.book.grade - b.book.grade ||
     a.book.semester - b.book.semester ||
@@ -267,5 +279,16 @@ export async function deleteSavedWord(identityKey, wordId, options = {}) {
     if (index < 0) throw problem('missing', '找不到這個詞語，本次沒有刪除。');
     data.words.splice(index, 1);
     return {wordId};
+  });
+}
+
+export async function deleteSavedList(identityKey, bookId, options = {}) {
+  return mutate(identityKey, options, data => {
+    const book = data.books.find(item => item.id === bookId);
+    if (!book || book.publisher !== LIST_PUBLISHER) throw problem('invalid', '只能刪除自訂詞單。');
+    if (data.exams.some(exam => exam.bookId === bookId || exam.book?.id === bookId)) throw problem('in-use', '這份詞單已有考卷使用，無法刪除。');
+    data.books = data.books.filter(item => item.id !== bookId);
+    data.words = data.words.filter(item => item.bookId !== bookId);
+    return {bookId};
   });
 }

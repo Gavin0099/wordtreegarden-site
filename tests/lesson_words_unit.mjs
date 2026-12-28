@@ -22,7 +22,7 @@ register(`data:text/javascript,${encodeURIComponent(loader)}`, import.meta.url, 
 });
 
 const {
-  PHOTO_BOOK_NAME,
+  PHOTO_BOOK_NAME, LIST_PUBLISHER, deleteSavedList,
   lessonWordsStorage,
   savedBooks,
   previewSave,
@@ -346,4 +346,43 @@ test('訪客存在舊登入鍵時拒絕寫入', async () => {
   assert.equal(result.reason, 'legacy-login');
   assert.equal(raw(s), null);
   assert.equal(s.getItem('write_practice_key'), 'legacy-login');
+});
+
+
+test('自訂詞單分開儲存、合併、標籤與刪除保護', async () => {
+  const s = storage(), o = options(s);
+  const list = {publisher: LIST_PUBLISHER, name: '期中', year: 115, grade: 3, semester: 2, edition: '', lesson: 1};
+  const save = (m, words = entries) => commitSave('guest', request({meta:m, entries:words}), o);
+  const first = await save(list, entries.slice(0, 1));
+  assert.equal(first.added, 1);
+  assert.equal((await save(list, entries.slice(0, 2))).added, 1);
+  const other = await save({...list, name:'其他'}, entries.slice(0, 1));
+  const year = await save({...list, year:114}, entries.slice(0, 1));
+  const lesson = await commitSave('guest', request({entries:entries.slice(0, 1)}), o);
+  assert.equal(data(s).books.length, 4);
+  const labels = savedLessons('guest', o);
+  assert.equal(labels[0].bookId, other.bookId);
+  assert.match(labels.find(x => x.bookId === first.bookId).label, /期中（自訂詞單，2 個詞，115 學年度/);
+  assert.equal(labels.find(x => x.bookId === other.bookId).label, '其他（自訂詞單，1 個詞）');
+  assert.ok(labels.findIndex(x => x.bookId === lesson.bookId) > 2);
+  const before = raw(s);
+  for (const name of ['', ' '.repeat(2), '長'.repeat(41)]) {
+    assert.throws(() => previewSave('guest', request({meta:{...list, name}}), o), /詞單名稱/);
+    assert.equal((await save({...list, name})).ok, false);
+    assert.equal(raw(s), before);
+  }
+  assert.equal((await deleteSavedList('guest', lesson.bookId, o)).ok, false);
+  let snapshot = data(s);
+  snapshot.exams.push({id:'exam', book:{id:first.bookId}});
+  s.setItem(guestKey, JSON.stringify(snapshot));
+  const withExam = raw(s);
+  assert.equal((await deleteSavedList('guest', first.bookId, o)).reason, 'in-use');
+  assert.equal(raw(s), withExam);
+  assert.equal((await deleteSavedList('guest', year.bookId, o)).ok, true);
+  snapshot = data(s);
+  assert.equal(snapshot.exams.length, 1);
+  assert.ok(snapshot.books.some(b => b.id === lesson.bookId));
+  assert.ok(snapshot.words.some(w => w.bookId === lesson.bookId));
+  assert.ok(!snapshot.words.some(w => w.bookId === year.bookId));
+  assert.equal((await save({...list, name:PHOTO_BOOK_NAME})).ok, true);
 });
