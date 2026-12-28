@@ -663,3 +663,14 @@
 - Validation boundary: 正式站拍照相關 13 個檔案與建置相同（忽略換行差異）。合成照片：Chrome 與 WebKit 清楚字 78/78、下載失敗可重試、拍照到出卷流程 47 秒與 51 秒（含下載模型）、照片沒有保留也沒有外傳；GA 請求由測試擋下。WebKit 四項檢查通過後，關閉瀏覽器時逾時。主要頁面回應 200
 - Next action: 真機清單第 24 至 28 項、A4 紙本與真實手寫仍是 WAIT_OWNER
 - PLAN reconciliation: `updated`
+
+<!-- memory_record_projection:review-log:0cc085c601ba08830b0efe3e6e61072f13acca9dc427c4533939553a1b390359 -->
+### Canonical memory checkpoint — cli-20261228-133257
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `0cc085c601ba08830b0efe3e6e61072f13acca9dc427c4533939553a1b390359`
+- Commit binding: `a1d35822e35176e85eb506492bbf54a105cc5770` (bound)
+- Record: EDU-NEXT-24H-R10：四年級乘除兩步驟 12 種（N-4-3）；拍照模型依內容留在快取；修正身分測試掉檔（0ecb59b91e70acc6b12c8fbf0aae77fa71523d5a）與快取（9b81b7acf6b366ba0ffa3d8e292a31db100fae57）；家長五情境比較、流量唯讀分析、國語差額驗收。#174 併入 main 並複查單元對照；#177 加四年級、今日計畫與週報
+- Validation boundary: 948 種 379,200 題無不一致；本機 49 項回歸 46 項一次通過，其餘 3 項（flow_fam、lifecycle、math WebKit）單獨重跑通過；拍照測試與數學考卷在 Chrome、WebKit 通過；Codex 兩輪獨立審查，P1 已修。NOT CLAIMED：真機、紙本、老師審閱；WebKit 測試版在同一分頁重複啟動辨識引擎會當機，最小頁面也會，iPhone 是否發生未知
+- Next action: owner 決定是否合併 R10；建議修正『選好課次直接按產生會被擋下』
+- PLAN reconciliation: `updated`
