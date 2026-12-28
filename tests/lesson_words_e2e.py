@@ -249,6 +249,29 @@ try:
         ready = check("訪客可帶入照片詞語並看到儲存按鈕", lambda: open_photo(page, WORDS))
 
         if ready:
+            def list_test():
+                form = form_fill(page)
+                form.locator('[name="kind"]').select_option('list')
+                form.locator('[name="listName"]').fill('期中考複習')
+                form.locator('[name="year"]').fill('115')
+                form.locator('[name="grade"]').select_option('3')
+                form.locator('[name="semester"]').select_option('2')
+                form.locator('[data-lw-preview]').click()
+                expect(form.locator('[data-lw-row]')).to_have_count(4)
+                commit(form)
+                success(page)
+                page.reload(wait_until='domcontentloaded')
+                details = library(page)
+                details.locator('[data-lw-lesson]').select_option(label='期中考複習（自訂詞單，4 個詞）')
+                details.locator('[data-lw-none]').click()
+                details.locator('[data-lw-all]').click()
+                details.locator('[data-lw-use]').click()
+                assert_true('晴天' in page.locator('#words').input_value(), '未帶入詞語')
+                details.locator('[data-lw-delete-list]').click()
+                assert_true(not any(b['name'] == '期中考複習' for b in saved(page)['books']), '詞單未刪除')
+                open_photo(page, WORDS)
+            check('照片詞語存成詞單，重新載入、使用並刪除', list_test)
+
             def cancel_test():
                 before = raw_saved(page)
                 form, rows = preview(page, WORDS)
@@ -343,7 +366,7 @@ try:
 
                 def use_and_exam():
                     details = library(page)
-                    expect(details.locator("summary")).to_contain_text("我的拍照詞庫（1 課）")
+                    expect(details.locator("summary")).to_contain_text("我的詞庫（1 份）")
                     expect(details.locator("[data-lw-word]")).to_have_count(4)
                     for checkbox in details.locator("[data-lw-word] input[type=checkbox]").all():
                         expect(checkbox).to_be_checked()
@@ -412,7 +435,7 @@ try:
                         worksheet.locator('[data-source="textbook"]').click()
                         details = worksheet.locator("#lesson-words-library")
                         expect(details).to_be_visible()
-                        expect(details.locator("summary")).to_contain_text("我的拍照詞庫（1 課）")
+                        expect(details.locator("summary")).to_contain_text("我的詞庫（1 份）")
                         if not details.evaluate("(e) => e.open"):
                             details.locator("summary").click()
                         details.locator("[data-lw-use]").click()

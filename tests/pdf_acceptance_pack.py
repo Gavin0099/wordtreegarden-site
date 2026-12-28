@@ -28,17 +28,20 @@ from english_word_art import WORDS, serve
 A4 = (595.28, 841.89)
 LIMIT_SECONDS = 120
 CHINESE = [('白草日', ['ㄅㄞˊ', 'ㄘㄠˇ', 'ㄖˋ']), ('牛土月', ['ㄋㄧㄡˊ', 'ㄊㄨˇ', 'ㄩㄝˋ'])]
-# Nine synthetic questions force a second sheet. The last row exercises the
-# ten-character limit and the other rows provide all four written tone marks.
+# Two ten-character words leave room for eight questions, so the ninth starts a
+# second sheet. They exercise the longest word on both sheets and the other rows provide all four written tone marks.
 EXAM = [
     ('彩虹', ('ㄘㄞˇ', 'ㄏㄨㄥˊ')), ('葉', ('ㄧㄝˋ',)),
-    ('嗎', ('˙ㄇㄚ',)), ('瓜', ('ㄍㄨㄚ',)), ('羊', ('ㄧㄤˊ',)),
+    ('嗎', ('˙ㄇㄚ',)), ('瓜', ('ㄍㄨㄚ',)), 
+    ('鷹鷺魚鹿松泉竹石風山', ('ㄧㄥ', 'ㄌㄨˋ', 'ㄩˊ', 'ㄌㄨˋ', 'ㄙㄨㄥ',
+                                  'ㄑㄩㄢˊ', 'ㄓㄨˊ', 'ㄕˊ', 'ㄈㄥ', 'ㄕㄢ')),
     ('鳥', ('ㄋㄧㄠˇ',)), ('兔', ('ㄊㄨˋ',)), ('星', ('ㄒㄧㄥ',)),
     ('山風石竹泉松鹿魚鷺鷹', ('ㄕㄢ', 'ㄈㄥ', 'ㄕˊ', 'ㄓㄨˊ', 'ㄑㄩㄢˊ',
                                   'ㄙㄨㄥ', 'ㄌㄨˋ', 'ㄩˊ', 'ㄌㄨˋ', 'ㄧㄥ')),
 ]
 HAN = r'[\u3400-\u9fff]'
 ZHUYIN = r'[\u3105-\u312fˊˇˋ˙]'
+FIRST_SHEET = 8
 ENGLISH_ANSWERS = re.compile(r'\b(?:' + '|'.join(WORDS) + r')\b|\.webp', re.I)
 
 
@@ -266,12 +269,12 @@ def exam_text(reader, mode, answers):
         # Split at printed question labels and verify that both ends of each
         # question are on the expected sheet, including the ten-character row.
         rows = re.split(r'(\d+)\.(寫國字寫注音|寫國字|寫注音)', text.split('共9題', 1)[0])
-        expected = EXAM[index * 5:(index + 1) * 5]
+        expected = EXAM[FIRST_SHEET:] if index else EXAM[:FIRST_SHEET]
         assert len(rows) == 1 + 3 * len(expected), f'wrong question count on sheet {index + 1}: {rows}'
         for position, (word, readings) in enumerate(expected):
-            asks = MIXED_ASKS[index * 5 + position] if mode == 'mixed' else [mode == 'zhuyin'] * len(word)
+            asks = MIXED_ASKS[index * FIRST_SHEET + position] if mode == 'mixed' else [mode == 'zhuyin'] * len(word)
             number, label, body = rows[1 + 3 * position:4 + 3 * position]
-            assert int(number) == index * 5 + position + 1, number
+            assert int(number) == index * FIRST_SHEET + position + 1, number
             assert label == ('寫國字' if False in asks else '') + ('寫注音' if True in asks else ''), (mode, position, label)
             characters = ''.join(re.findall(HAN, body))
             sounds = ''.join(re.findall(ZHUYIN, body))

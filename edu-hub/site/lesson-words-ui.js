@@ -1,6 +1,6 @@
 import {
   savedBooks, previewSave, commitSave, savedLessons,
-  updateSavedWord, deleteSavedWord, PHOTO_BOOK_NAME
+  updateSavedWord, deleteSavedWord, deleteSavedList, PHOTO_BOOK_NAME, LIST_PUBLISHER
 } from '/lesson-words.js';
 import {captureToolScope, checkToolScope} from '/lesson-transfer.js';
 
@@ -63,15 +63,15 @@ function installStyle() {
 
 export function mountLessonWords({
   saveHost, libraryHost, getEntries, getPickerSelection,
-  libraryVisible, useWords, mergeWords
+  libraryVisible, useWords, mergeWords, fromPhoto
 }) {
   installStyle();
 
   const save = element('section');
   save.id = 'lesson-words-save';
   save.hidden = true;
-  save.setAttribute('aria-label', '儲存拍照詞語');
-  const open = button('儲存至課次詞庫', 'data-lw-open');
+  save.setAttribute('aria-label', '儲存詞語');
+  const open = button('儲存這些詞語', 'data-lw-open');
   open.id = 'lesson-words-open';
   const form = element('form');
   form.dataset.lwForm = '';
@@ -79,12 +79,22 @@ export function mountLessonWords({
   form.noValidate = true;
   const note = element('p', '只存在這台瀏覽器，不會上傳；不保存照片。清除網站資料會一併刪除。');
 
+  const kind = element('select');
+  kind.name = 'kind';
+  kind.append(option('list', '自訂詞單（自己取名）'), option('lesson', '某一課的詞語'));
+  field(form, '存成', kind);
+  const listName = element('input');
+  listName.name = 'listName';
+  listName.required = true;
+  listName.maxLength = 40;
+  const listNameLabel = field(form, '詞單名稱', listName);
+
   const publisher = element('select');
   publisher.name = 'publisher';
   publisher.append(option('', '請選擇出版社'));
   for (const name of publishers) publisher.append(option(name, name));
   publisher.append(option('other', '其他'));
-  field(form, '出版社', publisher);
+  const publisherLabel = field(form, '出版社', publisher);
 
   const publisherOther = element('input');
   publisherOther.name = 'publisherOther';
@@ -117,7 +127,7 @@ export function mountLessonWords({
   const edition = element('input');
   edition.name = 'edition';
   edition.type = 'text';
-  field(form, '版本（可留空）', edition);
+  const editionLabel = field(form, '版本（可留空）', edition);
 
   const lesson = element('input');
   lesson.name = 'lesson';
@@ -126,7 +136,7 @@ export function mountLessonWords({
   lesson.max = '60';
   lesson.step = '1';
   lesson.required = true;
-  field(form, '課次', lesson);
+  const lessonField = field(form, '課次', lesson);
 
   const bookId = element('select');
   bookId.name = 'bookId';
@@ -143,6 +153,7 @@ export function mountLessonWords({
   saveActions.append(preview, commit, cancel);
   const rows = element('ul');
   rows.dataset.lwRows = '';
+  rows.tabIndex = 0;
   const status = element('p');
   status.dataset.lwStatus = '';
   status.setAttribute('role', 'status');
@@ -153,18 +164,22 @@ export function mountLessonWords({
   const library = element('details');
   library.id = 'lesson-words-library';
   library.hidden = true;
-  const summary = element('summary', '我的拍照詞庫（0 課）');
+  const summary = element('summary', '我的詞庫（0 份）');
   const lessonSelect = element('select');
   lessonSelect.dataset.lwLesson = '';
   const lessonLabel = element('label');
-  lessonLabel.append(element('span', '選擇已儲存的課次'), lessonSelect);
+  lessonLabel.append(element('span', '選擇已儲存的詞單或課次'), lessonSelect);
   const wordsList = element('ul');
   wordsList.className = 'lw-words';
+  wordsList.tabIndex = 0;
   const libraryActions = element('div');
   libraryActions.className = 'lw-actions';
   const use = button('只用這些詞語', 'data-lw-use');
   const merge = button('加到目前內容', 'data-lw-merge');
-  libraryActions.append(use, merge);
+  const all = button('全選', 'data-lw-all');
+  const none = button('全不選', 'data-lw-none');
+  const deleteList = button('刪除整份詞單', 'data-lw-delete-list');
+  libraryActions.append(all, none, use, merge, deleteList);
   const libraryStatus = element('p');
   libraryStatus.dataset.lwLibraryStatus = '';
   libraryStatus.setAttribute('role', 'status');
@@ -214,7 +229,7 @@ export function mountLessonWords({
     lessonSelect.replaceChildren();
     wordsList.replaceChildren();
     libraryStatus.textContent = '';
-    summary.textContent = '我的拍照詞庫（0 課）';
+    summary.textContent = '我的詞庫（0 份）';
     library.open = false;
     library.hidden = true;
     lessonLabel.hidden = true;
@@ -231,8 +246,15 @@ export function mountLessonWords({
   }
 
   function meta() {
+    if (kind.value === 'list') {
+      const name = listName.value.trim();
+      if (!name || name.length > 40) throw new Error('詞單名稱請輸入 1 到 40 個字。');
+      if (!year.value || !grade.value || !semester.value) throw new Error('請填寫學年度、年級和學期。');
+      return {name, publisher: LIST_PUBLISHER, year: Number(year.value), grade: Number(grade.value), semester: Number(semester.value), edition: '', lesson: 1};
+    }
     const name = publisher.value === 'other'
       ? publisherOther.value.trim() : publisher.value;
+    if (name === LIST_PUBLISHER) throw new Error('「自訂詞單」不能作為其他出版社。');
     const numbers = [year.value, grade.value, semester.value, lesson.value];
     if (!name || numbers.some(value => value === '')) {
       throw new Error('請填寫出版社、學年度、年級、學期與課次。');
@@ -252,7 +274,7 @@ export function mountLessonWords({
     const previous = bookId.value;
     bookId.replaceChildren(option('', PHOTO_BOOK_NAME));
     bookLabel.hidden = true;
-    if (!scope || !valid(scope)) return;
+    if (kind.value === 'list' || !scope || !valid(scope)) return;
     try {
       const value = meta();
       const books = savedBooks(scope.identityKey, value)
@@ -267,6 +289,13 @@ export function mountLessonWords({
 
   function fillFromPicker() {
     const picked = getPickerSelection();
+    if (kind.value === 'list') {
+      const now = new Date();
+      year.value = picked?.academicYear ?? (now.getFullYear() - 1911 - (now.getMonth() < 7 ? 1 : 0));
+      grade.value = picked?.grade ?? '';
+      semester.value = picked?.semester ?? '';
+      return;
+    }
     if (!picked || !Array.isArray(picked.lessons) || picked.lessons.length !== 1) return;
     const name = String(picked.publisher ?? '');
     publisher.value = publishers.includes(name) ? name : name ? 'other' : '';
@@ -316,6 +345,7 @@ export function mountLessonWords({
     selectedKey = key;
     lessonSelect.value = key;
     editingId = null;
+    deleteList.hidden = currentLesson()?.book.publisher !== LIST_PUBLISHER;
     checkedWords = new Set((currentLesson()?.words ?? []).map(word => word.id));
     renderWords();
   }
@@ -500,11 +530,12 @@ export function mountLessonWords({
     lessonSelect.disabled = value;
     use.disabled = value;
     merge.disabled = value;
+    all.disabled = none.disabled = deleteList.disabled = value;
     for (const control of wordsList.querySelectorAll('button, input')) control.disabled = value;
   }
 
   function pickerMatch(item, picked) {
-    return item.book.publisher === picked.publisher &&
+    return item.book.publisher !== LIST_PUBLISHER && item.book.publisher === picked.publisher &&
       Number(item.book.year) === Number(picked.academicYear) &&
       Number(item.book.grade) === Number(picked.grade) &&
       Number(item.book.semester) === Number(picked.semester) &&
@@ -538,7 +569,7 @@ export function mountLessonWords({
     const oldKey = selectedKey;
     lessons = next;
     librarySignature = signature;
-    summary.textContent = `我的拍照詞庫（${lessons.length} 課）`;
+    summary.textContent = `我的詞庫（${lessons.length} 份）`;
     library.hidden = !libraryVisible() || lessons.length === 0;
     lessonLabel.hidden = lessons.length === 0;
     libraryActions.hidden = lessons.length === 0;
@@ -622,23 +653,36 @@ export function mountLessonWords({
     }
     if (form.hidden) {
       form.hidden = false;
+      kind.value = !fromPhoto || fromPhoto() ? 'lesson' : 'list';
+      listName.value = '';
+      updateKind();
       fillFromPicker();
     }
   });
+
+  function updateKind() {
+    const isList = kind.value === 'list';
+    listNameLabel.hidden = !isList;
+    publisherLabel.hidden = editionLabel.hidden = lessonField.hidden = isList;
+    otherLabel.hidden = isList || publisher.value !== 'other';
+    if (isList) bookLabel.hidden = true;
+  }
 
   form.addEventListener('submit', event => event.preventDefault());
   form.addEventListener('input', event => {
     if (event.target.matches('[data-lw-replace]')) return;
     clearPreview();
     status.textContent = '';
-    otherLabel.hidden = publisher.value !== 'other';
+    updateKind();
+    if (event.target === kind) fillFromPicker();
     if (event.target !== bookId) updateBooks();
   });
   form.addEventListener('change', event => {
     if (event.target.matches('[data-lw-replace]')) return;
     clearPreview();
     status.textContent = '';
-    otherLabel.hidden = publisher.value !== 'other';
+    updateKind();
+    if (event.target === kind) fillFromPicker();
     if (event.target !== bookId) updateBooks();
   });
 
@@ -652,13 +696,14 @@ export function mountLessonWords({
     status.textContent = '';
     try {
       const result = previewSave(token.identityKey, {
-        meta: meta(), bookId: bookId.value, entries: currentEntries
+        meta: meta(), bookId: kind.value === 'list' ? '' : bookId.value, entries: currentEntries
       });
       if (!valid(token)) {
         refresh();
         return;
       }
       renderPreview(result);
+      if (kind.value === 'list' && savedBooks(token.identityKey, meta()).some(book => book.name === listName.value.trim())) status.textContent = '已有同名詞單，新的詞語會加進去。';
     } catch (error) {
       status.textContent = `無法核對，尚未儲存：${error.message || '請檢查詞庫與欄位。'}`;
     }
@@ -683,7 +728,7 @@ export function mountLessonWords({
       .map(input => replacements.get(input));
     const operation = generation;
     const entrySnapshot = entriesKey;
-    const selectedBook = bookId.value;
+    const selectedBook = kind.value === 'list' ? '' : bookId.value;
     setBusy(true);
     let result;
     try {
@@ -709,10 +754,13 @@ export function mountLessonWords({
       return;
     }
     const gradeName = grades[value.grade - 1];
-    status.textContent = `已儲存在這台瀏覽器：${value.publisher} ${value.year} 學年度 ${gradeName}年級${value.semester === 1 ? '上' : '下'}學期第 ${value.lesson} 課，新增 ${result.added} 個、原本就有 ${result.same} 個、取代注音 ${result.replaced} 個、保留原注音 ${result.kept} 個。不會同步到其他裝置。`;
+    status.textContent = value.name ? `已儲存在這台瀏覽器：「${value.name}」，新增 ${result.added} 個、原本就有 ${result.same} 個、取代注音 ${result.replaced} 個、保留原注音 ${result.kept} 個。不會同步到其他裝置。` : `已儲存在這台瀏覽器：${value.publisher} ${value.year} 學年度 ${gradeName}年級${value.semester === 1 ? '上' : '下'}學期第 ${value.lesson} 課，新增 ${result.added} 個、原本就有 ${result.same} 個、取代注音 ${result.replaced} 個、保留原注音 ${result.kept} 個。不會同步到其他裝置。`;
     clearPreview();
     updateBooks();
     reloadLibrary(true);
+    // Show what was just saved, not the entry that was open before.
+    const key = JSON.stringify([result.bookId, value.lesson]);
+    if (lessons.some(item => item.key === key)) setSelectedLesson(key);
   });
 
   cancel.addEventListener('click', () => {
@@ -748,6 +796,20 @@ export function mountLessonWords({
     }
   }
 
+  all.addEventListener('click', () => { checkedWords = new Set((currentLesson()?.words ?? []).map(word => word.id)); renderWords(); });
+  none.addEventListener('click', () => { checkedWords.clear(); renderWords(); });
+  deleteList.addEventListener('click', async () => {
+    const item = currentLesson(), token = scope;
+    if (busy || !item || item.book.publisher !== LIST_PUBLISHER || !valid(token)) return;
+    if (!window.confirm(`確定刪除「${item.book.name}」及其中 ${item.words.length} 個詞語？`)) return;
+    const operation = generation;
+    setBusy(true);
+    const result = await deleteSavedList(token.identityKey, item.bookId, {stillValid: () => generation === operation && valid(token)});
+    setBusy(false);
+    if (generation !== operation || !valid(token)) { refresh(); return; }
+    libraryStatus.textContent = result.ok ? '已刪除詞單。' : result.message;
+    if (result.ok) reloadLibrary(true);
+  });
   use.addEventListener('click', () => applyWords(useWords));
   merge.addEventListener('click', () => applyWords(mergeWords));
 

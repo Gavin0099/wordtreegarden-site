@@ -116,7 +116,8 @@ with sync_playwright() as p:
                 page.emulate_media(media='print')
                 seen = page.evaluate(MEASURE)
                 assert not seen['bad'], (name, kind, side, 'print', seen['bad'][:4])
-                assert seen['cells'] >= 13.4, (name, seen['cells'])
+                # Twenty four-character words on one page need the smallest cell; shorter words get more room.
+                assert seen['cells'] >= (13.4 if max(len(w.split()[0]) for w in words) < 4 else 11.4), (name, seen['cells'])
                 if CHANNEL != 'webkit' and kind == 'mixed':
                     pdf = PdfReader(io.BytesIO(page.pdf(prefer_css_page_size=True)))
                     assert len(pdf.pages) == page.locator('#pages .sheet').count(), (name, len(pdf.pages))

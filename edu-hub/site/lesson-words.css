@@ -158,3 +158,10 @@
     display: none !important;
   }
 }
+
+#lesson-words-save [data-lw-rows],
+#lesson-words-library .lw-words {
+  max-height: 20rem;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
