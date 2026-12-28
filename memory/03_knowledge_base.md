@@ -179,3 +179,27 @@
 - fix: QuietHandler 改用 HTTP/1.1，重複使用連線；沒有加長等待時間
 - fix_commit: 70bbd3a3928f0350389a1c1616517096e351e496
 - test_evidence: tests/r11p_lesson_flow.py 並行，舊伺服器 9 次失敗 4 次且都有缺檔；修正後 8 次全過、沒有缺檔。其他自帶伺服器的測試沒有改
+
+### 選了課次沒按帶入，產生考卷卻說沒有內容
+
+- status: CANDIDATE / UNREVIEWED
+- root_cause: 產生考卷只讀詞語欄，不看選課區已勾選但還沒帶入的課次
+- fix: 產生時先帶入勾選的課次再出卷；詞語欄有家長自己的內容時先問；等待中換孩子、換帳號或改內容就不出卷
+- fix_commit: 630d79b00b50564b04ff1fa7aadd51e5b7e5bf4e
+- test_evidence: tests/exam_apply_selected_lesson.py 在 Chrome、WebKit 390 px 十項通過，舊程式除「沒有選課」外九項失敗。NOT CLAIMED：這是 GA4「產生被擋下」的主因、真機、正式站已更新
+
+### 選課元件載入失敗一次，Safari 與較舊的 Chrome 再按也不會恢復
+
+- status: CANDIDATE / UNREVIEWED
+- root_cause: WebKit 與較舊的 Chromium（CI 用的 148）不會重新請求載入失敗的 module，要重新整理頁面；新版 Chrome 會恢復，但舊訊息留在畫面上
+- fix: 失敗訊息加「重新整理頁面」按鈕，選課元件載入後清掉舊訊息；已輸入的詞語會由草稿還原
+- fix_commit: 630d79b00b50564b04ff1fa7aadd51e5b7e5bf4e
+- test_evidence: tests/exam_apply_selected_lesson.py 第 10 項，lesson-picker.js 與 learningData.js 各一次。NOT CLAIMED：練習紙頁（另一條分支處理）
+
+### 剛開頁就檢查「資料已清掉」會偶發失敗
+
+- status: CANDIDATE / UNREVIEWED
+- root_cause: 頁面要等程式啟動後才取走轉帶資料；輸入欄在那之前本來就是空的，所以等「輸入欄是空的」等於沒有等。線上檢查較慢時，斷言先跑就失敗。不是產品缺陷
+- fix: 先等暫存資料被取走，再確認輸入欄仍是空的
+- fix_commit: 與本條同一個 commit（tests/r11p_lesson_flow.py、tests/r12b_transfer_e2e.py）
+- test_evidence: 延遲載入時，頁面隨後都會清掉資料且沒有帶入內容；修正後課程流程 4 次、轉帶 4 次並行全過

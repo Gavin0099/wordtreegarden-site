@@ -62,6 +62,14 @@ def empty_read_failures(browser, base):
                     expect(picker.locator('[data-empty-message]')).to_contain_text('目前沒有')
 
 
+def refused(page):
+    # The page takes the words out of storage only when it has started. Look at the box after that:
+    # it is empty before the decision too.
+    page.wait_for_function("() => sessionStorage.getItem('edu-zh-worksheet-photo-transfer') === null")
+    page.wait_for_timeout(300)
+    expect(page.locator('#zh-input')).to_have_value('')
+
+
 def photo_transfer(browser, base):
     with browser.new_context(locale="zh-TW") as context:
         page = context.new_page()
@@ -69,21 +77,18 @@ def photo_transfer(browser, base):
         seed = """(age) => sessionStorage.setItem('edu-zh-worksheet-photo-transfer', JSON.stringify({photoEntries:[{word:'學校',pronunciation:['ㄒㄩㄝˊ','ㄒㄧㄠˋ'],blanks:[2]}],scope:EduWeek.readScope().value,identityKey:'guest',bindingKey:'guest',createdAt:Date.now()-age}))"""
         page.evaluate(seed, 600001)
         page.goto(base + '/tools/chinese-worksheet/')
-        expect(page.locator('#zh-input')).to_have_value('')
-        assert page.evaluate("sessionStorage.getItem('edu-zh-worksheet-photo-transfer')") is None
+        refused(page)
         page.goto(base + '/tools/chinese-exam/')
         page.evaluate(seed, 0)
         page.evaluate("() => { const x = JSON.parse(sessionStorage.getItem('edu-zh-worksheet-photo-transfer')); x.scope = 'different-child'; sessionStorage.setItem('edu-zh-worksheet-photo-transfer', JSON.stringify(x)); }")
         page.goto(base + '/tools/chinese-worksheet/')
-        expect(page.locator('#zh-input')).to_have_value('')
-        assert page.evaluate("sessionStorage.getItem('edu-zh-worksheet-photo-transfer')") is None
+        refused(page)
         # A payload without the sender's guard identity is refused (R12B Wave 5, F4).
         page.goto(base + '/tools/chinese-exam/')
         page.evaluate(seed, 0)
         page.evaluate("() => { const x = JSON.parse(sessionStorage.getItem('edu-zh-worksheet-photo-transfer')); delete x.identityKey; sessionStorage.setItem('edu-zh-worksheet-photo-transfer', JSON.stringify(x)); }")
         page.goto(base + '/tools/chinese-worksheet/')
-        expect(page.locator('#zh-input')).to_have_value('')
-        assert page.evaluate("sessionStorage.getItem('edu-zh-worksheet-photo-transfer')") is None
+        refused(page)
         page.goto(base + '/tools/chinese-exam/')
         page.evaluate(seed, 0)
         page.goto(base + '/tools/chinese-worksheet/')

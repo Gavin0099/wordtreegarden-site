@@ -621,26 +621,29 @@ export function mountLessonPicker(container, { onApply, applyPendingMessage, man
     return {ok: true, restored: true};
   }
 
-  for (const button of applyButtons) button.addEventListener('click', async () => {
+  let inFlight = null;
+  const applying = () => inFlight?.token === scopeToken;
+  async function applySelection(button, {confirmed = false} = {}) {
+    const refused = () => ({ok: false, message: result.textContent});
     if (sending) {
       result.textContent = '正在帶入教材，如需更換教材請重新選課。';
-      return;
+      return refused();
     }
     if (bridgePending || window.EduFamilySync?.getState?.()?.pending) {
       result.textContent = '帳號與孩子資料正在確認，請稍候再試。';
-      return;
+      return refused();
     }
     familyChanged();
     if (!checkedLessonScope() || scopeIdentity !== currentScopeIdentity()) {
       if (!management) window.wtgToolStep?.('lesson_apply', 'failed');
       result.textContent = '無法確認目前的帳號或孩子，請重新登入並選擇孩子後再選課。';
-      return;
+      return refused();
     }
     const selection = getSelection();
     if (!selection?.text) {
       if (!management) window.wtgToolStep?.('lesson_apply', 'failed');
       result.textContent = selection?.contentKind === 'extension' ? '請先勾選要使用的詞語。' : '請確認目前孩子與所選課次的生字。';
-      return;
+      return refused();
     }
     const token = scopeToken, revision = selectionRevision, scope = checkedLessonScope().value;
     const selectedByUser = userRevision;
@@ -654,14 +657,14 @@ export function mountLessonPicker(container, { onApply, applyPendingMessage, man
     for (const action of applyButtons) action.disabled = true;
     if (applyPendingMessage) result.textContent = applyPendingMessage;
     let outcome = 'failed';
-    try {
+    const send = async () => { try {
       if (management) {
         sending = true;
         rememberReturn();
       }
       const ok = await onApply(selection.text, {...selection, year: selection.academicYear,
         kind: selection.contentKind, original: selection.sourceType === 'original-practice',
-        titles: selection.lessons.map(l => l.title), current, target: button.dataset.apply,
+        titles: selection.lessons.map(l => l.title), current, target: button.dataset.apply, confirmed,
         onCancel: () => { outcome = 'cancelled'; },
         localPracticeNote: checkedLessonScope()?.mode === 'signed-in-local' ? localPracticeNote : ''});
       if (ok) outcome = 'applied';
@@ -682,8 +685,15 @@ export function mountLessonPicker(container, { onApply, applyPendingMessage, man
     } finally {
       if (!management) window.wtgToolStep?.('lesson_apply', outcome);
       if (!sending && token === scopeToken) for (const action of applyButtons) action.disabled = !selected.size;
-    }
-  });
+    } };
+    const run = send().then(() => {
+      if (inFlight?.run === run) inFlight = null;
+      return {ok: outcome === 'applied', message: result.textContent};
+    });
+    inFlight = {token, run};
+    return run;
+  }
+  for (const button of applyButtons) button.addEventListener('click', () => applySelection(button));
   q('[data-json-import]')?.addEventListener('click', async () => {
     const file = q('[data-json-files]'), button = q('[data-json-import]'), token = scopeToken, identity = currentScopeIdentity();
     file.disabled = button.disabled = true;
@@ -1029,5 +1039,6 @@ export function mountLessonPicker(container, { onApply, applyPendingMessage, man
     const lesson = safeLessons(chosen).find(l => l.number === lessonNumber);
     return lesson ? selectionFrom(chosen, [lesson], kind, []).text : null;
   }
-  return {restoreSelection, getSelection, getLessonCharacters, getLessonTerms, clearSelection, refreshLastChoice: renderLastChoice, ready};
+  return {restoreSelection, getSelection, getLessonCharacters, getLessonTerms, clearSelection, refreshLastChoice: renderLastChoice, ready,
+    applying, applySelection: options => applying() ? inFlight.run : applySelection(applyButtons[0], options)};
 }
