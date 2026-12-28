@@ -139,3 +139,11 @@
 - fix: 聲調改用 grid 欄位放置，不用絕對定位
 - fix_commit: 14b13dfb8bc9876c1dd7f8e9317c5abb6bcdb3b7
 - test_evidence: tests/pdf_acceptance_pack.py 的 exam 三種題型
+
+### 照片一般文字辨識讀不到詞，是找字的版面判斷錯，不是模型錯
+
+- status: CANDIDATE / UNREVIEWED
+- root_cause: findTextRegions 用固定間距合併筆畫，會判錯橫直方向、把同一列兩個詞接成一個、照片斜 3 度以上就失敗、把注音當成國字，並丟掉「一」。模型收到錯的裁切，合成清楚照片只讀對 4.2%
+- fix: 先估字的大小，去掉格線與紙邊，轉正，再依字距分詞；字數與讀出的字數不同時標示未完成。模型與圈選模式不變
+- fix_commit: 8a553080
+- test_evidence: tests/photo_layout_unit.mjs 12 項、tests/photo_practice_words.py（舊程式會失敗）。NOT CLAIMED：真實手寫與真實紙本照片的正確率

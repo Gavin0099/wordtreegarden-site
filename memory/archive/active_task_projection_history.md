@@ -141,3 +141,7 @@ projection superseded them. History only; not current state.
 - 短文情境混合題型逐字隨機：PR 檢查中，通過後合併部署。詞語測驗的逐字隨機已上線。 <!-- memory_record_projection:active-task-summary:107056a82e4c37c83610c5cd7d1db035bb8768799dc55ee65a59e19cc3ce28e4 -->
 
 - 拍照詞語存課次詞庫與直式詞語考卷：PR 檢查中，等 owner 決定合併。PR 181 已部署成功（Run 52093288126）。PR 174、177 仍是草稿 <!-- memory_record_projection:active-task-summary:3db99a9bee04cc1ec694c1d47d497133008719a5b1671db3f3cc5b62d1067f88 -->
+
+- PR 183（拍照詞語存課次詞庫、直式詞語考卷）：檢查中，等 owner 決定合併。PR 181 已部署成功（Run 52093288126）。PR 174、177 仍是草稿 <!-- memory_record_projection:active-task-summary:e8f384c97251fe166b996d5914e5086d1e55f887ca75919593520cad619bdba0 -->
+
+- PR 183（拍照詞語存課次詞庫、直式詞語考卷）已上線（Run 52116901280）；等真機與印表機驗收。PR 174、177 仍是草稿 <!-- memory_record_projection:active-task-summary:91029fc5c27eabd7f098578e87851d340970219fa244c460f6a500c593aa1032 -->

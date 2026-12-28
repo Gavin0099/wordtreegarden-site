@@ -641,3 +641,14 @@
 - Validation boundary: lesson_words_unit 15/15；lesson_words_e2e 17 項 Chrome 360、WebKit 390 通過；identity、word_to_phrase、wave3、early_draft、transfer、retest 通過
 - Next action: PR #183 CI 通過後由 owner 決定合併與部署
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:b97bf8ee89bb5953831a289fe0d8d745707528faf94beddf847f167210a6c98f -->
+### Canonical memory checkpoint — cli-20261227-234312
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `b97bf8ee89bb5953831a289fe0d8d745707528faf94beddf847f167210a6c98f`
+- Commit binding: `8a553080daa95a5606bc2b9125430f0a969abfc0` (bound)
+- Record: EDU-NEXT-12H-R9：改寫照片找字的版面判斷（模型與圈選模式不變）；新增 14 張合成照片、版面單元測試、拍照到出卷全流程測試、詞庫雙分頁與空間不足測試；直式考卷加驗答案、注音不碰線、重印一致。PR 174、177 併入 main 後仍是草稿。真機清單第 24 項改成拍自己寫的字
+- Validation boundary: 全新合成照片（最後版本）：Chrome 清楚字 150/150、條件較差 129/131、注音 38/38；WebKit 150/152、127/128、38/38。舊程式清楚字約 4%。photo_practice_words、lesson_words_gaps_e2e、exam_vertical_paper 在 Chrome 與 WebKit 通過；三家出版社一、四、六年級真實課次 92 份考卷兩種引擎通過（翰林六年級 1 組因題目重複被網站正確拒絕）。Python 298、Node 126 通過；瀏覽器回歸 34 項，retest_identity_gate_e2e 在滿載時失敗 1 次，之後 5 次通過，原因未確定。Codex 三輪審查，最後一輪無 P0/P1。Actions：2026-12-27 至 23:35 建站流程 26 次完成或中止、牆鐘合計約 855 分；儲存庫是公開的。本輪牆鐘不到 2 小時
+- Next action: 等 CI 與 owner 核准合併；真機清單第 24 至 28 項、A4 紙本與真實手寫仍是 WAIT_OWNER
+- PLAN reconciliation: `updated`
