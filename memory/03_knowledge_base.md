@@ -203,3 +203,11 @@
 - fix: 先等暫存資料被取走，再確認輸入欄仍是空的
 - fix_commit: 與本條同一個 commit（tests/r11p_lesson_flow.py、tests/r12b_transfer_e2e.py）
 - test_evidence: 延遲載入時，頁面隨後都會清掉資料且沒有帶入內容；修正後課程流程 4 次、轉帶 4 次並行全過
+
+### 舊考卷檢查只比對學生卷，漏掉只改答案的情況
+
+- status: CANDIDATE / UNREVIEWED
+- root_cause: 數學批改原型用學生看得到的題目判斷考卷是否過期；題目相同、只有答案改版時，會拿新答案批改舊考卷。原型沒有公開
+- fix: 比對整份考卷（題目加答案），批改前也再檢查一次，不符就回 STALE_VERSION
+- fix_commit: 34c801c
+- test_evidence: tests/math_loop_unit.mjs 19/19；拿掉檢查的兩個變異都會讓測試失敗

@@ -14,6 +14,10 @@ on:
       - 'tests/idiom_*'
       - 'tests/character_*'
       - 'tests/math_g56_*'
+      - 'prototypes/math-loop/**'
+      - 'tests/math_loop_*'
+      - 'prototypes/practice-desk/**'
+      - 'tests/practice_desk_*'
       - 'docs/math-300/g56-reviews.json'
       - 'edu-hub/site/math-layout.js'
       - 'edu-hub/site/math-exam.css'
@@ -40,7 +44,7 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '24.13.0'
-      - run: node --test tests/idiom_engine.mjs tests/idiom_content.mjs tests/character_candidate.mjs tests/math_g56_candidates.mjs
+      - run: node --test tests/idiom_engine.mjs tests/idiom_content.mjs tests/character_candidate.mjs tests/math_g56_candidates.mjs tests/math_loop_unit.mjs tests/math_loop_grade4_unit.mjs tests/practice_desk_unit.mjs
       - run: |
           python -m pip install -r requirements-test.txt
           python -m playwright install --with-deps ${{ matrix.browser }}
@@ -50,3 +54,4 @@ jobs:
       - run: python tests/idiom_e2e.py "$RUNNER_TEMP/hub" ${{ matrix.browser }}
       - run: python tests/character_e2e.py "$RUNNER_TEMP/candidate" ${{ matrix.browser }}
       - run: python tests/math_g56_paper.py ${{ matrix.browser }}
+      - run: python tests/math_loop_e2e.py ${{ matrix.browser }}

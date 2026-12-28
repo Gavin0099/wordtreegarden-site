@@ -151,3 +151,4 @@ projection superseded them. History only; not current state.
 - PR 184（修正拍照辨識找不到詞）已上線（Run 52205434010）；真機、紙本與真實手寫未驗證；PR 174、177 仍是草稿 <!-- memory_record_projection:active-task-summary:c76d0a38146b913da90d3a71de2a7d303df26883dd11e104b2ca74a8adff6493 -->
 
 - R10 候選完成，等 owner 核准；PR 174、177 仍是草稿 <!-- memory_record_projection:active-task-summary:0cc085c601ba08830b0efe3e6e61072f13acca9dc427c4533939553a1b390359 -->
+- R7 離線原型完成，Draft PR 待 owner 決定，不公開、不部署。 <!-- memory_record_projection:active-task-summary:fb55d3e29eb6378dbe6000eb6b20750996e78384ac343e8aabe1899409317f9f -->
