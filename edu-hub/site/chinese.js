@@ -533,8 +533,18 @@ window.EduChinese = {
             import('/lesson-ui.js').then(ui => ui.showGenerateStep($('#zh-generate'))).catch(() => input.scrollIntoView({block:"nearest"}));
             return true;
           }});
-
-        } catch (_) { picker.replaceChildren(); sourceStatus.textContent = "暫時無法讀取課次。可重新選課，或直接輸入生字。"; }
+        } catch (_) {
+          if (pickerApi) return pickerApi;
+          // Safari and older Chrome keep a script that failed to load as failed until a reload,
+          // so choosing the lesson source again is not enough. The note lives in the picker:
+          // it goes away with it when another source is chosen or the picker loads after all.
+          const note = document.createElement("p"), reload = document.createElement("button");
+          note.setAttribute("role", "status");
+          note.textContent = "選課功能沒有載入。請重新整理頁面再試，或直接輸入生字。";
+          reload.type = "button"; reload.textContent = "重新整理頁面";
+          reload.addEventListener("click", () => location.reload());
+          picker.replaceChildren(note, reload);
+        }
       } else if (source === "textbook") {
         if (interactive && matchMedia("(max-width: 700px)").matches) picker.scrollIntoView({block:"start", behavior:"smooth"});
       } else if (source === "review") {
