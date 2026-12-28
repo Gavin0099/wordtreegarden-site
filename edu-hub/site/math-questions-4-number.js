@@ -733,6 +733,99 @@ const dMix = (() => {
   return TEMPLATES;
 })();
 
+// d-twostep: N-4-3, exactly two steps and both of them × or ÷. Division is by one or two digits, always exact.
+const dTwostep = (() => {
+  const ACCEPTS = '分兩步寫，或寫成一個算式都可以；畫圖說明也可以。';
+  const word = (prompt, value, unit, solution, mistake) => only(wordItem(prompt, value, unit, {rubric: twoSteps, accepts: ACCEPTS, solution, mistake}));
+  const read = (figure, prompt, value, unit, solution, mistake) => pictured(figure, numberItem(prompt, value, unit, {equation: true, rubric: twoSteps, accepts: ACCEPTS, work: 'large', solution, mistake}));
+  const SHEETS = [['色紙', '張'], ['貼紙', '張'], ['圖卡', '張'], ['鉛筆', '支'], ['蠟筆', '支']];
+  const priced = rng => rng.pick([['鉛筆', '支', 5, 15], ['筆記本', '本', 15, 40], ['橡皮擦', '個', 8, 20], ['資料夾', '個', 10, 30], ['原子筆', '支', 10, 25]]);
+  // Neither number of things is a multiple of the other, so the price of one is needed.
+  const counts = (rng, top) => until(() => [rng.int(3, 12), rng.int(4, top)], ([m, k]) => m % k && k % m);
+  return [
+    q('d-twostep-b1', '先乘再除：求總數，再平分', rng => {
+      const [thing, unit] = rng.pick(SHEETS);
+      const [each, boxes, people] = until(() => [rng.pick([10, 12, 15, 18, 20, 24]), rng.int(2, 9), rng.int(3, 9)], ([a, b, c]) => a * b % c === 0 && b !== c);
+      const all = each * boxes;
+      return word(`有 ${boxes} 盒${thing}，每盒 ${each} ${unit}。全部平分給 ${people} 人，剛好分完。每人分到幾${unit}？`, all / people, unit,
+        [`先算總數：${each} × ${boxes} ＝ ${all}。`, `每人分到：${all} ÷ ${people} ＝ ${all / people}。`], '只把一盒的數量平分給所有人。');
+    }),
+    q('d-twostep-b2', '連除：平分兩次', rng => {
+      const [thing, unit] = rng.pick(SHEETS), [classes, groups] = until(() => [rng.int(2, 6), rng.int(3, 8)], ([a, b]) => a !== b), each = rng.int(4, 15), one = groups * each, all = one * classes;
+      return word(`${all} ${unit}${thing}平分給 ${classes} 班，每班再平分給 ${groups} 組，都剛好分完。每組分到幾${unit}？`, each, unit,
+        [`每班分到：${all} ÷ ${classes} ＝ ${one}。`, `每組分到：${one} ÷ ${groups} ＝ ${each}。`], '算出每班的數量就停下來，沒有再平分給各組。');
+    }),
+    q('d-twostep-b3', '先除再乘：求一包，再求幾包', rng => {
+      const [thing, unit] = rng.pick(SHEETS), packs = rng.int(6, 12), each = rng.int(6, 24), some = rng.int(2, packs - 2), all = packs * each;
+      return word(`${all} ${unit}${thing}平均裝成 ${packs} 包，剛好裝完。其中 ${some} 包一共有幾${unit}？`, each * some, unit,
+        [`一包有：${all} ÷ ${packs} ＝ ${each}。`, `${some} 包有：${each} × ${some} ＝ ${each * some}。`], '只算出一包的數量，沒有再算幾包。');
+    }),
+    q('d-twostep-a1', '先乘再除：換成另一種盒子裝', rng => {
+      const [thing, unit, sizes] = rng.pick([['雞蛋', '顆', [6, 10, 12, 18, 20, 24, 30]], ['月餅', '個', [6, 8, 9, 10, 12, 16]], ['蘋果', '顆', [6, 8, 9, 12, 15, 18, 20]], ['蛋塔', '個', [4, 6, 8, 9, 10, 12]], ['乒乓球', '顆', [6, 8, 10, 12, 20, 24, 36]]]);
+      const [from, boxes, to] = until(() => [rng.pick(sizes), rng.int(4, 25), rng.pick(sizes)], ([a, b, c]) => a !== c && b !== c && a * b % c === 0 && a * b / c > 1), all = from * boxes;
+      return word(`有 ${boxes} 盒${thing}，每盒 ${from} ${unit}。全部改用另一種盒子，每盒裝 ${to} ${unit}，剛好裝完。改裝後有幾盒？`, all / to, '盒',
+        [`先算總數：${from} × ${boxes} ＝ ${all}。`, `改裝後有：${all} ÷ ${to} ＝ ${all / to}。`], '沒有先算總數，直接用兩種盒子裝的數量來除。');
+    }),
+    q('d-twostep-a2', '連除：先裝盒，再裝箱', rng => {
+      const [thing, unit, sizes] = rng.pick([['餅乾', '片', [8, 10, 12, 15, 20]], ['肥皂', '塊', [3, 4, 5, 6]], ['鉛筆', '支', [10, 12, 20, 24]], ['果凍', '個', [6, 8, 10, 12]], ['粉筆', '支', [12, 20, 24, 30]]]);
+      const [box, carton, cartons] = until(() => [rng.pick(sizes), rng.pick([4, 5, 6, 8, 10, 12]), rng.int(3, 18)], ([a, b, c]) => a * b * c <= 5000 && a !== b), boxes = carton * cartons, all = box * boxes;
+      return word(`工廠把 ${all} ${unit}${thing}裝盒，每盒 ${box} ${unit}。再把盒子裝箱，每箱 ${carton} 盒，兩次都剛好裝完。一共裝成幾箱？`, cartons, '箱',
+        [`先算盒數：${all} ÷ ${box} ＝ ${boxes}。`, `再算箱數：${boxes} ÷ ${carton} ＝ ${cartons}。`], '把算出來的盒數當成箱數。');
+    }),
+    q('d-twostep-a3', '先除再乘：先求一個的價錢', rng => {
+      const [thing, unit, low, high] = priced(rng), [had, want] = counts(rng, 25), one = rng.int(low, high), paid = had * one;
+      return word(`買 ${had} ${unit}同樣的${thing}要 ${paid} 元。照這樣的價錢，買 ${want} ${unit}要幾元？`, one * want, '元',
+        [`一${unit}要：${paid} ÷ ${had} ＝ ${one}。`, `${want} ${unit}要：${one} × ${want} ＝ ${one * want}。`], `把 ${had} ${unit}的價錢當成一${unit}的價錢。`);
+    }),
+    q('d-twostep-a4', '連除：先平分，再分裝', rng => {
+      const [thing, unit, sizes] = rng.pick([['種子', '顆', [5, 6, 8, 10, 12]], ['圖卡', '張', [6, 8, 9, 12]], ['積木', '個', [8, 10, 12, 15]], ['彈珠', '顆', [6, 8, 10, 12, 15]]]);
+      const [classes, pack, packs] = until(() => [rng.int(3, 12), rng.pick(sizes), rng.int(3, 14)], ([a, b, c]) => a !== b && b !== c && a !== c), one = pack * packs, all = classes * one;
+      return word(`學校把 ${all} ${unit}${thing}平分給 ${classes} 班。每班把分到的${thing}每 ${pack} ${unit}裝一包，都剛好裝完。每班裝成幾包？`, packs, '包',
+        [`每班分到：${all} ÷ ${classes} ＝ ${one}。`, `每班的包數：${one} ÷ ${pack} ＝ ${packs}。`], '把全校的數量直接分裝，算成全校的包數。');
+    }),
+    q('d-twostep-d1', '從表中選出一種用品，先裝包再平分', rng => {
+      const things = rng.sample(SHEETS, 4), i = rng.int(0, 3);
+      const {rows, classes} = until(() => ({rows: things.map(() => [rng.pick([6, 8, 10, 12, 15, 18, 20, 24]), rng.int(12, 72)]), classes: rng.int(3, 12)}),
+        ({rows: r, classes: c}) => new Set(r.map(x => x[0])).size === 4 && new Set(r.map(x => x[0] * x[1])).size === 4 && r[i][1] % c === 0 && r[i][1] / c > 1 && r[i][0] !== c && r.every(x => x[0] * x[1] <= 1200));
+      const [thing, unit] = things[i], [pack, packs] = rows[i], all = pack * packs;
+      return read(table(['用品', '全部的數量', '每包要裝的數量'], things.map(([name, u], k) => [name, `${rows[k][0] * rows[k][1]} ${u}`, `${rows[k][0]} ${u}`])),
+        `把全部的${thing}照表中的數量裝包，再把裝好的包平分給 ${classes} 班，都剛好分完。每班分到幾包${thing}？`, packs / classes, '包',
+        [`一共裝成：${all} ÷ ${pack} ＝ ${packs}。`, `每班分到：${packs} ÷ ${classes} ＝ ${packs / classes}。`], '看錯一列，用了別種用品的數量。');
+    }),
+    q('d-twostep-d2', '從表中選出一種價錢，先求一個再求幾個', rng => {
+      const goods = rng.sample([['鉛筆', '支', 5, 15], ['筆記本', '本', 15, 40], ['橡皮擦', '個', 8, 20], ['資料夾', '個', 10, 30], ['原子筆', '支', 10, 25]], 4), i = rng.int(0, 3), [had, want] = counts(rng, 20);
+      const rows = until(() => goods.map(([, , low, high], k) => [k === i ? had : rng.int(3, 12), rng.int(low, high)]), r => new Set(r.map(x => x[0])).size === 4 && new Set(r.map(x => x[1])).size === 4 && new Set(r.map(x => x[0] * x[1])).size === 4);
+      const [thing, unit] = goods[i], one = rows[i][1], paid = had * one;
+      return read(table(['文具', '一包的數量', '一包的價錢'], goods.map(([name, u], k) => [name, `${rows[k][0]} ${u}`, `${rows[k][0] * rows[k][1]} 元`])),
+        `文具可以拆開來買，一${unit}的價錢照一包的價錢平均算。只買 ${want} ${unit}${thing}，要幾元？`, one * want, '元',
+        [`一${unit}${thing}要：${paid} ÷ ${had} ＝ ${one}。`, `${want} ${unit}要：${one} × ${want} ＝ ${one * want}。`], '把一包的價錢當成一個的價錢。');
+    }),
+    q('d-twostep-r1', '檢查第二步用的是不是對的數量', rng => {
+      const [thing, unit] = rng.pick(SHEETS);
+      const [classes, groups, one] = until(() => [rng.int(3, 8), rng.int(4, 9), rng.int(24, 144)], ([a, b, c]) => a !== b && c % a === 0 && c % b === 0 && c / a > 2 && c / b > 2);
+      const all = one * classes, right = rng.pick([true, false]), by = right ? groups : classes;
+      return only(choiceItem(`${all} ${unit}${thing}平分給 ${classes} 班，每班再平分給 ${groups} 組，都剛好分完。${rng.pick(KIDS)}這樣算每組分到幾${unit}：\n先算 ${all} ÷ ${classes} ＝ ${one}，再算 ${one} ÷ ${by} ＝ ${one / by}。\n這樣算對嗎？圈起來，再寫出理由。`, ['對', '不對'], [right ? 0 : 1], {
+        explain: true, work: 'small', accepts: '寫字、寫算式或畫圖說明都可以。',
+        solution: [`每班分到：${all} ÷ ${classes} ＝ ${one}。`, `每班有 ${groups} 組，所以每組分到：${one} ÷ ${groups} ＝ ${one / groups}。`, right ? '兩步都對。' : `第二步除以 ${classes}，用成了班數，所以不對。`],
+        mistake: '只檢查除法有沒有算對，沒有想第二步除的是什麼。'}));
+    }),
+    q('d-twostep-r2', '選出符合題意的算式', rng => {
+      const [thing, unit, sizes] = rng.pick([['餅乾', '片', [8, 10, 12, 15]], ['鉛筆', '支', [10, 12, 20]], ['果凍', '個', [6, 8, 10, 12]], ['雞蛋', '顆', [6, 10, 12]]]);
+      const [box, carton, cartons] = until(() => [rng.pick(sizes), rng.pick([4, 5, 6, 8, 10]), rng.int(3, 15)], ([a, b]) => a !== b), all = box * carton * cartons;
+      const right = `${all} ÷ ${box} ÷ ${carton}`, options = rng.shuffle([right, `${all} ÷ ${box} × ${carton}`, `${all} ÷ ${carton} × ${box}`]);
+      return only(choiceItem(`${all} ${unit}${thing}，每 ${box} ${unit}裝一盒，每 ${carton} 盒裝一箱，都剛好裝完。哪個算式可以算出裝成幾箱？圈起來，再寫出第一步算的是什麼。`, options, [options.indexOf(right)], {
+        explain: true, work: 'small', accepts: '第一步寫出算的是盒數就可以。',
+        solution: [`第一步 ${all} ÷ ${box} ＝ ${all / box}，算的是盒數。`, `盒數再除以每箱的 ${carton} 盒，就是 ${right}。`], mistake: '裝箱時用乘的，沒有想到箱數會比盒數少。'}));
+    }, ['N-4-3', 'R-4-1']),
+    q('d-twostep-r3', '由分到的數量倒推有幾包', rng => {
+      const [thing, unit] = rng.pick(SHEETS);
+      const [got, people, pack] = until(() => [rng.int(3, 15), rng.int(12, 30), rng.pick([10, 12, 15, 18, 20, 24, 25, 30, 36, 40])], ([a, b, c]) => a * b % c === 0 && a * b / c > 1 && b !== c && a !== c), all = got * people;
+      return word(`老師把幾包${thing}拆開，全部平分給 ${people} 位小朋友。每位剛好分到 ${got} ${unit}，每包有 ${pack} ${unit}。老師拆了幾包？`, all / pack, '包',
+        [`全部有：${got} × ${people} ＝ ${all}。`, `拆了：${all} ÷ ${pack} ＝ ${all / pack}。`], '用一包的數量除以每位分到的數量。');
+    })
+  ];
+})();
+
 // d-simple
 const dSimple = (() => {
   const TEMPLATES = [
@@ -1107,4 +1200,4 @@ const dRound = (() => {
   return TEMPLATES;
 })();
 
-export const TEMPLATES = [...dBig, ...dMul, ...dDiv, ...dMuldiv, ...dMix, ...dSimple, ...dRound];
+export const TEMPLATES = [...dBig, ...dMul, ...dDiv, ...dMuldiv, ...dMix, ...dTwostep, ...dSimple, ...dRound];
