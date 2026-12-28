@@ -172,10 +172,10 @@
 - fix_commit: 630d79b00b50564b04ff1fa7aadd51e5b7e5bf4e
 - test_evidence: tests/exam_apply_selected_lesson.py 在 Chrome、WebKit 390 px 十項通過，舊程式除「沒有選課」外九項失敗。NOT CLAIMED：這是 GA4「產生被擋下」的主因、真機、正式站已更新
 
-### 選課元件載入失敗一次，WebKit 再按也不會恢復
+### 選課元件載入失敗一次，Safari 與較舊的 Chrome 再按也不會恢復
 
 - status: CANDIDATE / UNREVIEWED
-- root_cause: WebKit 不會重新請求載入失敗的 module，要重新整理頁面；Chrome 會恢復，但舊訊息留在畫面上
+- root_cause: WebKit 與較舊的 Chromium（CI 用的 148）不會重新請求載入失敗的 module，要重新整理頁面；新版 Chrome 會恢復，但舊訊息留在畫面上
 - fix: 失敗訊息加「重新整理頁面」按鈕，選課元件載入後清掉舊訊息；已輸入的詞語會由草稿還原
 - fix_commit: 630d79b00b50564b04ff1fa7aadd51e5b7e5bf4e
 - test_evidence: tests/exam_apply_selected_lesson.py 第 10 項，lesson-picker.js 與 learningData.js 各一次。NOT CLAIMED：練習紙頁（另一條分支處理）

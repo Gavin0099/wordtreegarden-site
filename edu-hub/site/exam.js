@@ -732,7 +732,7 @@ async function selectSource(button) {
       picker.hidden = true;
       $('status').textContent = '教材選擇器無法載入，仍可直接輸入詞語。';
       delete $('status').dataset.tone;
-      // WebKit never retries a failed module import; only a reload does.
+      // Safari and older Chrome never retry a failed module import; only a reload does.
       const reload = el('button', '', '重新整理頁面'); reload.type = 'button'; reload.dataset.reloadPicker = '';
       reload.addEventListener('click', () => location.reload());
       $('status').append(' ', reload);

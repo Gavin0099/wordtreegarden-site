@@ -260,7 +260,7 @@ def after_apply(new):
 
 def picker_fails(new, channel):
     for script in ('**/lesson-picker.js', '**/zh-worksheet/learningData.js'):
-        for way in ['reload'] + ([] if channel == 'webkit' else ['again']):
+        for way in ('reload', 'again'):
             with new() as t:
                 blocked = [True]
                 t.page.route(script, lambda route: route.abort() if blocked else route.fallback())
@@ -272,13 +272,19 @@ def picker_fails(new, channel):
                 t.words.fill(OWN_WORDS)
                 expect(reload).to_be_visible()
                 blocked.clear()
-                if way == 'reload':
+                recovered = False
+                if way == 'again':
+                    t.page.locator('[data-source=textbook]').first.click()
+                    # Shares the page's own attempt: only newer Chrome requests a failed module again.
+                    recovered = t.page.evaluate("import('/lesson-picker.js').then(() => true, () => false)")
+                    assert recovered or channel != 'chrome', script
+                if not recovered:
+                    expect(t.status).to_contain_text(PICKER_FAILED)
                     with t.page.expect_navigation():
                         reload.click()
                     t.ready()
                     expect(t.words).to_have_value(OWN_WORDS)
                 else:
-                    t.page.locator('[data-source=textbook]').first.click()
                     t.ready()
                     expect(reload).to_have_count(0)
                     expect(t.status).not_to_contain_text(PICKER_FAILED)
