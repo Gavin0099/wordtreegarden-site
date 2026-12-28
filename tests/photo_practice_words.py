@@ -6,7 +6,7 @@ answers.json holds the words a person reads in each photo.
 Usage: python tests/photo_practice_words.py <hub built with photo assets> chrome|chromium|webkit [--out report.json]
        A running site can be given as a URL in place of the folder.
 """
-import argparse, functools, http.server, json, threading, time
+import argparse, functools, http.server, json, re, threading, time
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -73,17 +73,29 @@ def scan(frame, files):
     return frame.locator(WORD).evaluate_all('a => a.map(x => x.value)'), frame.locator('#photoNotice').inner_text()
 
 
+# The digests the build checks: whatever else is kept under a model's name is not the public file.
+MODELS = re.findall(r"'[\w.-]+\.(?:onnx|wasm)': '([0-9a-f]{64})'", (Path(__file__).resolve().parents[1] / 'tools/build_site.py').read_text(encoding='utf-8'))
+
+
 def kept(page):
-    return page.evaluate("""async () => {
+    assert len(MODELS) == 2
+    return page.evaluate("""async models => {
       const found = [];
       for (const store of [localStorage, sessionStorage]) for (let i = 0; i < store.length; i++) {
         const text = store.key(i) + ' ' + store.getItem(store.key(i));
         if (/data:image|blob:|base64|\\/9j\\//i.test(text) || text.length > 200000) found.push(store.key(i));
       }
       for (const db of await (indexedDB.databases?.() ?? [])) found.push('indexedDB ' + db.name);
-      for (const name of await caches.keys()) found.push('cache ' + name);  // the service worker is off here
+      // The service worker is off here. Only the two public model files may be kept.
+      for (const name of await caches.keys()) for (const request of await (await caches.open(name)).keys())
+        if (name !== 'wtg-photo-model' || !/\\/photo-ocr-assets\\/(ppocr-v5-rec-mobile\\.onnx|ort-wasm-simd-threaded\\.wasm)\\?sha256=[0-9a-f]{64}$/.test(request.url)) found.push(`cache ${name} ${request.url}`);
+        else {  // The name is not enough: the content has to be the public file as well.
+          const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', await (await (await caches.open(name)).match(request)).arrayBuffer()));
+          const hex = Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('');
+          if (!models.includes(hex) || !request.url.endsWith(hex)) found.push(`content ${request.url}`);
+        }
       return found;
-    }""")
+    }""", MODELS)
 
 
 def accuracy(browser):
@@ -111,6 +123,55 @@ def accuracy(browser):
     assert not kept(page), kept(page)
     page.context.close()
     print(f'PASS clear photos {right}/{total}; dim, glare, tilt, notebook, zhuyin; blank and broken photos offer nothing', flush=True)
+
+
+def model_kept(browser):
+    """The large files are fetched once, also after a new release, and never trusted when their content is wrong.
+
+    Every visit is a new tab. WebKit's test build sometimes crashes when the recognition engine starts a second
+    time in one tab, also on a page without any site code. The holder tab keeps the private test storage alive.
+    """
+    def visit(context, large=None):
+        page = context.new_page()
+        if large is not None: page.on('request', lambda r: large.append(r.url.split('/')[-1]) if r.url.endswith(('.onnx', '.wasm')) else None)
+        page.goto(base + '/photo/index.html'); expect(page.locator('#photoMode')).to_be_enabled(timeout=15000)
+        page.locator('#photoMode').select_option('text')
+        words = scan(page, str(PHOTOS / 'flow-four-words.jpg'))[0]
+        page.close()
+        return words
+
+    entries = "async () => (await (await caches.open('wtg-photo-model')).keys()).map(r => r.url)"
+    context = guard(browser.new_context(service_workers='block')); holder = context.new_page()
+    holder.goto(base + '/photo/index.html'); holder.evaluate(entries)
+    large = []; words = visit(context, large); assert len(words) == 4 and sorted(large) == ['ort-wasm-simd-threaded.wasm', 'ppocr-v5-rec-mobile.onnx'], (words, large)
+    # A release changes the date and ETag of every file, so the browser's own cache no longer helps.
+    for kind in ('onnx', 'wasm'): context.route(f'**/*.{kind}', lambda route: route.abort())
+    large = []; assert visit(context, large) == words and not large, large
+    for kind in ('onnx', 'wasm'): context.unroute(f'**/*.{kind}')
+    holder.evaluate("""async () => { const c = await caches.open('wtg-photo-model');
+      for (const r of await c.keys()) if (r.url.includes('.onnx')) await c.put(r, new Response('damaged')); }""")
+    assert any(entry.startswith('content') for entry in kept(holder)), 'other content under a model name has to be reported'
+    # Wrong bytes from the network are refused as well, and the next try works.
+    context.route('**/*.onnx', lambda route: route.fulfill(status=200, body=b'not the model'))
+    assert visit(context) == []
+    context.unroute('**/*.onnx')
+    large = []; assert visit(context, large) == words and large == ['ppocr-v5-rec-mobile.onnx'], large
+    assert len(holder.evaluate(entries)) == 2 and not kept(holder), kept(holder)
+    context.close()
+    # Private windows and full devices refuse storage. The scan still has to work.
+    context = guard(browser.new_context(service_workers='block')); holder = context.new_page()
+    holder.goto(base + '/photo/index.html'); holder.evaluate(entries)
+    blocked = []
+
+    def block(route):
+        blocked.append(1); response = route.fetch()
+        route.fulfill(response=response, body="CacheStorage.prototype.open = () => Promise.reject(new DOMException('full', 'QuotaExceededError'));\n" + response.text())
+    context.route('**/photoOcrWorker.js', block)
+    words_without = visit(context); left = holder.evaluate(entries)
+    context.close()
+    assert words_without == words and left == [], left
+    assert blocked
+    print('PASS model files kept by content, damaged ones fetched again, no storage still scans', flush=True)
 
 
 def model_missing(browser):
@@ -184,7 +245,7 @@ def photo_to_exam(browser):
 with sync_playwright() as p:
     browser = p.webkit.launch() if args.browser == 'webkit' else p.chromium.launch(channel=None if args.browser == 'chromium' else args.browser)
     try:
-        for check in (accuracy, model_missing, photo_to_exam): check(browser)
+        for check in (accuracy, model_missing, model_kept, photo_to_exam): check(browser)
         assert not outside, outside
         print('PASS nothing was sent anywhere and no photo was kept', flush=True)
     finally:

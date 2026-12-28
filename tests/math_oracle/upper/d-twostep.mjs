@@ -86,15 +86,15 @@ export function solve(block) {
         return number(c === null ? null : div(c, +m[2]));
       }
 
-      m = new RegExp(`^文具可以拆開來買，一${T}的價錢照一包的價錢平均算。只買${N}\\1${T}，要幾元？$`).exec(text);
+      m = new RegExp(`^同一種點心，每份用的麵粉一樣多。照表中的用量，做${N}份${T}要用幾公克麵粉？$`).exec(text);
       if (m) {
-        const row = tableRow(figure, ["文具", "一包的數量", "一包的價錢"], m[3]);
+        const row = tableRow(figure, ["點心", "做的份數", "用掉的麵粉"], m[2]);
         if (!row) return null;
-        a = quantity(row[1], m[1]);
-        b = quantity(row[2], "元");
+        a = quantity(row[1], "份");
+        b = quantity(row[2], "公克");
         if (a === null || b === null) return null;
         c = div(b, a);
-        return number(c === null ? null : c * +m[2]);
+        return number(c === null ? null : c * +m[1]);
       }
 
       m = new RegExp(`^老師把幾${T}${T}拆開，全部平分給${N}位小朋友。每位剛好分到${N}${T}，每\\1有${N}\\5。老師拆了幾\\1？$`).exec(text);
@@ -119,7 +119,7 @@ export function solve(block) {
       return indexes.length === 1 ? { kind: "choice", indexes } : null;
     }
 
-    m = new RegExp(`^${N}${T}${T}，每${N}\\2裝一盒，每${N}盒裝一箱，都剛好裝完。哪個算式可以算出裝成幾箱？圈起來，再寫出第一步算的是什麼。$`).exec(text);
+    m = new RegExp(`^全班一共有${N}([張點])${T}，每${N}\\2換一枚獎章，每${N}枚獎章換一${T}，都剛好換完。哪個算式可以算出換到幾\\6？圈起來，再寫出第一步算的是什麼。$`).exec(text);
     if (m) {
       a = +m[1]; b = +m[4]; c = +m[5];
       d = div(a, b);

@@ -792,30 +792,30 @@ const dTwostep = (() => {
         `把全部的${thing}照表中的數量裝包，再把裝好的包平分給 ${classes} 班，都剛好分完。每班分到幾包${thing}？`, packs / classes, '包',
         [`一共裝成：${all} ÷ ${pack} ＝ ${packs}。`, `每班分到：${packs} ÷ ${classes} ＝ ${packs / classes}。`], '看錯一列，用了別種用品的數量。');
     }),
-    q('d-twostep-d2', '從表中選出一種價錢，先求一個再求幾個', rng => {
-      const goods = rng.sample([['鉛筆', '支', 5, 15], ['筆記本', '本', 15, 40], ['橡皮擦', '個', 8, 20], ['資料夾', '個', 10, 30], ['原子筆', '支', 10, 25]], 4), i = rng.int(0, 3), [had, want] = counts(rng, 20);
-      const rows = until(() => goods.map(([, , low, high], k) => [k === i ? had : rng.int(3, 12), rng.int(low, high)]), r => new Set(r.map(x => x[0])).size === 4 && new Set(r.map(x => x[1])).size === 4 && new Set(r.map(x => x[0] * x[1])).size === 4);
-      const [thing, unit] = goods[i], one = rows[i][1], paid = had * one;
-      return read(table(['文具', '一包的數量', '一包的價錢'], goods.map(([name, u], k) => [name, `${rows[k][0]} ${u}`, `${rows[k][0] * rows[k][1]} 元`])),
-        `文具可以拆開來買，一${unit}的價錢照一包的價錢平均算。只買 ${want} ${unit}${thing}，要幾元？`, one * want, '元',
-        [`一${unit}${thing}要：${paid} ÷ ${had} ＝ ${one}。`, `${want} ${unit}要：${one} × ${want} ＝ ${one * want}。`], '把一包的價錢當成一個的價錢。');
+    q('d-twostep-d2', '從表中選出一種用量，先求一份再求幾份', rng => {
+      const foods = rng.sample([['鬆餅', 30, 60], ['蛋糕', 40, 80], ['蔥油餅', 60, 95], ['小饅頭', 25, 45], ['銅鑼燒', 20, 40]], 4), i = rng.int(0, 3), [had, want] = counts(rng, 20);
+      const rows = until(() => foods.map(([, low, high], k) => [k === i ? had : rng.int(3, 12), rng.int(low, high)]), r => new Set(r.map(x => x[0])).size === 4 && new Set(r.map(x => x[1])).size === 4 && new Set(r.map(x => x[0] * x[1])).size === 4);
+      const [food] = foods[i], one = rows[i][1], used = had * one;
+      return read(table(['點心', '做的份數', '用掉的麵粉'], foods.map(([name], k) => [name, `${rows[k][0]} 份`, `${rows[k][0] * rows[k][1]} 公克`])),
+        `同一種點心，每份用的麵粉一樣多。照表中的用量，做 ${want} 份${food}要用幾公克麵粉？`, one * want, '公克',
+        [`一份${food}用：${used} ÷ ${had} ＝ ${one}。`, `${want} 份用：${one} × ${want} ＝ ${one * want}。`], '把表中全部的用量當成一份的用量。');
     }),
     q('d-twostep-r1', '檢查第二步用的是不是對的數量', rng => {
-      const [thing, unit] = rng.pick(SHEETS);
-      const [classes, groups, one] = until(() => [rng.int(3, 8), rng.int(4, 9), rng.int(24, 144)], ([a, b, c]) => a !== b && c % a === 0 && c % b === 0 && c / a > 2 && c / b > 2);
-      const all = one * classes, right = rng.pick([true, false]), by = right ? groups : classes;
-      return only(choiceItem(`${all} ${unit}${thing}平分給 ${classes} 班，每班再平分給 ${groups} 組，都剛好分完。${rng.pick(KIDS)}這樣算每組分到幾${unit}：\n先算 ${all} ÷ ${classes} ＝ ${one}，再算 ${one} ÷ ${by} ＝ ${one / by}。\n這樣算對嗎？圈起來，再寫出理由。`, ['對', '不對'], [right ? 0 : 1], {
+      const [thing, unit] = rng.pick([['故事書', '本'], ['跳繩', '條'], ['毽子', '個'], ['抹布', '條']]);
+      const [grades, classes, one] = until(() => [rng.int(3, 6), rng.int(4, 9), rng.int(24, 144)], ([a, b, c]) => a !== b && c % a === 0 && c % b === 0 && c / a > 2 && c / b > 2);
+      const all = one * grades, right = rng.pick([true, false]), by = right ? classes : grades;
+      return only(choiceItem(`${all} ${unit}${thing}平分給 ${grades} 個年級，每個年級再平分給 ${classes} 個班，都剛好分完。${rng.pick(KIDS)}這樣算每個班分到幾${unit}：\n先算 ${all} ÷ ${grades} ＝ ${one}，再算 ${one} ÷ ${by} ＝ ${one / by}。\n這樣算對嗎？圈起來，再寫出理由。`, ['對', '不對'], [right ? 0 : 1], {
         explain: true, work: 'small', accepts: '寫字、寫算式或畫圖說明都可以。',
-        solution: [`每班分到：${all} ÷ ${classes} ＝ ${one}。`, `每班有 ${groups} 組，所以每組分到：${one} ÷ ${groups} ＝ ${one / groups}。`, right ? '兩步都對。' : `第二步除以 ${classes}，用成了班數，所以不對。`],
+        solution: [`每個年級分到：${all} ÷ ${grades} ＝ ${one}。`, `每個年級有 ${classes} 個班，所以每個班分到：${one} ÷ ${classes} ＝ ${one / classes}。`, right ? '兩步都對。' : `第二步除以 ${grades}，用成了年級的個數，所以不對。`],
         mistake: '只檢查除法有沒有算對，沒有想第二步除的是什麼。'}));
     }),
     q('d-twostep-r2', '選出符合題意的算式', rng => {
-      const [thing, unit, sizes] = rng.pick([['餅乾', '片', [8, 10, 12, 15]], ['鉛筆', '支', [10, 12, 20]], ['果凍', '個', [6, 8, 10, 12]], ['雞蛋', '顆', [6, 10, 12]]]);
-      const [box, carton, cartons] = until(() => [rng.pick(sizes), rng.pick([4, 5, 6, 8, 10]), rng.int(3, 15)], ([a, b]) => a !== b), all = box * carton * cartons;
-      const right = `${all} ÷ ${box} ÷ ${carton}`, options = rng.shuffle([right, `${all} ÷ ${box} × ${carton}`, `${all} ÷ ${carton} × ${box}`]);
-      return only(choiceItem(`${all} ${unit}${thing}，每 ${box} ${unit}裝一盒，每 ${carton} 盒裝一箱，都剛好裝完。哪個算式可以算出裝成幾箱？圈起來，再寫出第一步算的是什麼。`, options, [options.indexOf(right)], {
-        explain: true, work: 'small', accepts: '第一步寫出算的是盒數就可以。',
-        solution: [`第一步 ${all} ÷ ${box} ＝ ${all / box}，算的是盒數。`, `盒數再除以每箱的 ${carton} 盒，就是 ${right}。`], mistake: '裝箱時用乘的，沒有想到箱數會比盒數少。'}));
+      const [thing, unit] = rng.pick([['集點貼紙', '張'], ['閱讀點數', '點'], ['愛心點數', '點']]), prize = rng.pick([['獎品', '份'], ['禮物', '份'], ['童書', '本']]);
+      const [low, high, prizes] = until(() => [rng.pick([5, 6, 8, 10, 12, 15]), rng.pick([4, 5, 6, 8, 10]), rng.int(3, 15)], ([a, b]) => a !== b), all = low * high * prizes;
+      const right = `${all} ÷ ${low} ÷ ${high}`, options = rng.shuffle([right, `${all} ÷ ${low} × ${high}`, `${all} ÷ ${high} × ${low}`]);
+      return only(choiceItem(`全班一共有 ${all} ${unit}${thing}，每 ${low} ${unit}換一枚獎章，每 ${high} 枚獎章換一${prize[1]}${prize[0]}，都剛好換完。哪個算式可以算出換到幾${prize[1]}${prize[0]}？圈起來，再寫出第一步算的是什麼。`, options, [options.indexOf(right)], {
+        explain: true, work: 'small', accepts: '第一步寫出算的是獎章的數量就可以。',
+        solution: [`第一步 ${all} ÷ ${low} ＝ ${all / low}，算的是獎章有幾枚。`, `每 ${high} 枚獎章換一${prize[1]}，所以是 ${right}。`], mistake: `換${prize[0]}時用乘的，沒有想到${prize[0]}會比獎章少。`}));
     }, ['N-4-3', 'R-4-1']),
     q('d-twostep-r3', '由分到的數量倒推有幾包', rng => {
       const [thing, unit] = rng.pick(SHEETS);

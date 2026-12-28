@@ -438,10 +438,16 @@ def s15_child_switch_during_sync_clears(page):
     assert page.locator('#words').input_value() == ''
 
 
+class Server(ThreadingHTTPServer):
+    # The default queue holds five connections. On a busy machine Windows refuses the sixth, a module
+    # script never arrives and the page does nothing, which used to look like a lost draft.
+    request_queue_size = 128
+
+
 def main():
     root = Path(sys.argv[1]).resolve()
     channel = sys.argv[2] if len(sys.argv) > 2 else 'chromium'
-    server = ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, directory=str(root)))
+    server = Server(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, directory=str(root)))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
         with sync_playwright() as pw:
@@ -459,7 +465,10 @@ def main():
                 ctx.route('**/account/family-bootstrap.js', lambda route: route.fulfill(content_type='text/javascript', body=''))
                 ctx.add_init_script(INIT)
                 page = ctx.new_page()
+                dropped = []
+                page.on('requestfailed', lambda request: dropped.append(f'{request.url} {request.failure}') if '127.0.0.1' in request.url and 'ABORTED' not in str(request.failure) else None)
                 page.goto(f'http://127.0.0.1:{server.server_port}/tools/chinese-exam/')
+                assert not dropped, f'the test server dropped files, so the page never started: {dropped}'
                 try:
                     scenario(page)
                     print('PASS', scenario.__name__, flush=True)

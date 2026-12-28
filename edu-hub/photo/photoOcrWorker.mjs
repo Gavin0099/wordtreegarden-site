@@ -6,6 +6,43 @@ const maxPhotoWords = 150;
 const assets = new URL('./photo-ocr-assets/', import.meta.url);
 let recognizer;
 
+// Every release gives the files a new date, so the browser would fetch 20 MB again after each one.
+// The two large files are kept by content instead. Photos never go in here.
+const modelCache = 'wtg-photo-model';
+const modelDigests = {
+    'ppocr-v5-rec-mobile.onnx': '5825fc7ebf84ae7a412be049820b4d86d77620f204a041697b0494669b1742c5',
+    'ort-wasm-simd-threaded.wasm': '71aef04959c5c1b6de461b6538e2058e306610034a85aad2742d0c7fd4533fe4'
+};
+const modelKey = name => new URL(`${name}?sha256=${modelDigests[name]}`, assets).href;
+async function isModel(name, buffer) {
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', buffer));
+    return Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('') === modelDigests[name];
+}
+async function keptModel(name) {
+    try {
+        const cache = await caches.open(modelCache), response = await cache.match(modelKey(name));
+        const buffer = await response?.arrayBuffer();
+        if (buffer && await isModel(name, buffer)) return buffer;
+        if (buffer) await cache.delete(modelKey(name));
+    } catch { /* Storage can be blocked. Downloading still works. */ }
+    return null;
+}
+async function keepModel(name, buffer) {
+    try {
+        // Files of another release stay: a tab that is still open may need them.
+        const cache = await caches.open(modelCache);
+        await cache.put(modelKey(name), new Response(buffer));
+    } catch { /* A full device must not stop the scan. */ }
+}
+
+async function keepChecked(name, buffer) {
+    // Pages without HTTPS have no digest. They work as before and keep nothing.
+    if (!crypto.subtle) return buffer;
+    if (!await isModel(name, buffer)) throw new Error('下載的辨識模型不完整。');
+    await keepModel(name, buffer);
+    return buffer;
+}
+
 async function loadRecognizer() {
     const received = new Map();
     let lastUpdate = 0;
@@ -22,9 +59,11 @@ async function loadRecognizer() {
     ort.env.wasm.proxy = false;
     ort.env.wasm.wasmPaths = assets.href;
     async function loadBinary(name) {
+        const kept = await keptModel(name);
+        if (kept) return kept;
         const response = await fetch(new URL(name, assets));
         if (!response.ok) throw new Error('無法下載辨識模型。');
-        if (!response.body) return response.arrayBuffer();
+        if (!response.body) return keepChecked(name, await response.arrayBuffer());
         const reader = response.body.getReader();
         const chunks = [];
         let bytes = 0;
@@ -42,7 +81,7 @@ async function loadRecognizer() {
             buffer.set(chunk, offset);
             offset += chunk.byteLength;
         }
-        return buffer.buffer;
+        return keepChecked(name, buffer.buffer);
     }
     async function loadCharacters() {
         const response = await fetch(new URL('ppocr-v5-characters.json', assets));
