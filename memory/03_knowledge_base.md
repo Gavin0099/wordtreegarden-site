@@ -147,3 +147,19 @@
 - fix: 先估字的大小，去掉格線與紙邊，轉正，再依字距分詞；字數與讀出的字數不同時標示未完成。模型與圈選模式不變
 - fix_commit: 8a553080
 - test_evidence: tests/photo_layout_unit.mjs 12 項、tests/photo_practice_words.py（舊程式會失敗）。NOT CLAIMED：真實手寫與真實紙本照片的正確率
+
+### 選了課次沒按帶入，產生考卷卻說沒有內容
+
+- status: CANDIDATE / UNREVIEWED
+- root_cause: 產生考卷只讀詞語欄，不看選課區已勾選但還沒帶入的課次
+- fix: 產生時先帶入勾選的課次再出卷；詞語欄有家長自己的內容時先問；等待中換孩子、換帳號或改內容就不出卷
+- fix_commit: 630d79b00b50564b04ff1fa7aadd51e5b7e5bf4e
+- test_evidence: tests/exam_apply_selected_lesson.py 在 Chrome、WebKit 390 px 十項通過，舊程式除「沒有選課」外九項失敗。NOT CLAIMED：這是 GA4「產生被擋下」的主因、真機、正式站已更新
+
+### 選課元件載入失敗一次，WebKit 再按也不會恢復
+
+- status: CANDIDATE / UNREVIEWED
+- root_cause: WebKit 不會重新請求載入失敗的 module，要重新整理頁面；Chrome 會恢復，但舊訊息留在畫面上
+- fix: 失敗訊息加「重新整理頁面」按鈕，選課元件載入後清掉舊訊息；已輸入的詞語會由草稿還原
+- fix_commit: 630d79b00b50564b04ff1fa7aadd51e5b7e5bf4e
+- test_evidence: tests/exam_apply_selected_lesson.py 第 10 項，lesson-picker.js 與 learningData.js 各一次。NOT CLAIMED：練習紙頁（另一條分支處理）
