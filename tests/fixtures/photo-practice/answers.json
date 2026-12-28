@@ -1,0 +1,167 @@
+{
+ "clear-horizontal": {
+  "kind": "clear",
+  "words": [
+   "森林",
+   "花朵",
+   "彩虹",
+   "溫暖",
+   "朋友",
+   "勇敢",
+   "清晨",
+   "故鄉"
+  ]
+ },
+ "clear-vertical": {
+  "kind": "clear",
+  "words": [
+   "長大",
+   "成長",
+   "音樂",
+   "快樂",
+   "銀行",
+   "行走"
+  ]
+ },
+ "clear-two-columns": {
+  "kind": "clear",
+  "words": [
+   "森林",
+   "花朵",
+   "彩虹",
+   "溫暖",
+   "朋友",
+   "勇敢",
+   "清晨",
+   "故鄉",
+   "圖書館",
+   "操場",
+   "認真",
+   "二手",
+   "三月",
+   "山川",
+   "安靜",
+   "腳踏車"
+  ]
+ },
+ "clear-idioms-vertical": {
+  "kind": "clear",
+  "words": [
+   "三心二意",
+   "一五一十",
+   "五顏六色",
+   "馬到成功"
+  ]
+ },
+ "dim-shadow": {
+  "kind": "condition",
+  "words": [
+   "圖書館",
+   "操場",
+   "認真",
+   "二手",
+   "三月",
+   "山川",
+   "安靜",
+   "腳踏車"
+  ]
+ },
+ "glare": {
+  "kind": "condition",
+  "words": [
+   "森林",
+   "花朵",
+   "彩虹",
+   "溫暖",
+   "朋友",
+   "勇敢",
+   "清晨",
+   "故鄉"
+  ]
+ },
+ "tilt": {
+  "kind": "condition",
+  "words": [
+   "圖書館",
+   "操場",
+   "認真",
+   "二手",
+   "三月",
+   "山川",
+   "安靜",
+   "腳踏車"
+  ]
+ },
+ "tilt-vertical": {
+  "kind": "condition",
+  "words": [
+   "長大",
+   "成長",
+   "音樂",
+   "快樂",
+   "銀行",
+   "行走"
+  ]
+ },
+ "handwriting-like": {
+  "kind": "condition",
+  "words": [
+   "森林",
+   "花朵",
+   "彩虹",
+   "溫暖",
+   "朋友",
+   "勇敢",
+   "清晨",
+   "故鄉"
+  ]
+ },
+ "ruled-notebook": {
+  "kind": "condition",
+  "words": [
+   "圖書館",
+   "操場",
+   "認真",
+   "二手",
+   "三月",
+   "山川",
+   "安靜",
+   "腳踏車"
+  ]
+ },
+ "zhuyin-horizontal": {
+  "kind": "condition",
+  "words": [
+   "下雨",
+   "明天",
+   "小心",
+   "火車",
+   "太陽",
+   "籃球"
+  ]
+ },
+ "zhuyin-boxes-vertical": {
+  "kind": "condition",
+  "words": [
+   "下雨",
+   "明天",
+   "小心",
+   "火車",
+   "太陽",
+   "籃球"
+  ]
+ },
+ "flow-four-words": {
+  "kind": "flow",
+  "words": [
+   "晴天",
+   "白雲",
+   "鞦韆",
+   "彩虹"
+  ]
+ },
+ "blank": {
+  "kind": "none",
+  "words": []
+ }
+}

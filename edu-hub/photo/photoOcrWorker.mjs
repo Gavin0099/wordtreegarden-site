@@ -1,7 +1,8 @@
-import { circledGlyphs, findCircledWords, findTextRegions, isolateTextInk, redInkCrop, removeCircleInk } from './photoOcrGeometry.mjs';
+import { circledGlyphs, findCircledWords, findWords, isolateTextInk, redInkCrop, removeCircleInk } from './photoOcrGeometry.mjs';
 import { cleanRecognizedWord } from './photoOcrText.mjs';
 import { groupNumberPatches, inkComponents, matchPhotoNumbers, numberDistance, numberPatchBounds, numberPatches } from './photoOcrNumbers.mjs';
 
+const maxPhotoWords = 150;
 const assets = new URL('./photo-ocr-assets/', import.meta.url);
 let recognizer;
 
@@ -406,94 +407,85 @@ async function matchHandwriting(image, circles, ink, scale, recognize) {
     ]));
 }
 
-function textStrip({ normalized, width, height }, box, strengthen) {
-    const margin = Math.max(4, Math.round(Math.min(box.width, box.height) * .16));
-    const left = Math.max(0, box.x - margin), top = Math.max(0, box.y - margin);
-    const right = Math.min(width, box.x + box.width + margin), bottom = Math.min(height, box.y + box.height + margin);
-    const stripWidth = right - left + 8, stripHeight = bottom - top + 8;
-    const pixels = new Uint8Array(stripWidth * stripHeight * 3).fill(255);
-    const radius = Math.max(1, Math.min(3, Math.round(Math.min(box.width, box.height) / 75)));
-    for (let y = top; y < bottom; y++) {
-        for (let x = left; x < right; x++) {
-            let tone = normalized[y * width + x];
-            if (strengthen) {
-                for (let dy = -radius; dy <= radius; dy++) {
-                    const row = Math.max(top, Math.min(bottom - 1, y + dy));
-                    for (let dx = -radius; dx <= radius; dx++) {
-                        const col = Math.max(left, Math.min(right - 1, x + dx));
-                        tone = Math.min(tone, normalized[row * width + col]);
-                    }
-                }
+// Lay the characters of one word side by side, whichever way they were written, so the
+// recogniser reads a line of text without the zhuyin or box lines around it.
+function wordStrip({ normalized, width, height }, cells, size, strengthen) {
+    const margin = Math.max(4, Math.round(size * .14)), edge = Math.max(1, Math.round(size * .03));
+    const tall = Math.max(size, ...cells.map(cell => cell.bottom - cell.y));
+    const slots = cells.map(cell => Math.max(cell.right - cell.x, Math.round(size * .9)) + margin);
+    const strip = { width: slots.reduce((sum, slot) => sum + slot, margin), height: Math.round(tall + margin * 2) };
+    const pixels = new Uint8Array(strip.width * strip.height * 3).fill(255);
+    const radius = strengthen ? Math.max(1, Math.min(3, Math.round(size / 60))) : edge;
+    let left = margin;
+    cells.forEach((cell, index) => {
+        const shiftX = left + Math.floor((slots[index] - margin - (cell.right - cell.x)) / 2) - cell.x;
+        const shiftY = margin + Math.floor((tall - (cell.bottom - cell.y)) / 2) - cell.y;
+        for (const { points } of cell.parts) for (const point of points) {
+            const px = point % width, py = Math.floor(point / width), own = normalized[point];
+            for (let dy = -radius; dy <= radius; dy++) for (let dx = -radius; dx <= radius; dx++) {
+                const x = px + dx + shiftX, y = py + dy + shiftY;
+                if (x < 0 || y < 0 || x >= strip.width || y >= strip.height) continue;
+                const inside = px + dx >= 0 && px + dx < width && py + dy >= 0 && py + dy < height;
+                const tone = strengthen ? own : inside ? normalized[point + dy * width + dx] : 255;
+                const offset = 3 * (y * strip.width + x);
+                if (tone < pixels[offset]) pixels.fill(tone, offset, offset + 3);
             }
-            const offset = 3 * ((y - top + 4) * stripWidth + x - left + 4);
-            pixels.fill(tone, offset, offset + 3);
         }
-    }
-    return { pixels, width: stripWidth, height: stripHeight };
+        left += slots[index];
+    });
+    return { pixels, ...strip };
 }
 
-async function readTextRegions(ink, regions, recognize, vertical) {
+async function readWords(image, words, size, recognize) {
     const candidates = [];
-    for (const { box, glyphs } of regions) {
-        let word = '';
-        let missed = 0;
-        for (const glyph of glyphs.slice(0, 10)) {
-            if (glyph.width > glyph.height * 25) {
-                missed++;
-                continue;
-            }
-            const read = async strengthen => {
-                const { text, confidence } = await recognize(textStrip(ink, glyph, strengthen));
-                const word = cleanRecognizedWord(text);
-                return { word: vertical && [...word].length !== 1 ? '' : word, confidence };
-            };
-            let best = await read(false);
-            if (!best.word || best.confidence < .8) {
-                const alternative = await read(true);
-                if (alternative.word && (!best.word || alternative.confidence > best.confidence)) {
-                    best = alternative;
-                }
-            }
-            if (best.word && best.confidence >= .38) word += best.word;
-            else missed++;
+    for (const { box, cells } of words) {
+        const used = cells.slice(0, 10);
+        const read = async (part, strengthen = false) => {
+            const { text, confidence } = await recognize(wordStrip(image, part, size, strengthen));
+            const word = cleanRecognizedWord(text);
+            return { word, length: [...word].length, confidence: word ? confidence : 0 };
+        };
+        let best = await read(used);
+        const whole = reading => reading.length === used.length && reading.confidence >= .8;
+        if (!whole(best)) {
+            const bold = await read(used, true);
+            if (whole(bold) || (bold.length >= best.length && bold.confidence > best.confidence)) best = bold;
         }
-        if (word && [...word].length <= 10) candidates.push({ box, word, incomplete: missed > 0 || glyphs.length > 10 });
+        if (!whole(best) && used.length > 1) {
+            // Read one character at a time only when the line lost or doubted some of them.
+            let word = '', lowest = 1;
+            for (const cell of used) {
+                let single = await read([cell]);
+                if (single.length !== 1 || single.confidence < .8) {
+                    const bold = await read([cell], true);
+                    if (bold.length === 1 && (single.length !== 1 || bold.confidence > single.confidence)) single = bold;
+                }
+                if (single.length !== 1 || single.confidence < .38) continue;
+                word += single.word;
+                lowest = Math.min(lowest, single.confidence);
+            }
+            const length = [...word].length;
+            if (length > best.length || (length === used.length && best.length !== used.length)) best = { word, length, confidence: lowest };
+        }
+        if (best.word && best.confidence >= .38) {
+            candidates.push({ box, word: best.word, incomplete: best.length !== cells.length || best.confidence < .6 });
+        }
     }
     return candidates;
 }
 
-async function recognizeText(image, direction, circleCount) {
-    const ink = isolateTextInk(image);
-    const columns = direction === 'horizontal' ? [] : findTextRegions(ink, true);
-    const lines = direction === 'vertical' ? [] : findTextRegions(ink, false);
-    const tallestColumn = Math.max(0, ...columns.map(({ box }) => box.height));
-    const longestLine = Math.max(0, ...lines.map(({ box }) => box.width));
-    const horizontalRows = lines.filter(({ box }) => box.width >= box.height * 1.65);
-    const looksVertical = tallestColumn > longestLine * 1.12;
-    const useVertical = direction === 'vertical' || (direction === 'auto' &&
-        (columns.length === 1 || horizontalRows.length < 2) && looksVertical);
-    let regions = useVertical ? columns : lines;
-    self.postMessage({ status: 'text-regions', circleCount, regionCount: regions.length });
+async function recognizeText(source, direction, circleCount) {
+    const { image, words, size } = findWords(isolateTextInk(source), direction);
+    const regions = words.slice(0, maxPhotoWords);
+    self.postMessage({ status: 'text-regions', circleCount, regionCount: words.length, unread: words.length - regions.length });
     if (!regions.length) {
         self.postMessage({ status: 'text-done', reason: 'no-regions', candidates: [] });
         return;
     }
-    const recognize = await getRecognizer();
-    let candidates = await readTextRegions(ink, regions, recognize, useVertical);
-
-    // Zhuyin alongside a vertical word can make each character look like a wide row.
-    // Keep the horizontal result unless a vertical reading recovers at least as much Han text.
-    if (direction === 'auto' && !useVertical && looksVertical && candidates.every(({ word }) => [...word].length === 1)) {
-        const vertical = await readTextRegions(ink, columns, recognize, true);
-        const hanCount = vertical.reduce((count, { word }) => count + [...word].length, 0);
-        if (hanCount >= candidates.length && vertical.some(({ word, incomplete }) => !incomplete && [...word].length > 1)) {
-            regions = columns;
-            candidates = vertical;
-        }
-    }
+    const candidates = await readWords(image, regions, size, await getRecognizer());
     self.postMessage({
         status: 'text-done', reason: candidates.length ? 'recognized' : 'no-han',
-        regionCount: regions.length, candidates
+        regionCount: words.length, candidates
     });
 }
 
