@@ -886,6 +886,7 @@ export function initPhotoImport({ onApply }) {
                 if (circleCount === 0) fallbacks.push(label + '已改用一般文字辨識。');
                 diagnosticList.append(element('li', `${label}${circlesFound}，找到 ${regionCount} 個文字區塊，產生 ${candidates.length} 筆候選。${reasons[reason] ?? ''}`));
                 if (reasons[reason]) issues.push(label + reasons[reason]);
+                if (result.unread > 0) issues.push(`${label}照片的詞太多，還有 ${result.unread} 個沒有讀。請分成兩張拍。`);
             }
             if (!circles && !textMode) {
                 mode.value = 'text';

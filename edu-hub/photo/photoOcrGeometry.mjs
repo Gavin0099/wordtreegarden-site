@@ -1,3 +1,4 @@
+import { inkComponents } from './photoOcrNumbers.mjs';
 function inkHue(red, green, blue, max, difference) {
     if (!difference) return 0;
     if (max === red) return ((green - blue) / difference + 6) % 6 * 30;
@@ -169,29 +170,208 @@ function inkSpans(counts, minimum, gap) {
     return spans.filter(([start, end]) => end - start >= 4);
 }
 
-export function findTextRegions({ ink, width, height }, vertical) {
-    const counts = new Uint16Array(vertical ? width : height);
-    for (let y = 0; y < height; y++) {
-        for (let x = 0; x < width; x++) counts[vertical ? x : y] += ink[y * width + x];
-    }
-    const bands = inkSpans(counts, 3, Math.max(4, Math.min(12, Math.round(counts.length / 90))));
-    const regions = [];
-    for (const [start, end] of vertical ? bands.reverse() : bands) {
-        const cross = new Uint16Array(vertical ? height : width);
-        for (let i = start; i < end; i++) {
-            for (let j = 0; j < cross.length; j++) cross[j] += ink[vertical ? j * width + i : i * width + j];
+// The size of one character. Many characters are printed as separate strokes, so the
+// typical part is too small; the larger parts are close to a full character.
+function characterSize(parts) {
+    const sized = parts.map(({ w, h }) => ({ size: Math.max(w, h), weight: w * h })).sort((a, b) => a.size - b.size);
+    const total = sized.reduce((sum, { weight }) => sum + weight, 0);
+    const at = share => {
+        let rest = total * share;
+        for (const { size, weight } of sized) if ((rest -= weight) <= 0) return size;
+        return sized.at(-1)?.size ?? 0;
+    };
+    return Math.min(at(.88) * 1.03, at(.5) * 1.8);
+}
+
+// With only a word or two there may be no full-size part to go by: use the height of the line instead.
+function lineSize(all, size) {
+    const parts = all.filter(({ w, h }) => Math.max(w, h) > size * .15);
+    if (parts.length > 30) return size;
+    const thickness = (from, to) => {
+        const bands = [];
+        for (const part of [...parts].sort((a, b) => a[from] - b[from])) {
+            const band = bands.at(-1);
+            if (band && part[from] <= band[1] + size * .1) band[1] = Math.max(band[1], part[to]); else bands.push([part[from], part[to]]);
         }
-        const spans = inkSpans(cross, 2, Math.max(5, Math.min(13, Math.round((end - start) / 5))));
-        if (!spans.length) continue;
-        const near = spans[0][0], far = spans.at(-1)[1];
-        if (end - start < 8 || far - near < 8) continue;
-        const box = vertical ? { x: start, y: near, width: end - start, height: far - near }
-            : { x: near, y: start, width: far - near, height: end - start };
-        const glyphs = vertical ? spans.map(([top, bottom]) => ({ ...box, y: top, height: bottom - top })) : [box];
-        regions.push({ box, glyphs });
-        if (regions.length === 30) break;
+        return Math.max(0, ...bands.map(([start, end]) => end - start));
+    };
+    const fitting = [thickness('y', 'bottom'), thickness('x', 'right')].filter(value => value >= size * .95 && value <= size * 1.6);
+    return fitting.length ? Math.min(...fitting) * 1.05 : size * 1.05;
+}
+
+// Printed boxes, table rules and the edge of the paper are ink, but not text.
+function withoutRules(parts, page) {
+    let kept = parts.filter(({ w, h, points }) => Math.max(w, h) < page * .35 || points.length >= w * h * .1);
+    for (let pass = 0; pass < 3; pass++) {
+        const size = characterSize(kept.filter(({ w, h, points }) => points.length >= w * h * .12 && Math.max(w, h) < Math.min(w, h) * 6));
+        const next = kept.filter(({ w, h, points }) => {
+            const long = Math.max(w, h), short = Math.min(w, h);
+            return !(size && ((long > size * 1.9 && points.length < w * h * .2) || (long > size * 2.2 && short < size * .3) ||
+                (long > size * 1.1 && short > size * .8 && points.length < w * h * .12)));
+        });
+        if (next.length === kept.length) break;
+        kept = next;
     }
-    return regions;
+    return kept;
+}
+
+// The desk around the paper leaves long outlines that run off the photo.
+function withoutPageEdge({ ink, width, height }) {
+    const cleaned = ink.slice(), reach = Math.max(width, height) * .2;
+    let removed = 0;
+    // A character framed tightly also touches the edge, but it is about as wide as it is tall and better filled.
+    for (const { x, y, right, bottom, points } of inkComponents(ink, width, height, (w, h, area) =>
+        Math.max(w, h) > reach && (area < w * h * .1 || Math.max(w, h) > Math.min(w, h) * 2.5))) {
+        if (x < 3 || y < 3 || right > width - 3 || bottom > height - 3) for (const point of points) { cleaned[point] = 0; removed++; }
+    }
+    // When nothing else is left, the long stroke was the text itself, such as 一.
+    return removed && !cleaned.includes(1) ? ink : cleaned;
+}
+
+// The tilt that makes the lines of ink sharpest, in degrees; 0 when the photo is straight enough.
+export function textTilt(parts, limit = 12) {
+    const total = parts.reduce((sum, { points }) => sum + points.length, 0);
+    const step = Math.max(1, Math.floor(total / 16000));
+    const xs = [], ys = [];
+    let index = 0;
+    for (const { points, width } of parts) for (const point of points) {
+        if (index++ % step) continue;
+        xs.push(point % width); ys.push(Math.floor(point / width));
+    }
+    if (xs.length < 200) return 0;
+    const score = degrees => {
+        const cos = Math.cos(degrees * Math.PI / 180), sin = Math.sin(degrees * Math.PI / 180);
+        const rows = new Map(), columns = new Map();
+        for (let i = 0; i < xs.length; i++) {
+            const row = Math.round((ys[i] * cos - xs[i] * sin) / 3), column = Math.round((xs[i] * cos + ys[i] * sin) / 3);
+            rows.set(row, (rows.get(row) ?? 0) + 1); columns.set(column, (columns.get(column) ?? 0) + 1);
+        }
+        const sharpness = counts => { let sum = 0; for (const count of counts.values()) sum += count * count; return sum; };
+        return sharpness(rows) + sharpness(columns);
+    };
+    const straight = score(0);
+    let best = 0, highest = straight;
+    for (let degrees = -limit; degrees <= limit; degrees += .5) {
+        const value = score(degrees);
+        if (value > highest) { highest = value; best = degrees; }
+    }
+    return Math.abs(best) >= 1 && highest > straight * 1.04 ? best : 0;
+}
+
+function turned({ normalized, ink, width, height }, degrees) {
+    const cos = Math.cos(degrees * Math.PI / 180), sin = Math.sin(degrees * Math.PI / 180);
+    const newWidth = Math.ceil(width * Math.abs(cos) + height * Math.abs(sin)), newHeight = Math.ceil(height * Math.abs(cos) + width * Math.abs(sin));
+    const source = (x, y) => {
+        const dx = x - newWidth / 2, dy = y - newHeight / 2;
+        return [dx * cos - dy * sin + width / 2, dx * sin + dy * cos + height / 2];
+    };
+    const result = { normalized: new Uint8Array(newWidth * newHeight).fill(255), ink: new Uint8Array(newWidth * newHeight), width: newWidth, height: newHeight, source };
+    for (let y = 0; y < newHeight; y++) for (let x = 0; x < newWidth; x++) {
+        const [sx, sy] = source(x, y), left = Math.floor(sx), top = Math.floor(sy);
+        if (left < 0 || top < 0 || left + 1 >= width || top + 1 >= height) continue;
+        const fx = sx - left, fy = sy - top, at = top * width + left;
+        const mix = values => (values[at] * (1 - fx) + values[at + 1] * fx) * (1 - fy) + (values[at + width] * (1 - fx) + values[at + width + 1] * fx) * fy;
+        result.normalized[y * newWidth + x] = Math.round(mix(normalized));
+        result.ink[y * newWidth + x] = mix(ink) >= .5 ? 1 : 0;
+    }
+    return result;
+}
+
+const gapBetween = (a, b) => Math.max(b.x - a.right, a.x - b.right, b.y - a.bottom, a.y - b.bottom, 0);
+const joined = (a, b) => ({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), right: Math.max(a.right, b.right), bottom: Math.max(a.bottom, b.bottom), parts: [...a.parts, ...b.parts] });
+const overlap = (a, b, from, to) => Math.min(a[to], b[to]) - Math.max(a[from], b[from]);
+
+// Join the separate strokes of each character, nearest first, never beyond the size of one character.
+function characterCells(parts, size) {
+    const cells = parts.map(part => ({ x: part.x, y: part.y, right: part.right, bottom: part.bottom, parts: [part] }));
+    const fits = (a, b) => Math.max(a.right, b.right) - Math.min(a.x, b.x) <= size * 1.16 && Math.max(a.bottom, b.bottom) - Math.min(a.y, b.y) <= size * 1.16;
+    const small = cell => cell.parts.every(({ w, h }) => Math.max(w, h) < size * .45);
+    for (const reach of [0, .04, .08, .13, .2, .35]) {
+        const apart = reach > .2;  // only loose strokes that are no character yet may be this far apart
+        for (let changed = true; changed;) {
+            changed = false;
+            cells.sort((a, b) => a.y - b.y);
+            for (let i = 0; i < cells.length; i++) for (let j = i + 1; j < cells.length && cells[j].y - cells[i].bottom <= size * reach; j++) {
+                if (gapBetween(cells[i], cells[j]) > size * reach || !fits(cells[i], cells[j]) || (apart && !(small(cells[i]) && small(cells[j])))) continue;
+                cells[i] = joined(cells[i], cells[j]);
+                cells.splice(j--, 1);
+                changed = true;
+            }
+        }
+    }
+    // 二 and 三 are flat strokes one above the other, 川 is upright strokes side by side:
+    // both are further apart than the strokes of other characters.
+    const flat = cell => cell.parts.every(({ w, h }) => w > size * .3 && h < size * .3 && w > h * 1.8);
+    const upright = cell => cell.parts.every(({ w, h }) => h > size * .5 && w < size * .27 && h > w * 2);
+    const stacked = (a, b, from, to, crossFrom, crossTo) => b[from] >= a[from] && b[from] - a[to] <= size * .75 && b[to] - a[from] <= size * 1.04 &&
+        overlap(a, b, crossFrom, crossTo) >= Math.min(a[crossTo] - a[crossFrom], b[crossTo] - b[crossFrom]) * .75;
+    for (const [kind, ...axes] of [[flat, 'y', 'bottom', 'x', 'right'], [upright, 'x', 'right', 'y', 'bottom']]) {
+        cells.sort((a, b) => a[axes[0]] - b[axes[0]]);
+        for (let i = 0; i < cells.length; i++) for (let j = i + 1; j < cells.length; j++) {
+            if (!kind(cells[i]) || !kind(cells[j]) || !stacked(cells[i], cells[j], ...axes)) continue;
+            cells[i] = joined(cells[i], cells[j]);
+            cells.splice(j--, 1);
+        }
+    }
+    return cells;
+}
+
+// Zhuyin printed beside a character: a narrow stack of small marks just right of something bigger.
+function withoutZhuyin(cells, size) {
+    const wide = cell => cell.right - cell.x, tall = cell => cell.bottom - cell.y;
+    const small = cell => wide(cell) < size * .72 && cell.parts.every(({ w, h }) => w < size * .42 && h < size * .42);
+    const big = cells.filter(cell => !small(cell) && Math.max(wide(cell), tall(cell)) >= size * .45);
+    const beside = cell => big.some(other => cell.x >= other.right - size * .15 && cell.x - other.right < size * .5 && overlap(cell, other, 'y', 'bottom') > 0);
+    return cells.filter(cell => Math.max(wide(cell), tall(cell)) >= size * .45 && !(small(cell) && beside(cell)));
+}
+
+function nearestGaps(cells, size, from, to, crossFrom, crossTo) {
+    return cells.flatMap(cell => {
+        const gaps = cells.filter(other => other !== cell && other[from] + other[to] > cell[from] + cell[to] &&
+            other[from] >= cell[to] - size * .3 && overlap(cell, other, crossFrom, crossTo) > size * .2).map(other => (other[from] + other[to] - cell[from] - cell[to]) / 2);
+        return gaps.length ? [Math.min(...gaps)] : [];
+    }).sort((a, b) => a - b);
+}
+
+// Find the words: straighten the photo, find each character, then split lines where the space is wider
+// than between the characters of one word. Characters of a word are closer to each other than to the next line.
+export function findWords(page, direction = 'auto') {
+    const measure = image => withoutRules(inkComponents(image.ink, image.width, image.height, (w, h, area) => area >= 6 && Math.max(w, h) >= 4)
+        .map(part => ({ ...part, width: image.width })), Math.max(image.width, image.height));
+    let image = { ...page, ink: withoutPageEdge(page) }, parts = measure(image);
+    const degrees = textTilt(parts);
+    if (degrees) { image = turned(image, degrees); parts = measure(image); }
+    const size = lineSize(parts, characterSize(parts));
+    if (size < 8 || parts.length > 5000) return { image, words: [], vertical: direction === 'vertical', size, degrees };
+    const cells = withoutZhuyin(characterCells(parts.filter(({ w, h }) => Math.max(w, h) >= size * .06), size), size);
+    const across = nearestGaps(cells, size, 'x', 'right', 'y', 'bottom'), down = nearestGaps(cells, size, 'y', 'bottom', 'x', 'right');
+    const typical = gaps => gaps.length ? gaps[Math.floor(gaps.length * .3)] : Infinity;
+    const vertical = direction === 'vertical' || (direction === 'auto' && typical(down) < typical(across) * .92);
+    const [from, to, crossFrom, crossTo] = vertical ? ['y', 'bottom', 'x', 'right'] : ['x', 'right', 'y', 'bottom'];
+    const pitch = Math.min(typical(vertical ? down : across), size * 1.9);
+    const middle = (cell, a, b) => (cell[a] + cell[b]) / 2;
+    const words = [];
+    for (const cell of [...cells].sort((a, b) => middle(a, from, to) - middle(b, from, to))) {
+        const word = words.filter(({ cells: line }) => {
+            const last = line.at(-1), distance = middle(cell, from, to) - middle(last, from, to);
+            return distance > size * .5 && distance <= Math.max(pitch * 1.35, size * 1.4) && Math.abs(middle(cell, crossFrom, crossTo) - middle(last, crossFrom, crossTo)) < size * .45;
+        }).sort((a, b) => Math.abs(middle(a.cells.at(-1), crossFrom, crossTo) - middle(cell, crossFrom, crossTo)) - Math.abs(middle(b.cells.at(-1), crossFrom, crossTo) - middle(cell, crossFrom, crossTo)))[0];
+        if (word) word.cells.push(cell); else words.push({ cells: [cell] });
+    }
+    for (const word of words) {
+        const box = word.cells.reduce((a, b) => joined(a, { ...b, parts: [] }), { ...word.cells[0], parts: [] });
+        const corners = [[box.x, box.y], [box.right, box.y], [box.x, box.bottom], [box.right, box.bottom]].map(([x, y]) => image.source ? image.source(x, y) : [x, y]);
+        const clamp = (value, limit) => Math.max(0, Math.min(limit, Math.round(value)));
+        const x = clamp(Math.min(...corners.map(corner => corner[0])), page.width - 1), y = clamp(Math.min(...corners.map(corner => corner[1])), page.height - 1);
+        word.box = { x, y, width: Math.max(1, clamp(Math.max(...corners.map(corner => corner[0])), page.width) - x), height: Math.max(1, clamp(Math.max(...corners.map(corner => corner[1])), page.height) - y) };
+        word.line = middle(box, crossFrom, crossTo); word.start = box[from];
+    }
+    // Reading order: rows from the top, or columns from the right; words of one line stay together.
+    words.sort((a, b) => vertical ? b.line - a.line : a.line - b.line);
+    let line = 0;
+    words.forEach((word, i) => { if (i && Math.abs(word.line - words[i - 1].line) > size * .6) line++; word.row = line; });
+    words.sort((a, b) => a.row - b.row || a.start - b.start);
+    return { image, words, vertical, size, degrees };
 }
 
 export function findGlyphColumn(projection, scale) {

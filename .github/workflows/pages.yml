@@ -195,7 +195,7 @@ jobs:
           python tests/funnel04_app_page.py "$RUNNER_TEMP/hub" chromium
           python tests/ux_cleanup_pr1.py "$RUNNER_TEMP/hub" chromium
           python tests/home_mobile_entry.py "$RUNNER_TEMP/hub" chromium
-          node --test tests/exam_word_to_phrase_unit.mjs tests/exam_mix_unit.mjs tests/lesson_words_unit.mjs
+          node --test tests/exam_word_to_phrase_unit.mjs tests/exam_mix_unit.mjs tests/lesson_words_unit.mjs tests/photo_layout_unit.mjs
           python tests/exam_word_to_phrase.py "$RUNNER_TEMP/hub" chromium
           python tests/wave_a_polish.py "$RUNNER_TEMP/hub" chromium
           python tests/zh_mobile_p0.py "$RUNNER_TEMP/hub" chromium
@@ -221,6 +221,7 @@ jobs:
           python tests/wave3_ctx_exam_e2e.py "$RUNNER_TEMP/hub" chromium
           python tests/lesson_words_e2e.py --directory "$RUNNER_TEMP/hub" --browser chromium --width 390
           python tests/lesson_words_identity_e2e.py "$RUNNER_TEMP/hub" chromium
+          python tests/lesson_words_gaps_e2e.py "$RUNNER_TEMP/hub" chromium
           python tests/exam_vertical_paper.py "$RUNNER_TEMP/hub" chromium
           python tests/wave4_ctx07_e2e.py "$RUNNER_TEMP/hub" chromium
           python tests/retest_exam_e2e.py "$RUNNER_TEMP/hub" chromium
@@ -266,7 +267,9 @@ jobs:
           python tools/check_feature_parity.py "$RUNNER_TEMP/family" "$RUNNER_TEMP/family-public.json" --base-ref "$PR_BASE_SHA" --report "$RUNNER_TEMP/family-parity.json"
       - name: Exercise local OCR
         if: github.event_name == 'pull_request' || inputs.target != 'legacy'
-        run: python tests/r11p_photo_flow.py --directory "$RUNNER_TEMP/hub" --browser chromium --receipt "$RUNNER_TEMP/photo-flow.json"
+        run: |
+          python tests/r11p_photo_flow.py --directory "$RUNNER_TEMP/hub" --browser chromium --receipt "$RUNNER_TEMP/photo-flow.json"
+          python tests/photo_practice_words.py "$RUNNER_TEMP/hub" chromium --out "$RUNNER_TEMP/photo-practice.json"
       - name: Exercise guest photo and teacher workflow on family artifact
         if: github.event_name == 'pull_request' || contains(fromJSON('["family","family-beta","family-beta-paused"]'), inputs.target)
         run: python tests/r11p_teacher_flow.py "$RUNNER_TEMP/family" --channel chromium --screenshots "$RUNNER_TEMP/teacher-guest"
@@ -277,6 +280,7 @@ jobs:
           name: photo-teacher-guest
           path: |
             ${{ runner.temp }}/photo-flow.json
+            ${{ runner.temp }}/photo-practice.json
             ${{ runner.temp }}/teacher-guest/
       - name: Preserve feature and browser receipts
         if: github.event_name == 'pull_request' || inputs.target != 'legacy'
