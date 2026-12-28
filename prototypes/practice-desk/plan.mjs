@@ -1,7 +1,8 @@
 export const SIZES = Object.freeze({
-  small: Object.freeze({ zh: 4, math: 10 }),
-  normal: Object.freeze({ zh: 6, math: 10 }),
-  large: Object.freeze({ zh: 10, math: 10 })
+  // A maths paper always has ten questions. The size sets how many skills it covers.
+  small: Object.freeze({ zh: 4, math: 10, skills: 1 }),
+  normal: Object.freeze({ zh: 6, math: 10, skills: 2 }),
+  large: Object.freeze({ zh: 10, math: 10, skills: 4 })
 });
 
 export class PlanError extends Error {
@@ -123,17 +124,21 @@ export function todayPlan(snapshot, { now, size = 'normal', skip = [] } = {}) {
     addNote('math', '數學紀錄讀不到，這次沒有列入。');
   } else {
     const skills = array(snapshot.math.skills);
-    const review = skills.filter(skill => skill.state === 'review');
+    const all = skills.filter(skill => skill.state === 'review');
+    const review = all.slice(0, SIZES[size].skills);
     if (review.length) {
       tasks.push({
         id: 'math',
         title: '數學：用新題再測',
         amount: SIZES[size].math,
         unit: '題',
-        why: '這些能力有答錯的紀錄，可以換新的題目再測。',
+        why: '這些能力有答錯的紀錄，可以換新的題目再測。考卷固定 10 題，份量只改變一次練幾種能力。',
         evidence: review.map(skill => `${skill.name}：錯 ${skill.wrong} 題`),
         items: review.map(skill => ({ id: skill.id, name: skill.name }))
       });
+      if (all.length > review.length) {
+        addNote('math-later', `另有 ${all.length - review.length} 種能力待複習，這次先不排。`);
+      }
     } else {
       addNote('math', skills.every(skill => skill.state === 'unassessed')
         ? '數學尚未評估，先印一份考卷並批改。'
@@ -215,16 +220,23 @@ export function weekReport(snapshot, { now } = {}) {
     };
   } else {
     const allPapers = array(snapshot.math.papers);
-    const papers = allPapers.filter(paper => inWindow(paper.createdAt, start, now));
     const counts = { right: 0, wrong: 0, partial: 0, unmarked: 0 };
-    for (const paper of papers) {
-      for (const mark of Object.values(paper.marks || {})) {
-        if (Object.hasOwn(counts, mark)) counts[mark]++;
+    // An answer belongs to the week it was marked in, an unmarked one to the week of its paper.
+    const papers = allPapers.filter(paper => {
+      const printed = inWindow(paper.createdAt, start, now);
+      let marked = false;
+      for (const [number, mark] of Object.entries(paper.marks || {})) {
+        if (!Object.hasOwn(counts, mark)) continue;
+        if (mark === 'unmarked' ? !printed : !inWindow(paper.markedAt?.[number], start, now)) continue;
+        counts[mark]++;
+        if (mark !== 'unmarked') marked = true;
       }
-    }
+      return printed || marked;
+    });
     const of = counts.right + counts.wrong;
     math = {
-      status: allPapers.length || array(snapshot.math.skills).length ? 'ok' : 'none',
+      status: of + counts.partial ? 'ok'
+        : counts.unmarked ? 'waiting' : 'none',
       papers: papers.length,
       ...counts,
       sources: papers.map(paper => paper.id),

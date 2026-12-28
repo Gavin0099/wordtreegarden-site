@@ -1,10 +1,12 @@
 # 紙本批改與再測：離線原型規格
 
-EDU-NEXT-10H-R7，Issue #15、#152。**這是離線原型，不在正式站，不存檔、不連網。** 只用合成的家庭與孩子。程式在 `prototypes/math-loop/`，建站程式不會收進去。
+EDU-NEXT-10H-R7、EDU-NEXT-24H-R10，Issue #15、#152。**這是離線原型，不在正式站，不存檔、不連網。** 只用合成的家庭與孩子。程式在 `prototypes/math-loop/` 與 `prototypes/practice-desk/`，建站程式不會收進去。
 
 一份考卷 → 家長逐題批改 → 列出要複習的能力 → 用同單元的新題出再測卷 → 再批改 → 更新狀態。
 
 ## 試點單元
+
+### 三年級
 
 三年級「兩步驟的計算」（主題 `c-twostep`，課綱 N-3-7）。只開放單元裡只有這個主題的版本：南一三下第 4 單元、翰林三下第 5 單元。康軒三下第 7 單元同時含「乘除互逆」，還沒有建立對應，所以拒絕。
 
@@ -21,13 +23,46 @@ EDU-NEXT-10H-R7，Issue #15、#152。**這是離線原型，不在正式站，�
 
 單元外的先備：四位數以內的加減 `c-add4`（N-3-2）、乘以一位數 `c-mul1`（N-3-3）、除以一位數 `c-div2`（N-3-5）。三個版本都在這個單元之前教過，測試會檢查順序。
 
+### 四年級
+
+四上第 8 單元，三家都開放（主題 `d-mix`、`d-twostep`，課綱 N-4-3、R-4-1）。
+
+| 能力 | 題型 | 先要會 |
+| --- | --- | --- |
+| `total` 先求總數再分 | `d-twostep` b1、a1、r3 | `chain` |
+| `unit` 先求一份再求幾份 | `d-twostep` b3、a3 | `share` |
+| `twice` 連除 | `d-twostep` b2、a2、a4、r1 | `share` |
+| `pick` 從表中選數再分兩步 | `d-twostep` d1、d2 | `table`、`unit`、`twice` |
+| `order` 寫成一個算式、運算順序 | `d-mix` b1～b5、r1、r2；`d-twostep` r2 | — |
+| `mixed` 併式的應用題 | `d-mix` a1、a2、d1 | `share`、`order` |
+
+先備順序跨年級，正式定義以 `skills.mjs` 為準。全部是固定規則，沒有使用 AI 模型。
+
+### 建議清單
+
+`suggest(scope, grade)` 只根據答錯的題列出建議，每一條都附依據題號：
+
+- `retest`：有答錯，換新題再測。
+- `check`：同一種能力錯 2 題以上，而它的先備能力還沒有紀錄，先確認。
+- `first`：同上，但先備能力也在待複習，先練這個。
+
+先備能力排在它後面的能力之前。訊息只說「錯了幾題、哪個還沒確認」，不說原因。
+
+## 今日計畫與週報
+
+`prototypes/practice-desk/`，只用合成資料，不存檔。輸入是國語錯題、數學批改紀錄與閱讀完成紀錄的現有格式，不另立資料格式。
+
+- 今日計畫：國語錯詞、數學再測、閱讀一篇。每項附依據；家長能選少、一般、多，也能取消任一項。數學考卷固定 10 題，份量改變的是一次練幾種能力。
+- 週報：最近七個台北日。數學的對錯算在**批改那天**；沒批改的只列題數，不算對也不算錯，整週都沒批改就寫「尚未評估」。對錯合計不到 10 題不算答對率。
+- 讀不到的科目寫「讀不到」，不當成零。
+
 ## 批改
 
 每題只有四種記號：`right` 對、`wrong` 錯、`partial` 部分對或說明待確認、`unmarked` 還沒批改。只有 `right` 和 `wrong` 是證據；`partial` 與 `unmarked` 不算對也不算錯。
 
 ## 能力狀態
 
-依考卷建立的先後，只看每份考卷**第一次出現**的題目。同一題重印或重做不算新證據。
+依考卷建立的先後，只看每一題**第一次批成對或錯**的那一次。同一題重印或重做不算新證據；上次沒批改的題，後來批改了仍算。
 
 | 狀態 | 條件 |
 | --- | --- |
@@ -74,19 +109,19 @@ export function createDesk({now = () => Date.now()} = {})
 | `signIn({account, children:[{id,name}], expiresAt})` | 開始合成登入，清掉目前選的孩子。`expiresAt` 是毫秒。不同帳號的資料互相看不到；同帳號再登入看得到原資料 |
 | `signOut()` | 之後所有操作都是 `NO_SCOPE` |
 | `selectChild(id)` | 回傳 `scope`（不透明物件）。不屬於這個帳號丟 `NO_CHILD`。每次切換、登入、登出都讓舊 scope 失效 |
-| `start(scope, {publisher, level='mixed', seed})` | 出第一份 10 題，存成收據，回傳收據。版本不在 `PILOT.units` 丟 `UNSUPPORTED`。同一孩子同一份考卷（同設定同種子）再叫一次，回傳原收據，不新增 |
+| `start(scope, {publisher, grade=3, level='mixed', seed})` | 出第一份 10 題，存成收據，回傳收據。版本不在 `PILOT.units` 丟 `UNSUPPORTED`。同一孩子同一份考卷（同設定同種子）再叫一次，回傳原收據，不新增 |
 | `papers(scope)` | 這個孩子的收據，依建立順序 |
 | `exam(scope, receiptId)` | 用設定和種子重新產生考卷，和出卷當時的整份內容（題目、答案、題型與引擎版本）比對；有任何不同就丟 `STALE_VERSION`，不拿新版答案批改舊考卷。`grade` 要改批改結果前也做同樣的檢查。回傳引擎的考卷物件 |
 | `grade(scope, receiptId, marks, revision)` | `marks` 是 `{題號:記號}`，題號 1～10，可以只給一部分，沒給的維持原樣。`revision` 要等於收據目前的 revision，否則：內容和目前相同就當成重送、直接回傳現況；內容不同丟 `CONFLICT`。題號或記號不合法、空物件丟 `BAD_MARK`，而且什麼都不改。成功後 revision 加 1，並在 `history` 留下修改前的整份記號。內容沒有改變時 revision 不變 |
-| `status(scope)` | `[{id, name, state, right, wrong, since, reasons}]`，依 SKILLS 順序。right／wrong 是證據題數，`since` 是最後一份有答錯的考卷之後新題答對的題數（沒有答錯過為 0），`reasons` 是 `[{receiptId, number, mark}]` |
-| `retest(scope, {skills, seed})` | `skills` 省略時用所有 `review` 的能力。沒有要複習的能力丟 `NOTHING_TO_REVIEW`；不認得的能力丟 `UNMAPPED`。沿用最近一份考卷的版本。找到就存成收據回傳，收據的 `targets` 是要練的能力；找不到丟 `NOT_ENOUGH`。`seed` 是 8 位十六進位的起點，同樣輸入得到同樣結果 |
+| `status(scope, grade=3)` | `[{id, name, state, right, wrong, since, reasons}]`，依 SKILLS 順序。right／wrong 是證據題數，`since` 是最後一份有答錯的考卷之後新題答對的題數（沒有答錯過為 0），`reasons` 是 `[{receiptId, number, mark}]` |
+| `retest(scope, {skills, seed, grade})` | `skills` 省略時用所有 `review` 的能力。沒有要複習的能力丟 `NOTHING_TO_REVIEW`；不認得的能力丟 `UNMAPPED`。沿用最近一份考卷的版本。找到就存成收據回傳，收據的 `targets` 是要練的能力；找不到丟 `NOT_ENOUGH`。`seed` 是 8 位十六進位的起點，同樣輸入得到同樣結果 |
 
 所有帶 scope 的方法先檢查：沒登入或 `now() >= expiresAt` 丟 `NO_SCOPE`；scope 不是最新的那一個丟 `STALE_SCOPE`。
 
 收據（凍結的複本，改它不影響內部資料）：
 
 ```js
-{id, examId, config, seed, engineVersion, targets:[skillId], revision, marks:{1:'unmarked',…}, history:[marks],
+{id, createdAt, markedAt:{1:時間,…}, examId, config, seed, engineVersion, targets:[skillId], revision, marks:{1:'unmarked',…}, history:[marks],
  items:[{number, templateId, templateVersion, skill}], student}   // student = JSON.stringify(studentView(exam))，不含答案
 ```
 
@@ -97,7 +132,7 @@ export function createDesk({now = () => Date.now()} = {})
 ## 執行與檢查
 ```text
 python -m http.server 8080 --bind 127.0.0.1      # 開 http://127.0.0.1:8080/prototypes/math-loop/index.html
-node --test tests/math_loop_unit.mjs
+node --test tests/math_loop_unit.mjs tests/math_loop_grade4_unit.mjs tests/practice_desk_unit.mjs
 python -X utf8 tests/math_loop_e2e.py chrome|webkit
 ```
 

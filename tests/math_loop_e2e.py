@@ -129,7 +129,7 @@ def grade4(page):
     pages_ok(page); mark(page, '錯', '這題看的能力：連除'); page.locator('#save').click(); message(page, '已儲存')
     assert state(page, 'twice') == 'review'
     lines = page.locator('#suggest li'); expect(lines).to_have_count(2)
-    assert lines.nth(1).get_attribute('data-action') == 'check' and '先加減再平分' in lines.nth(1).inner_text() and '題' in lines.nth(1).inner_text()
+    assert lines.nth(0).get_attribute('data-action') == 'check' and '先加減再平分' in lines.nth(0).inner_text() and '題' in lines.nth(0).inner_text()
     page.screenshot(path=OUT / f'grade4-{args.channel}.png', full_page=True)
     count = papers(page).count(); page.locator('#retest').click(); expect(papers(page)).to_have_count(count + 1); message(page, '學生卷'); assert '連除' in page.locator('#marks').inner_text()
     page.locator('#grade').select_option('3'); expect(page.locator('#suggest li')).to_have_count(0); assert page.locator('#publisher option').count() == 2

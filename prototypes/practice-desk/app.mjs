@@ -28,7 +28,8 @@ const children = [
       }],
       papers: [{
         id: 'p1', createdAt: iso(1),
-        marks: { '1': 'right', '2': 'wrong', '3': 'wrong', '4': 'partial', '5': 'unmarked' }
+        marks: { '1': 'right', '2': 'wrong', '3': 'wrong', '4': 'partial', '5': 'unmarked' },
+        markedAt: { '1': iso(1), '2': iso(1), '3': iso(1), '4': iso(1) }
       }]
     },
     reading: {
@@ -133,6 +134,8 @@ function render() {
       description.append(element('p', '讀不到'));
     } else if (data.status === 'none') {
       description.append(element('p', '尚未評估'));
+    } else if (data.status === 'waiting') {
+      description.append(element('p', `尚未評估：${data.papers} 份考卷、${data.unmarked} 題還沒批改`));
     } else {
       for (const line of lines) description.append(element('p', line));
       description.append(details('來源', data.sources.length ? data.sources : ['這段期間沒有來源紀錄']));

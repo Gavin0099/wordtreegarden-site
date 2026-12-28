@@ -94,6 +94,7 @@ export function createDesk({now = () => Date.now(), generate = generateMathExam}
       targets: [...targets],
       revision: 0,
       marks: Object.fromEntries(items.map(item => [item.number, 'unmarked'])),
+      markedAt: {},
       history: [],
       items: items.map(({key, ...item}) => item),
       student: JSON.stringify(studentView(exam)),
@@ -110,11 +111,11 @@ export function createDesk({now = () => Date.now(), generate = generateMathExam}
 
     child.papers.forEach((paper, paperIndex) => {
       paper.items.forEach((item, index) => {
-        const key = paper.keys[index];
-        if (seen.has(key)) return;
+        const key = paper.keys[index], mark = paper.marks[item.number];
+        // A question that was never marked right or wrong has not been used up.
+        if (seen.has(key) || (mark !== 'right' && mark !== 'wrong')) return;
         seen.add(key);
-        const mark = paper.marks[item.number];
-        if (item.skill && (mark === 'right' || mark === 'wrong')) {
+        if (item.skill) {
           evidence.get(item.skill).push({
             receiptId: paper.id, number: item.number, mark, paperIndex
           });
@@ -221,6 +222,11 @@ export function createDesk({now = () => Date.now(), generate = generateMathExam}
       if (changed) {
         currentExam(paper);
         paper.history.push({...paper.marks});
+        const time = new Date(now()).toISOString();
+        for (const [number, mark] of entries) {
+          if (mark === 'unmarked') delete paper.markedAt[number];
+          else if (paper.marks[number] !== mark) paper.markedAt[number] = time;
+        }
         Object.assign(paper.marks, marks);
         paper.revision++;
       }
@@ -295,17 +301,8 @@ export function createDesk({now = () => Date.now(), generate = generateMathExam}
         const evidence = state.reasons
           .filter(reason => reason.mark === 'wrong')
           .map(({receiptId, number}) => ({receiptId, number}));
-        suggestions.push({
-          skill: skill.id,
-          name: skill.name,
-          action: 'retest',
-          because: null,
-          why: `「${skill.name}」有 ${evidence.length} 題答錯，可以再練習。`,
-          evidence
-        });
-
-        if (evidence.length < 2) continue;
-        for (const needId of skill.needs) {
+        // What comes before a skill is listed before it.
+        for (const needId of evidence.length < 2 ? [] : skill.needs) {
           if (alreadyListed.has(needId)) continue;
           const need = SKILL_BY_ID.get(needId);
           const needState = allStates.get(needId).state;
@@ -323,6 +320,14 @@ export function createDesk({now = () => Date.now(), generate = generateMathExam}
             evidence
           });
         }
+        suggestions.push({
+          skill: skill.id,
+          name: skill.name,
+          action: 'retest',
+          because: null,
+          why: `「${skill.name}」有 ${evidence.length} 題答錯，可以再練習。`,
+          evidence
+        });
       }
       return copy(suggestions);
     }

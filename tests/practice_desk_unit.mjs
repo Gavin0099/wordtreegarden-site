@@ -8,7 +8,7 @@ import {createDesk} from '../prototypes/math-loop/loop.mjs';
 const now = Date.parse('2026-12-28T02:00:00Z'); // 10:00 on the 28th in Taipei
 const word = (id, missCount, updatedAt, mastered = false) => ({id, word: id, readings: [], missCount, missVersion: 1, mastered, updatedAt, lessonLabel: ''});
 const empty = id => ({child: {id, name: id, grade: 3}, zh: {ok: true, items: []}, math: {ok: true, skills: [], papers: []}, reading: {ok: true, done: [], next: null}});
-const paper = (id, createdAt, marks) => ({id, createdAt, marks: Object.fromEntries(marks.map((m, i) => [i + 1, m]))});
+const paper = (id, createdAt, marks, marked = createdAt) => ({id, createdAt, marks: Object.fromEntries(marks.map((m, i) => [i + 1, m])), markedAt: Object.fromEntries(marks.flatMap((m, i) => m === 'unmarked' ? [] : [[i + 1, marked]]))});
 const note = (result, id) => result.notes.find(x => x.id === id)?.text;
 
 test('a day starts at midnight in Taipei', () => {
@@ -40,6 +40,23 @@ test('unmarked and partial answers are neither right nor wrong, and few answers 
   s.math.papers.push(paper('p2', '2026-12-28T00:00:00Z', ['wrong']));
   m = weekReport(s, {now}).math;
   assert.deepEqual(m.rate, {right: 8, of: 10}); assert.deepEqual(m.sources, ['p1', 'p2']);
+});
+
+test('answers count in the week they were marked, and an unmarked paper is not assessed', () => {
+  const s = empty('an');
+  s.math.papers = [paper('old', '2026-12-10T00:00:00Z', ['right', 'unmarked'], '2026-12-28T01:00:00Z'), paper('past', '2026-12-10T00:00:00Z', ['wrong'])];
+  let m = weekReport(s, {now}).math;
+  assert.deepEqual([m.status, m.right, m.wrong, m.unmarked, m.sources], ['ok', 1, 0, 0, ['old']]);
+  s.math.papers = [paper('past', '2026-12-10T00:00:00Z', ['right']), paper('new', '2026-12-27T00:00:00Z', ['unmarked', 'unmarked'])];
+  m = weekReport(s, {now}).math;
+  assert.deepEqual([m.status, m.right, m.unmarked, m.rate], ['waiting', 0, 2, null]);
+});
+
+test('the size sets how many skills one maths paper covers', () => {
+  const s = empty('an'); s.math.skills = ['a', 'b', 'c'].map(id => ({id, name: id, state: 'review', wrong: 1}));
+  const plan = size => todayPlan(s, {now, size}), ids = size => plan(size).tasks[0].items.map(x => x.id).join('');
+  assert.deepEqual([ids('small'), ids('normal'), ids('large')], ['a', 'ab', 'abc']);
+  assert.match(note(plan('small'), 'math-later'), /2 種/); assert.equal(note(plan('large'), 'math-later'), undefined);
 });
 
 test('the week is seven Taipei days and nothing from the future', () => {

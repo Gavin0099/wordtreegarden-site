@@ -218,15 +218,15 @@ test('suggestions use wrong evidence and direct needs without duplicates', () =>
   paper = markItems(desk, scope, paper, [paper.items[1]], 'wrong');
   suggestions = desk.suggest(scope, 4);
   assert.deepEqual(suggestions.map(({skill, action, because}) => [skill, action, because]), [
-    ['twice', 'retest', null],
-    ['share', 'check', 'twice']
+    ['share', 'check', 'twice'],
+    ['twice', 'retest', null]
   ]);
-  assert.deepEqual(suggestions[1].evidence, [
+  assert.deepEqual(suggestions[0].evidence, [
     {receiptId: paper.id, number: 1},
     {receiptId: paper.id, number: 2}
   ]);
   assert.ok(Object.isFrozen(suggestions));
-  assert.ok(Object.isFrozen(suggestions[1].evidence));
+  assert.ok(Object.isFrozen(suggestions[0].evidence));
 
   paper = markItems(desk, scope, paper, paper.items.slice(2, 4), 'wrong');
   suggestions = desk.suggest(scope, 4);
@@ -247,6 +247,25 @@ test('suggestions use wrong evidence and direct needs without duplicates', () =>
   for (const item of suggestions) assert.doesNotMatch(item.why, forbidden);
   for (const skill of SKILLS) assert.doesNotMatch(skill.why, forbidden);
   for (const entry of Object.values(TEMPLATE_SKILLS)) assert.doesNotMatch(entry.why, forbidden);
+});
+
+test('a question left unmarked on one paper still counts when it is marked on a later one', () => {
+  const same = (config, examSeed) => {
+    const exam = syntheticExam(config, examSeed);
+    exam.blocks[0].items[0].prompt = 'the same question';
+    return exam;
+  };
+  const {desk, scope} = signedIn({generate: same});
+  const first = desk.start(scope, {publisher: 'nan-yi', grade: 4, seed: seed(1)});
+  let second = desk.start(scope, {publisher: 'nan-yi', grade: 4, seed: seed(2)});
+  second = markItems(desk, scope, second, [second.items[0]], 'wrong');
+  const twice = () => desk.status(scope, 4).find(state => state.id === 'twice');
+  assert.deepEqual([twice().state, twice().wrong, twice().reasons[0].receiptId], ['review', 1, second.id]);
+  // Marked on both: only the earlier one is evidence, so doing it again is not new learning.
+  const marked = markItems(desk, scope, first, [first.items[0]], 'wrong');
+  assert.deepEqual([twice().wrong, twice().reasons[0].receiptId], [1, first.id]);
+  assert.deepEqual(marked.markedAt, {1: '2026-12-28T04:00:00.000Z'});
+  assert.deepEqual(markItems(desk, scope, marked, [marked.items[0]], 'unmarked').markedAt, {});
 });
 
 test('defaults, errors, isolation, scope and grade-specific retests', () => {
