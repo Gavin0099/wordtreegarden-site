@@ -232,8 +232,10 @@ def scenario(page, base, number, context):
             scope = page.evaluate("import('/lesson-transfer.js').then(m => m.checkedLessonScope()?.value)")
             assert scope and OWNER_B in scope and OWNER_A not in scope, f'Expected B local scope, got {scope!r}'
         else:
+            # The page refuses the other account's words a moment after sign-in is ready. Look at the
+            # words only when it has decided, or a late arrival would go unnoticed.
+            page.wait_for_function("() => sessionStorage.getItem('edu-zh-exam-transfer') === null")
             assert '山' not in page.locator('#words').input_value()
-            assert page.evaluate("sessionStorage.getItem('edu-zh-exam-transfer')") is None
         return
     if number == 9:
         exam(page)
