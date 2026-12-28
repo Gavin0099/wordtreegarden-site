@@ -2,7 +2,7 @@
 <!-- governance-baseline: overridable -->
 <!-- baseline_version: 1.0.0 -->
 
-> **最後更新**: 2026-12-27
+> **最後更新**: 2026-12-28
 > **Owner**: Gavin0099
 > **Freshness**: Sprint (7d)
 
@@ -77,8 +77,9 @@
 
 ### CANDIDATE（尚未合併）
 
-- PR #174（Draft）：五、六年級數學離線候選與教材品質修正，不公開；已併入 `main` `03cf2b7b`，細節以該 PR 為準。
-- PR #177（Draft）：數學批改與再練一次的離線原型，不存檔、不公開；已併入 `main` `03cf2b7b`。
+- EDU-NEXT-24H-R10（分支 `feat/edu-next-r10`）：四年級乘除兩步驟 12 種（N-4-3），一到四年級共 948 種，只剩 S-3-4 沒有紙筆題；拍照辨識的模型檔留在瀏覽器快取，改版後不必重新下載；修正身分測試在忙碌時掉檔。[N-4-3](docs/math-300/N-4-3-SCOPE.md)、[家長五件事比較](docs/growth/2026-12-28-parent-tasks.md)
+- PR #174（Draft）：五、六年級數學離線候選 149 種，不公開；已併入 `main` `7bd7e0d7`，細節以該 PR 為準。
+- PR #177（Draft）：數學批改與再練一次、今日計畫與週報的離線原型，不存檔、不公開；疊在 R10 分支上。
 - `english-vocab-trainer` PR #612：縮成公開封存的故事內容防線（`611600d6`），疊在 PR #610；Xcode 未執行。
 - The Red Hat 繪本共享 PR #96：預覽與可列印的 A4 教材 PDF 已完成；使用權利未確認，不公開。
 - 官網直接發布 PR #61：落後 `main`，需重新固定來源 commit、重建清冊與雜湊並重跑 CI。

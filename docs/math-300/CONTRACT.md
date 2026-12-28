@@ -23,7 +23,7 @@
 | `math-questions-3-number.js` | 三年級數與計算：c-n10000、c-line、c-add4、c-mul1、c-div1、c-div2、c-twostep |
 | `math-questions-3-part.js` | 三年級分數、小數、關係、資料：c-frac、c-fracadd、c-dec、c-inverse、c-rule、c-table |
 | `math-questions-3-measure.js` | 三年級量與圖形：c-mm、c-angle、c-area、c-ml、c-kg、c-circle、c-time |
-| `math-questions-4-number.js` | 四年級數與計算：d-big、d-mul、d-div、d-muldiv、d-mix、d-simple、d-round |
+| `math-questions-4-number.js` | 四年級數與計算：d-big、d-mul、d-div、d-muldiv、d-mix、d-twostep、d-simple、d-round |
 | `math-questions-4-part.js` | 四年級分數、小數、規律、統計：d-frac、d-fracadd、d-eqfrac、d-dec2、d-decmul、d-pattern、d-chart |
 | `math-questions-4-shape.js` | 四年級量與圖形：d-angle、d-tri、d-quad、d-area、d-volume、d-km、d-time |
 | `math-figures-upper.js` | 三、四年級的圖 |
@@ -109,6 +109,7 @@ Response → Answer：
 ### 四年級
 - `d-big`：八位數以內的讀寫、位值、換算、比較、以「萬」為單位的加減。大數用「3 萬 4500」或 `34500`，不加逗號。`d-round`：無條件進入、無條件捨去、四捨五入到指定位數，再估算。
 - `d-mul`：四位數乘以一位數、二到四位數乘以二位數。`d-div`：四位數除以一位數、二到四位數除以二位數，與除的應用。`d-muldiv`：三位數乘以三位數、除以三位數，末位是 0 的乘除。
+- `d-twostep`：剛好兩步，兩步都是乘或除；整除、除數最多兩位。分步列式或併式都給分。
 - `d-mix`：把兩步驟寫成一個算式，括號先算、先乘除後加減、由左往右；最多三個數。`d-simple`：用加減乘除的規律換順序簡化（連加減、連乘除、湊整百整千），不用分配律的名稱。
 - 角度 0 到 360 度，5 或 1 度為單位；旋轉角說明順時針或逆時針。`d-tri`：等腰、正、直角、銳角、鈍角三角形與全等；**不用內角和 180 度**（五年級）。`d-quad`：垂直、平行，正方形、長方形、平行四邊形、菱形、梯形。
 - 分數：同分母的加減與整數倍，可用帶分數與假分數，**不約分**，分母不超過 20。`d-frac` 只做互換、比較、數線；數線的分母是 5 以內或 10（N-4-8）。`d-eqfrac`：等值分數、簡單異分母（一個分母是另一個的倍數）的比較與加減、分母 10 或 100 與小數互換。
