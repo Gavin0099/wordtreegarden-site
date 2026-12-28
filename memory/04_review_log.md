@@ -653,6 +653,39 @@
 - Next action: 等 CI 與 owner 核准合併；真機清單第 24 至 28 項、A4 紙本與真實手寫仍是 WAIT_OWNER
 - PLAN reconciliation: `updated`
 
+<!-- memory_record_projection:review-log:c76d0a38146b913da90d3a71de2a7d303df26883dd11e104b2ca74a8adff6493 -->
+### Canonical memory checkpoint — cli-20261228-102651
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `c76d0a38146b913da90d3a71de2a7d303df26883dd11e104b2ca74a8adff6493`
+- Commit binding: `7bd7e0d7f25397eafebe51bff526f290a580d6df` (bound)
+- Record: PR 184 合併並部署到正式站（family-beta，Run 52205434010），owner 核准
+- Validation boundary: 正式站拍照相關 13 個檔案與建置相同（忽略換行差異）。合成照片：Chrome 與 WebKit 清楚字 78/78、下載失敗可重試、拍照到出卷流程 47 秒與 51 秒（含下載模型）、照片沒有保留也沒有外傳；GA 請求由測試擋下。WebKit 四項檢查通過後，關閉瀏覽器時逾時。主要頁面回應 200
+- Next action: 真機清單第 24 至 28 項、A4 紙本與真實手寫仍是 WAIT_OWNER
+- PLAN reconciliation: `updated`
+
+<!-- memory_record_projection:review-log:0cc085c601ba08830b0efe3e6e61072f13acca9dc427c4533939553a1b390359 -->
+### Canonical memory checkpoint — cli-20261228-133257
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `0cc085c601ba08830b0efe3e6e61072f13acca9dc427c4533939553a1b390359`
+- Commit binding: `a1d35822e35176e85eb506492bbf54a105cc5770` (bound)
+- Record: EDU-NEXT-24H-R10：四年級乘除兩步驟 12 種（N-4-3）；拍照模型依內容留在快取；修正身分測試掉檔（0ecb59b91e70acc6b12c8fbf0aae77fa71523d5a）與快取（9b81b7acf6b366ba0ffa3d8e292a31db100fae57）；家長五情境比較、流量唯讀分析、國語差額驗收。#174 併入 main 並複查單元對照；#177 加四年級、今日計畫與週報
+- Validation boundary: 948 種 379,200 題無不一致；本機 49 項回歸 46 項一次通過，其餘 3 項（flow_fam、lifecycle、math WebKit）單獨重跑通過；拍照測試與數學考卷在 Chrome、WebKit 通過；Codex 兩輪獨立審查，P1 已修。NOT CLAIMED：真機、紙本、老師審閱；WebKit 測試版在同一分頁重複啟動辨識引擎會當機，最小頁面也會，iPhone 是否發生未知
+- Next action: owner 決定是否合併 R10；建議修正『選好課次直接按產生會被擋下』
+- PLAN reconciliation: `updated`
+
+<!-- memory_record_projection:review-log:4877e200099784e1d34b269d9d3f37301addebee083abb3325f7e3c974502e94 -->
+### Canonical memory checkpoint — cli-20261228-140602
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `4877e200099784e1d34b269d9d3f37301addebee083abb3325f7e3c974502e94`
+- Commit binding: `70bbd3a3928f0350389a1c1616517096e351e496` (bound)
+- Record: 國字練習紙：選課程式沒載到時可重新整理，輸入的字保留；測試伺服器重複使用連線
+- Validation boundary: 新測試 Chrome、WebKit 通過，舊版會失敗；相關 21 項回歸通過；Codex 複審無意見。NOT CLAIMED：iPhone 實機
+- Next action: PR 185 合併後開 PR；國語考卷同一問題交給修改 exam.js 的工作階段
+- PLAN reconciliation: `not_applicable`
+
 <!-- memory_record_projection:review-log:fb3151fba2dc73e546bc3ccef8d6a442c0abd699b7654dd3f54cd5768898408e -->
 ### Canonical memory checkpoint — cli-20261227-013531
 

@@ -130,3 +130,12 @@ test('a photo full of texture is given up on quickly', () => {
     assert.deepEqual(findWords(image).words, []);
     assert.ok(performance.now() - started < 3000, `${Math.round(performance.now() - started)} ms`);
 });
+
+test('the kept model files carry the digests the build checks', async () => {
+  const {readFile} = await import('node:fs/promises');
+  const [worker, build] = await Promise.all(['../edu-hub/photo/photoOcrWorker.mjs', '../tools/build_site.py'].map(path => readFile(new URL(path, import.meta.url), 'utf8')));
+  for (const name of ['ppocr-v5-rec-mobile.onnx', 'ort-wasm-simd-threaded.wasm']) {
+    const wanted = new RegExp(`'${name.replaceAll('.', '\\.')}': '([0-9a-f]{64})'`);
+    assert.ok(worker.match(wanted), name); assert.equal(worker.match(wanted)[1], build.match(wanted)?.[1], name);
+  }
+});

@@ -148,6 +148,62 @@
 - fix_commit: 8a553080
 - test_evidence: tests/photo_layout_unit.mjs 12 項、tests/photo_practice_words.py（舊程式會失敗）。NOT CLAIMED：真實手寫與真實紙本照片的正確率
 
+### 忙碌時測試伺服器會拒絕連線，看起來像草稿不見
+
+- status: CANDIDATE / UNREVIEWED
+- root_cause: ThreadingHTTPServer 預設只排 5 個連線。12 個分頁同時開時，Windows 拒絕部分模組檔，頁面沒有啟動，測試以為草稿遺失。不是產品缺陷
+- fix: 身分測試的伺服器把 request_queue_size 設為 128，並直接報出沒送到的檔案；沒有加長等待時間
+- fix_commit: 0ecb59b91e70acc6b12c8fbf0aae77fa71523d5a
+- test_evidence: 同時開 60 頁，佇列 5 時 36 頁缺檔、21 頁沒有草稿，其中檔案齊全卻沒有草稿的是 0 頁；佇列 128 時都是 0。tests/retest_identity_gate_e2e.py 17/17
+
+### 每次部署後，拍照辨識的模型都要重新下載
+
+- status: CANDIDATE / UNREVIEWED
+- root_cause: GitHub Pages 每次部署都換掉檔案的日期與 ETag，瀏覽器快取的 28 MB 模型因此失效；內容其實相同
+- fix: 兩個大檔依 SHA-256 存在 Cache Storage，每次下載都核對內容，存不進去時照常辨識；不存照片
+- fix_commit: 9b81b7acf6b366ba0ffa3d8e292a31db100fae57
+- test_evidence: tests/photo_practice_words.py 的 model_kept，Chrome 與 WebKit 通過。NOT CLAIMED：iPhone 實機
+
+### 選課程式漏載一次，Safari 要重新整理才救得回來
+
+- status: CANDIDATE / UNREVIEWED
+- root_cause: WebKit 和較舊的 Chromium（148）會記住載入失敗的模組，同一頁再 import 不會重新請求；畫面卻寫「可重新選課」。新版 Chrome（158）會重試，但舊訊息沒有清掉
+- fix: 說明和「重新整理頁面」按鈕放在選課區，選課載入後一起消失；已輸入的字保留。國字練習紙已修，國語考卷另行處理
+- fix_commit: 70bbd3a3928f0350389a1c1616517096e351e496
+- test_evidence: tests/worksheet_picker_reload.py，Chrome、WebKit 新版通過、舊版失敗。NOT CLAIMED：iPhone 實機
+
+### 並行測試時檔案隨機缺漏，是連接埠用光
+
+- status: CANDIDATE / UNREVIEWED
+- root_cause: 測試伺服器用 HTTP/1.0，每個檔案開一條新連線。並行時連接埠用光（ERR_ADDRESS_IN_USE、ERR_NO_BUFFER_SPACE），頁面少了程式檔
+- fix: QuietHandler 改用 HTTP/1.1，重複使用連線；沒有加長等待時間
+- fix_commit: 70bbd3a3928f0350389a1c1616517096e351e496
+- test_evidence: tests/r11p_lesson_flow.py 並行，舊伺服器 9 次失敗 4 次且都有缺檔；修正後 8 次全過、沒有缺檔。其他自帶伺服器的測試沒有改
+
+### 選了課次沒按帶入，產生考卷卻說沒有內容
+
+- status: CANDIDATE / UNREVIEWED
+- root_cause: 產生考卷只讀詞語欄，不看選課區已勾選但還沒帶入的課次
+- fix: 產生時先帶入勾選的課次再出卷；詞語欄有家長自己的內容時先問；等待中換孩子、換帳號或改內容就不出卷
+- fix_commit: 630d79b00b50564b04ff1fa7aadd51e5b7e5bf4e
+- test_evidence: tests/exam_apply_selected_lesson.py 在 Chrome、WebKit 390 px 十項通過，舊程式除「沒有選課」外九項失敗。NOT CLAIMED：這是 GA4「產生被擋下」的主因、真機、正式站已更新
+
+### 選課元件載入失敗一次，Safari 與較舊的 Chrome 再按也不會恢復
+
+- status: CANDIDATE / UNREVIEWED
+- root_cause: WebKit 與較舊的 Chromium（CI 用的 148）不會重新請求載入失敗的 module，要重新整理頁面；新版 Chrome 會恢復，但舊訊息留在畫面上
+- fix: 失敗訊息加「重新整理頁面」按鈕，選課元件載入後清掉舊訊息；已輸入的詞語會由草稿還原
+- fix_commit: 630d79b00b50564b04ff1fa7aadd51e5b7e5bf4e
+- test_evidence: tests/exam_apply_selected_lesson.py 第 10 項，lesson-picker.js 與 learningData.js 各一次。NOT CLAIMED：練習紙頁（另一條分支處理）
+
+### 剛開頁就檢查「資料已清掉」會偶發失敗
+
+- status: CANDIDATE / UNREVIEWED
+- root_cause: 頁面要等程式啟動後才取走轉帶資料；輸入欄在那之前本來就是空的，所以等「輸入欄是空的」等於沒有等。線上檢查較慢時，斷言先跑就失敗。不是產品缺陷
+- fix: 先等暫存資料被取走，再確認輸入欄仍是空的
+- fix_commit: 與本條同一個 commit（tests/r11p_lesson_flow.py、tests/r12b_transfer_e2e.py）
+- test_evidence: 延遲載入時，頁面隨後都會清掉資料且沒有帶入內容；修正後課程流程 4 次、轉帶 4 次並行全過
+
 ### 數學答案卷反例可能沒有替換到答案
 
 - status: CANDIDATE / UNREVIEWED

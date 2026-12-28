@@ -35,6 +35,10 @@ export const RULES = [
   ['N-4-8 數線限一位小數、分母不大於 5', t => codesOf(t).includes('N-4-8'), d => {
     const text = `${words(d.figure).join(' ')}\n${asked(d)}\n${working(d)}\n${words(d.items.map(x => x.answer)).join(' ')}`;
     return text.match(/\d\.\d\d/)?.[0] ?? [...text.matchAll(/\[(?:\d+ )?\d+\/(\d+)\]/g)].find(m => Number(m[1]) > 5 && Number(m[1]) !== 10)?.[0]; }],
+  // The clause is × with ÷, or ÷ twice. More steps, a + or − step, or a divisor of three digits belongs elsewhere.
+  ['N-4-3 恰好兩步乘除、除數限兩位', t => codesOf(t).includes('N-4-3'), d => {
+    const text = `${asked(d)}\n${working(d)}`, steps = d.items[0].solution.flatMap(line => [...line.matchAll(/\d+ ([×÷]) \d+ ＝ \d+/g)].map(m => m[1])), left = d.items[0].solution.join('\n').match(/\d+( [×÷] \d+){2,}/g);
+    return text.match(/[＋－]/)?.[0] ?? pairs(text, '÷').find(([, b]) => b > 99)?.join(' ÷ ') ?? (d.items.length !== 1 || left?.some(x => x.match(/[×÷]/g).length > 2) || !(steps.length === 2 && steps.includes('÷') || left) ? `步驟 ${steps.join('')}` : undefined); }],
   ['S-4-6 不出現平移、旋轉、翻轉', t => codesOf(t).includes('S-4-6'), d => `${asked(d)}\n${working(d)}`.match(/平移|旋轉|翻轉/)?.[0]],
 ];
 
@@ -55,10 +59,12 @@ test('every rule stops the question it was written for', () => {
   const bad = [
     ask('下個月的 1 日是星期幾？'), ask('17 × 4 ＝（　　）'), ask('17 × 4 ＝（　　）'), ask('□裡的數字是多少？', ['120 － 61 ＝ 59']), ask('', ['檢查：91 － 64 ＝ 27']),
     ask('6 月 19 日是露營。再過幾天是露營？'), ask('就是這張紙的 [8/3]。'), ask('甲表示多少？', [], {type: 'numberline', ticks: 6, labels: [{at: 0, text: '1600'}]}),
-    ask('在 16 時 53 分開始閱讀，經過 28 分鐘結束。'), ask('甲表示多少？', ['甲是 2.19。']), ask('把紙片平移後，和原來的三角形比。'),
+    ask('在 16 時 53 分開始閱讀，經過 28 分鐘結束。'), ask('甲表示多少？', ['甲是 2.19。']), ask('', ['共有：3 × 4 ＝ 12。', '每人：12 ÷ 2 ＝ 6。', '兩人：6 × 2 ＝ 12。']), ask('把紙片平移後，和原來的三角形比。'),
   ];
   RULES.forEach(([name, , broken], i) => assert.ok(broken(bad[i]), name));
   assert.ok(rule('N-4-8')(ask('', ['甲是 [3 1/7]。'])));
+  for (const lines of [['3 × 4 ＝ 12。', '12 ＋ 5 ＝ 17。'], ['840 ÷ 120 ＝ 7。', '7 × 2 ＝ 14。'], ['3 × 4 ＝ 12。', '12 × 2 ＝ 24。'], ['36 ÷ 4 ＝ 9。']]) assert.ok(rule('N-4-3')(ask('', lines)), lines[0]);
+  assert.equal(rule('N-4-3')(ask('', ['36 ÷ 4 ＝ 9。', '9 ÷ 3 ＝ 3。'])), undefined);
   assert.ok(rule('N-3-17')(ask('從 9 時 40 分開始，經過 2 小時 35 分鐘結束。')));
 });
 
@@ -72,10 +78,16 @@ test('11 to 19 times 2 or 3 reaches only the two publishers that teach it', () =
   }
 });
 
+// Public course plans put it in unit 8 of the first semester, after ÷ by two digits (docs/math-300/N-4-3-SCOPE.md).
+test('two-step × and ÷ sits with the order of operations in all three publishers', () => {
+  const units = MATH_TEXTBOOKS.flatMap(b => b.units.filter(u => u.topics.includes('d-twostep')).map(u => `${b.publisher} ${b.grade} ${u.id}`));
+  assert.deepEqual(units.sort(), ['han-lin 4 1-8', 'kang-xuan 4 1-8', 'nan-yi 4 1-8']);
+});
+
 test('a code is claimed only by questions that use it', () => {
   const withCode = code => MATH_TEMPLATES.filter(t => codesOf(t).includes(code));
   for (const t of withCode('N-3-8')) assert.match(asked(drawsOf(t)[0]), /大約|估/, t.id);
   for (const t of withCode('N-4-8')) assert.equal(drawsOf(t)[0].figure?.type, 'numberline', t.id);
-  // S-3-4 allows no paper test. N-4-3 needs word problems with × and ÷, or two ÷; there are none yet.
-  for (const code of ['S-3-4', 'N-4-3']) { assert.deepEqual(withCode(code).map(t => t.id), []); assert.equal(MATH_CURRICULUM.find(c => c.code === code).status, 'catalogued'); }
+  // S-3-4 allows no paper test.
+  assert.deepEqual(withCode('S-3-4').map(t => t.id), []); assert.equal(MATH_CURRICULUM.find(c => c.code === 'S-3-4').status, 'catalogued');
 });
