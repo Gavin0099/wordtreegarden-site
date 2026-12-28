@@ -164,6 +164,22 @@
 - fix_commit: 9b81b7acf6b366ba0ffa3d8e292a31db100fae57
 - test_evidence: tests/photo_practice_words.py 的 model_kept，Chrome 與 WebKit 通過。NOT CLAIMED：iPhone 實機
 
+### 選課程式漏載一次，Safari 要重新整理才救得回來
+
+- status: CANDIDATE / UNREVIEWED
+- root_cause: WebKit 和較舊的 Chromium（148）會記住載入失敗的模組，同一頁再 import 不會重新請求；畫面卻寫「可重新選課」。新版 Chrome（158）會重試，但舊訊息沒有清掉
+- fix: 說明和「重新整理頁面」按鈕放在選課區，選課載入後一起消失；已輸入的字保留。國字練習紙已修，國語考卷另行處理
+- fix_commit: 70bbd3a3928f0350389a1c1616517096e351e496
+- test_evidence: tests/worksheet_picker_reload.py，Chrome、WebKit 新版通過、舊版失敗。NOT CLAIMED：iPhone 實機
+
+### 並行測試時檔案隨機缺漏，是連接埠用光
+
+- status: CANDIDATE / UNREVIEWED
+- root_cause: 測試伺服器用 HTTP/1.0，每個檔案開一條新連線。並行時連接埠用光（ERR_ADDRESS_IN_USE、ERR_NO_BUFFER_SPACE），頁面少了程式檔
+- fix: QuietHandler 改用 HTTP/1.1，重複使用連線；沒有加長等待時間
+- fix_commit: 70bbd3a3928f0350389a1c1616517096e351e496
+- test_evidence: tests/r11p_lesson_flow.py 並行，舊伺服器 9 次失敗 4 次且都有缺檔；修正後 8 次全過、沒有缺檔。其他自帶伺服器的測試沒有改
+
 ### 選了課次沒按帶入，產生考卷卻說沒有內容
 
 - status: CANDIDATE / UNREVIEWED
