@@ -653,6 +653,17 @@
 - Next action: 等 CI 與 owner 核准合併；真機清單第 24 至 28 項、A4 紙本與真實手寫仍是 WAIT_OWNER
 - PLAN reconciliation: `updated`
 
+<!-- memory_record_projection:review-log:c76d0a38146b913da90d3a71de2a7d303df26883dd11e104b2ca74a8adff6493 -->
+### Canonical memory checkpoint — cli-20261228-102651
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `c76d0a38146b913da90d3a71de2a7d303df26883dd11e104b2ca74a8adff6493`
+- Commit binding: `7bd7e0d7f25397eafebe51bff526f290a580d6df` (bound)
+- Record: PR 184 合併並部署到正式站（family-beta，Run 52205434010），owner 核准
+- Validation boundary: 正式站拍照相關 13 個檔案與建置相同（忽略換行差異）。合成照片：Chrome 與 WebKit 清楚字 78/78、下載失敗可重試、拍照到出卷流程 47 秒與 51 秒（含下載模型）、照片沒有保留也沒有外傳；GA 請求由測試擋下。WebKit 四項檢查通過後，關閉瀏覽器時逾時。主要頁面回應 200
+- Next action: 真機清單第 24 至 28 項、A4 紙本與真實手寫仍是 WAIT_OWNER
+- PLAN reconciliation: `updated`
+
 <!-- memory_record_projection:review-log:fb55d3e29eb6378dbe6000eb6b20750996e78384ac343e8aabe1899409317f9f -->
 ### Canonical memory checkpoint — cli-20261227-140525
 

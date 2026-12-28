@@ -54,8 +54,8 @@ function allKeys(value) {
 }
 
 test('mapping covers the pilot', () => {
-  assert.deepEqual(SKILLS.map(item => item.id), ids);
-  assert.deepEqual(Object.keys(TEMPLATE_SKILLS).sort(), Object.keys(mapping).sort());
+  assert.deepEqual(SKILLS.filter(item => item.grade === 3).map(item => item.id), ids);
+  assert.deepEqual(Object.keys(TEMPLATE_SKILLS).filter(id => id.startsWith('c-twostep-')).sort(), Object.keys(mapping).sort());
   assert.deepEqual(checkSkills(SKILLS, TEMPLATE_SKILLS), []);
   assert.deepEqual(SKILLS.find(item => item.id === 'table').needs, ['share']);
   assert.deepEqual(SKILLS.find(item => item.id === 'back').needs, ['share']);

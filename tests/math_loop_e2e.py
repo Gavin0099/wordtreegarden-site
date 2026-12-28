@@ -20,7 +20,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *_): pass
 
 
-server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Handler, directory=str(ROOT)))
+class Server(http.server.ThreadingHTTPServer): request_queue_size = 128
+
+
+server = Server(('127.0.0.1', 0), functools.partial(Handler, directory=str(ROOT)))
 threading.Thread(target=server.serve_forever, daemon=True).start()
 URL = f'http://127.0.0.1:{server.server_port}/prototypes/math-loop/index.html'
 ANSWERS = ['答案：', '給分', '想法：', '也算對', '常見錯誤', '考卷種子']
@@ -113,6 +116,44 @@ def isolation(page):
     page.wait_for_timeout(400); expect(page.locator('#preview')).to_be_empty(); expect(page.locator('#papers')).to_be_empty()
 
 
+def grade4(page):
+    """Grade 4 has its own abilities; two wrong ones point at an earlier ability that has no record yet."""
+    login(page, 'b', 'qing'); page.locator('#grade').select_option('4')
+    assert page.locator('#publisher option').count() == 3 and page.locator('#status article').count() == 6
+    page.locator('#publisher').select_option('kang-xuan')
+    for _ in range(12):
+        page.locator('#start').click(); message(page, '學生卷')
+        if page.locator('#marks').inner_text().count('這題看的能力：連除') > 1: break
+        login(page, 'b', 'qing')
+    else: raise AssertionError('no paper with two questions of the ability')
+    pages_ok(page); mark(page, '錯', '這題看的能力：連除'); page.locator('#save').click(); message(page, '已儲存')
+    assert state(page, 'twice') == 'review'
+    lines = page.locator('#suggest li'); expect(lines).to_have_count(2)
+    assert lines.nth(1).get_attribute('data-action') == 'check' and '先加減再平分' in lines.nth(1).inner_text() and '題' in lines.nth(1).inner_text()
+    page.screenshot(path=OUT / f'grade4-{args.channel}.png', full_page=True)
+    count = papers(page).count(); page.locator('#retest').click(); expect(papers(page)).to_have_count(count + 1); message(page, '學生卷'); assert '連除' in page.locator('#marks').inner_text()
+    page.locator('#grade').select_option('3'); expect(page.locator('#suggest li')).to_have_count(0); assert page.locator('#publisher option').count() == 2
+
+
+def desk(page):
+    page.goto(URL.replace('math-loop', 'practice-desk'))
+    tasks = page.locator('[data-task]'); expect(tasks).to_have_count(3)
+    zh = page.locator('[data-task=zh]'); assert '5 題' in zh.inner_text()
+    page.locator('#size').select_option('small'); assert '4 題' in zh.inner_text()
+    page.locator('[data-skip=math]').check(); expect(page.locator('#notes')).to_contain_text('先不做'); expect(page.locator('[data-skip=math]')).to_be_checked()
+    assert '答對率：不計算' in page.locator('#week').inner_text() and '未批改：1' in page.locator('#week').inner_text()
+    page.screenshot(path=OUT / f'desk-{args.channel}.png', full_page=True)
+    page.locator('#child').select_option('he'); expect(tasks).to_have_count(0); expect(page.locator('#week')).to_contain_text('尚未評估'); assert '彩虹' not in page.content()
+    page.locator('#child').select_option('yu'); expect(page.locator('#week')).to_contain_text('讀不到')
+    page.locator('#child').select_option('an'); expect(tasks).to_have_count(3); expect(page.locator('[data-skip=math]')).not_to_be_checked()
+
+
+def fits(page, width):
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), f'{width}: sideways scroll'
+    small = page.evaluate("[...document.querySelectorAll('button, label:has(input), select, summary')].filter(e => e.offsetHeight && e.offsetHeight < 44).map(e => e.id || e.textContent)")
+    assert not small, small
+
+
 with sync_playwright() as p:
     browser = p.webkit.launch() if WEBKIT else p.chromium.launch(**({} if args.channel == 'chromium' else {'channel': args.channel}))
     for width in (1280, 390, 360):
@@ -120,12 +161,10 @@ with sync_playwright() as p:
         errors, outside = [], []
         page.on('pageerror', lambda e: errors.append(str(e))); page.on('request', lambda r: outside.append(r.url) if not r.url.startswith((URL.split('/prototypes')[0], 'data:', 'blob:')) else None)
         page.goto(URL); loop(page)
-        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), f'{width}: sideways scroll'
-        small = page.evaluate("[...document.querySelectorAll('button, .choices label, select')].filter(e => e.offsetHeight && e.offsetHeight < 44).map(e => e.id || e.textContent)")
-        assert not small, small
-        isolation(page)
+        fits(page, width)
+        isolation(page); grade4(page); fits(page, width); desk(page); fits(page, width)
         kept = page.evaluate('[localStorage.length, sessionStorage.length, document.cookie]')
         assert kept == [0, 0, ''] and not errors and not outside, (kept, errors, outside)
         context.close()
     browser.close()
-print(f'{args.channel}: paper, marks, retest, isolation at 1280, 390 and 360: PASS ({OUT})')
+print(f'{args.channel}: paper, marks, retest, isolation, grade 4, plan and week at 1280, 390 and 360: PASS ({OUT})')

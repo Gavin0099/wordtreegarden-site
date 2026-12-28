@@ -1,5 +1,5 @@
 import { createDesk } from './loop.mjs';
-import { SKILLS } from './skills.mjs';
+import { SKILLS, PILOTS } from './skills.mjs';
 import { renderMathPaper, answerText } from '../../edu-hub/site/math-layout.js';
 import { newMathSeed, studentView } from '../../edu-hub/site/math-engine.js';
 import { mathUnits } from '../../edu-hub/site/math-textbooks.js';
@@ -13,7 +13,7 @@ const errors = {
   NO_SCOPE: '尚未登入或登入已過期，請重新登入並選擇孩子。',
   STALE_SCOPE: '目前的孩子資料已失效，請重新選擇孩子。',
   NO_CHILD: '這個孩子不屬於目前的家庭，請重新選擇。',
-  UNSUPPORTED: '這個版本尚未開放，請選擇南一或翰林。',
+  UNSUPPORTED: '這個版本尚未開放，請換一個版本。',
   UNMAPPED: '題型或能力尚未對應，請換一份考卷或重新選擇。',
   STALE_VERSION: '考卷內容與原紀錄不同，請重新出卷。',
   BAD_MARK: '批改內容不正確，請重新選擇後儲存。',
@@ -29,6 +29,7 @@ const markNames = {
   right: '對', wrong: '錯', partial: '部分對', unmarked: '未批改'
 };
 const skills = new Map(SKILLS.map(skill => [skill.id, skill.name]));
+const publishers = { 'kang-xuan': '康軒', 'nan-yi': '南一', 'han-lin': '翰林' };
 const pageWidth = 210 * 96 / 25.4;
 let clockOffset = 0;
 const desk = createDesk({ now: () => Date.now() + clockOffset });
@@ -61,6 +62,8 @@ function clearScope() {
   clearPaper();
   $('papers').replaceChildren();
   $('status').replaceChildren();
+  $('suggest').replaceChildren();
+  $('grade').disabled = true;
   $('publisher').disabled = true;
   $('start').disabled = true;
   $('retest').disabled = true;
@@ -79,6 +82,12 @@ function report(error) {
 
 function canLeave() {
   return !dirty || confirm('批改尚未儲存，確定要離開嗎？');
+}
+
+const grade = () => Number($('grade').value);
+
+function showPublishers() {
+  $('publisher').replaceChildren(...Object.keys(PILOTS[grade()].units).map(id => new Option(publishers[id], id)));
 }
 
 function signIn(key) {
@@ -216,7 +225,7 @@ function renderPapers() {
 }
 
 function renderStatus(list) {
-  const statuses = desk.status(scope);
+  const statuses = desk.status(scope, grade());
   const positions = new Map(list.map((paper, index) => [paper.id, index + 1]));
   const fragment = document.createDocumentFragment();
   for (const item of statuses) {
@@ -241,6 +250,12 @@ function renderStatus(list) {
     fragment.append(card);
   }
   $('status').replaceChildren(fragment);
+  $('suggest').replaceChildren(...(desk.suggest(scope, grade()).map(item => {
+    const line = document.createElement('li');
+    line.dataset.action = item.action;
+    line.textContent = `${item.why}依據：${item.evidence.map(from => `第 ${positions.get(from.receiptId)} 份第 ${from.number} 題`).join('、')}。`;
+    return line;
+  })));
   $('retest').disabled = !statuses.some(item => item.state === 'review');
 }
 
@@ -277,8 +292,8 @@ async function createPaper(kind) {
   $('retest').disabled = true;
   try {
     const paper = kind === 'start'
-      ? desk.start(scope, { publisher: $('publisher').value, seed: newMathSeed() })
-      : desk.retest(scope, { seed: newMathSeed() });
+      ? desk.start(scope, { publisher: $('publisher').value, grade: grade(), seed: newMathSeed() })
+      : desk.retest(scope, { grade: grade(), seed: newMathSeed() });
     await openPaper(paper.id, true);
   } catch (error) {
     report(error);
@@ -329,6 +344,7 @@ $('child').addEventListener('change', event => {
   try {
     scope = desk.selectChild(selected);
     event.target.dataset.previous = selected;
+    $('grade').disabled = false;
     $('publisher').disabled = false;
     $('start').disabled = false;
     refresh();
@@ -337,6 +353,10 @@ $('child').addEventListener('change', event => {
     event.target.value = '';
     report(error);
   }
+});
+$('grade').addEventListener('change', () => {
+  showPublishers();
+  if (scope) try { refresh(); } catch (error) { report(error); }
 });
 $('start').addEventListener('click', () => createPaper('start'));
 $('retest').addEventListener('click', () => createPaper('retest'));
@@ -372,6 +392,7 @@ $('reload').addEventListener('click', () => {
   if (receipt && canLeave()) openPaper(receipt.id, true);
 });
 window.addEventListener('resize', fit);
+showPublishers();
 // An expired login must clear the screen even when nobody touches it.
 setInterval(() => {
   if (!scope) return;

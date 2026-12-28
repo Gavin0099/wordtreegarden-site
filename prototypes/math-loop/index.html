@@ -31,11 +31,13 @@
 
     <section>
       <h2>出第一份考卷</h2>
-      <label for="publisher">版本</label>
-      <select id="publisher" disabled>
-        <option value="nan-yi">南一</option>
-        <option value="han-lin">翰林</option>
+      <label for="grade">年級與單元</label>
+      <select id="grade" disabled>
+        <option value="3">三年級下學期：兩步驟應用</option>
+        <option value="4">四年級上學期：整數四則與乘除兩步驟</option>
       </select>
+      <label for="publisher">版本</label>
+      <select id="publisher" disabled></select>
       <button id="start" type="button" disabled>出一份考卷</button>
     </section>
 
@@ -68,6 +70,8 @@
       <h2>能力狀態</h2>
       <p>這只說明哪一種題要再練，不是診斷，也不代表已經精熟。</p>
       <div id="status"></div>
+      <h3>下一步可以做什麼</h3>
+      <ul id="suggest"></ul>
       <button id="retest" type="button" disabled>用新題再測</button>
     </section>
 

@@ -1,9 +1,8 @@
 import {generateMathExam, studentView} from '../../edu-hub/site/math-engine.js';
-import {PILOT, SKILLS, LoopError, skillOf} from './skills.mjs';
+import {PILOTS, SKILLS, LoopError, skillOf} from './skills.mjs';
 
 const MARKS = new Set(['right', 'wrong', 'partial', 'unmarked']);
-const LEVELS = ['easy', 'mixed', 'medium', 'hard'];
-const SKILL_IDS = new Set(SKILLS.map(skill => skill.id));
+const SKILL_BY_ID = new Map(SKILLS.map(skill => [skill.id, skill]));
 
 function freeze(value) {
   if (value && typeof value === 'object' && !Object.isFrozen(value)) {
@@ -14,6 +13,11 @@ function freeze(value) {
 }
 
 const copy = value => freeze(structuredClone(value));
+
+function pilotFor(grade) {
+  if (!Object.hasOwn(PILOTS, grade)) throw new LoopError('UNSUPPORTED');
+  return PILOTS[grade];
+}
 
 function itemData(exam) {
   return exam.blocks.flatMap(block => block.items.map(item => ({
@@ -82,6 +86,7 @@ export function createDesk({now = () => Date.now(), generate = generateMathExam}
     const items = itemData(exam);
     const paper = {
       id: `p${nextId++}`,
+      createdAt: new Date(now()).toISOString(),
       examId: exam.examId,
       config: structuredClone(exam.config),
       seed: exam.seed,
@@ -137,6 +142,10 @@ export function createDesk({now = () => Date.now(), generate = generateMathExam}
     });
   }
 
+  function statesFor(child, grade) {
+    return states(child).filter(state => SKILL_BY_ID.get(state.id).grade === grade);
+  }
+
   return {
     signIn({account, children, expiresAt}) {
       if (typeof account !== 'string' || !account ||
@@ -170,13 +179,14 @@ export function createDesk({now = () => Date.now(), generate = generateMathExam}
       return currentScope;
     },
 
-    start(scope, {publisher, level = 'mixed', seed}) {
+    start(scope, {publisher, grade = 3, level = 'mixed', seed}) {
       const child = scoped(scope);
-      if (!Object.hasOwn(PILOT.units, publisher)) throw new LoopError('UNSUPPORTED');
+      const pilot = pilotFor(grade);
+      if (!Object.hasOwn(pilot.units, publisher)) throw new LoopError('UNSUPPORTED');
       checkSeed(seed);
       const config = {
-        publisher, grade: PILOT.grade, level, count: 10,
-        units: [PILOT.units[publisher]]
+        publisher, grade: pilot.grade, level, count: 10,
+        units: [pilot.units[publisher]]
       };
       const existing = child.papers.find(paper =>
         paper.seed === seed && JSON.stringify(paper.config) === JSON.stringify(config)
@@ -217,23 +227,32 @@ export function createDesk({now = () => Date.now(), generate = generateMathExam}
       return snapshot(paper);
     },
 
-    status(scope) {
-      return copy(states(scoped(scope)));
+    status(scope, grade = 3) {
+      const child = scoped(scope);
+      pilotFor(grade);
+      return copy(statesFor(child, grade));
     },
 
-    retest(scope, {skills, seed}) {
+    retest(scope, {skills, seed, grade}) {
       const child = scoped(scope);
       checkSeed(seed);
+      const selectedGrade = grade === undefined
+        ? (child.papers.at(-1)?.config.grade ?? 3)
+        : grade;
+      pilotFor(selectedGrade);
       if (skills !== undefined &&
-          (!Array.isArray(skills) || skills.some(id => !SKILL_IDS.has(id)))) {
+          (!Array.isArray(skills) || skills.some(id =>
+            !SKILL_BY_ID.has(id) || SKILL_BY_ID.get(id).grade !== selectedGrade
+          ))) {
         throw new LoopError('UNMAPPED');
       }
       const targets = skills === undefined
-        ? states(child).filter(skill => skill.state === 'review').map(skill => skill.id)
+        ? statesFor(child, selectedGrade)
+          .filter(skill => skill.state === 'review').map(skill => skill.id)
         : [...new Set(skills)];
       if (!targets.length) throw new LoopError('NOTHING_TO_REVIEW');
 
-      const latest = child.papers.at(-1);
+      const latest = child.papers.findLast(paper => paper.config.grade === selectedGrade);
       if (!latest) throw new LoopError('NOT_ENOUGH');
       const levels = [...new Set([latest.config.level, 'mixed', 'medium', 'hard'])];
       const previous = new Set(child.papers.flatMap(paper => paper.keys));
@@ -259,6 +278,53 @@ export function createDesk({now = () => Date.now(), generate = generateMathExam}
         }
       }
       throw new LoopError('NOT_ENOUGH');
+    },
+
+    suggest(scope, grade = 3) {
+      const child = scoped(scope);
+      pilotFor(grade);
+      const allStates = new Map(states(child).map(state => [state.id, state]));
+      const reviews = SKILLS.filter(skill =>
+        skill.grade === grade && allStates.get(skill.id).state === 'review'
+      );
+      const alreadyListed = new Set(reviews.map(skill => skill.id));
+      const suggestions = [];
+
+      for (const skill of reviews) {
+        const state = allStates.get(skill.id);
+        const evidence = state.reasons
+          .filter(reason => reason.mark === 'wrong')
+          .map(({receiptId, number}) => ({receiptId, number}));
+        suggestions.push({
+          skill: skill.id,
+          name: skill.name,
+          action: 'retest',
+          because: null,
+          why: `「${skill.name}」有 ${evidence.length} 題答錯，可以再練習。`,
+          evidence
+        });
+
+        if (evidence.length < 2) continue;
+        for (const needId of skill.needs) {
+          if (alreadyListed.has(needId)) continue;
+          const need = SKILL_BY_ID.get(needId);
+          const needState = allStates.get(needId).state;
+          if (needState !== 'unassessed' && needState !== 'review') continue;
+          alreadyListed.add(needId);
+          const ending = needState === 'unassessed'
+            ? '還沒有紀錄，可以先確認。'
+            : '也在待複習，可以先練這個。';
+          suggestions.push({
+            skill: need.id,
+            name: need.name,
+            action: needState === 'unassessed' ? 'check' : 'first',
+            because: skill.id,
+            why: `「${skill.name}」錯了 ${evidence.length} 題，而「${need.name}」${ending}`,
+            evidence
+          });
+        }
+      }
+      return copy(suggestions);
     }
   };
 }
