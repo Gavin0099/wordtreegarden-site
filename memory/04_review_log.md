@@ -675,6 +675,17 @@
 - Next action: owner 決定是否合併 R10；建議修正『選好課次直接按產生會被擋下』
 - PLAN reconciliation: `updated`
 
+<!-- memory_record_projection:review-log:4877e200099784e1d34b269d9d3f37301addebee083abb3325f7e3c974502e94 -->
+### Canonical memory checkpoint — cli-20261228-140602
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `4877e200099784e1d34b269d9d3f37301addebee083abb3325f7e3c974502e94`
+- Commit binding: `70bbd3a3928f0350389a1c1616517096e351e496` (bound)
+- Record: 國字練習紙：選課程式沒載到時可重新整理，輸入的字保留；測試伺服器重複使用連線
+- Validation boundary: 新測試 Chrome、WebKit 通過，舊版會失敗；相關 21 項回歸通過；Codex 複審無意見。NOT CLAIMED：iPhone 實機
+- Next action: PR 185 合併後開 PR；國語考卷同一問題交給修改 exam.js 的工作階段
+- PLAN reconciliation: `not_applicable`
+
 <!-- memory_record_projection:review-log:fb55d3e29eb6378dbe6000eb6b20750996e78384ac343e8aabe1899409317f9f -->
 ### Canonical memory checkpoint — cli-20261227-140525
 

@@ -144,6 +144,10 @@ def check(browser, base, screenshot):
 
 
 class QuietHandler(SimpleHTTPRequestHandler):
+    # Reuse connections: a new one for every file runs a busy machine out of ports, and
+    # scripts then go missing at random (ERR_ADDRESS_IN_USE, ERR_NO_BUFFER_SPACE).
+    protocol_version = 'HTTP/1.1'
+
     def log_message(self, *args):
         pass
 
