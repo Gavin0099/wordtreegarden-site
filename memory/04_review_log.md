@@ -685,3 +685,14 @@
 - Validation boundary: 新測試 Chrome、WebKit 通過，舊版會失敗；相關 21 項回歸通過；Codex 複審無意見。NOT CLAIMED：iPhone 實機
 - Next action: PR 185 合併後開 PR；國語考卷同一問題交給修改 exam.js 的工作階段
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:c64fcee4a5e87ee230c8866ed306acffe69f619ae57377780e8432cb7780315a -->
+### Canonical memory checkpoint — cli-20261228-185811
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `c64fcee4a5e87ee230c8866ed306acffe69f619ae57377780e8432cb7780315a`
+- Commit binding: `8deae604df5a7ca3e23887d3e98cc354b291add8` (bound)
+- Record: 國語詞語考卷：可隨機抽 10～50 題（還沒考過的先出）、一頁 20 個詞（單字題 35）、長詞那排才加高；手動輸入或課次帶入的詞語可存成自訂詞單，沿用原有詞庫，不新增儲存鍵
+- Validation boundary: 單元測試 exam_paper 6、lesson_words 16 全過；瀏覽器測試 24 項通過（Chromium、Chrome、WebKit、家庭站）；photo_practice_words 需要拍照元件，本機未跑，由 CI 驗證；Codex 獨立審查找到 1 項同音詞提早重複，已修並補測試
+- Next action: PR 檢查通過後由擁有者決定是否合併；部署與其他更新一起，不另外部署
+- PLAN reconciliation: `not_applicable`
