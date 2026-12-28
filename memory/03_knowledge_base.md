@@ -195,3 +195,11 @@
 - fix: 失敗訊息加「重新整理頁面」按鈕，選課元件載入後清掉舊訊息；已輸入的詞語會由草稿還原
 - fix_commit: 630d79b00b50564b04ff1fa7aadd51e5b7e5bf4e
 - test_evidence: tests/exam_apply_selected_lesson.py 第 10 項，lesson-picker.js 與 learningData.js 各一次。NOT CLAIMED：練習紙頁（另一條分支處理）
+
+### 剛開頁就檢查「資料已清掉」會偶發失敗
+
+- status: CANDIDATE / UNREVIEWED
+- root_cause: 頁面要等程式啟動後才取走轉帶資料；輸入欄在那之前本來就是空的，所以等「輸入欄是空的」等於沒有等。線上檢查較慢時，斷言先跑就失敗。不是產品缺陷
+- fix: 先等暫存資料被取走，再確認輸入欄仍是空的
+- fix_commit: 與本條同一個 commit（tests/r11p_lesson_flow.py、tests/r12b_transfer_e2e.py）
+- test_evidence: 延遲載入時，頁面隨後都會清掉資料且沒有帶入內容；修正後課程流程 4 次、轉帶 4 次並行全過

@@ -41,8 +41,10 @@ def t3_lesson_transfer_identity_key_mismatch_refused(page):
         selection:{publisher:'test', academicYear:115, grade:1, semester:1, catalogId:'test', editionId:'test',
           sourceType:'textbook', contentKind:'writing', lessons:[{number:1,title:'test'}], extensions:[], text:'山'}})); }""")
     page.reload()
+    # Empty before the page decides as well: look at the words only once it has taken the transfer.
+    page.wait_for_function("() => sessionStorage.getItem('edu-lesson-tool-transfer-v1') === null")
+    page.wait_for_timeout(300)
     expect(page.locator('#words')).to_have_value('')
-    assert page.evaluate("sessionStorage.getItem('edu-lesson-tool-transfer-v1')") is None
 
 
 def t4_photo_result_does_not_overwrite_edit(page):
