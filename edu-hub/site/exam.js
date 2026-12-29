@@ -705,6 +705,14 @@ async function selectSource(button) {
     }
     if (pickerApi) return pickerApi;
     pickerApi = mountLessonPicker(picker, {
+      showRanges: true,
+      onRange() {
+        if (context.active()) return;
+        for (const [id, value] of [['type', 'mixed'], ['limit', '30']]) {
+          $(id).value = value;
+          $(id).dispatchEvent(new Event('input', {bubbles:true}));
+        }
+      },
       applyPendingMessage: '正在準備教材與注音，請稍候。',
       async onApply(text, meta) {
         if (context.active()) {
