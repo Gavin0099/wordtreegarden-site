@@ -87,6 +87,22 @@ with sync_playwright() as p:
     expect(stale.locator('#pages .question')).to_have_count(0)
     stale.locator('#generate').click()
     expect(stale.locator('#pages .question')).to_have_count(1)
+    # The words are still on their way when the parent edits and presses again.
+    slow = browser.new_context(service_workers='block').new_page()
+    held = []
+    slow.route('**/homophone-phrases.js*', lambda route: held.append(route))
+    slow.goto(f'http://127.0.0.1:{server.server_port}/tools/chinese-exam/?source=custom')
+    slow.locator('#words').fill(text)
+    slow.locator('#type').select_option('character')
+    slow.locator('#generate').click()
+    expect(slow.locator('#status')).to_contain_text('正在把同音的字')
+    slow.locator('#words').fill('山 ㄕㄢ')
+    slow.locator('#generate').click()
+    expect(slow.locator('#pages .question')).to_have_count(1)
+    assert len(held) == 1
+    held[0].continue_()
+    slow.wait_for_timeout(500)
+    expect(slow.locator('#pages .question')).to_have_count(1)
     browser.close()
 server.shutdown()
 print('PASS homophone phrases', CHANNEL)

@@ -984,7 +984,7 @@ function generatePaper(resume = null) {
       const candidates = unique.filter((a, i) => Array.from(a.word).length === 1 && unique.some((b, j) => i !== j && a.word !== b.word && a.pronunciation.join(' ') === b.pronunciation.join(' ')));
       if (!candidates.length || pendingRetestFlag || type === 'zhuyin') throw error;
       if (!resume) {
-        const request = paperRequest = {}, revision = editRevision, sourceVersion = sourceRevision, scope = getScope(), token = captureToolScope(), mode = context.modeRevision();
+        const revision = editRevision, request = paperRequest = {revision}, sourceVersion = sourceRevision, scope = getScope(), token = captureToolScope(), mode = context.modeRevision();
         const waiting = '正在把同音的字改成詞語…';
         $('status').textContent = waiting;
         void (async () => {
@@ -996,7 +996,7 @@ function generatePaper(resume = null) {
               new Promise(resolve => setTimeout(() => resolve(null), 15000)),
             ]);
           } catch (_) { /* Show the original conflict. */ }
-          homophoneModule = module;
+          homophoneModule = module ?? homophoneModule;
           if (paperRequest !== request) return;
           paperRequest = null;
           if (revision !== editRevision || sourceVersion !== sourceRevision || source !== $('words').value || type !== $('type').value || limit !== Number($('limit').value) || mode !== context.modeRevision() || !unchangedScope(scope, getScope()) || checkToolScope(token).status !== 'valid' || !editorScopeValid()) {
@@ -1081,6 +1081,8 @@ async function generateFromLesson() {
 }
 $('generate').addEventListener('click', () => {
   if (!editorScopeValid()) { blocked('other'); return; }
+  // An edit made while the homophone words load outdates that paper, so this click starts a new one.
+  if (paperRequest?.revision !== undefined && paperRequest.revision !== editRevision) paperRequest = null;
   // A retest paper replaces whatever is loading, and its caller reads `exam` right after the click.
   if (pendingRetestFlag) paperRequest = null;
   else if (paperRequest) return;
