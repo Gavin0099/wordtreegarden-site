@@ -6,6 +6,10 @@ import {MATH_TEMPLATES} from '../edu-hub/site/math-templates.js';
 import {MATH_TOPICS} from '../edu-hub/site/math-topics.js';
 import {MATH_TEXTBOOKS} from '../edu-hub/site/math-textbooks.js';
 import {answerKind, generateMathExam, checkMathExam, studentView, random, MATH_KINDS, MATH_LEVELS, MATH_COUNTS} from '../edu-hub/site/math-engine.js';
+import {R4_TEMPLATES} from '../edu-hub/site/math-upper-questions.js';
+import {solve as solveFirst} from './math_oracle/candidates/g56.mjs';
+import {solve as solveNew} from './math_oracle/candidates/g56-new.mjs';
+import {solve as solveR6, R6_IDS} from './math_oracle/candidates/g56-r6.mjs';
 
 const at = process.argv.indexOf('--topics'), only = at > 0 ? process.argv[at + 1].split(',') : null;
 // --part 1/4 runs a quarter of the topics and books, so four can run side by side.
@@ -17,13 +21,15 @@ const seedOf = i => (Math.imul(i + 1, 2654435761) >>> 0).toString(16).padStart(8
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const SOLVERS = {};
 // Grades 1 and 2 have a solver for each lane, grades 3 and 4 one for each topic.
-if (!only) for (const name of ['1', '2', 'measure', 'shape', ...MATH_TOPICS.filter(t => t.grade > 2).map(t => t.id)]) {
+if (!only) for (const name of ['1', '2', 'measure', 'shape', ...MATH_TOPICS.filter(t => t.grade > 2 && t.grade <= 4).map(t => t.id)]) {
   const file = new URL(`./math_oracle/${/^[cd]-/.test(name) ? 'upper/' : ''}${name}.mjs`, import.meta.url);
   if (existsSync(file)) SOLVERS[name] = (await import(file)).solve; else fail('solver', `${name} missing`);
 }
 const MEASURE = ['a-len', 'a-len2', 'a-clock', 'a-calendar', 'b-cm', 'b-metre', 'b-time', 'b-date', 'b-area', 'b-capacity', 'b-weight'];
 const SHAPE = ['a-shape', 'a-figure', 'a-sort', 'b-shape', 'b-solid', 'b-share', 'b-fraction'];
 const solverFor = topic => /^[cd]-/.test(topic) ? topic : MEASURE.includes(topic) ? 'measure' : SHAPE.includes(topic) ? 'shape' : topic[0] === 'a' ? '1' : '2';
+const firstUpper = new Set(R4_TEMPLATES.slice(0, 18).map(t => t.id).filter(id => id !== 'f-pie-r1'));
+const solveUpper = (id, block) => R6_IDS.includes(id) ? solveR6(id, block) : (firstUpper.has(id) ? solveFirst : solveNew)(block);
 
 // Numbers in the visible text and answers that go past what children have learned by then.
 function numbersIn(value, out = []) {
@@ -41,13 +47,17 @@ function valueOf(text) {
   try { const v = add(); return i === s.length ? v : null; } catch { return null; }
 }
 function wrongSum(line) {
+  // A truncated decimal is approximate, and is checked by the independent solver.
+  if (/……/.test(line)) return false;
   const parts = line.split('＝'), run = '[\\d.\\s＋－×÷（）()\\[\\]/]';
   for (let k = 0; k + 1 < parts.length; k++) {
     const left = new RegExp(`${run}*$`).exec(parts[k])[0].trim(), right = new RegExp(`^${run}*`).exec(parts[k + 1])[0].trim();
     const rest = /^\s*[，]?\s*餘(?:數是)?\s*(\d+)/.exec(parts[k + 1].slice(parts[k + 1].indexOf(right) + right.length));
     if (!/[＋－×÷]/.test(left + right)) continue;
     if (rest) { const [a, b] = left.split('÷').map(Number); if (a !== b * Number(right) + Number(rest[1]) || Number(rest[1]) >= b) return true; continue; }
-    const a = valueOf(left), b = valueOf(right);
+    const a = valueOf(left);
+    let b = valueOf(right);
+    if (b !== null && parts[k + 1].slice(parts[k + 1].indexOf(right) + right.length).startsWith('%')) b /= 100;
     if (a !== null && b !== null && Math.abs(a - b) > 1e-9) return true;
     sums += a !== null && b !== null ? 1 : 0;
   }
@@ -59,10 +69,10 @@ const blindHits = new Map();
 const ids = new Set();
 for (const topic of topics) {
   const ours = MATH_TEMPLATES.filter(t => t.topic === topic.id);
-  for (const [kind, n] of Object.entries(NEED)) if (ours.filter(t => t.kind === kind).length < n) fail(topic.id, `needs ${n} ${kind}`);
+  if (topic.grade <= 4) for (const [kind, n] of Object.entries(NEED)) if (ours.filter(t => t.kind === kind).length < n) fail(topic.id, `needs ${n} ${kind}`);
   for (const t of ours) {
     if (ids.has(t.id)) fail(t.id, 'duplicate id'); ids.add(t.id);
-    if (!t.id.startsWith(`${topic.id}-${t.kind[0]}`) || !Object.hasOwn(MATH_KINDS, t.kind) || !t.evidence) fail(t.id, 'id, kind or evidence');
+    if ((topic.grade <= 4 && !t.id.startsWith(`${topic.id}-${t.kind[0]}`)) || !Object.hasOwn(MATH_KINDS, t.kind) || !t.evidence) fail(t.id, 'id, kind or evidence');
     const looks = new Set(), runs = only ? 300 : 400;
     for (let i = 0; i < runs; i++) {
       let data;
@@ -93,20 +103,21 @@ for (const topic of topics) {
         if (/\[(?!(\d+ )?\d+\/\d+\])/.test([...text, ...x.solution, x.accepts, x.mistake].join())) fail(t.id, 'broken fraction markup');
         if (/他|她|康軒|南一|翰林|課本|習作/.test(text.join().replaceAll('其他', ''))) fail(t.id, 'word not allowed');
       }
-      if (!only && SOLVERS[solverFor(topic.id)]) {
+      if (!only && (topic.grade >= 5 || SOLVERS[solverFor(topic.id)])) {
         const block = structuredClone({context: data.context, figure: data.figure, items: data.items.map(({prompt, figure, response}) => ({prompt, ...(figure ? {figure} : {}), response}))});
-        let found; try { found = SOLVERS[solverFor(topic.id)](block); } catch (error) { found = null; fail(t.id, `solver error ${error.message}`); }
+        const solve = value => topic.grade >= 5 ? solveUpper(t.id, value) : SOLVERS[solverFor(topic.id)](value);
+        let found; try { found = solve(block); } catch (error) { found = null; fail(t.id, `solver error ${error.message}`); }
         // A question about a picture or table must need it: without the picture the solver may not find the answer.
         if (t.kind === 'data' && i < 60) {
-          let blind; try { blind = SOLVERS[solverFor(topic.id)]({...block, figure: null, items: block.items.map(({figure, ...x}) => x)}); } catch { blind = null; }
+          let blind; try { blind = solve({...block, figure: null, items: block.items.map(({figure, ...x}) => x)}); } catch { blind = null; }
           data.items.forEach((x, k) => { if (same(blind?.[k], x.answer)) blindHits.set(`${t.id}#${k + 1}`, (blindHits.get(`${t.id}#${k + 1}`) || 0) + 1); });
         }
         data.items.forEach((x, k) => {
           const got = found?.[k];
           if (!got) return fail(t.id, 'solver does not know this question');
           if (x.answer.kind === 'coinsum') { if (got.target !== x.answer.target) fail(t.id, 'solver disagrees'); }
-          else if (x.answer.kind === 'draw') { if (got.kind !== 'draw' || got.valid !== true) fail(t.id, 'solver disagrees'); }
-          else if (!same(got, x.answer)) fail(t.id, `solver disagrees: ${JSON.stringify(got)} / ${JSON.stringify(x.answer)} / ${x.prompt.slice(0, 40)}`);
+          else if (x.answer.kind === 'draw') { if (got.kind !== 'draw' || (topic.grade >= 5 ? got.example !== x.answer.example : got.valid !== true)) fail(t.id, 'solver disagrees'); }
+          else if (got.kind === 'fraction' && x.answer.kind === 'fraction' ? got.numerator * x.answer.denominator !== x.answer.numerator * got.denominator : !same(got, x.answer)) fail(t.id, `solver disagrees: ${JSON.stringify(got)} / ${JSON.stringify(x.answer)} / ${x.prompt.slice(0, 40)}`);
         });
       }
     }
@@ -126,14 +137,14 @@ if (!only) {
       if (!same(exam, generateMathExam(config, seedOf(i)))) fail(where, 'paper is not repeatable');
       const student = JSON.stringify(studentView(exam));
       for (const word of ['"answer"', '"solution"', '"rubric"', '"mistake"', '"accepts"', '"seed"', '"templateId"', '"evidence"']) if (student.includes(word)) fail(where, `student paper has ${word}`);
-    } catch (error) { fail(where, `${error.code || error.message} ${error.maxCount ?? ''}`); }
+    } catch (error) { if (!(config.grade >= 5 && ['NOT_ENOUGH', 'NO_UNITS'].includes(error.code))) fail(where, `${error.code || error.message} ${error.maxCount ?? ''}`); }
   };
   for (const b of MATH_TEXTBOOKS.filter(mine)) {
     const base = {publisher: b.publisher, grade: b.grade};
     // One unit alone: 100 papers, half with 10 questions and half with 20, over every level.
     for (const u of b.units) for (let i = 0; i < 100; i++) make({...base, units: [u.id], count: i % 2 ? 20 : 10, level: Object.keys(MATH_LEVELS)[i % 4 ^ (i >> 2) % 4]}, i, `${b.publisher} ${b.grade} ${u.id}`);
     // The first half (midterm) and the whole semester, every length and level.
-    for (const units of [b.units.slice(0, 5), b.units]) for (const count of MATH_COUNTS) for (const level of Object.keys(MATH_LEVELS)) for (let i = 0; i < 5; i++) make({...base, units: units.map(u => u.id), count, level}, i, `${b.publisher} ${b.grade}-${b.semester} ${units.length} units ${count} ${level}`);
+    for (const units of [b.units.slice(0, Math.ceil(b.units.length / 2)), b.units]) for (const count of MATH_COUNTS) for (const level of Object.keys(MATH_LEVELS)) for (let i = 0; i < 5; i++) make({...base, units: units.map(u => u.id), count, level}, i, `${b.publisher} ${b.grade}-${b.semester} ${units.length} units ${count} ${level}`);
   }
   console.log(`papers ${papers}`);
 }

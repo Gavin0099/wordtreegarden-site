@@ -14,7 +14,7 @@ function noSecrets(x) {
   for (const [k, v] of Object.entries(x)) { assert(!banned.has(k), k); noSecrets(v); }
 }
 test('invalid settings and seeds are refused', () => {
-  for (const value of [null, [], {}, {...base, extra: 1}, {...base, publisher: 'x'}, {...base, grade: 5}, {...base, level: 'x'}, {...base, level: 'toString'}, {...base, count: 11}, {...base, units: ['1-1', '1-1']}, {...base, units: ['9-1']}, {...base, units: Array(1)}, {...base, units: '1-1'}, Object.assign(Object.create({bad: true}), base, {x: 1})]) {
+  for (const value of [null, [], {}, {...base, extra: 1}, {...base, publisher: 'x'}, {...base, grade: 7}, {...base, level: 'x'}, {...base, level: 'toString'}, {...base, count: 11}, {...base, units: ['1-1', '1-1']}, {...base, units: ['9-1']}, {...base, units: Array(1)}, {...base, units: '1-1'}, Object.assign(Object.create({bad: true}), base, {x: 1})]) {
     assert.throws(() => generateMathExam(value, seed(0)), e => e instanceof MathExamError && e.code === 'BAD_CONFIG', JSON.stringify(value));
   }
   assert.throws(() => generateMathExam({...base, units: []}, seed(0)), e => e.code === 'NO_UNITS');
@@ -33,7 +33,7 @@ test('points add up to 100 and a scaled rubric keeps the points', () => {
   }
 });
 test('every book, length and level makes a checked, repeatable paper without answers', () => {
-  for (const b of MATH_TEXTBOOKS) for (const count of MATH_COUNTS) for (const level of Object.keys(MATH_LEVELS)) {
+  for (const b of MATH_TEXTBOOKS.filter(b => b.grade <= 4)) for (const count of MATH_COUNTS) for (const level of Object.keys(MATH_LEVELS)) {
     const config = {publisher: b.publisher, grade: b.grade, units: b.units.map(u => u.id), count, level}, exam = generateMathExam(config, seed(count));
     assert.deepEqual(checkMathExam(exam), []); assert(deepFrozen(exam));
     assert.equal(JSON.stringify(exam), JSON.stringify(generateMathExam({...config, units: [...config.units].reverse()}, seed(count))));
@@ -44,13 +44,31 @@ test('every book, length and level makes a checked, repeatable paper without ans
   }
 });
 test('questions come only from the chosen units, and both semesters can be mixed', () => {
-  for (const b of MATH_TEXTBOOKS) for (const unit of b.units) {
+  for (const b of MATH_TEXTBOOKS.filter(b => b.grade <= 4)) for (const unit of b.units) {
     const exam = generateMathExam({publisher: b.publisher, grade: b.grade, units: [unit.id], count: 10, level: 'mixed'}, seed(3));
     assert(exam.blocks.every(x => unit.topics.includes(x.topic)), `${b.publisher} ${unit.id}`);
   }
   const all = mathUnits('nan-yi', 2).map(u => u.id), exam = generateMathExam({publisher: 'nan-yi', grade: 2, units: all, count: 40, level: 'mixed'}, seed(5));
   assert.deepEqual(checkMathExam(exam), []);
 });
+test('a valid same-grade template from an unselected unit and a later grade code are rejected', () => {
+  const units = mathUnits('kang-xuan', 1);
+  const selected = units[0];
+  const input = {...base, units: [selected.id], count: 10};
+  const checked = generateMathExam(input, seed(31));
+  assert.deepEqual(checkMathExam(checked), []);
+  const outside = MATH_TEMPLATES.find(t => units.slice(1).some(u => u.topics.includes(t.topic))
+    && !selected.topics.includes(t.topic) && t.kind === checked.blocks[0].kind);
+  assert.ok(outside, 'expected an available same-grade distractor');
+  const wrongUnit = structuredClone(checked);
+  wrongUnit.blocks[0].templateId = outside.id;
+  wrongUnit.blocks[0].topic = outside.topic;
+  assert.ok(checkMathExam(wrongUnit).includes('範圍'));
+  const wrongGrade = structuredClone(checked);
+  wrongGrade.blocks[0].curriculumCodes = ['N-6-5'];
+  assert.ok(checkMathExam(wrongGrade).includes('課綱'));
+});
+
 test('tampering is detected', () => {
   const original = generateMathExam({...base, units: mathUnits('kang-xuan', 1).map(u => u.id)}, seed(12));
   const first = e => e.blocks[0].items[0];

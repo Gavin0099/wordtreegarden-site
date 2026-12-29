@@ -1,3 +1,4 @@
+import {FIGURES as upperFigures, FIGURE_NAMES as upperNames} from './math-upper-questions.js';
 // Figures for grades 3 and 4. Sizes are in millimetres; lengths, angles and scales are drawn true.
 const rad = Math.PI / 180, fix = n => +n.toFixed(2);
 const line = (x1, y1, x2, y2, extra = {}) => ['line', {x1: fix(x1), y1: fix(y1), x2: fix(x2), y2: fix(y2), ...extra}];
@@ -76,6 +77,7 @@ const chart = (f, bars, {el, svg}) => {
 };
 
 export const FIGURES = {
+  ...upperFigures,
   // `ticks` equal steps on a line `width` wide; at: position in steps. marks are arrows above the line with a name.
   numberline: (f, {svg}) => { const w = f.width ?? 150, x = at => 6 + at / f.ticks * w; return svg(w + 14, 21, [line(3, 10, w + 12, 10, {'stroke-width': .4}), poly([[w + 13, 10], [w + 10.5, 9], [w + 10.5, 11]], {fill: '#000'}), ...Array.from({length: f.ticks + 1}, (_, i) => line(x(i), 8.6, x(i), 11.4, {'stroke-width': .3})), ...f.labels.flatMap(l => label(x(l.at), 15.2, l.text, 3.5)), ...(f.marks ?? []).flatMap(m => [line(x(m.at), 5, x(m.at), 9.2, {'stroke-width': .4}), poly([[x(m.at), 9.8], [x(m.at) - .9, 8], [x(m.at) + .9, 8]], {fill: '#000'}), text(x(m.at), 4, m.text, 3.6)])]); },
   // Wholes cut into `of` equal pieces; `shaded` pieces are grey, counted over all wholes.
@@ -101,4 +103,4 @@ export const FIGURES = {
   // Squares on a grid; dark squares are grey. For growing patterns, areas and nets.
   tilepattern: (f, {el, svg}) => many(el, f.items, item => { const all = [...item.cells, ...(item.dark ?? []), ...(item.half ?? [])], s = item.size ?? 5, cols = Math.max(...all.map(c => c[0])) + 1, rows = Math.max(...all.map(c => c[1])) + 1, box = fill => ([c, r]) => ['rect', {x: .5 + c * s, y: .5 + r * s, width: s, height: s, fill}]; return svg(cols * s + 1, rows * s + 1, [...item.cells.map(box('#fff')), ...(item.dark ?? []).map(box('#999')), ...(item.half ?? []).map(([c, r]) => ['path', {d: `M${.5 + c * s} ${.5 + r * s}v${s}h${s}z`, fill: '#fff'}])]); }),
 };
-export const FIGURE_NAMES = {numberline: '數線', fractionbars: '平分的長條圖', fractioncircles: '平分的圓形圖', hundred: '百格圖', mmruler: '有毫米刻度的尺', angles: '角', protractor: '量角器', polygons: '平面圖形', lines: '直線圖', circles: '圓', beakers: '量杯', scales: '秤面', barchart: '長條圖', linechart: '折線圖', route: '路線圖', tape: '線段圖', tilepattern: '方格排列圖'};
+export const FIGURE_NAMES = {...upperNames, numberline: '數線', fractionbars: '平分的長條圖', fractioncircles: '平分的圓形圖', hundred: '百格圖', mmruler: '有毫米刻度的尺', angles: '角', protractor: '量角器', polygons: '平面圖形', lines: '直線圖', circles: '圓', beakers: '量杯', scales: '秤面', barchart: '長條圖', linechart: '折線圖', route: '路線圖', tape: '線段圖', tilepattern: '方格排列圖'};

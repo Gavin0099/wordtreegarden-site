@@ -1,5 +1,5 @@
 import {MATH_PUBLISHERS, mathUnits} from './math-textbooks.js';
-import {generateMathExam, newMathSeed, studentView, MATH_LEVELS, MATH_COUNTS, MATH_GRADES} from './math-engine.js';
+import {generateMathExam, newMathSeed, studentView, mixOf, MATH_LEVELS, MATH_COUNTS, MATH_GRADES} from './math-engine.js';
 import {renderMathPaper, scopeText} from './math-layout.js';
 import {showPreview} from './lesson-ui.js';
 
@@ -77,8 +77,9 @@ function showUnits() {
   $('math-units').replaceChildren(...units.filter(u => scope === 'custom' || u.semester === semester).map(unit => {
     const label = document.createElement('label'), box = document.createElement('input');
     box.type = 'checkbox'; box.value = unit.id;
-    box.checked = scope === 'final' || (scope === 'midterm' && selected.indexOf(unit) < Math.ceil(selected.length / 2));
-    label.append(box, `${scope === 'custom' ? unit.semester === 1 ? '上學期 ' : '下學期 ' : ''}第 ${unit.number} 單元：${unit.title}`);
+    box.disabled = !unit.topics.length;
+    box.checked = !box.disabled && (scope === 'final' || (scope === 'midterm' && selected.indexOf(unit) < Math.ceil(selected.length / 2)));
+    label.append(box, `${scope === 'custom' ? unit.semester === 1 ? '上學期 ' : '下學期 ' : ''}第 ${unit.number} 單元：${unit.title}${box.disabled ? '（還沒有題目）' : ''}`);
     return label;
   }));
   update();
@@ -87,8 +88,9 @@ function update() {
   clearPaper();
   const c = config(), name = MATH_PUBLISHERS.find(p => p.id === c.publisher).name;
   const unitText = c.units.length ? scopeText(c.units) : '還沒選單元';
-  $('math-settings').textContent = `${name}・${'一二三四'[c.grade - 1]}年級｜${unitText}｜${MATH_LEVELS[c.level].name}難度｜${c.count} 題`;
-  $('math-ratio').textContent = `基礎／應用／資料／推理：${MATH_LEVELS[c.level].mix.join('：')}`;
+  $('math-settings').textContent = `${name}・${'一二三四五六'[c.grade - 1]}年級｜${unitText}｜${MATH_LEVELS[c.level].name}難度｜${c.count} 題`;
+  const mix = c.units.length ? Object.values(mixOf(c)).map(n => n * 10 / c.count) : MATH_LEVELS[c.level].mix;
+  $('math-ratio').textContent = `基礎／應用／資料／推理：${mix.join('：')}`;
 }
 function radio(container, name, entries, initial) {
   $(container).replaceChildren(...entries.map(([value, label]) => { const l = document.createElement('label'), i = document.createElement('input'); i.type = 'radio'; i.name = name; i.value = value; i.checked = value === initial; l.append(i, label); return l; }));

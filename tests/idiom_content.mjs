@@ -20,12 +20,12 @@ function reviewProblems(bank, {bankHash, idioms}) {
     const row = rows.get(entry.idiomId), add = why => out.push(`${entry.idiomId}: ${why}`);
     if (!row) { add('no review'); continue; }
     if (row.hash !== digest(entry) || row.contentVersion !== entry.contentVersion) add('changed after review');
-    if (!row.author || !row.reviewer || row.author === row.reviewer) add('author reviewed own work');
+    if (![row.author, row.reviewer].every(v => typeof v === 'string' && v.trim()) || row.author.trim() === row.reviewer.trim()) add('author reviewed own work');
     if (row.blindAnswers !== 'match') add('blind answers do not match');
     if (row.open?.some(x => x.level !== 'P2')) add('open P0 or P1');
     if (row.open?.some(x => !x.reason)) add('open point without a reason');
     if (!['PENDING', 'APPROVED'].includes(row.humanReview)) add('no human review state');
-    if (row.secondQa?.scores !== '2,2,2,2,2' || !row.secondQa.reviewer || [row.author, row.reviewer].includes(row.secondQa.reviewer)) add('no full second review');
+    if (row.secondQa?.scores !== '2,2,2,2,2' || typeof row.secondQa.reviewer !== 'string' || !row.secondQa.reviewer.trim() || [row.author, row.reviewer].some(v => v?.trim() === row.secondQa.reviewer.trim())) add('no full second review');
   }
   for (const id of rows.keys()) if (!bank.some(e => e.idiomId === id)) out.push(`${id}: review without an idiom`);
   return out;
@@ -91,6 +91,10 @@ test('missing, stale and self-approved reviews are refused', () => {
   refuses((r, bank) => { bank[0].originalMeaning += '啊'; }, /bank changed/);
   refuses((r, bank) => bank.shift(), /without an idiom/);
   refuses(r => { r.reviewer = r.author; }, /own work/);
+  for (const field of ['author', 'reviewer']) refuses(r => { delete r[field]; }, /own work/);
+  refuses(r => { delete r.secondQa.reviewer; }, /second review/);
+  refuses(r => { r.secondQa.reviewer = r.author; }, /second review/);
+  refuses(r => { r.secondQa.reviewer = r.reviewer; }, /second review/);
   refuses(r => { r.blindAnswers = 'mismatch'; }, /blind answers/);
   refuses(r => { r.open = [{level: 'P1', reason: 'x'}]; }, /open P0 or P1/);
   refuses(r => { r.open = [{level: 'P2'}]; }, /without a reason/);

@@ -154,6 +154,13 @@ projection superseded them. History only; not current state.
 
 - PR 187（國語考卷選課後直接產生）等 CI 與 owner 核准；未部署。PR 174、177 仍是草稿 <!-- memory_record_projection:active-task-summary:14898fed4a2acde006c8df860fc7cde1bc98b39aa871fb2619c4b20eabb27279 -->
 
+- EDU-NEXT-10H-R5 教材品質與離線審閱包已在候選分支驗證。新增 24 種列 DRAFT，教師、實機與紙本仍 PENDING。 <!-- memory_record_projection:active-task-summary:fb3151fba2dc73e546bc3ccef8d6a442c0abd699b7654dd3f54cd5768898408e -->
+- EDU-NEXT-10H-R5 修正六種候選及答案卷反例，完成獨立差異複驗。逐題評分與真人驗收仍待完成。 <!-- memory_record_projection:active-task-summary:915c1b57a90b7249cf95d8529b0e4f674270ecc9efedc7187f3caeaf985cbc40 -->
+
+- EDU-NEXT-10H-R6：高年級數學 46/46 碼達 Q1–Q7（AI 審查），Q8 真人待驗；PR 174 維持 Draft。 <!-- memory_record_projection:active-task-summary:221884de765feb2d2be24da3ad5aef843ac70e668926ca5b506ca2ce350aa555 -->
+
 - 國語考卷：隨機題數、一頁 20 題、自訂詞單已完成，等 PR 檢查與合併決定 <!-- memory_record_projection:active-task-summary:c64fcee4a5e87ee230c8866ed306acffe69f619ae57377780e8432cb7780315a -->
 
 - 國語考卷同音字改詞語已完成，等 PR 檢查與合併決定 <!-- memory_record_projection:active-task-summary:6baee8c987d170a8958ac06bb20305526412847b319810fbd7a64b8f1e5690a2 -->
+
+- 五、六年級數學已接上考卷頁，等 owner 決定合併 <!-- memory_record_projection:active-task-summary:b2d81bebc0e569cdbe31a373cbb48931f8a931b4f6d58389b84aaba0f9600484 -->

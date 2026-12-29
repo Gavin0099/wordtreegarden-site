@@ -11,6 +11,12 @@ const topicOf = Object.fromEntries(MATH_TOPICS.map(t => [t.id, t]));
 const has = pattern => text => text.match(pattern)?.[0];
 // concept, topics that teach it (any of them is enough), how it shows in the question, the answer lines or the solution
 export const CONCEPTS = [
+  ['百分率', ['e-percent'], has(/百分率|百分之|%/)],
+  ['體積', ['d-volume', 'e-cuboid', 'f-prisms'], has(/體積(?!木)/)],
+  ['圓周率', ['f-circumference', 'f-circle-area'], has(/圓周率/)],
+  ['比值', ['f-ratios'], has(/比值/)],
+  ['公倍數', ['e-common-multiple', 'f-factors'], has(/公倍數/)],
+  ['容積', ['e-litre'], has(/容積/)],
   ['公分', ['b-cm'], has(/(?<!平方|立方)公分/)], ['公尺', ['b-metre'], has(/(?<!平方|立方)公尺/)],
   ['毫米', ['c-mm'], has(/毫米/)], ['公里', ['d-km'], has(/公里/)],
   ['公升、毫升', ['c-ml'], has(/公升|毫升/)], ['公斤、公克', ['c-kg'], has(/公斤|公克/)],
@@ -33,6 +39,7 @@ export const CONCEPTS = [
 ];
 // Names only, explained in the question itself, or a word that is not the concept.
 const ALLOWED = {
+  'e-factor-b1|公倍數': '僅在答案卷的常見錯誤中提及，題目不要求使用公倍數',
   'b-calc2-r3|未知數': '直式裡缺一個數字，看個位和十位就能推出',
   'b-cm-b2|毫米': '給分說明裡的誤差',
   'c-dec-b1|二位小數': '答案卷列出孩子會寫錯的樣子',

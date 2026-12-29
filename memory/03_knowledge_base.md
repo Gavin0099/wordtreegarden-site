@@ -204,6 +204,22 @@
 - fix_commit: 與本條同一個 commit（tests/r11p_lesson_flow.py、tests/r12b_transfer_e2e.py）
 - test_evidence: 延遲載入時，頁面隨後都會清掉資料且沒有帶入內容；修正後課程流程 4 次、轉帶 4 次並行全過
 
+### 數學答案卷反例可能沒有替換到答案
+
+- status: CANDIDATE / UNREVIEWED
+- root_cause: 答案卷配對測試固定把第一題答案改成 0。隨機考卷的首題也可能是 0，導致反例實際上沒有變更答案。
+- fix: 以和配對檢查相同的 NFKC 及空白規則讀取原答案。原答案為 0 時改成 1，其餘改成 0，再驗證錯置答案確實被拒絕。
+- fix_commit: fed678395ca1a46be821f18c93d9cb6a606bf63e
+- test_evidence: GitHub Actions #51983704532 記錄首輪失敗。本機 Chrome 以種子 `0000005d` 重現，更新後攔截錯置答案並保留正常配對。`tests/math_exam_e2e.py` 的一年級 `papers` 組通過。
+
+### 題型標了課綱代碼，內容卻超出或沒考到條文
+
+- status: CANDIDATE / UNREVIEWED
+- root_cause: R4、R5 只核對課綱代碼與短標題，沒有拿題目對照領綱的條目說明和備註；R5 把國教院課程手冊勘誤頁當成課綱來源，審查者也拿不到原文，所以「通過」不含這一項
+- fix: 對照 law.moe.gov.tw GL001788 原文，撤下 7 種、改 19 種、R5 草稿 24 種全改寫、新寫 11 種；備註裡可計算的限制寫成測試
+- fix_commit: 80e8b85
+- test_evidence: tests/math_g56_candidates.mjs 166 項（含引擎）通過；149 種 × 1,000 組獨立求解一致；A4 Chromium、WebKit 通過。NOT CLAIMED：老師已審、孩子做過、可以公開
+
 ### 一課裡有兩個字讀音相同，國字考卷整張出不來
 
 - status: CANDIDATE / UNREVIEWED

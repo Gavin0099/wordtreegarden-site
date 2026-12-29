@@ -10,6 +10,9 @@ legacy = Path(sys.argv[2]) if len(sys.argv) > 2 else None
 assert (hub / 'index.html').is_file()
 assert (hub / 'common-words.js').is_file()
 assert (hub / 'homophone-phrases.js').is_file()
+for name in ('math-upper.js', 'math-upper-questions.js', 'math-upper-five.js', 'math-upper-six.js',
+             'math-upper-r5.js', 'math-upper-r6.js', 'math-upper-kit.js', 'math-upper-figures.js'):
+    assert (hub / name).is_file(), name
 worker = (hub / 'sw.js').read_text(encoding='utf-8')
 precache = json.loads(re.search(r'const PUBLIC = (\[.*?\]);', worker).group(1))
 assert '/lesson-catalog.js' not in precache
@@ -30,6 +33,16 @@ for forbidden_source in ('moe-108-basic-1200-pool.json', 'EN-TW01-english-curric
     assert not list(hub.rglob(forbidden_source)), f'Forbidden source artifact leaked into hub: {forbidden_source}'
     if legacy is not None:
         assert not list(legacy.rglob(forbidden_source)), f'Forbidden source artifact leaked into legacy: {forbidden_source}'
+# These assets are usable only in the local candidate/review build.
+candidate_name = re.compile(r'^(?:character-(?:bank|exam|paper)|math-g56)(?:[.-]|$)')
+for destination in (hub, legacy):
+    if destination is None:
+        continue
+    for path in destination.rglob('*'):
+        relative = path.relative_to(destination)
+        assert 'candidates' not in relative.parts and not candidate_name.match(path.name), f'Candidate leaked: {relative}'
+    for route in ('tools/chinese-characters', 'tools/math-grade-5-6'):
+        assert not (destination / route).exists(), f'Candidate route leaked: {route}'
 if legacy is not None:
     for name in ('apple.svg', 'sprout.svg', 'tree.svg', 'favicon.png'):
         assert (hub / 'assets' / name).read_bytes() == (legacy / 'assets' / name).read_bytes()

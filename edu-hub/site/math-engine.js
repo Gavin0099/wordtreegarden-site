@@ -5,7 +5,7 @@ import {MATH_CURRICULUM} from './math-curriculum.js';
 
 export const MATH_ENGINE_VERSION = 'math-r3.0';
 export const MATH_KINDS = Object.freeze({basic: '基礎題', applied: '生活應用題', data: '看圖與資料題', reason: '推理題'});
-export const MATH_GRADES = Object.freeze([1, 2, 3, 4]);
+export const MATH_GRADES = Object.freeze([1, 2, 3, 4, 5, 6]);
 export const MATH_COUNTS = Object.freeze([10, 20, 30, 40]);
 // Share of each kind out of 10. Difficulty changes the mix of question kinds, not the number range of the grade.
 export const MATH_LEVELS = Object.freeze({
@@ -77,11 +77,22 @@ function normalize(c) {
   if (!units.length) throw new MathExamError('NO_UNITS');
   const known = mathUnits(publisher, grade).map(u => u.id);
   if (new Set(units).size !== units.length || [...units].some(u => !known.includes(u))) bad();
+  if (grade >= 5 && !mathUnits(publisher, grade).some(u => units.includes(u.id) && u.topics.length)) throw new MathExamError('NO_UNITS');
   return {publisher, grade, level, count, units: known.filter(u => units.includes(u))};
 }
 const topicsOf = config => [...new Set(mathUnits(config.publisher, config.grade).filter(u => config.units.includes(u.id)).flatMap(u => u.topics))];
 const topicOf = id => MATH_TOPICS.find(t => t.id === id);
-const mixOf = config => Object.fromEntries(Object.keys(MATH_KINDS).map((kind, i) => [kind, MATH_LEVELS[config.level].mix[i] * config.count / 10]));
+export const mixOf = config => {
+  const mix = Object.fromEntries(Object.keys(MATH_KINDS).map((kind, i) => [kind, MATH_LEVELS[config.level].mix[i] * config.count / 10]));
+  if (config.grade >= 5) {
+    const topics = new Set(topicsOf(config)), available = new Set(MATH_TEMPLATES.filter(t => topics.has(t.topic)).map(t => t.kind));
+    for (const kind of Object.keys(mix)) if (!available.has(kind)) {
+      const target = available.has('applied') ? 'applied' : 'basic';
+      if (kind !== target) { mix[target] += mix[kind]; mix[kind] = 0; }
+    }
+  }
+  return mix;
+};
 function visible(b) {
   return JSON.stringify([b.context, b.figure, b.items.map(i => [i.prompt, i.figure ?? null, i.response])]);
 }
@@ -102,21 +113,25 @@ function compose(config, rng) {
   const mix = mixOf(config), topics = rng.shuffle(topicsOf(config)), blocks = [], seen = new Set(), used = new Map();
   // With many topics, take fewer questions from one figure so that more topics are covered.
   const largest = topics.length > config.count / 2 ? 1 : 3;
+  const topicCounts = new Map(topics.map(t => [t, 0]));
   let turn = 0;
   for (const [kind, wanted] of Object.entries(mix)) {
     let left = wanted;
     while (left > 0) {
       let block = null;
+      const ordered = config.grade >= 5 ? [...topics].sort((a, b) => topicCounts.get(a) - topicCounts.get(b)) : topics;
       for (let step = 0; step < topics.length && !block; step++) {
-        const topic = topics[(turn + step) % topics.length];
+        const topic = config.grade >= 5 ? ordered[step] : topics[(turn + step) % topics.length];
         const options = rng.shuffle(MATH_TEMPLATES.filter(t => t.topic === topic && t.kind === kind && (used.get(t.id) || 0) < MAX_USES)).sort((a, b) => (used.get(a.id) || 0) - (used.get(b.id) || 0));
         for (const t of options) {
           for (let tries = 0; tries < 40 && !block; tries++) {
             const data = t.build(rng), items = data.items.slice(0, Math.min(left, largest)), key = visible({...data, items});
             // The same figure and text must not come back with other questions either.
             const lead = data.context || data.figure ? JSON.stringify([data.context, data.figure]) : key;
-            if (seen.has(key) || (data.items.length > 1 && seen.has(lead))) continue;
+            const questions = items.map(item => visible({...data, items: [item]}));
+            if (seen.has(key) || (data.items.length > 1 && seen.has(lead)) || (config.grade >= 5 && (new Set(questions).size !== questions.length || questions.some(q => seen.has(q))))) continue;
             seen.add(key); seen.add(lead);
+            if (config.grade >= 5) questions.forEach(q => seen.add(q));
             block = {template: t, topic, data: {...data, items}};
           }
           if (block) break;
@@ -126,6 +141,7 @@ function compose(config, rng) {
       if (!block) return null;
       used.set(block.template.id, (used.get(block.template.id) || 0) + 1);
       left -= block.data.items.length;
+      topicCounts.set(block.topic, topicCounts.get(block.topic) + block.data.items.length);
       blocks.push(block);
     }
   }
@@ -159,7 +175,7 @@ export const answerKind = r => r?.type === 'vertical' ? (r.op === '÷' ? 'number
 const DECIMAL = /^(0|[1-9]\d*)(\.\d*[1-9])?$/;
 const scaled = x => Math.round(Number(x) * 100);
 const natural = n => Number.isSafeInteger(n) && n >= 0;
-function checkAnswer({response: r, answer: a}) {
+function checkAnswer({response: r, answer: a}, grade) {
   if (!r || !a || answerKind(r) !== a.kind) return false;
   if (r.type === 'vertical') {
     const [x, y] = [scaled(r.a), scaled(r.b)];
@@ -173,7 +189,7 @@ function checkAnswer({response: r, answer: a}) {
   if (a.kind === 'compare') return ['>', '<', '='].includes(a.value);
   if (a.kind === 'choice') return new Set(r.options).size === r.options.length && a.indexes.length > 0 && a.indexes.every((x, i) => natural(x) && x < r.options.length && (!i || x > a.indexes[i - 1])) && (r.multi || a.indexes.length === 1);
   if (a.kind === 'order') return a.values.length === r.count && a.values.every(v => typeof v === 'string' ? DECIMAL.test(v) : natural(v));
-  if (a.kind === 'fraction') return natural(a.numerator) && a.numerator > 0 && natural(a.denominator) && a.denominator > 1 && (r.form === 'mixed' ? natural(a.whole) && a.whole > 0 && a.numerator < a.denominator : a.whole === undefined);
+  if (a.kind === 'fraction') return natural(a.numerator) && a.numerator > 0 && natural(a.denominator) && a.denominator >= (grade >= 5 ? 1 : 2) && (r.form === 'mixed' ? natural(a.whole) && a.whole > 0 && a.numerator < a.denominator : a.whole === undefined);
   if (a.kind === 'draw') return typeof a.example === 'string' && a.example.length > 0;
   const coins = [...r.coins];
   return a.example.every(x => { const i = coins.indexOf(x); if (i < 0) return false; coins.splice(i, 1); return true; }) && a.example.reduce((s, x) => s + x, 0) === a.target;
@@ -194,16 +210,25 @@ export function checkMathExam(exam) {
       used.set(b.templateId, (used.get(b.templateId) || 0) + 1);
       if (used.get(b.templateId) > MAX_USES) fail('範本重複');
       const key = visible(b); if (seen.has(key)) fail('題目重複'); seen.add(key);
+      if (config.grade >= 5) for (const item of b.items) {
+        const question = visible({...b, items: [item]});
+        if (seen.has(question) && question !== key) fail('題目重複');
+        seen.add(question);
+      }
       for (const item of b.items) {
         counts[b.kind]++; number++;
         if (item.number !== number || item.id !== `q${number}`) fail('題號');
         if (item.points !== points[number - 1] || item.rubric.reduce((n, r) => n + r.points, 0) !== item.points || item.rubric.some(r => !(r.points > 0) || !r.desc)) fail('配分');
-        if (!checkAnswer(item)) fail(`答案 ${b.templateId}`);
+        if (!checkAnswer(item, config.grade)) fail(`答案 ${b.templateId}`);
         if (!item.prompt || !item.solution?.length || !item.accepts || !item.mistake) fail(`欄位 ${b.templateId}`);
       }
     });
     if (number !== config.count || kinds.some(k => counts[k] !== mix[k])) fail('題數');
-    if (exam.blocks.length >= topics.length && topics.some(t => !exam.blocks.some(b => b.topic === t))) fail('單元未出題');
+    if (config.grade < 5 && exam.blocks.length >= topics.length && topics.some(t => !exam.blocks.some(b => b.topic === t))) fail('單元未出題');
+    if (config.grade >= 5) {
+      const units = mathUnits(config.publisher, config.grade).filter(u => config.units.includes(u.id) && u.topics.length);
+      if (exam.blocks.length >= 2 * units.length && units.some(u => !exam.blocks.some(b => u.topics.includes(b.topic)))) fail('單元未出題');
+    }
   } catch { fail('格式錯誤'); }
   return problems;
 }

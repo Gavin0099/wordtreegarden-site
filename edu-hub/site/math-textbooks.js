@@ -1,5 +1,6 @@
 // Unit order of three publishers for school year 115, taken from course plans that schools publish.
 // Only unit numbers, unit titles and the matching topics are kept; no textbook questions, text or pictures.
+import {UPPER_BOOKS} from './math-upper.js';
 export const MATH_YEAR = 115;
 export const MATH_PUBLISHERS = Object.freeze([['kang-xuan', '康軒'], ['nan-yi', '南一'], ['han-lin', '翰林']].map(([id, name]) => Object.freeze({id, name})));
 const book = (publisher, grade, semester, units) => Object.freeze({publisher, grade, semester,
@@ -29,5 +30,6 @@ export const MATH_TEXTBOOKS = Object.freeze([
   book('nan-yi', 4, 2, [['多位數的乘與除', 'd-muldiv'], ['四邊形', 'd-quad'], ['分數的加減和整數倍', 'd-fracadd'], ['概數', 'd-round'], ['統計圖表', 'd-chart'], ['小數乘以整數', 'd-decmul'], ['周長和面積', 'd-area'], ['等值分數', 'd-eqfrac'], ['時間的加減', 'd-time'], ['立方公分', 'd-volume']]),
   book('han-lin', 4, 1, [['一億以內的數', 'd-big'], ['乘法', 'd-mul'], ['角度', 'd-angle'], ['假分數與帶分數', 'd-frac'], ['公里', 'd-km'], ['除法', 'd-div', 'd-muldiv'], ['三角形與全等', 'd-tri'], ['兩步驟問題與併式', 'd-mix', 'd-twostep'], ['二位小數', 'd-dec2'], ['統計圖表', 'd-chart']]),
   book('han-lin', 4, 2, [['概數', 'd-round'], ['四則運算', 'd-simple'], ['垂直、平行與四邊形', 'd-quad'], ['分數（一）', 'd-fracadd'], ['形體的大小', 'd-volume'], ['小數乘法', 'd-decmul'], ['周長與面積', 'd-area'], ['分數（二）', 'd-eqfrac'], ['時間的計算', 'd-time'], ['規律', 'd-pattern']]),
+  ...UPPER_BOOKS.map(args => book(...args)),
 ]);
 export const mathUnits = (publisher, grade) => MATH_TEXTBOOKS.filter(b => b.publisher === publisher && b.grade === grade).flatMap(b => b.units);

@@ -4,7 +4,7 @@ import {FIGURES as MEASURE, FIGURE_NAMES as MEASURE_NAMES} from './math-figures-
 import {FIGURES as SHAPE, FIGURE_NAMES as SHAPE_NAMES} from './math-figures-shape.js';
 import {FIGURES as UPPER, FIGURE_NAMES as UPPER_NAMES} from './math-figures-upper.js';
 import {MATH_PUBLISHERS} from './math-textbooks.js';
-const GRADES = {1: '一年級', 2: '二年級', 3: '三年級', 4: '四年級'};
+const GRADES = {1: '一年級', 2: '二年級', 3: '三年級', 4: '四年級', 5: '五年級', 6: '六年級'};
 const SECTIONS = {basic: '基礎題', applied: '生活應用題', data: '看圖與資料題', reason: '推理題'};
 const FIGURE_NAMES = {blocks: '積木圖', coins: '錢幣圖', coinsets: '兩堆錢幣圖', rows: '數量圖', groups: '圈圈圖', array: '排列圖', prices: '價目牌', plans: '方案卡', table: '資料表', ...MEASURE_NAMES, ...SHAPE_NAMES, ...UPPER_NAMES};
 const SIGNS = {'>': '＞', '<': '＜', '=': '＝', '+': '＋', '-': '－', '×': '×', '÷': '÷'};

@@ -1,5 +1,8 @@
 // Shared topics. A textbook unit points to one or more topics; questions belong to topics, never to a publisher.
 // `limit` is the number range children have met by then in all three publishers' books.
+import {UPPER_TOPICS} from './math-upper.js';
+import {TEMPLATES as upper} from './math-upper-questions.js';
+import {MATH_CURRICULUM} from './math-curriculum.js';
 const topic = (id, grade, name, codes, limit) => Object.freeze({id, grade, name, codes: Object.freeze(codes), limit});
 export const MATH_TOPICS = Object.freeze([
   topic('a-n10', 1, '10 以內的數', ['N-1-1'], 10),
@@ -86,4 +89,8 @@ export const MATH_TOPICS = Object.freeze([
   topic('d-simple', 4, '簡化計算', ['R-4-2'], 100000),
   topic('d-time', 4, '時間的計算', ['N-4-13'], 10000),
   topic('d-volume', 4, '立方公分', ['N-4-12', 'S-4-4'], 200),
+  ...Object.entries(UPPER_TOPICS).map(([id, [grade, name, ids]]) => {
+    const codes = new Set(upper.filter(t => ids.split(' ').includes(t.id)).flatMap(t => t.codes));
+    return topic(id, grade, name, MATH_CURRICULUM.filter(c => codes.has(c.code)).map(c => c.code), 1000000000);
+  }),
 ]);
