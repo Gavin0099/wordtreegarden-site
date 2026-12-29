@@ -55,7 +55,7 @@ with sync_playwright() as p:
     assert disabled.is_disabled() and not disabled.is_checked() and '還沒有題目' in disabled.locator('..').inner_text()
     assert page.locator('#math-units input:checked').evaluate_all('l => l.map(e => e.value)') == ['1-1', '1-2', '1-3', '1-5']
     pick('range', 'unit'); page.locator('#math-units input[value="1-2"]').check(); pick('count', 10); pick('level', 'mixed')
-    expect(page.locator('#math-ratio')).to_have_text('基礎／應用／資料／推理：4：5：0：1')
+    expect(page.locator('#math-ratio')).to_have_text('基礎／應用／資料／推理：4：4：0：2')
     pick('range', 'final'); assert page.locator('#math-units input:checked').count() == 9
     # GA4: start, made and print, with fixed values only.
     assert any('gtag/js' in url for url in google), 'GA4 is not loaded on the public host'

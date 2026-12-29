@@ -44,7 +44,7 @@ export const R5_TEMPLATES = [
       mistake:'除以整數時直接把分數乘以該整數。'
     }));
   }),
-  revised(2,'e-r5-frdiv-r1','reason',['N-5-7'],'選出等分分數的算式並說明', r => {
+  revised(3,'e-r5-frdiv-r1','reason',['N-5-7'],'選出等分分數的算式並說明', r => {
     const {n,d,k}=until(() => {
       const d=r.int(3,9), n=r.int(2,12), k=r.int(2,6);
       return {n,d,k};
@@ -57,7 +57,7 @@ export const R5_TEMPLATES = [
         rubric:[{points:4,desc:'選出正確算式'},{points:6,desc:'說明每份是原來的幾分之一，並連結到乘法'}],
         accepts:'以等分或除以整數等於乘以其倒數說明均可。',
         solution:[`平均分成 ${k} 份，每份是原來的 ${u}，所以用 ${a} × ${u}。`],
-        mistake:'把每份當成原來數量的 k 倍，或顛倒原來分數的分子和分母。'
+        mistake:`把每份當成原來數量的 ${k} 倍，或顛倒原來分數的分子和分母。`
       }));
   }),
   revised(2,'e-r5-decdiv-r1','reason',['N-5-9'],'判斷小數除以整數時，商的小數點位置', r => {
