@@ -235,3 +235,19 @@
 - fix: 出卷要求記下當時的編輯版本；內容改過就放掉舊要求，照新內容出卷
 - fix_commit: 660db546537b8ad77336ae3bf34c762b3f2ae41e
 - test_evidence: tests/exam_homophone_phrases.py 扣住詞表回應後改內容再按一次，舊版失敗、新版在 Chrome 與 WebKit 通過
+
+### 五、六年級數學考卷同一種題重複出現
+
+- status: CANDIDATE / UNREVIEWED
+- root_cause: 選題先看哪個主題出得少，沒看題型有沒有用過；同一種題型又允許用 4 次。資料題每冊只有 1～4 種題型，四題可能全是同一種
+- fix: 高年級先出沒用過的題型，每張最多 2 次；不足的題數依序補到應用、基礎、推理、資料題，總數湊不滿才放寬到 3 或 4 次
+- fix_commit: d53ed50b34a72d8b6af558438225f0d64d35ba43
+- test_evidence: tests/math_upper_unit.mjs 新測試在舊版失敗、新版通過；20 題整學期考卷 480 份，最多重複次數由 4 降為 2；單一單元可出題數沒有變少
+
+### 給家長的「常見錯誤」寫出正確答案
+
+- status: CANDIDATE / UNREVIEWED
+- root_cause: 說明文字固定寫 1/k，總量是 1 時正確答案剛好也是 1/k；另一種題型把變數名稱 k 直接印出來。原本的檢查只比對答案，沒有拿說明和答案比對
+- fix: 總量是 1 時改寫成被除數與除數弄反；k 改印實際數字。測試會比對說明裡的數值與答案，並找出多餘的英文字母
+- fix_commit: d53ed50b34a72d8b6af558438225f0d64d35ba43
+- test_evidence: tests/math_upper_unit.mjs；兩種題型的 154 與 230 種不同題目逐一驗算，沒有問題
