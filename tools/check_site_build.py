@@ -9,6 +9,7 @@ hub = Path(sys.argv[1])
 legacy = Path(sys.argv[2]) if len(sys.argv) > 2 else None
 assert (hub / 'index.html').is_file()
 assert (hub / 'common-words.js').is_file()
+assert (hub / 'homophone-phrases.js').is_file()
 for name in ('math-upper.js', 'math-upper-questions.js', 'math-upper-five.js', 'math-upper-six.js',
              'math-upper-r5.js', 'math-upper-r6.js', 'math-upper-kit.js', 'math-upper-figures.js'):
     assert (hub / name).is_file(), name

@@ -219,3 +219,19 @@
 - fix: 對照 law.moe.gov.tw GL001788 原文，撤下 7 種、改 19 種、R5 草稿 24 種全改寫、新寫 11 種；備註裡可計算的限制寫成測試
 - fix_commit: 80e8b85
 - test_evidence: tests/math_g56_candidates.mjs 166 項（含引擎）通過；149 種 × 1,000 組獨立求解一致；A4 Chromium、WebKit 通過。NOT CLAIMED：老師已審、孩子做過、可以公開
+
+### 一課裡有兩個字讀音相同，國字考卷整張出不來
+
+- status: CANDIDATE / UNREVIEWED
+- root_cause: 國字題只印注音，兩個同音單字的題目長得一樣、答案不同，出卷前的檢查就擋下整張。三家 194 課裡有 38 課如此
+- fix: 只把撞音的單字換成含這個字的詞語，其他題與詞語欄不動。詞語與注音來自專用詞表 homophone-phrases.js，需要時才載入。通用詞庫不夠用：同一學期會撞音的 598 字，有 489 字找不到讀音確定的詞
+- fix_commit: 69dc9954bdaf49ab1a58ebde4575e32164db1ac6
+- test_evidence: tests/exam_homophone_unit.mjs、tests/exam_homophone_phrases.py（Chrome、WebKit）；194 課重跑，38 課中 37 課可出卷，其餘 156 課不變。「它、牠」同課仍會擋下。NOT CLAIMED：教師審閱、真機、紙本、正式站
+
+### 同音詞表下載中改了內容，再按「產生考卷」沒有反應
+
+- status: CANDIDATE / UNREVIEWED
+- root_cause: 等詞表時會記下一個進行中的出卷要求，按鈕看到它就直接略過。家長改過內容後，舊要求已經作廢，卻還擋著新的一次；慢速網路才會遇到，PR 190 的 CI 因此失敗
+- fix: 出卷要求記下當時的編輯版本；內容改過就放掉舊要求，照新內容出卷
+- fix_commit: 660db546537b8ad77336ae3bf34c762b3f2ae41e
+- test_evidence: tests/exam_homophone_phrases.py 扣住詞表回應後改內容再按一次，舊版失敗、新版在 Chrome 與 WebKit 通過

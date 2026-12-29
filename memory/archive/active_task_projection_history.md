@@ -158,3 +158,7 @@ projection superseded them. History only; not current state.
 - EDU-NEXT-10H-R5 修正六種候選及答案卷反例，完成獨立差異複驗。逐題評分與真人驗收仍待完成。 <!-- memory_record_projection:active-task-summary:915c1b57a90b7249cf95d8529b0e4f674270ecc9efedc7187f3caeaf985cbc40 -->
 
 - EDU-NEXT-10H-R6：高年級數學 46/46 碼達 Q1–Q7（AI 審查），Q8 真人待驗；PR 174 維持 Draft。 <!-- memory_record_projection:active-task-summary:221884de765feb2d2be24da3ad5aef843ac70e668926ca5b506ca2ce350aa555 -->
+
+- 國語考卷：隨機題數、一頁 20 題、自訂詞單已完成，等 PR 檢查與合併決定 <!-- memory_record_projection:active-task-summary:c64fcee4a5e87ee230c8866ed306acffe69f619ae57377780e8432cb7780315a -->
+
+- 國語考卷同音字改詞語已完成，等 PR 檢查與合併決定 <!-- memory_record_projection:active-task-summary:6baee8c987d170a8958ac06bb20305526412847b319810fbd7a64b8f1e5690a2 -->

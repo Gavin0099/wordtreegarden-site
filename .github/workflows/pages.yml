@@ -163,6 +163,8 @@ jobs:
           python tests/lesson_handoff_link.py "$RUNNER_TEMP/hub" chromium
           python tests/exam_early_draft.py "$RUNNER_TEMP/hub" chromium
           python tests/exam_apply_selected_lesson.py "$RUNNER_TEMP/hub" chromium
+          node --test tests/lesson_range_unit.mjs
+          python tests/exam_lesson_range.py "$RUNNER_TEMP/hub" chromium
           python tests/lesson_cross_device_boundaries.py "$RUNNER_TEMP/hub" chrome
       - name: Check Wave B-E UI, reading, English packs and SEO discovery
         if: github.event_name == 'pull_request' || inputs.target != 'legacy'
@@ -196,7 +198,7 @@ jobs:
           python tests/funnel04_app_page.py "$RUNNER_TEMP/hub" chromium
           python tests/ux_cleanup_pr1.py "$RUNNER_TEMP/hub" chromium
           python tests/home_mobile_entry.py "$RUNNER_TEMP/hub" chromium
-          node --test tests/exam_word_to_phrase_unit.mjs tests/exam_mix_unit.mjs tests/exam_paper_unit.mjs tests/lesson_words_unit.mjs tests/photo_layout_unit.mjs
+          node --test tests/exam_word_to_phrase_unit.mjs tests/exam_homophone_unit.mjs tests/exam_mix_unit.mjs tests/exam_paper_unit.mjs tests/lesson_words_unit.mjs tests/photo_layout_unit.mjs
           python tests/exam_word_to_phrase.py "$RUNNER_TEMP/hub" chromium
           python tests/wave_a_polish.py "$RUNNER_TEMP/hub" chromium
           python tests/zh_mobile_p0.py "$RUNNER_TEMP/hub" chromium
@@ -225,6 +227,7 @@ jobs:
           python tests/lesson_words_identity_e2e.py "$RUNNER_TEMP/hub" chromium
           python tests/lesson_words_gaps_e2e.py "$RUNNER_TEMP/hub" chromium
           python tests/exam_question_count.py "$RUNNER_TEMP/hub" chromium
+          python tests/exam_homophone_phrases.py "$RUNNER_TEMP/hub" chromium
           python tests/exam_vertical_paper.py "$RUNNER_TEMP/hub" chromium
           python tests/wave4_ctx07_e2e.py "$RUNNER_TEMP/hub" chromium
           python tests/retest_exam_e2e.py "$RUNNER_TEMP/hub" chromium

@@ -69,3 +69,6 @@
 .lesson-handoff { overflow-wrap: anywhere; }
 .lesson-handoff button { min-height: 44px; }
 @media print { .lesson-handoff { display: none !important; } }
+.lp-range-buttons { display: flex; flex-wrap: wrap; gap: .5rem; }
+.lp-range-buttons button[aria-pressed="true"] { outline: 2px solid currentColor; outline-offset: 2px; }
+[data-ranges] p { margin: .5rem 0; }
