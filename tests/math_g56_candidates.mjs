@@ -109,6 +109,7 @@ test('wrong answers, impossible figures and unknown questions are caught', () =>
   const wrong = {
     'e-fracunlike-b1': x => ({...x, numerator: x.numerator + 1}), 'e-ratio-a1': x => ({...x, value: x.value + 1}), 'f-ratio-b1': x => ({...x, values: x.values.map(v => v * 2)}),
     'f-speed-r1': x => ({...x, indexes: [1 - x.indexes[0]]}), 'e-area-d1': x => ({...x, value: x.value / 2}), 'f-pie-d1': x => ({...x, value: x.value + 5}),
+    'e-fracdiv-a1': x => ({...x, numerator: x.denominator, denominator: x.numerator}), 'e-r5-frdiv-r1': x => ({...x, indexes: [(x.indexes[0] + 1) % 4]}),
   };
   for (const [id, change] of Object.entries(wrong)) { const t = byId(id), data = make(t, 3); data.items[0].answer = change(data.items[0].answer); assert.throws(() => verifyAnswer(t, data), /wrong answer/, id); }
   const grade5 = byId('e-ratio-a1');
@@ -141,8 +142,8 @@ function reviewProblems(rows, templates = original) {
   }
   return out;
 }
-test('the R4 review hashes still match the 95 kinds that have not changed', () => {
-  assert.equal(original.length, 95);
+test('the R4 review hashes still match the 94 kinds that have not changed', () => {
+  assert.equal(original.length, 94);
   const historical = register.templates.filter(r => original.some(t => t.id === r.id));
   assert.deepEqual(reviewProblems(historical), []);
   const broken = change => { const rows = structuredClone(historical); change(rows[5], rows); return reviewProblems(rows).join('\n'); };
@@ -180,7 +181,7 @@ function revisedProblems(rows, templates = revised) {
 }
 
 test('later records bind exact candidate content and reject false AI qualification', () => {
-  assert.equal(revised.length, 54);
+  assert.equal(revised.length, 55);
   const rows = register.templates.filter(r => !original.some(t => t.id === r.id));
   assert.deepEqual(revisedProblems(rows), []);
   const item = structuredClone(rows[0]);

@@ -157,7 +157,7 @@ def controls(page, browser):
     assert '第 4 單元：擴分、約分與通分（還沒有題目）' in disabled.locator('..').inner_text()
     assert page.locator('#math-units input:checked').evaluate_all('l => l.map(e => e.value)') == ['1-1', '1-2', '1-3', '1-5']
     choose(page, ('kang-xuan', 5, 1), 'unit', 10, 'mixed', ['1-2'])
-    expect(page.locator('#math-ratio')).to_have_text('基礎／應用／資料／推理：4：5：0：1')
+    expect(page.locator('#math-ratio')).to_have_text('基礎／應用／資料／推理：4：4：0：2')
     choose(page, BOOKS[8], 'final', 10, 'hard')
     for word in ('翰林', '一年級', '上學期', '挑戰', '10 題'): expect(page.locator('#math-settings')).to_contain_text(word)
 

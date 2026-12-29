@@ -82,14 +82,33 @@ function normalize(c) {
 }
 const topicsOf = config => [...new Set(mathUnits(config.publisher, config.grade).filter(u => config.units.includes(u.id)).flatMap(u => u.topics))];
 const topicOf = id => MATH_TOPICS.find(t => t.id === id);
+const templatesByTopic = new Map();
+for (const t of MATH_TEMPLATES) {
+  if (!templatesByTopic.has(t.topic)) templatesByTopic.set(t.topic, []);
+  templatesByTopic.get(t.topic).push(t);
+}
+const upperCapacity = config => {
+  const counts = Object.fromEntries(Object.keys(MATH_KINDS).map(k => [k, 0]));
+  for (const topic of topicsOf(config)) for (const t of templatesByTopic.get(topic) ?? []) counts[t.kind]++;
+  const total = Object.values(counts).reduce((a, b) => a + b, 0);
+  const limit = [2, 3, MAX_USES].find(n => total * n >= config.count) ?? MAX_USES;
+  return {counts, limit};
+};
 export const mixOf = config => {
   const mix = Object.fromEntries(Object.keys(MATH_KINDS).map((kind, i) => [kind, MATH_LEVELS[config.level].mix[i] * config.count / 10]));
   if (config.grade >= 5) {
-    const topics = new Set(topicsOf(config)), available = new Set(MATH_TEMPLATES.filter(t => topics.has(t.topic)).map(t => t.kind));
-    for (const kind of Object.keys(mix)) if (!available.has(kind)) {
-      const target = available.has('applied') ? 'applied' : 'basic';
-      if (kind !== target) { mix[target] += mix[kind]; mix[kind] = 0; }
+    const {counts, limit} = upperCapacity(config);
+    let shortfall = 0;
+    for (const kind of Object.keys(mix)) {
+      const excess = Math.max(0, mix[kind] - counts[kind] * limit);
+      mix[kind] -= excess; shortfall += excess;
     }
+    for (const kind of ['applied', 'basic', 'reason', 'data']) {
+      const add = Math.min(shortfall, counts[kind] * limit - mix[kind]);
+      mix[kind] += add; shortfall -= add;
+    }
+    // Preserve the requested total so an impossible selection fails composition.
+    mix.applied += shortfall;
   }
   return mix;
 };
@@ -109,7 +128,7 @@ export function scaleRubric(rubric, points) {
   for (const p of [...parts].sort((a, b) => b.rest - a.rest || a.i - b.i)) if (left > 0) { p.points++; left--; }
   return parts.filter(p => p.points).map(({points, desc}) => ({points, desc}));
 }
-function compose(config, rng) {
+function compose(config, rng, limit = MAX_USES) {
   const mix = mixOf(config), topics = rng.shuffle(topicsOf(config)), blocks = [], seen = new Set(), used = new Map();
   // With many topics, take fewer questions from one figure so that more topics are covered.
   const largest = topics.length > config.count / 2 ? 1 : 3;
@@ -120,9 +139,9 @@ function compose(config, rng) {
     while (left > 0) {
       let block = null;
       const ordered = config.grade >= 5 ? [...topics].sort((a, b) => topicCounts.get(a) - topicCounts.get(b)) : topics;
-      for (let step = 0; step < topics.length && !block; step++) {
+      for (let uses = 0; uses < (config.grade >= 5 ? limit : 1) && !block; uses++) for (let step = 0; step < topics.length && !block; step++) {
         const topic = config.grade >= 5 ? ordered[step] : topics[(turn + step) % topics.length];
-        const options = rng.shuffle(MATH_TEMPLATES.filter(t => t.topic === topic && t.kind === kind && (used.get(t.id) || 0) < MAX_USES)).sort((a, b) => (used.get(a.id) || 0) - (used.get(b.id) || 0));
+        const options = rng.shuffle(MATH_TEMPLATES.filter(t => t.topic === topic && t.kind === kind && (config.grade >= 5 ? (used.get(t.id) || 0) === uses : (used.get(t.id) || 0) < MAX_USES))).sort((a, b) => (used.get(a.id) || 0) - (used.get(b.id) || 0));
         for (const t of options) {
           for (let tries = 0; tries < 40 && !block; tries++) {
             const data = t.build(rng), items = data.items.slice(0, Math.min(left, largest)), key = visible({...data, items});
@@ -147,12 +166,20 @@ function compose(config, rng) {
   }
   return blocks;
 }
+function composeWithRetry(config, seed) {
+  const start = config.grade >= 5 ? upperCapacity(config).limit : MAX_USES;
+  for (let limit = start; limit <= MAX_USES; limit++) {
+    const blocks = compose(config, random(seed, config), limit);
+    if (blocks) return blocks;
+  }
+  return null;
+}
 export function generateMathExam(input, seed) {
   const config = normalize(input);
   if (typeof seed !== 'string' || !/^[0-9a-f]{8}$/.test(seed)) throw new MathExamError('BAD_SEED');
-  const rng = random(seed, config), chosen = compose(config, rng);
+  const chosen = composeWithRetry(config, seed);
   if (!chosen) {
-    const smaller = MATH_COUNTS.filter(n => n < config.count && compose({...config, count: n}, random(seed, {...config, count: n})));
+    const smaller = MATH_COUNTS.filter(n => n < config.count && composeWithRetry({...config, count: n}, seed));
     throw new MathExamError('NOT_ENOUGH', smaller.at(-1) ?? 0);
   }
   const points = pointsFor(config.count);
