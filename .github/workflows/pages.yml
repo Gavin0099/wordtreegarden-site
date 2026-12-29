@@ -163,6 +163,8 @@ jobs:
           python tests/lesson_handoff_link.py "$RUNNER_TEMP/hub" chromium
           python tests/exam_early_draft.py "$RUNNER_TEMP/hub" chromium
           python tests/exam_apply_selected_lesson.py "$RUNNER_TEMP/hub" chromium
+          node --test tests/lesson_range_unit.mjs
+          python tests/exam_lesson_range.py "$RUNNER_TEMP/hub" chromium
           python tests/lesson_cross_device_boundaries.py "$RUNNER_TEMP/hub" chrome
       - name: Check Wave B-E UI, reading, English packs and SEO discovery
         if: github.event_name == 'pull_request' || inputs.target != 'legacy'

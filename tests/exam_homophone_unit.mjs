@@ -16,7 +16,7 @@ const readingPattern = /^(?:˙[ㄅ-ㆿ]{1,3}|[ㄅ-ㆿ]{1,3}[ˊˇˋ]?)$/u;
 test('every table entry has complete verified readings', () => {
   const table = source.match(/const TABLE = `([\s\S]*?)`;/u)[1];
   const keys = new Set();
-  for (const line of table.split('\n')) {
+  for (const line of table.split(/\r?\n/u)) {
     const [key, ...phrases] = line.split('|');
     assert.match(key, /^\p{Script=Han} [ㄅ-ㆿ]+[ˊˇˋ]?$/u);
     assert.ok(!keys.has(key)); keys.add(key);

@@ -155,3 +155,5 @@ projection superseded them. History only; not current state.
 - PR 187（國語考卷選課後直接產生）等 CI 與 owner 核准；未部署。PR 174、177 仍是草稿 <!-- memory_record_projection:active-task-summary:14898fed4a2acde006c8df860fc7cde1bc98b39aa871fb2619c4b20eabb27279 -->
 
 - 國語考卷：隨機題數、一頁 20 題、自訂詞單已完成，等 PR 檢查與合併決定 <!-- memory_record_projection:active-task-summary:c64fcee4a5e87ee230c8866ed306acffe69f619ae57377780e8432cb7780315a -->
+
+- 國語考卷同音字改詞語已完成，等 PR 檢查與合併決定 <!-- memory_record_projection:active-task-summary:6baee8c987d170a8958ac06bb20305526412847b319810fbd7a64b8f1e5690a2 -->

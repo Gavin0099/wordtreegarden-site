@@ -10,6 +10,10 @@ const WORKBOOK = 'edu-r11p-workbook-1151-v1';
 const publishers = new Map([['kang-xuan','康軒'], ['nan-yi','南一'], ['han-lin','翰林']]);
 const han = text => [...text].filter(c => /^\p{Script=Han}$/u.test(c));
 const unique = chars => [...new Set(chars)].join('');
+export function lessonRange(available, expected, range) {
+  const half = Math.ceil(Math.max(0, ...expected) / 2);
+  return available.filter(number => range === 'all' || (range === 'mid' ? number <= half : number > half));
+}
 // Lesson numbers skipped inside a built-in edition, so parents know the list is short on purpose.
 function missingNote(lessons, reason) {
   const have = new Set(lessons.map(l => l.number)), gaps = Array.from({length: Math.max(...have)}, (_, i) => i + 1).filter(n => !have.has(n));
@@ -78,7 +82,7 @@ function readOwnLessons() {
   return value;
 }
 
-export function mountLessonPicker(container, { onApply, applyPendingMessage, management = false, editMaterials = false, initialSelection, initialScope } = {}) {
+export function mountLessonPicker(container, { onApply, onRange, showRanges = false, applyPendingMessage, management = false, editMaterials = false, initialSelection, initialScope } = {}) {
   const workbook = `<div class="lp-workbook"><p><strong>使用自己取得的中研院 114 下、115 上 Excel（2026-07-23）</strong></p>
     <p><a href="https://ball.ling.sinica.edu.tw/brain/edu/radical.html" target="_blank" rel="noreferrer noopener">中研院原始下載頁（另開新頁）</a></p>
     <p>請確認有權使用此檔案。字表只保留在這個瀏覽器，這個瀏覽器的所有帳號與孩子都可使用；不會自動上傳或放入網址。</p>
@@ -326,6 +330,26 @@ export function mountLessonPicker(container, { onApply, applyPendingMessage, man
   }
   function renderLessons() {
     const lessons=safeLessons(chosen), list=q('[data-list]'); list.replaceChildren();
+    let ranges = q('[data-ranges]');
+    if (!ranges && showRanges) {
+      ranges = document.createElement('div');
+      ranges.dataset.ranges = '';
+      ranges.innerHTML = '<div class="lp-range-buttons"><button type="button" data-range="mid">期中範圍</button><button type="button" data-range="final">期末範圍</button><button type="button" data-range="all">整學期</button></div><p>各校考試範圍不同，請對照學校通知，可再增減課次。</p>';
+      list.before(ranges);
+      ranges.addEventListener('click', event => {
+        const button = event.target.closest('[data-range]');
+        if (!button) return;
+        const numbers = safeLessons(chosen).map(lesson => lesson.number);
+        selected = new Set(lessonRange(numbers, chosen.expectedLessons || numbers, button.dataset.range));
+        list.querySelectorAll('input').forEach(box => { box.checked = selected.has(Number(box.value)); });
+        selectedExtensions.clear();
+        userRevision++;
+        preview();
+        rememberReturn();
+        onRange?.();
+      });
+    }
+    if (ranges) ranges.hidden = lessons.length < 2;
     for (const lesson of lessons) {
       const label = document.createElement('label');
       const box = document.createElement('input');
@@ -394,6 +418,11 @@ export function mountLessonPicker(container, { onApply, applyPendingMessage, man
     preview();
   }
   function preview() {
+    const numbers = safeLessons(chosen).map(lesson => lesson.number);
+    for (const button of container.querySelectorAll('[data-range]')) {
+      const range = lessonRange(numbers, chosen?.expectedLessons || numbers, button.dataset.range);
+      button.setAttribute('aria-pressed', String(range.length > 0 && range.length === selected.size && range.every(number => selected.has(number))));
+    }
     const lessons=safeLessons(chosen).filter(l=>selected.has(l.number));
     const chars=kind=>unique(lessons.flatMap(l=>l.characters.filter(c=>c.kind===kind).map(c=>c.character)));
     const writing = chars('writing');

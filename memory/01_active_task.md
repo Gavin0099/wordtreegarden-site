@@ -12,4 +12,4 @@
 
 - 選課程式漏載的修正完成，等 PR 185 合併後開 PR <!-- memory_record_projection:active-task-summary:4877e200099784e1d34b269d9d3f37301addebee083abb3325f7e3c974502e94 -->
 
-- 國語考卷同音字改詞語已完成，等 PR 檢查與合併決定 <!-- memory_record_projection:active-task-summary:6baee8c987d170a8958ac06bb20305526412847b319810fbd7a64b8f1e5690a2 -->
+- 國語考卷期中期末範圍已完成，等 PR 189 先合併 <!-- memory_record_projection:active-task-summary:e96eba6cea2ebfd688fce8819cc1817427f7dccbde5c0734c492b5885a6919be -->
