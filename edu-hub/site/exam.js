@@ -29,7 +29,7 @@ let asked = new Set(), askedFrom = null;
 let activeSource = 'textbook';
 let previousBeforeConvert = null, convertRevision = 0;
 // The picker selection the word box already answers for, and the generate press waiting on a lesson.
-let settledLesson = null, paperRequest = null, lessonReadingsFailed = false;
+let settledLesson = null, paperRequest = null, lessonReadingsFailed = false, homophoneImportAttempt = 0, homophoneModule = null;
 const lessonKey = s => s ? JSON.stringify([s.editionId, s.catalogId, s.contentKind, s.lessons.map(l => l.number), s.extensions]) : null;
 const settleLesson = () => { settledLesson = lessonKey(pickerApi?.getSelection()); };
 function clearConversionUndo() { previousBeforeConvert = null; if ($('undo-convert-words')) $('undo-convert-words').hidden = true; }
@@ -954,7 +954,7 @@ function assignTargets(entries, type) {
   }
   return targets;
 }
-function generatePaper() {
+function generatePaper(resume = null) {
   invalidate();
   let reason = 'invalid_input';
   try {
@@ -974,14 +974,50 @@ function generatePaper() {
     const type = $('type').value, draw = nextDraw;
     // A retest asks exactly the words the parent ticked.
     const limit = pendingRetestFlag ? 0 : Number($('limit').value), source = $('words').value;
-    const drawn = drawWords(all, limit, type, askedFrom === source ? asked : new Set()), unique = drawn.words;
+    const drawn = resume?.drawn ?? drawWords(all, limit, type, askedFrom === source ? asked : new Set());
+    let unique = drawn.words, replaced = [];
     // Whole words take turns in links made earlier, and when single characters cannot keep words with the same sound apart.
-    const cells = type === 'mixed' && draw ? mixedCells(unique, draw) : null;
-    const targets = cells ?? assignTargets(unique, type).map((target, i) => Array.from(unique[i].word, () => target));
+    let cells = type === 'mixed' && draw ? mixedCells(unique, draw) : null;
+    let assigned;
+    try { assigned = cells ?? assignTargets(unique, type).map((target, i) => Array.from(unique[i].word, () => target)); }
+    catch (error) {
+      const candidates = unique.filter((a, i) => Array.from(a.word).length === 1 && unique.some((b, j) => i !== j && a.word !== b.word && a.pronunciation.join(' ') === b.pronunciation.join(' ')));
+      if (!candidates.length || pendingRetestFlag || type === 'zhuyin') throw error;
+      if (!resume) {
+        const request = paperRequest = {}, revision = editRevision, sourceVersion = sourceRevision, scope = getScope(), token = captureToolScope(), mode = context.modeRevision();
+        const waiting = '正在把同音的字改成詞語…';
+        $('status').textContent = waiting;
+        void (async () => {
+          let module = null;
+          try {
+            module = await Promise.race([
+              // Browsers remember a failed import, so every new try needs its own address.
+              homophoneModule ?? import('/homophone-phrases.js?attempt=' + (++homophoneImportAttempt)),
+              new Promise(resolve => setTimeout(() => resolve(null), 15000)),
+            ]);
+          } catch (_) { /* Show the original conflict. */ }
+          homophoneModule = module;
+          if (paperRequest !== request) return;
+          paperRequest = null;
+          if (revision !== editRevision || sourceVersion !== sourceRevision || source !== $('words').value || type !== $('type').value || limit !== Number($('limit').value) || mode !== context.modeRevision() || !unchangedScope(scope, getScope()) || checkToolScope(token).status !== 'valid' || !editorScopeValid()) {
+            if ($('status').textContent === waiting) $('status').textContent = '';
+            return;
+          }
+          generatePaper({drawn, module});
+        })();
+        return;
+      }
+      if (!resume.module) throw error;
+      const result = resume.module.replaceHomophoneSingles(unique, {words:all.map(entry => entry.word)});
+      unique = result.entries; replaced = result.replaced;
+      cells = type === 'mixed' && draw ? mixedCells(unique, draw) : null;
+      assigned = cells ?? assignTargets(unique, type).map((target, i) => Array.from(unique[i].word, () => target));
+    }
+    const targets = assigned;
     reason = 'other';
     const questions = unique.map((word, i) => {
       const item = makeExam({ id: 'custom', createdAt: '', book: { id: 'custom' }, words: [word], from: 1, to: 1, count: 1, seed: examSeed, blankMode: 'all' }).questions[0];
-      if (photoEntries) item.blanks = word.blanks;
+      if (photoEntries || word !== drawn.words[i]) item.blanks = word.blanks;
       if (type === 'mixed') item.targets = targets[i].map(t => t === 0 ? 'character' : 'zhuyin');
       return item;
     });
@@ -999,6 +1035,7 @@ function generatePaper() {
     $('status').textContent = exam.sampled
       ? `已從 ${all.length} 個詞語隨機抽出 ${exam.count} 題。${merged}${exam.count < limit ? '其餘詞語和這些題目太像，這次先不出。' : ''}再按一次「產生考卷」會換一批，還沒考過的先出。請核對注音後列印。`
       : `已產生 ${exam.count} 題。${merged}${type === 'mixed' && exam.count > 1 ? '再按一次「產生考卷」會換一種排法。' : ''}請核對注音後列印。`;
+    if (replaced.length) $('status').textContent += `「${replaced.join('、')}」讀音相同，已改成詞語讓孩子分辨。`;
     if (!isRetest) showPreview($('pages').closest('.result'));
   } catch (error) { blocked(reason); $('status').dataset.tone = 'error'; $('status').textContent = error.message; }
 }
