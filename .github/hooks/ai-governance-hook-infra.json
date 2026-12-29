@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "hooks": {
+    "postToolUseFailure": [
+      {
+        "type": "command",
+        "bash": "python additional/ai-governance-framework/runtime_hooks/adapters/shared_tool_hook.py --platform copilot --event post_tool_use_failure",
+        "powershell": "python additional/ai-governance-framework/runtime_hooks/adapters/shared_tool_hook.py --platform copilot --event post_tool_use_failure",
+        "timeoutSec": 10
+      }
+    ],
+    "errorOccurred": [
+      {
+        "type": "command",
+        "bash": "python additional/ai-governance-framework/runtime_hooks/adapters/shared_error_hook.py --platform copilot --event error_occurred",
+        "powershell": "python additional/ai-governance-framework/runtime_hooks/adapters/shared_error_hook.py --platform copilot --event error_occurred",
+        "timeoutSec": 10
+      }
+    ],
+    "permissionRequest": [
+      {
+        "type": "command",
+        "bash": "python additional/ai-governance-framework/runtime_hooks/adapters/shared_tool_hook.py --platform copilot --event permission_request",
+        "powershell": "python additional/ai-governance-framework/runtime_hooks/adapters/shared_tool_hook.py --platform copilot --event permission_request",
+        "timeoutSec": 10
+      }
+    ]
+  }
+}
