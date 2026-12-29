@@ -27,9 +27,9 @@
 | RELEASE_READY | 擁有者核准發布 |
 | DEPLOYED_VERIFIED | 部署後在正式站驗過 |
 
-不能跳級。紀錄放在 `g56-reviews.json`（五、六年級候選）、`QA-SCORES.csv`（一到四年級）、`docs/idioms/reviews.json` 與 `docs/characters/reviews.json`，不另建一套。
+紀錄放在 `g56-reviews.json`（五、六年級）、`QA-SCORES.csv`（一到四年級）、`docs/idioms/reviews.json` 與 `docs/characters/reviews.json`，不另建一套。擁有者決定先公開五、六年級；教師、孩子、手機與印表機檢查仍待完成，不等於驗收完成。
 
-一到四年級的題目在 v2 之前完成，維持下表的結果；下次修改哪一種，就用 v2 重審那一種。五、六年級候選見 `G56-CANDIDATES.md`。
+一到四年級的題目在 v2 之前完成，維持下表的結果；下次修改哪一種，就用 v2 重審那一種。五、六年級資料見 `G56-CANDIDATES.md`。
 
 ## R5 執行與複驗
 

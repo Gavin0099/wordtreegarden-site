@@ -129,7 +129,7 @@ rows = ''.join(f'<tr><td>{a}</td><td>{b}</td><td></td><td>還沒做</td><td></td
 (OUT / 'index.html').write_text(f"""<!DOCTYPE html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>真人審查包</title><style>body{{font:16px/1.7 system-ui,"Noto Sans TC",sans-serif;max-width:760px;margin:auto;padding:20px;color:#222}}h2{{margin-top:28px}}</style>
 <h1>真人審查包</h1><p>固定版本：<code>{SHA}</code></p><p>裡面的 AI 審查只供參考。<b>老師、家長、孩子、實體手機與印表機的結果全部 PENDING（還沒做）</b>，要由真人填寫。</p>
 <p>用法：打開一張表，先選「我是老師／家長／孩子」，逐筆選結果、寫意見，最後按「匯出結果 CSV」交回。沒審完可以改天再開，紀錄會留在同一台電腦的瀏覽器。</p>
-<h2>1. 數學（一到四年級先審 93 種；五、六年級是候選，還沒公開）</h2><ul>{''.join(links['math'])}</ul><h2>2. 原創短文（{total} 篇，抽審即可，每年級至少 5 篇）</h2><ul>{''.join(links['story'])}</ul>
+ <h2>1. 數學（一到四年級先審 93 種；五、六年級題目待教師審閱）</h2><ul>{''.join(links['math'])}</ul><h2>2. 原創短文（{total} 篇，抽審即可，每年級至少 5 篇）</h2><ul>{''.join(links['story'])}</ul>
 <h2>3. 國語題目（成語先公開，標示待教師審閱；認字還沒公開）</h2><ul>{''.join(links['chinese'])}</ul><h2>4. 手機與印表機</h2><ul><li><a href="devices.html">檢查表</a>：{len(DEVICES)} 項</li></ul><p>成語與認字的學生卷、答案卷 PDF 放在同一包的 pdf 資料夾（如果有附）；五、六年級的在 pdf-math-grade-5-6。</p></html>""", encoding='utf-8', newline='\n')
 broken = [f.name for f in OUT.glob('*.html') if 'undefined' in f.read_text(encoding='utf-8').split('<script>')[0]]
 assert not broken, ('a form shows a missing value', broken)

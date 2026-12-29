@@ -229,9 +229,8 @@ test('a second mathematically equivalent choice and insufficient data are reject
   assert.throws(() => verifyAnswer(byId('e-r5-plane-b1'), missing), /insufficient or invalid question data/);
 });
 
-test('the candidates stay out of the exam', async () => {
-  assert.deepEqual(MATH_GRADES, [1, 2, 3, 4]);
-  assert.ok(!MATH_TEMPLATES.some(t => /^[ef]-/.test(t.topic)));
-  assert.ok(MATH_CURRICULUM.filter(c => c.grade > 4).every(c => c.status === 'catalogued'));
-  for (const name of (await readdir(new URL('../edu-hub/site', import.meta.url))).filter(n => /^math-.*\.js$/.test(n))) assert.ok(!/math-g56|candidates\/g56/.test(await readFile(new URL(`../edu-hub/site/${name}`, import.meta.url), 'utf8')), name);
+test('published upper templates exactly match the reviewed ones', () => {
+  const published = MATH_TEMPLATES.filter(t => /^[ef]-/.test(t.topic)).map(t => t.id).sort();
+  const passed = register.templates.filter(r => original.some(t => t.id === r.id) || r.status === 'AI_QA_PASS').map(r => r.id).sort();
+  assert.deepEqual(published, passed);
 });

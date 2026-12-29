@@ -48,13 +48,6 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def do_GET(self):
         path = self.path.split('?')[0]; body = kind = None
         if path == '/paper': body, kind = PAGE, 'text/html'
-        elif path == SITE + 'math-figures-upper.js':
-            text = (ROOT / path[1:]).read_text(encoding='utf-8')
-            assert 'export const FIGURES = {' in text and 'export const FIGURE_NAMES = {' in text
-            body = "import {FIGURES as MORE, FIGURE_NAMES as MORE_NAMES} from '/tests/fixtures/math-g56-candidates.mjs';\n" + text.replace('export const FIGURES = {', 'export const FIGURES = {...MORE, ').replace('export const FIGURE_NAMES = {', 'export const FIGURE_NAMES = {...MORE_NAMES, '); kind = 'text/javascript'
-        elif path == SITE + 'math-layout.js':
-            text = (ROOT / path[1:]).read_text(encoding='utf-8'); assert "4: '四年級'}" in text
-            body, kind = text.replace("4: '四年級'}", "4: '四年級', 5: '五年級', 6: '六年級'}"), 'text/javascript'
         elif path.endswith(('.js', '.mjs')) and (ROOT / path[1:]).is_file(): body, kind = (ROOT / path[1:]).read_text(encoding='utf-8'), 'text/javascript'
         if body is None: return super().do_GET()
         data = body.encode(); self.send_response(200); self.send_header('Content-Type', kind + '; charset=utf-8'); self.send_header('Content-Length', str(len(data))); self.end_headers(); self.wfile.write(data)

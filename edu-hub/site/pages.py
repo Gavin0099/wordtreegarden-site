@@ -48,8 +48,8 @@ PAGES = {
                                      "每行輸入一個單字與選填的中文提示，確認卡片順序後再列印。"),
     "tools/english-story-exam": Page("english-story-exam", "英文情境短文考卷", "依年段與主題選一篇國小英文短文，預覽單字、句型與閱讀理解考卷，並可加印家長答案與解析。"),
     "tools/chinese-exam": Page("exam", "國語考卷", "免費國小國語考卷產生器：選康軒、南一、翰林一到六年級課次，或輸入自己的詞語，製作國字、注音或混合填空題，另印家長答案。"),
-    "tools/math-exam": Page("math-exam", "數學素養考卷", "免費國小數學考卷產生器：選康軒、南一或翰林的單元順序，出一到四年級的單元、期中與期末考卷，含計算、應用、看圖與推理題，附答案與評分，可列印或存 PDF。",
-                            seo_title="國小數學考卷產生器｜一到四年級免費出題列印"),
+    "tools/math-exam": Page("math-exam", "數學素養考卷", "免費國小數學考卷產生器：選康軒、南一或翰林的單元順序，出一到六年級的單元、期中與期末考卷，含計算、應用、看圖與推理題，附答案與評分，可列印或存 PDF。",
+                            seo_title="國小數學考卷產生器｜一到六年級免費出題列印"),
     "tools/chinese-idioms": Page("chinese-idioms", "成語練習單", "免費國小成語練習單產生器：選低、中、高年級，出看注音寫國字、選意思和選成語，附答案與解析，低年級全文注音，可列印或存 PDF。",
                                  seo_title="國小成語練習單產生器｜低中高年級免費列印"),
 }
@@ -265,7 +265,7 @@ WORD_ART_FILES = {
     f"assets/word-{word}.webp"
     for word in "apple banana cat dog fish bird book pencil chair bus sun umbrella".split()
 }
-SITE_FILES = {"idiom-bank.js", "idiom-engine.js", "idiom-layout.js", "idiom-exam.js", "idiom-exam.css", "math-topics.js", "week-plan.js", "math-textbooks.js", "math-kit.js", "math-draw.js", "math-questions-1.js", "math-questions-2.js", "math-questions-measure.js", "math-questions-shape.js", "math-figures-measure.js", "math-figures-shape.js", "math-figures-upper.js", "math-questions-3-number.js", "math-questions-3-part.js", "math-questions-3-measure.js", "math-questions-4-number.js", "math-questions-4-part.js", "math-questions-4-shape.js", "math-curriculum.js", "math-engine.js", "math-templates.js", "math-layout.js", "math-exam.js", "math-exam.css", "common-words.js", "phonetic-fallback.js", "phonetic-fallback-data.json", "PHONETIC-NOTICE.md", "lesson-import.js", "lesson-transfer.js", "lesson-receiver.js", "lesson-session.js", "lesson-last-choice.js", "lesson-ui.js", "lesson-catalog.js", "lesson-workbook.js", "lesson-picker.css", "lesson-picker.js", "curriculum.css", "curriculum.js", "unified.css", "site.css", "site.js", "week.js", "chinese.js", "chinese.css", "dictation.js", "dictation.css", "english-word-packs.js", "english-sentence-packs.js", "resource-account.css",
+SITE_FILES = {"idiom-bank.js", "idiom-engine.js", "idiom-layout.js", "idiom-exam.js", "idiom-exam.css", "math-upper.js", "math-upper-questions.js", "math-upper-five.js", "math-upper-six.js", "math-upper-r5.js", "math-upper-r6.js", "math-upper-kit.js", "math-upper-figures.js", "math-topics.js", "week-plan.js", "math-textbooks.js", "math-kit.js", "math-draw.js", "math-questions-1.js", "math-questions-2.js", "math-questions-measure.js", "math-questions-shape.js", "math-figures-measure.js", "math-figures-shape.js", "math-figures-upper.js", "math-questions-3-number.js", "math-questions-3-part.js", "math-questions-3-measure.js", "math-questions-4-number.js", "math-questions-4-part.js", "math-questions-4-shape.js", "math-curriculum.js", "math-engine.js", "math-templates.js", "math-layout.js", "math-exam.js", "math-exam.css", "common-words.js", "phonetic-fallback.js", "phonetic-fallback-data.json", "PHONETIC-NOTICE.md", "lesson-import.js", "lesson-transfer.js", "lesson-receiver.js", "lesson-session.js", "lesson-last-choice.js", "lesson-ui.js", "lesson-catalog.js", "lesson-workbook.js", "lesson-picker.css", "lesson-picker.js", "curriculum.css", "curriculum.js", "unified.css", "site.css", "site.js", "week.js", "chinese.js", "chinese.css", "dictation.js", "dictation.css", "english-word-packs.js", "english-sentence-packs.js", "resource-account.css",
               "english-story-packs.js", "english-story-exam.js", "english-story-exam.css",
               "exam.css", "exam.js", "exam-mix.js", "exam-paper.js", "lesson-handoff.js", "lesson-words.js", "lesson-words-ui.js", "lesson-words.css", "retest-store.js", "reading.css", "reading.js", "reading-library.js", "reading-local-progress.js", "reading-helpers.js", "reading-lessons.js", "reading-progress.js", "reading-art.js",
               "print-system.css", "worksheet-print.css", "assets/brand-mark.svg", "assets/qr-wordtreegarden.svg", "assets/qr-print-e.svg", "assets/qr-print-d.svg", "assets/qr-print-s.svg", "assets/qr-print-c.svg", "assets/qr-print-r.svg", "assets/brand-180.png", "assets/brand-192.png", "assets/brand-512.png", "assets/brand-share.png", "assets/brand.webmanifest", "assets/study-desk.webp",
@@ -509,7 +509,7 @@ document.addEventListener('DOMContentLoaded', () => {
         actions = ('<div class="garden-actions" id="learning"><a class="wtg-action wtg-primary" href="/tools/chinese-exam/"><strong>國語考卷</strong><small>選課出題，含注音與生字</small></a>'
                    '<a class="wtg-action wtg-primary" href="/tools/chinese-worksheet/"><strong>國字練習紙</strong><small>筆順、注音、田字格</small></a>'
                    '<a class="wtg-action" href="/tools/chinese-idioms/"><strong>成語練習單</strong><small>120 則，低、中、高年級</small></a>'
-                   '<a class="wtg-action" href="/tools/math-exam/"><strong>數學考卷</strong><small>一到四年級，選單元出題</small></a>'
+                   '<a class="wtg-action" href="/tools/math-exam/"><strong>數學考卷</strong><small>一到六年級，選單元出題</small></a>'
                    '<a class="wtg-action" href="/resources/#english"><strong>英文練習</strong><small>單字、句型、聽寫、短文</small></a>'
                    '<a class="wtg-action" href="/reading/library/"><strong>閱讀故事</strong><small>60 篇短文與題目</small></a></div>')
         app = ('<section class="home-app" id="app-download"><h2>字樹花園 App</h2>'

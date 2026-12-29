@@ -141,4 +141,4 @@ export const MATH_CURRICULUM = deepFreeze([
   {"code": "R-6-4", "grade": 6, "stage": "III", "domain": "R", "performanceCodes": ["r-III-3", "n-III-10"], "topic": "用算式表達關係", "page": 35, "boundaryNotes": [], "paperAssessability": "pending", "status": "catalogued"},
   {"code": "D-6-1", "grade": 6, "stage": "III", "domain": "D", "performanceCodes": ["d-III-1"], "topic": "圓形統計圖判讀", "page": 35, "boundaryNotes": [], "paperAssessability": "pending", "status": "catalogued"},
   {"code": "D-6-2", "grade": 6, "stage": "III", "domain": "D", "performanceCodes": ["d-III-2"], "topic": "事件可能性判斷", "page": 35, "boundaryNotes": [], "paperAssessability": "pending", "status": "catalogued"}
-]);
+].map(entry => entry.grade >= 5 ? {...entry, status: 'implemented'} : entry));

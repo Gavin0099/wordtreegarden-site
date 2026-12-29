@@ -12,12 +12,12 @@ GROUPS = ('controls', 'papers', 'units', 'phones')
 parser = argparse.ArgumentParser()
 parser.add_argument('hub'); parser.add_argument('channel'); parser.add_argument('--group', choices=GROUPS); parser.add_argument('--out')
 parser.add_argument('--wide', action='store_true', help='wider letters, like the fonts on some devices')
-parser.add_argument('--grade', type=int, choices=(1, 2, 3, 4), help='papers and units of one grade, so grades can run side by side')
+parser.add_argument('--grade', type=int, choices=(1, 2, 3, 4, 5, 6), help='papers and units of one grade, so grades can run side by side')
 args = parser.parse_args()
 WEBKIT = args.channel == 'webkit'  # Playwright cannot write PDF files in WebKit; the page layout is still checked.
 HUB = Path(args.hub).resolve()
 OUT = Path(args.out or tempfile.mkdtemp()).resolve(); OUT.mkdir(parents=True, exist_ok=True)
-BOOKS = [(p, g, s) for grades in ((1, 2), (3, 4)) for p in ('kang-xuan', 'nan-yi', 'han-lin') for g in grades for s in (1, 2)]
+BOOKS = [(p, g, s) for grades in ((1, 2), (3, 4), (5, 6)) for p in ('kang-xuan', 'nan-yi', 'han-lin') for g in grades for s in (1, 2)]
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -62,7 +62,7 @@ def choose(page, book, scope='final', count=20, level='mixed', units=None):
     for name, value in zip(('publisher', 'grade', 'semester'), book): pick(page, name, value)
     pick(page, 'range', scope); pick(page, 'count', count); pick(page, 'level', level)
     if units is not None:
-        for box in page.locator('#math-units input').all(): box.set_checked(box.get_attribute('value') in units)
+        for box in page.locator('#math-units input:not(:disabled)').all(): box.set_checked(box.get_attribute('value') in units)
 
 
 def make(page):
@@ -138,17 +138,26 @@ def controls(page, browser):
     assert page.locator('meta[name=robots]').get_attribute('content') == 'index, follow'
     page.locator('#math-generate').click(); expect(page.locator('#math-status')).to_contain_text('請先勾選')
     expect(page.locator('#math-result')).to_be_hidden()
-    seen = set()
+    seen, total_units = set(), 0
     for book in BOOKS:
         choose(page, book, 'midterm')
         boxes, marked = page.locator('#math-units input'), page.locator('#math-units input:checked'); total = boxes.count()
-        assert total >= 9 and marked.count() == (total + 1) // 2, (book, total)
+        total_units += total
+        expected = boxes.evaluate_all('l => l.slice(0, Math.ceil(l.length / 2)).filter(e => !e.disabled).map(e => e.value)')
+        assert marked.evaluate_all('l => l.map(e => e.value)') == expected, (book, total)
         assert all(v.startswith(f'{book[2]}-') for v in boxes.evaluate_all('l => l.map(e => e.value)')), book
-        pick(page, 'range', 'final'); assert marked.count() == total
+        pick(page, 'range', 'final'); assert marked.count() == page.locator('#math-units input:not(:disabled)').count()
         seen.add(page.locator('#math-units').inner_text())
         pick(page, 'range', 'custom'); assert marked.count() == 0 and boxes.count() > total
         pick(page, 'range', 'unit'); assert marked.count() == 0 and boxes.count() == total
-    assert len(seen) == 24, 'every textbook shows its own unit list'
+    assert len(BOOKS) == 36 and total_units == 332 and len(seen) == 36
+    choose(page, ('kang-xuan', 5, 1), 'midterm')
+    disabled = page.locator('#math-units input[value="1-4"]')
+    assert disabled.is_disabled() and not disabled.is_checked()
+    assert '第 4 單元：擴分、約分與通分（還沒有題目）' in disabled.locator('..').inner_text()
+    assert page.locator('#math-units input:checked').evaluate_all('l => l.map(e => e.value)') == ['1-1', '1-2', '1-3', '1-5']
+    choose(page, ('kang-xuan', 5, 1), 'unit', 10, 'mixed', ['1-2'])
+    expect(page.locator('#math-ratio')).to_have_text('基礎／應用／資料／推理：4：5：0：1')
     choose(page, BOOKS[8], 'final', 10, 'hard')
     for word in ('翰林', '一年級', '上學期', '挑戰', '10 題'): expect(page.locator('#math-settings')).to_contain_text(word)
 
@@ -189,7 +198,7 @@ def controls(page, browser):
 def papers(page, _):
     levels, report = ('mixed', 'easy', 'medium', 'hard'), []
     for i, book in enumerate(b for b in BOOKS if args.grade in (None, b[1])):
-        for k, count in enumerate((10, 20, 30, 40)):
+        for k, count in enumerate((10, 10) if book[1] >= 5 else (10, 20, 30, 40)):
             choose(page, book, 'midterm' if k % 2 else 'final', count, levels[(i + k) % 4]); make(page)
             for part in ('student', 'answers'):
                 show(page, part); check(page, part, (book, count))
@@ -241,9 +250,15 @@ def units(page, _):
     # Every unit alone, so every figure is measured on a real page.
     done = 0
     for book in [b for b in BOOKS if args.grade in (None, b[1])]:
-        choose(page, book, 'unit', 10); ids = page.locator('#math-units input').evaluate_all('l => l.map(e => e.value)')
+        choose(page, book, 'unit', 10); ids = page.locator('#math-units input:not(:disabled)').evaluate_all('l => l.map(e => e.value)')
         for i, unit in enumerate(ids):
-            choose(page, book, 'unit', 20 if i % 2 else 10, 'mixed', [unit]); make(page); check(page, 'student', (book, unit))
+            choose(page, book, 'unit', 20 if i % 2 else 10, 'mixed', [unit])
+            page.locator('#math-generate').click()
+            expect(page.locator('#math-status')).to_contain_text(re.compile('學生卷共|目前最多可以出'), timeout=20000)
+            if '目前最多可以出' in page.locator('#math-status').inner_text():
+                assert book[1] >= 5 and page.locator('#math-result').is_hidden(), (book, unit)
+                continue
+            check(page, 'student', (book, unit))
             show(page, 'answers'); check(page, 'answers', (book, unit)); done += 1
     print('units', done, flush=True)
 
