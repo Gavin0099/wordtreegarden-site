@@ -1,0 +1,124 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR\"/additional/ai-governance-framework/runtime_hooks/adapters/shared_tool_hook.py --platform claude --event pre_tool_use --enable-destructive-guard",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR\"/additional/ai-governance-framework/runtime_hooks/adapters/shared_tool_hook.py --platform claude --event post_tool_use",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR\"/additional/ai-governance-framework/runtime_hooks/adapters/shared_lifecycle_ext.py --platform claude --event subagent_start",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR\"/additional/ai-governance-framework/runtime_hooks/adapters/shared_lifecycle_ext.py --platform claude --event subagent_stop",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR\"/additional/ai-governance-framework/runtime_hooks/adapters/shared_lifecycle_ext.py --platform claude --event pre_compact",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR\"/additional/ai-governance-framework/runtime_hooks/adapters/shared_tool_hook.py --platform claude --event post_tool_use_failure",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PermissionRequest": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR\"/additional/ai-governance-framework/runtime_hooks/adapters/shared_tool_hook.py --platform claude --event permission_request",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "TaskCompleted": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR\"/additional/ai-governance-framework/runtime_hooks/adapters/shared_lifecycle_ext.py --platform claude --event task_completed",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "TeammateIdle": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR\"/additional/ai-governance-framework/runtime_hooks/adapters/shared_lifecycle_ext.py --platform claude --event teammate_idle",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "ConfigChange": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR\"/additional/ai-governance-framework/runtime_hooks/adapters/shared_lifecycle_ext.py --platform claude --event config_change",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
