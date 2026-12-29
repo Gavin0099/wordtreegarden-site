@@ -203,3 +203,19 @@
 - fix: 先等暫存資料被取走，再確認輸入欄仍是空的
 - fix_commit: 與本條同一個 commit（tests/r11p_lesson_flow.py、tests/r12b_transfer_e2e.py）
 - test_evidence: 延遲載入時，頁面隨後都會清掉資料且沒有帶入內容；修正後課程流程 4 次、轉帶 4 次並行全過
+
+### 一課裡有兩個字讀音相同，國字考卷整張出不來
+
+- status: CANDIDATE / UNREVIEWED
+- root_cause: 國字題只印注音，兩個同音單字的題目長得一樣、答案不同，出卷前的檢查就擋下整張。三家 194 課裡有 38 課如此
+- fix: 只把撞音的單字換成含這個字的詞語，其他題與詞語欄不動。詞語與注音來自專用詞表 homophone-phrases.js，需要時才載入。通用詞庫不夠用：同一學期會撞音的 598 字，有 489 字找不到讀音確定的詞
+- fix_commit: 69dc9954bdaf49ab1a58ebde4575e32164db1ac6
+- test_evidence: tests/exam_homophone_unit.mjs、tests/exam_homophone_phrases.py（Chrome、WebKit）；194 課重跑，38 課中 37 課可出卷，其餘 156 課不變。「它、牠」同課仍會擋下。NOT CLAIMED：教師審閱、真機、紙本、正式站
+
+### 同音詞表下載中改了內容，再按「產生考卷」沒有反應
+
+- status: CANDIDATE / UNREVIEWED
+- root_cause: 等詞表時會記下一個進行中的出卷要求，按鈕看到它就直接略過。家長改過內容後，舊要求已經作廢，卻還擋著新的一次；慢速網路才會遇到，PR 190 的 CI 因此失敗
+- fix: 出卷要求記下當時的編輯版本；內容改過就放掉舊要求，照新內容出卷
+- fix_commit: 660db546537b8ad77336ae3bf34c762b3f2ae41e
+- test_evidence: tests/exam_homophone_phrases.py 扣住詞表回應後改內容再按一次，舊版失敗、新版在 Chrome 與 WebKit 通過

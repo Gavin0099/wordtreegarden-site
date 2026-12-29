@@ -153,3 +153,5 @@ projection superseded them. History only; not current state.
 - R10 候選完成，等 owner 核准；PR 174、177 仍是草稿 <!-- memory_record_projection:active-task-summary:0cc085c601ba08830b0efe3e6e61072f13acca9dc427c4533939553a1b390359 -->
 
 - PR 187（國語考卷選課後直接產生）等 CI 與 owner 核准；未部署。PR 174、177 仍是草稿 <!-- memory_record_projection:active-task-summary:14898fed4a2acde006c8df860fc7cde1bc98b39aa871fb2619c4b20eabb27279 -->
+
+- 國語考卷：隨機題數、一頁 20 題、自訂詞單已完成，等 PR 檢查與合併決定 <!-- memory_record_projection:active-task-summary:c64fcee4a5e87ee230c8866ed306acffe69f619ae57377780e8432cb7780315a -->
