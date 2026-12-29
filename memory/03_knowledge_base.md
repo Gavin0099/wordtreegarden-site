@@ -251,3 +251,11 @@
 - fix: 總量是 1 時改寫成被除數與除數弄反；k 改印實際數字。測試會比對說明裡的數值與答案，並找出多餘的英文字母
 - fix_commit: d53ed50b34a72d8b6af558438225f0d64d35ba43
 - test_evidence: tests/math_upper_unit.mjs；兩種題型的 154 與 230 種不同題目逐一驗算，沒有問題
+
+### 登入後開班級詞庫，訊息叫人重試，但重試永遠不會成功
+
+- status: CANDIDATE / UNREVIEWED
+- root_cause: 班級詞庫只給訪客用，正式站沒有替它接上家庭帳號；登入標記存在就會鎖定。鎖定、儲存被封鎖、載入失敗三種情況共用同一句「確認連線與孩子後重試」
+- fix: 三種情況分開寫明原因與做法，入口在登入時先說明；鎖定規則不變。Google 登入做到一半放棄也會留下標記，這時帳號頁沒有登出鈕，訊息改請使用者先登入一次再登出
+- fix_commit: c258f2b4a384aedba2eccaf1155abb1d9cc9be94
+- test_evidence: tests/teacher_lock_message.py 舊版失敗、新版在 Chrome 與 WebKit 通過。NOT CLAIMED：登入後可以使用班級詞庫、真實帳號與正式站驗證
