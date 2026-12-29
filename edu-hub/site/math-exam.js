@@ -90,7 +90,7 @@ function update() {
   const unitText = c.units.length ? scopeText(c.units) : '還沒選單元';
   $('math-settings').textContent = `${name}・${'一二三四五六'[c.grade - 1]}年級｜${unitText}｜${MATH_LEVELS[c.level].name}難度｜${c.count} 題`;
   const mix = c.units.length ? Object.values(mixOf(c)).map(n => n * 10 / c.count) : MATH_LEVELS[c.level].mix;
-  $('math-ratio').textContent = `基礎／應用／資料／推理：${mix.join('：')}`;
+  $('math-ratio').textContent = mix.every(Number.isInteger) ? `基礎／應用／資料／推理：${mix.join('：')}` : `題數：${Object.values(mixOf(c)).map((n, i) => `${['基礎', '應用', '資料', '推理'][i]} ${n}`).join('、')}`;
 }
 function radio(container, name, entries, initial) {
   $(container).replaceChildren(...entries.map(([value, label]) => { const l = document.createElement('label'), i = document.createElement('input'); i.type = 'radio'; i.name = name; i.value = value; i.checked = value === initial; l.append(i, label); return l; }));

@@ -234,9 +234,9 @@ export const TEMPLATES = [
       work: 'small'
     }));
   }),
-  q('e-fracdiv-a1', 'applied', ['N-5-6'], '整數平分後每份是多少', rng => {
+  revised(2, 'e-fracdiv-a1', 'applied', ['N-5-6'], '整數平分後每份是多少', rng => {
     const [thing, unit, low, high, piece, m] = rng.pick([['果汁', '公升', 2, 5, '瓶', '每瓶裝幾公升'], ['緞帶', '公尺', 2, 9, '段', '每段長幾公尺'], ['黏土', '公斤', 1, 5, '份', '每份重幾公斤']]), [n, k] = until(() => [rng.int(low, high), rng.int(3, 12)], ([n, k]) => n % k !== 0);
-    return only(lowest(`把 ${n} ${unit}的${thing}平分成 ${k} ${piece}，${m}？用分數表示。`, n, k, unit, {equation: true, rubric: steps, solution: [`${n} ÷ ${k} ＝ ${ends(n, k)}。`], mistake: `寫成 ${F(1, k)}，那是每份占全部的幾分之幾。`, work: 'small'}));
+    return only(lowest(`把 ${n} ${unit}的${thing}平分成 ${k} ${piece}，${m}？用分數表示。`, n, k, unit, {equation: true, rubric: steps, solution: [`${n} ÷ ${k} ＝ ${ends(n, k)}。`], mistake: n === 1 ? `寫成 ${k} ${unit}，把被除數和除數弄反了。` : `寫成 ${F(1, k)}，那是每份占全部的幾分之幾。`, work: 'small'}));
   }),
   revised(2, 'e-fracdiv-r1', 'reason', ['N-5-6'], '整數相除不夠分時，商是分數', rng => {
     const a = rng.int(2, 8), n = until(() => rng.int(a + 1, 13), n => gcd(n, a) === 1);
