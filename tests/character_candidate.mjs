@@ -18,8 +18,8 @@ function reviewProblems(bank, {bankHash, questions}) {
     const r = rows.get(e.id);
     if (!r) out.push(`${e.id}: no review`);
     else if (r.hash !== digest(e) || r.contentVersion !== e.contentVersion) out.push(`${e.id}: changed after review`);
-    else if (!r.author || !r.reviewer || r.author === r.reviewer) out.push(`${e.id}: author reviewed own work`);
-    else if (r.blindAnswers !== 'match' || r.open.some(x => x.level !== 'P2') || r.secondQa === r.reviewer || r.secondQa === r.author || r.scores !== '2,2,2,2,2' || !['PENDING', 'APPROVED'].includes(r.humanReview)) out.push(`${e.id}: review not passed`);
+    else if (![r.author, r.reviewer, r.secondQa].every(v => typeof v === 'string' && v.trim()) || r.author.trim() === r.reviewer.trim()) out.push(`${e.id}: author reviewed own work`);
+    else if (r.blindAnswers !== 'match' || r.open.some(x => x.level !== 'P2') || r.secondQa.trim() === r.reviewer.trim() || r.secondQa.trim() === r.author.trim() || r.scores !== '2,2,2,2,2' || !['PENDING', 'APPROVED'].includes(r.humanReview)) out.push(`${e.id}: review not passed`);
   }
   return out;
 }
@@ -72,7 +72,10 @@ test('broken questions and stale reviews are refused', () => {
   stale(b => { b[0].explanation += '。'; }, /changed after review/);
   stale((b, r, all) => all.questions.shift(), /no review/);
   stale((b, r) => { r.reviewer = r.author; }, /own work/);
-  stale((b, r) => { r.scores = '2,2,2,1,2'; }, /not passed/); stale((b, r) => { delete r.secondQa; r.scores = undefined; }, /not passed/);
+  for (const field of ['author', 'reviewer', 'secondQa']) stale((b, r) => { delete r[field]; }, /own work/);
+  stale((b, r) => { r.secondQa = r.author; }, /not passed/);
+  stale((b, r) => { r.secondQa = r.reviewer; }, /not passed/);
+  stale((b, r) => { r.scores = '2,2,2,1,2'; }, /not passed/); stale((b, r) => { delete r.secondQa; r.scores = undefined; }, /own work/);
   stale((b, r) => { r.blindAnswers = 'mismatch'; }, /not passed/);
 });
 

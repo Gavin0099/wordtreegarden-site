@@ -1,26 +1,28 @@
+import {R5_TEMPLATES} from './math-g56-r5.mjs';
+import {R6_TEMPLATES} from './math-g56-r6.mjs';
 // 五、六年級離線候選（Issue #152 R3-S04）：不在正式題庫、不會發布，未經教師審閱。說明見 docs/math-300/G56-CANDIDATES.md。
 import {TEMPLATES as five} from './math-g56-five.mjs';
 import {TEMPLATES as six} from './math-g56-six.mjs';
 import {FIGURES as shapes, FIGURE_NAMES as names} from './math-g56-figures.mjs';
-import {q, gcd, claim, share, unlike, top, EQUAL, only, pictured, numberItem, wordItem, numbersItem, fracItem, F, KIDS, steps, twoSteps, until, sum} from './math-g56-kit.mjs';
+import {q, revised, gcd, claim, share, unlike, top, EQUAL, only, pictured, numberItem, wordItem, numbersItem, fracItem, F, KIDS, steps, twoSteps, until, sum} from './math-g56-kit.mjs';
 
 const fractions = [
-  q('e-fracunlike-b1', 'basic', ['N-5-4'], '異分母分數相加並進位', rng => {
+  revised(2, 'e-fracunlike-b1', 'basic', ['N-5-4'], '異分母分數相加並進位', rng => {
     const x = unlike(rng, (x, p, r) => p + r > x.m), p = top(x), r = x.c * x.m / x.d;
     return only(fracItem(`${F(x.a, x.b)} ＋ ${F(x.c, x.d)} ＝？`, 'fraction', {numerator: p + r, denominator: x.m}, '', {
       solution: [`通分成分母 ${x.m}：${F(p, x.m)} ＋ ${F(r, x.m)} ＝ ${F(p + r, x.m)}。`], mistake: '把分子加分子、分母加分母。', accepts: EQUAL, work: 'small'}));
   }),
-  q('e-fracunlike-a1', 'applied', ['N-5-4'], '帶分數減法並退位', rng => {
-    const w = rng.int(1, 4), x = unlike(rng, (x, p, r) => p < r), p = top(x, w), r = x.c * x.m / x.d;
-    return only(fracItem(`一條緞帶長 ${F(x.a, x.b, w)} 公尺，包禮物用掉 ${F(x.c, x.d)} 公尺。還剩幾公尺？`, 'fraction', {numerator: p - r, denominator: x.m}, '公尺', {
-      equation: true, rubric: steps, solution: [`通分：${F(p, x.m)} － ${F(r, x.m)}。`, `${p} － ${r} ＝ ${p - r}，剩下 ${F(p - r, x.m)} 公尺。`],
+  revised(2, 'e-fracunlike-a1', 'applied', ['N-5-4'], '帶分數減法並退位', rng => {
+    const w = rng.int(1, 4), x = unlike(rng, (x, p, r) => p < r), p = top(x, w), r = x.c * x.m / x.d, [thing, unit, use] = rng.pick([['一條緞帶長', '公尺', '包禮物用掉'], ['一壺果汁有', '公升', '倒出'], ['一袋麵粉重', '公斤', '做麵包用掉']]);
+    return only(fracItem(`${thing} ${F(x.a, x.b, w)} ${unit}，${use} ${F(x.c, x.d)} ${unit}。還剩幾${unit}？`, 'fraction', {numerator: p - r, denominator: x.m}, unit, {
+      equation: true, rubric: steps, solution: [`通分：${F(p, x.m)} － ${F(r, x.m)}。`, `${p} － ${r} ＝ ${p - r}，剩下 ${F(p - r, x.m)} ${unit}。`],
       mistake: '分數部分不夠減，就反過來用大的減小的。', accepts: EQUAL, work: 'large'}));
   }),
-  q('e-fracunlike-r1', 'reason', ['N-5-4'], '判斷和有沒有超過 1，並說明理由', rng => {
+  revised(2, 'e-fracunlike-r1', 'reason', ['N-5-4'], '判斷和有沒有超過 1，並說明理由', rng => {
     const x = unlike(rng, (x, p, r) => p + r !== x.m && Math.abs(p + r - x.m) <= x.m / 4), p = top(x), r = x.c * x.m / x.d, more = p + r > x.m;
     const says = rng.int(0, 1) === 1;
-    return only(claim(rng.pick(KIDS), `${F(x.a, x.b)} 盒和 ${F(x.c, x.d)} 盒同樣大小的餅乾合起來，${says ? '超過' : '不到'} 1 盒。`, says === more,
-      [`通分後是 ${F(p, x.m)} 和 ${F(r, x.m)}。`, `合起來是 ${F(p + r, x.m)}，${more ? '超過' : '不到'} 1 盒。`], '只看分子或分母的大小，沒有通分。'));
+    return only(claim(rng.pick(KIDS), `餅乾盒都一樣大。把 ${F(x.a, x.b)} 盒和 ${F(x.c, x.d)} 盒餅乾合起來，${says ? '超過' : '不到'} 1 盒。`, says === more,
+      [`通分後是 ${F(p, x.m)} 和 ${F(r, x.m)}。`, `合起來是 ${F(p + r, x.m)}，${more ? '超過' : '不到'} 1 盒。`], '只看分子或分母的數字，沒有真的比較兩個分數的大小。'));
   }),
 ];
 
@@ -128,7 +130,8 @@ const pies = [
   }),
 ];
 
-export const TEMPLATES = [...fractions, ...ratios, ...areas, ...proportions, ...speeds, ...pies, ...five, ...six];
+export const R4_TEMPLATES = [...fractions, ...ratios, ...areas, ...proportions, ...speeds, ...pies, ...five, ...six];
+export const TEMPLATES = [...R4_TEMPLATES, ...R5_TEMPLATES, ...R6_TEMPLATES];
 
 export const FIGURES = {
   ...shapes,

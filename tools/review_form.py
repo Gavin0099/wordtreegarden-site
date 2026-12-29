@@ -5,15 +5,17 @@ STYLE = """body{margin:0;background:#f4f4f0;font:16px/1.6 system-ui,"Noto Sans T
 .examples{display:grid;gap:14px}.examples>div{box-sizing:border-box;max-width:200mm;min-width:0;border:1px solid #ddd;padding:8px;overflow-x:auto}.examples .math-page{width:auto;height:auto;margin:0;padding:0;border:0;display:block}
 fieldset{margin:12px 0 0;border:1px solid #bbb}fieldset label{display:inline-block;margin:4px 14px 4px 0;min-height:32px}textarea{box-sizing:border-box;width:100%;min-height:52px;font:inherit}.first{color:#8a3000;font-weight:700}
 @media print{.bar{position:static}.bar button,.bar select{display:none}.card{break-inside:avoid}}"""
-SCRIPT = r"""const key=document.body.dataset.key,cards=[...document.querySelectorAll('.card')];
-let saved={};try{saved=JSON.parse(localStorage.getItem(key))||{}}catch{}
-const read=c=>({result:c.querySelector('input[type=radio]:checked')?.value||'',level:c.querySelector('select').value,note:c.querySelector('textarea').value});
+RESULTS = ('可直接使用', '修改後可使用', '不建議使用', '需要專業確認')
+FORM = """<fieldset><legend>回饋（不填姓名或其他身分資料）</legend>""" + ''.join(f'<label><input type="radio" name="{{key}}" value="{v}"> {v}</label>' for v in RESULTS) + """<label>難度 <select class="level"><option value=""></option><option>太簡單</option><option>適合</option><option>太難</option></select></label><label>完成時間（分鐘）<input class="minutes" type="number" min="0" step="1"></label><label>作答空間 <select class="space"><option value=""></option><option>足夠</option><option>不足</option><option>不適用</option></select></label><textarea aria-label="意見" placeholder="老師：答案、課綱、難度與解析？家長：選課、列印或訂正是否方便？孩子：哪裡看不懂、怎麼作答？"></textarea><p>修改後可使用：記下問題，修改後重新審查；不建議使用：暫不採用，修正後重新審查；需要專業確認：暫緩採用，請專業人員確認並記錄結果。未複審前不可視為通過。</p></fieldset>"""
+SCRIPT = r"""const key=document.body.dataset.key+'-r5-'+document.body.dataset.pack,cards=[...document.querySelectorAll('.card')];
+const who=document.querySelector('#who');let saved={};try{saved=JSON.parse(localStorage.getItem(key))||{}}catch{}
+const read=c=>({hash:c.dataset.hash,result:c.querySelector('input[type=radio]:checked')?.value||'',level:c.querySelector('.level').value,minutes:c.querySelector('.minutes').value,space:c.querySelector('.space').value,note:c.querySelector('textarea').value});
 const count=()=>{document.querySelector('#done').textContent=cards.filter(c=>read(c).result).length+'／'+cards.length};
-for(const c of cards){const s=saved[c.id];if(s){const r=c.querySelector(`input[value="${s.result}"]`);if(r)r.checked=true;c.querySelector('select').value=s.level;c.querySelector('textarea').value=s.note}
-c.addEventListener('input',()=>{saved[c.id]=read(c);try{localStorage.setItem(key,JSON.stringify(saved))}catch{}count()})}count();
-const who=document.querySelector('#who');try{who.value=localStorage.getItem(key+'-who')||''}catch{}who.onchange=()=>{try{localStorage.setItem(key+'-who',who.value)}catch{}};
+function load(){for(const c of cards){const s=saved[who.value]?.[c.id];c.querySelectorAll('input[type=radio]').forEach(r=>r.checked=false);for(const selector of ['.level','.minutes','.space','textarea'])c.querySelector(selector).value='';if(s&&s.hash===c.dataset.hash){const r=[...c.querySelectorAll('input[type=radio]')].find(r=>r.value===s.result);if(r)r.checked=true;c.querySelector('.level').value=s.level||'';c.querySelector('.minutes').value=s.minutes||'';c.querySelector('.space').value=s.space||'';c.querySelector('textarea').value=s.note||''}}count()}
+for(const c of cards)c.addEventListener('input',()=>{if(!who.value)return;(saved[who.value]??={})[c.id]=read(c);try{localStorage.setItem(key,JSON.stringify(saved))}catch{}count()});
+who.onchange=load;load();
 document.querySelector('#show').onchange=e=>cards.forEach(c=>c.hidden=e.target.value==='first'&&!c.dataset.first||e.target.value==='open'&&!!read(c).result);
-document.querySelector('#save').onclick=()=>{const q=v=>'"'+String(v).replace(/^[=+\-@]/,"'$&").replaceAll('"','""')+'"';
-const rows=[['編號','內容版本','審查者身分','結果','難度','意見','AI 審查（不算老師審查）'],...cards.map(c=>{const r=read(c);return[c.id,c.dataset.version||'',who.value,r.result,r.level,r.note,c.dataset.ai||'']})];const a=document.createElement('a');
-a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'}));a.download=key+'.csv';a.click()};"""
-WHO = '<label>我是 <select id="who"><option value="">請選</option><option>老師</option><option>家長</option></select></label>'
+document.querySelector('#save').onclick=()=>{if(!who.value){alert('請先選擇角色');return}const q=v=>'"'+String(v).replace(/^[\s\x00-\x1f]*[=+\-@]/,"'$&").replaceAll('"','""')+'"';
+const rows=[['版本 SHA','編號','卡片雜湊','內容版本','角色','結果','難度','完成時間（分鐘）','作答空間','意見','AI 審查（不算老師審查）'],...cards.map(c=>{const r=read(c);return[document.body.dataset.pack,c.id,c.dataset.hash,c.dataset.version||'',who.value,r.result,r.level,r.minutes,r.space,r.note,c.dataset.ai||'']})];const a=document.createElement('a');
+a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'}));a.download=key+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};"""
+WHO = '<label>我是 <select id="who"><option value="">請選</option><option>老師</option><option>家長</option><option>孩子</option></select></label>'

@@ -133,6 +133,17 @@ def controls(page):
     page.locator('#idiom-code').fill(code); page.locator('#idiom-reprint').click(); settle(page)
     assert page.locator('.idiom-paper').inner_html() == student; show(page, 'answers'); assert page.locator('.idiom-paper').inner_html() == answers
     expect(page.locator('input[name=idiom-count][value="15"]')).to_be_checked()
+    # A v4 identifier must explicitly refuse reprinting and clear both panels even after a v5 success.
+    page.locator('#idiom-code').fill('C4-L710ff-00112233')
+    page.locator('#idiom-reprint').click()
+    expect(page.locator('#idiom-status')).to_contain_text('題庫已經更新，這個編號不能重印')
+    expect(page.locator('#idiom-result')).to_be_hidden()
+    for part in ('student', 'answers'):
+        expect(page.locator(f'#idiom-print-{part}')).to_be_disabled()
+    page.locator('#idiom-code').fill(code)
+    page.locator('#idiom-reprint').click()
+    settle(page)
+    assert page.locator('.idiom-paper').inner_html() == student
     assert page.evaluate("Object.keys(localStorage).filter(k => /idiom/i.test(k))") == []
 
 

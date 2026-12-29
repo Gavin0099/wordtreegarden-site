@@ -51,6 +51,24 @@ test('questions come only from the chosen units, and both semesters can be mixed
   const all = mathUnits('nan-yi', 2).map(u => u.id), exam = generateMathExam({publisher: 'nan-yi', grade: 2, units: all, count: 40, level: 'mixed'}, seed(5));
   assert.deepEqual(checkMathExam(exam), []);
 });
+test('a valid same-grade template from an unselected unit and a later grade code are rejected', () => {
+  const units = mathUnits('kang-xuan', 1);
+  const selected = units[0];
+  const input = {...base, units: [selected.id], count: 10};
+  const checked = generateMathExam(input, seed(31));
+  assert.deepEqual(checkMathExam(checked), []);
+  const outside = MATH_TEMPLATES.find(t => units.slice(1).some(u => u.topics.includes(t.topic))
+    && !selected.topics.includes(t.topic) && t.kind === checked.blocks[0].kind);
+  assert.ok(outside, 'expected an available same-grade distractor');
+  const wrongUnit = structuredClone(checked);
+  wrongUnit.blocks[0].templateId = outside.id;
+  wrongUnit.blocks[0].topic = outside.topic;
+  assert.ok(checkMathExam(wrongUnit).includes('範圍'));
+  const wrongGrade = structuredClone(checked);
+  wrongGrade.blocks[0].curriculumCodes = ['N-6-5'];
+  assert.ok(checkMathExam(wrongGrade).includes('課綱'));
+});
+
 test('tampering is detected', () => {
   const original = generateMathExam({...base, units: mathUnits('kang-xuan', 1).map(u => u.id)}, seed(12));
   const first = e => e.blocks[0].items[0];
