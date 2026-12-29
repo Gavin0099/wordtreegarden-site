@@ -164,3 +164,5 @@ projection superseded them. History only; not current state.
 - 國語考卷同音字改詞語已完成，等 PR 檢查與合併決定 <!-- memory_record_projection:active-task-summary:6baee8c987d170a8958ac06bb20305526412847b319810fbd7a64b8f1e5690a2 -->
 
 - 五、六年級數學已接上考卷頁，等 owner 決定合併 <!-- memory_record_projection:active-task-summary:b2d81bebc0e569cdbe31a373cbb48931f8a931b4f6d58389b84aaba0f9600484 -->
+
+- PR 189、190 已合併，PR 191（五、六年級數學）等 CI 全過後合併；都未部署 <!-- memory_record_projection:active-task-summary:0fa6a11214e5dedf00722ee8873247bfd74c13712aabc211a5f3c218e226ab60 -->
