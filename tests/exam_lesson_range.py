@@ -17,7 +17,7 @@ def main():
     site, channel = Path(sys.argv[1]).resolve(), sys.argv[2]
     source = catalog_source(site, CATALOG)
     with loopback(site) as base, sync_playwright() as p:
-        browser = p.chromium.launch(channel=None if channel == 'chromium' else channel, timeout=60000)
+        browser = p.webkit.launch(timeout=60000) if channel == 'webkit' else p.chromium.launch(channel=None if channel == 'chromium' else channel, timeout=60000)
         with exam(browser, base, source) as t:
             t.page.set_viewport_size({'width': 360, 'height': 800})
             t.open()
