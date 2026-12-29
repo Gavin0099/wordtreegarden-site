@@ -669,3 +669,7 @@
   .unified-header .unified-brand, .unified-footer .unified-brand { min-height:44px; }
   .tool-seo-guide summary { min-height:44px; padding-block:.6rem; box-sizing:border-box; }
 }
+
+.teacher-entry-wrap { min-width: 0; }
+.teacher-entry-notice:not([hidden]) { display: block; overflow-wrap: anywhere; }
+@media print { .teacher-entry-notice { display: none !important; } }

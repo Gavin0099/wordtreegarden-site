@@ -327,7 +327,7 @@ function workbench() {
   return `<main id="main" class="wrap r7-workbench dashboard">
   <header class="r7-workbench-intro dashboard-head">
     <div><h1>我的練習桌</h1><p id="dashboard-intro">免登入即可在本裝置保存與接續練習。</p></div>
-    <a class="dashboard-start wtg-action wtg-primary" href="/teacher/vocabulary.html">班級詞庫與歷史考卷 <span aria-hidden="true">→</span></a>
+    <div class="teacher-entry-wrap"><a class="dashboard-start wtg-action wtg-primary" href="/teacher/vocabulary.html">班級詞庫與歷史考卷 <span aria-hidden="true">→</span></a><span id="teacher-entry-notice" class="teacher-entry-notice" hidden>登入家庭帳號時不能使用；登出後可開啟。</span></div>
   </header>
   <section class="dashboard-empty" hidden aria-label="開始使用練習桌"><h2>一起開始今天的練習</h2><p>還沒有練習進度也沒關係，先選一個喜歡的方式開始吧。</p><nav class="workbench-links" aria-label="快速開始"><a href="/tools/chinese-worksheet/">製作國字練習紙</a><a href="/tools/chinese-exam/">製作國語考卷</a><a href="/tools/math-exam/">製作數學考卷</a><a href="/reading/library/">逛閱讀圖書館</a></nav></section>
   <section aria-labelledby="dashboard-continue">
@@ -422,8 +422,25 @@ if (!tool || !document.title.trim()) {
       : "字樹花園｜國語、英文與閱讀練習";
 }
 document.body.className = `theme-${design}${wire ? " wireframe" : ""}`;
+function updateTeacherEntryNotice() {
+  const notice = document.getElementById('teacher-entry-notice');
+  if (!notice) return;
+  try {
+    let marked = sessionStorage.getItem('edu-family-scope-v1') !== null;
+    for (let i = 0; !marked && i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      marked = key === 'write_practice_key' || key?.startsWith('write-practice-auth:');
+    }
+    notice.hidden = !marked;
+  } catch (_) { notice.hidden = true; }
+  // Screen readers announce hidden descriptions too, so guests must not have the reference.
+  const link = notice.parentElement.querySelector('a');
+  if (notice.hidden) link.removeAttribute('aria-describedby'); else link.setAttribute('aria-describedby', notice.id);
+}
+for (const event of ['pageshow', 'storage', 'edu-family-sync-changed']) addEventListener(event, updateTeacherEntryNotice);
 document.getElementById("app").innerHTML =
   (tool ? toolPage() : isWorkbench ? workbench() : home()) + (params.get("review") === "1" ? switcher : "");
+updateTeacherEntryNotice();
 const sampleDialog = document.querySelector(".home-sample-dialog");
 if (sampleDialog?.showModal) {
   const caption = sampleDialog.querySelector("h3");

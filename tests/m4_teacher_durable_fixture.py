@@ -138,8 +138,8 @@ with sync_playwright() as p:
     state['unavailable'] = True
     for path in ('vocabulary.html','exam.html?id=synthetic','review.html'):
         other.goto(base+'/teacher/'+path)
-        expect(other.locator('#guestGuard')).to_contain_text('無法確認目前家庭或載入詞庫',timeout=15000)
-        assert other.locator('#guestGuard a').get_attribute('href') == '/account/'
+        expect(other.locator('#guestGuard')).to_contain_text('登入家庭帳號時，不能使用班級詞庫。',timeout=15000)
+        assert other.locator('#guestGuard a').first.get_attribute('href') == '/account/'
         assert other.locator('html').get_attribute('data-guest-locked') == 'true'
     assert not errors, errors
     browser.close()

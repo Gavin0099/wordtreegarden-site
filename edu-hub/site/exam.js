@@ -12,6 +12,24 @@ import { lessonSourceLabel, showGenerateStep, showPreview } from '/lesson-ui.js'
 import { mountLessonWords } from '/lesson-words-ui.js';
 import { draftKey, earlyLessonDraft, readLessonState } from '/lesson-session.js';
 
+function updateTeacherEntryNotice() {
+  const notice = document.getElementById('teacher-entry-notice');
+  if (!notice) return;
+  try {
+    let marked = sessionStorage.getItem('edu-family-scope-v1') !== null;
+    for (let i = 0; !marked && i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      marked = key === 'write_practice_key' || key?.startsWith('write-practice-auth:');
+    }
+    notice.hidden = !marked;
+  } catch (_) { notice.hidden = true; }
+  // Screen readers announce hidden descriptions too, so guests must not have the reference.
+  const link = notice.parentElement.querySelector('a');
+  if (notice.hidden) link.removeAttribute('aria-describedby'); else link.setAttribute('aria-describedby', notice.id);
+}
+for (const event of ['pageshow', 'storage', 'edu-family-sync-changed']) addEventListener(event, updateTeacherEntryNotice);
+updateTeacherEntryNotice();
+
 const $ = id => document.getElementById(id);
 const blocked = reason => window.wtgToolStep?.('generate_blocked', reason);
 const mobileLayout = matchMedia('(max-width: 800px)');
