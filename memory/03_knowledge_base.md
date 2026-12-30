@@ -259,3 +259,11 @@
 - fix: 三種情況分開寫明原因與做法，入口在登入時先說明；鎖定規則不變。Google 登入做到一半放棄也會留下標記，這時帳號頁沒有登出鈕，訊息改請使用者先登入一次再登出
 - fix_commit: c258f2b4a384aedba2eccaf1155abb1d9cc9be94
 - test_evidence: tests/teacher_lock_message.py 舊版失敗、新版在 Chrome 與 WebKit 通過。NOT CLAIMED：登入後可以使用班級詞庫、真實帳號與正式站驗證
+
+### 改了題庫，數學考卷編號卻沒有變
+
+- status: CANDIDATE / UNREVIEWED
+- root_cause: 編號只由種子、設定與引擎版本算出，和題目內容無關。改題型或改抽題方式而沒有改版本，同一個編號就代表兩份不同的考卷
+- fix: 編號改由考卷上的題目、圖、配分與答案算出，檢查時會重算比對；改說明文字不會換編號。出題結果不變
+- fix_commit: 4e8475c90507d4b37bcbe93c8e32a1e546fe701f
+- test_evidence: 前後兩版的五、六年級同編號 240 份有 218 份題目不同；修正後 5760 份考卷除編號外與舊引擎相同，樣本內沒有編號相撞。NOT CLAIMED：編號只有 32 位元，不能保證永不相撞；網站沒有用編號找回考卷的功能

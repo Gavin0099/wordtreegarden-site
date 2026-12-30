@@ -1,4 +1,4 @@
-// Recorded before grade 5?6 integration; hashes cover the entire generated paper.
+// Recorded before grade 5-6 integration; hashes cover the entire generated paper.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -29,14 +29,18 @@ nan-yi 4 1 3ebdb609214a2b9d3a62197543431ff5223115c9cad4abf2e95b45c4bed78704
 nan-yi 4 2 747a381ba226d4fee61cd32711380e1738ab4fd41c3836db8fe398fb99ecdbd0
 han-lin 4 1 ee748e12ca905ab17bbb0f97d26434f836dda2f1e63aa9a34c714e89276bd9d2
 han-lin 4 2 053c738a3d48045c6106d9a318c7e31be84fbe64987545a24056eb41299fa8d3`.split('\n').map(row => row.split(' '));
-test('grades 1?4 retain the recorded papers for a fixed seed', () => {
+test('grades 1-4 retain the recorded papers for a fixed seed', () => {
   assert.equal(baseline.length, 24);
   for (const [publisher, gradeText, semesterText, expected] of baseline) {
     const grade = Number(gradeText), semester = Number(semesterText);
     const book = MATH_TEXTBOOKS.find(b => b.publisher === publisher && b.grade === grade && b.semester === semester);
     assert.ok(book, `${publisher} ${grade} ${semester}`);
     const config = {publisher, grade, units: book.units.map(u => u.id), count: 20, level: 'mixed'};
-    const actual = createHash('sha256').update(JSON.stringify(generateMathExam(config, '1234abcd'))).digest('hex');
+    const exam = structuredClone(generateMathExam(config, '1234abcd'));
+    let state = 2166136261;
+    for (const c of exam.seed + JSON.stringify(exam.config) + exam.engineVersion) state = Math.imul(state ^ c.charCodeAt(0), 16777619) >>> 0;
+    exam.examId = `M${grade}-${state.toString(16).padStart(8, '0')}`;
+    const actual = createHash('sha256').update(JSON.stringify(exam)).digest('hex');
     assert.equal(actual, expected, `${publisher} ${grade} ${semester}`);
   }
 });

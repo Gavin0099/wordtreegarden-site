@@ -16,4 +16,4 @@
 
 - 五、六年級數學同型題重複與兩句說明已修正，等 owner 決定合併；main 7fd1c1ab 已部署 <!-- memory_record_projection:active-task-summary:38969ac0a62d35fb3a3b7b5869d5b7de9d1013442352a2b405f7c991182377a6 -->
 
-- 班級詞庫鎖定訊息與入口說明已修正，等 owner 決定合併；登入後使用班級詞庫仍未支援 <!-- memory_record_projection:active-task-summary:2a03dbf81daf79c1bec9405fed70b779616f56acaadc36db04de9f6880198229 -->
+- 數學考卷編號改由內容算出，等 owner 決定合併；PR 192、193 已合併但尚未部署 <!-- memory_record_projection:active-task-summary:cfa9e7269e1f3e670203f81ef8f338ed5b08cc218178f912fc6a24095a7b1942 -->
