@@ -119,6 +119,78 @@
           }
         ]
       }
+    ],
+    "InstructionsLoaded": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR\"/additional/ai-governance-framework/runtime_hooks/adapters/shared_lifecycle_ext.py --platform claude --event instructions_loaded",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Interrupt": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR\"/additional/ai-governance-framework/runtime_hooks/adapters/shared_error_hook.py --platform claude --event interrupt",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PermissionDenied": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR\"/additional/ai-governance-framework/runtime_hooks/adapters/shared_tool_hook.py --platform claude --event permission_denied",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostCompact": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR\"/additional/ai-governance-framework/runtime_hooks/adapters/shared_lifecycle_ext.py --platform claude --event post_compact",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "StopFailure": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR\"/additional/ai-governance-framework/runtime_hooks/adapters/shared_error_hook.py --platform claude --event stop_failure",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "TaskCreated": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR\"/additional/ai-governance-framework/runtime_hooks/adapters/shared_lifecycle_ext.py --platform claude --event task_created",
+            "timeout": 10
+          }
+        ]
+      }
     ]
   }
 }

@@ -3,14 +3,14 @@
   "receipt_type": "ai_governance_update",
   "tool": "f7_full_update",
   "tool_mode": "apply",
-  "repo_root": "E:\\G4roB",
-  "framework_root": "E:\\G4roB\\additional\\ai-governance-framework",
-  "framework_before": "6cdb9e21b9052c642e23fb3269ed43ef90cf4993",
-  "framework_after": "3603d87b3c96046e9ff672eb7066ec20e08ef2de",
-  "lock_adopted_commit": "3603d87b3c96046e9ff672eb7066ec20e08ef2de",
+  "repo_root": ".",
+  "framework_root": "additional/ai-governance-framework",
+  "framework_before": "3603d87b3c96046e9ff672eb7066ec20e08ef2de",
+  "framework_after": "c4dd20584cccbb4b5f014abb14b5ec297223327f",
+  "lock_adopted_commit": "c4dd20584cccbb4b5f014abb14b5ec297223327f",
   "lock_matches_checkout": true,
   "update_status": "partially_updated",
-  "generated_at_utc": "2026-12-29T12:45:36Z",
+  "generated_at_utc": "2026-12-29T17:09:11Z",
   "claim_boundary": [
     "receipt is review evidence, not proof",
     "no fetch truth is implied unless explicitly recorded",
@@ -30,6 +30,6 @@
     "target_source": "fresh_remote_fetch_head",
     "target_fresh_upstream_verified": true,
     "target_claim_boundary": "fresh upstream target verified; already_current/updated claims are allowed",
-    "target_head": "3603d87b3c96046e9ff672eb7066ec20e08ef2de"
+    "target_head": "c4dd20584cccbb4b5f014abb14b5ec297223327f"
   }
 }
