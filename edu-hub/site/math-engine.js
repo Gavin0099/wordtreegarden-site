@@ -33,14 +33,21 @@ function freeze(v) {
   }
   return v;
 }
-function hash(seed, config) {
+function hash(text) {
   let state = 2166136261;
-  for (const c of seed + JSON.stringify(config) + MATH_ENGINE_VERSION) state = Math.imul(state ^ c.charCodeAt(0), 16777619) >>> 0;
+  for (const c of text) state = Math.imul(state ^ c.charCodeAt(0), 16777619) >>> 0;
   return state;
+}
+function paperId(exam) {
+  const content = {config: exam.config, blocks: exam.blocks.map(b => ({kind: b.kind, context: b.context, figure: b.figure,
+    items: b.items.map(({number, prompt, figure, response, work, points, answer}) => ({number, prompt, figure, response, work, points, answer}))}))};
+  const json = JSON.stringify(content, (key, value) => value && typeof value === 'object' && !Array.isArray(value)
+    ? Object.fromEntries(Object.keys(value).sort().map(k => [k, value[k]])) : value);
+  return `M${exam.config.grade}-${hash(json).toString(16).padStart(8, '0')}`;
 }
 // Exported for tests: the same number source the exam uses.
 export function random(seed, config) {
-  let state = hash(seed, config);
+  let state = hash(seed + JSON.stringify(config) + MATH_ENGINE_VERSION);
   function next() {
     state = (state + 0x6d2b79f5) >>> 0;
     let t = state;
@@ -190,7 +197,8 @@ export function generateMathExam(input, seed) {
     return {blockId: `b${i + 1}`, templateId: t.id, templateVersion: t.version, topic, kind: t.kind, curriculumCodes, performanceCodes, evidence: t.evidence, context: data.context, figure: data.figure,
       items: data.items.map(item => { const mine = points[number++]; return {id: `q${number}`, number, ...item, points: mine, rubric: scaleRubric(item.rubric, mine)}; })};
   });
-  const exam = {schema: 2, engineVersion: MATH_ENGINE_VERSION, examId: `M${config.grade}-${hash(seed, config).toString(16).padStart(8, '0')}`, seed, config, totalPoints: 100, mix: mixOf(config), blocks};
+  const exam = {schema: 2, engineVersion: MATH_ENGINE_VERSION, examId: '', seed, config, totalPoints: 100, mix: mixOf(config), blocks};
+  exam.examId = paperId(exam);
   const problems = checkMathExam(exam);
   if (problems.length) throw new Error(`考卷檢查失敗：${problems.join('、')}`);
   return freeze(exam);
@@ -224,6 +232,7 @@ function checkAnswer({response: r, answer: a}, grade) {
 export function checkMathExam(exam) {
   const problems = [], fail = s => problems.push(s);
   try {
+    if (exam.examId !== paperId(exam)) fail('考卷編號');
     const config = normalize(exam.config), topics = topicsOf(config), mix = mixOf(config), kinds = Object.keys(MATH_KINDS);
     const points = pointsFor(config.count), seen = new Set(), used = new Map(), counts = Object.fromEntries(kinds.map(k => [k, 0]));
     let number = 0, rank = 0;

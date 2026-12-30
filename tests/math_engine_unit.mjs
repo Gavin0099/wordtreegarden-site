@@ -79,10 +79,10 @@ test('tampering is detected', () => {
     e => { first(e).response = {type: 'choice', options: ['a'], multi: false}; }, e => { first(e).answer = {kind: 'number', value: 1.5}; },
     e => { e.blocks[0].templateId = 'invalid'; }, e => { e.config.units = ['1-1']; }, e => { e.config.grade = 2; },
   ];
-  for (const change of mutations) { const exam = structuredClone(original); change(exam); assert(checkMathExam(exam).length, String(change)); }
+  for (const change of mutations) { const exam = structuredClone(original); change(exam); assert(checkMathExam(exam).some(p => p !== '考卷編號'), String(change)); }
   const money = Array.from({length: 40}, (_, i) => generateMathExam({...base, units: ['2-7']}, seed(i))).find(e => e.blocks.some(b => b.items.some(x => x.answer.kind === 'coinsum')));
   const bad = structuredClone(money); bad.blocks.flatMap(b => b.items).find(x => x.answer.kind === 'coinsum').answer.example.push(1000);
-  assert(checkMathExam(bad).length);
+  assert(checkMathExam(bad).some(p => p !== '考卷編號'));
 });
 test('new papers differ, and paper numbers separate every setting', () => {
   for (const b of MATH_TEXTBOOKS) {
@@ -91,6 +91,58 @@ test('new papers differ, and paper numbers separate every setting', () => {
   }
   const ids = [base, {...base, publisher: 'han-lin'}, {...base, units: ['1-1']}, {...base, level: 'hard'}, {...base, count: 10}].map(c => generateMathExam(c, seed(7)).examId);
   assert.equal(new Set(ids).size, ids.length);
+});
+
+test('paper IDs track questions and answers, not hints', () => {
+  const config = {...base, units: mathUnits('kang-xuan', 1).map(u => u.id)};
+  const exam = generateMathExam(config, seed(12));
+  assert.equal(exam.examId, generateMathExam(config, seed(12)).examId);
+  assert.equal(studentView(exam).examId, exam.examId);
+  assert.deepEqual(checkMathExam(JSON.parse(JSON.stringify(exam))), []);
+  const reordered = structuredClone(exam);
+  reordered.config = Object.fromEntries(Object.entries(reordered.config).reverse());
+  reordered.blocks[0].items[0].response = Object.fromEntries(Object.entries(reordered.blocks[0].items[0].response).reverse());
+  assert.deepEqual(checkMathExam(reordered), []);
+  const older = structuredClone(exam); older.engineVersion = 'older'; older.seed = 'ffffffff';
+  assert.ok(!checkMathExam(older).includes('考卷編號'));
+  const examples = Array.from({length: 10}, (_, n) => generateMathExam(config, seed(n)));
+  const choice = examples.find(e => e.blocks.some(b => b.items.some(i => i.response.options?.length)));
+  const figure = examples.find(e => e.blocks.some(b => b.figure && typeof b.figure === 'object'));
+  assert.ok(choice && figure);
+  const cases = [
+    e => { e.blocks[0].items[0].prompt += '!'; },
+    e => { e.blocks[0].items[0].points++; },
+    e => { e.blocks[0].items[0].answer = {kind: 'number', value: 999}; },
+  ];
+  for (const change of cases) {
+    const copy = structuredClone(exam); change(copy);
+    assert.ok(checkMathExam(copy).includes('考卷編號'), String(change));
+  }
+  const optionCopy = structuredClone(choice);
+  optionCopy.blocks.flatMap(b => b.items).find(i => i.response.options?.length).response.options[0] += '!';
+  assert.ok(checkMathExam(optionCopy).includes('考卷編號'));
+  const figureCopy = structuredClone(figure);
+  const shape = figureCopy.blocks.find(b => b.figure && typeof b.figure === 'object').figure;
+  const key = Object.keys(shape)[0]; shape[key] = 'changed';
+  assert.ok(checkMathExam(figureCopy).includes('考卷編號'));
+  const hints = structuredClone(exam), item = hints.blocks[0].items[0];
+  item.mistake = 'changed'; item.solution = ['changed']; item.accepts = 'changed';
+  assert.deepEqual(checkMathExam(hints), []);
+  const old = structuredClone(exam);
+  let state = 2166136261;
+  for (const c of old.seed + JSON.stringify(old.config) + old.engineVersion) state = Math.imul(state ^ c.charCodeAt(0), 16777619) >>> 0;
+  old.examId = `M${old.config.grade}-${state.toString(16).padStart(8, '0')}`;
+  old.blocks[0].items[0].prompt += '!';
+  assert.ok(checkMathExam(old).includes('考卷編號'));
+});
+test('different paper contents have different IDs across books', () => {
+  const ids = new Map();
+  for (const book of MATH_TEXTBOOKS) for (const n of [0, 1, 2]) {
+    const exam = generateMathExam({publisher: book.publisher, grade: book.grade, units: book.units.map(u => u.id), count: 20, level: 'mixed'}, seed(n));
+    const content = JSON.stringify([exam.config, exam.blocks.map(b => [b.kind, b.context, b.figure, b.items.map(i => [i.number, i.prompt, i.figure, i.response, i.work, i.points, i.answer])])]);
+    if (ids.has(exam.examId)) assert.equal(ids.get(exam.examId), content, exam.examId);
+    ids.set(exam.examId, content);
+  }
 });
 test('template ids are unique', () => assert.equal(new Set(MATH_TEMPLATES.map(t => t.id)).size, MATH_TEMPLATES.length));
 
