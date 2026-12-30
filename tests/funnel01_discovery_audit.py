@@ -135,14 +135,91 @@ for route, (slug, lesson) in reading.items():
         stems = re.findall(r'<li>([^<]+)</li>', re.search(r'<section class="question-preview".*?</section>', html, re.S).group(0))
         assert stems == [item['q'] for item in lesson['questions']], route
         assert 'data-check' not in html and 'class="feedback"' not in html, route
-faq_sets = []
-for tool in ('chinese-worksheet', 'chinese-exam', 'english-dictation', 'english-spelling', 'english-flashcards'):
-    parsed = Page(); parsed.feed(html_by_url[origin + '/tools/' + tool + '/'])
+from html.parser import HTMLParser
+
+class GuideFAQ(HTMLParser):
+    def __init__(self):
+        super().__init__(); self.in_guide = False; self.depth = 0; self.field = None; self.pairs = []; self.question = ''
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == 'section' and 'tool-seo-guide' in attrs.get('class', '').split():
+            self.in_guide = True; self.depth = 1
+        elif self.in_guide and tag == 'section':
+            self.depth += 1
+        if self.in_guide and tag in ('summary', 'p'):
+            self.field = tag; self.text = []
+    def handle_data(self, data):
+        if self.field: self.text.append(data)
+    def handle_endtag(self, tag):
+        if self.in_guide and tag == self.field:
+            value = ''.join(self.text)
+            if tag == 'summary': self.question = value
+            elif self.question: self.pairs.append((self.question, value)); self.question = ''
+            self.field = None
+        if self.in_guide and tag == 'section':
+            self.depth -= 1
+            if not self.depth: self.in_guide = False
+
+def check_faq(html, route):
+    visible = GuideFAQ(); visible.feed(html)
+    parsed = Page(); parsed.feed(html)
     faq, = [entry for entry in parsed.data if entry.get('@type') == 'FAQPage']
-    questions = tuple(q['name'] for q in faq['mainEntity'])
-    assert len(questions) > 3 and all(q in html_by_url[origin + '/tools/' + tool + '/'] for q in questions), tool
-    faq_sets.append(questions)
+    structured = [(q['name'], q['acceptedAnswer']['text']) for q in faq['mainEntity']]
+    assert visible.pairs and structured == visible.pairs, f'{route}: FAQ mismatch'
+    questions = [q for q, _ in structured]
+    assert len(questions) == len(set(questions)), f'{route}: duplicate FAQ question'
+    return tuple(questions)
+
+faq_sets = []
+for route, page in site_pages.PAGES.items():
+    if page.subject in site_pages.GUIDE_TOPICS or page.subject == 'reading-library':
+        faq_sets.append(check_faq(html_by_url[origin + '/' + route + '/'], route))
 assert len(set(faq_sets)) == len(faq_sets)
+
+# Compare with the tool's topic definitions and the IDs referenced by its books.
+source_dir = Path(__file__).resolve().parents[1] / 'edu-hub/site'
+topics_source = (source_dir / 'math-topics.js').read_text(encoding='utf-8')
+upper_source = (source_dir / 'math-upper.js').read_text(encoding='utf-8')
+books_source = (source_dir / 'math-textbooks.js').read_text(encoding='utf-8') + upper_source.split('export const UPPER_BOOKS = [', 1)[1]
+book_ids = set(re.findall(r"'([a-f]-[a-z0-9-]+)'", books_source))
+definitions = re.findall(r"^  topic\('([^']+)', (\d), '([^']+)'", topics_source, re.M)
+definitions += re.findall(r"^  '([^']+)': \[(\d), '([^']+)'", upper_source, re.M)
+def check_math(html):
+    found = re.findall(r'<h3>([一二三四五六])年級數學考卷可以出的單元</h3><p>(.*?)</p>', html)
+    assert [grade for grade, _ in found] == list('一二三四五六'), 'math: missing or duplicate grade'
+    from html import unescape
+    for number, (_, text) in enumerate(found, 1):
+        expected_names = [name for key, grade, name in definitions if int(grade) == number and key in book_ids]
+        assert expected_names and unescape(text) == '、'.join(expected_names) + '。', f'math: grade {number} topics differ'
+math_html = html_by_url[origin + '/tools/math-exam/']
+check_math(math_html)
+idiom_source = (source_dir / 'idiom-bank.js').read_text(encoding='utf-8')
+idioms = [json.loads(line.strip().rstrip(',')) for line in idiom_source.splitlines() if line.startswith('  {"idiomId"')]
+idiom_bands = [item['gradeBand'] for item in idioms]
+assert all(idiom_bands.count(band) == 40 for band in ('low', 'middle', 'high')) and len(idiom_bands) == 120
+assert all(len(item['questionTemplates']) == 3 for item in idioms)
+assert '低、中、高年級各 40 則，共 120 則' in html_by_url[origin + '/tools/chinese-idioms/']
+assert all(len(lesson['questions']) == 4 for lesson in site_pages.READING_LESSONS.values())
+
+# Verify the checks reject structured-only answer drift and a missing grade.
+faq_html = html_by_url[origin + '/tools/chinese-worksheet/']
+answer = json.dumps(site_pages.tool_faq('zh')[0][1], ensure_ascii=False)
+broken_faq = faq_html.replace(answer, json.dumps('broken answer'), 1)
+assert broken_faq != faq_html
+try:
+    check_faq(broken_faq, 'broken FAQ')
+except AssertionError:
+    print('PASS counterexample: JSON-LD answer drift rejected')
+else:
+    raise AssertionError('FAQ answer drift was accepted')
+broken_math = re.sub(r'<h3>六年級數學考卷可以出的單元</h3><p>.*?</p>', '', math_html, count=1)
+assert broken_math != math_html
+try:
+    check_math(broken_math)
+except AssertionError:
+    print('PASS counterexample: missing math grade rejected')
+else:
+    raise AssertionError('missing math grade was accepted')
 sitemap_entries = ET.fromstring(raw['sitemap.xml']).findall('{http://www.sitemaps.org/schemas/sitemap/0.9}url')
 lastmods = [entry.findtext('{http://www.sitemaps.org/schemas/sitemap/0.9}lastmod') for entry in sitemap_entries]
 assert all(value is None or re.fullmatch(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:Z|[+-]\d\d:\d\d)', value) for value in lastmods), lastmods

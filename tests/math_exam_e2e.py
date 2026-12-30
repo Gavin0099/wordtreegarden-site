@@ -189,7 +189,7 @@ def controls(page, browser):
         assert '/tools/math-exam/' in (HUB / name).read_text(encoding='utf-8'), name
     html = (HUB / 'tools/math-exam/index.html').read_text(encoding='utf-8')
     assert 'content="index, follow"' in html and 'rel="canonical" href="https://wordtreegarden.com/tools/math-exam/"' in html and '"FAQPage"' in html
-    assert all(f'{g}年級數學考卷可以出的單元' in html for g in '一二三四') and '題目待教師審閱' in html
+    assert all(f'{g}年級數學考卷可以出的單元' in html for g in '一二三四五六') and '題目待教師審閱' in html
     page.emulate_media(media='print')
     assert page.locator('.week-plan').is_hidden() and page.locator('.tool-seo-guide').is_hidden()
     page.emulate_media(media='screen')

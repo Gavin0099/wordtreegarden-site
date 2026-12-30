@@ -168,3 +168,5 @@ projection superseded them. History only; not current state.
 - PR 189、190 已合併，PR 191（五、六年級數學）等 CI 全過後合併；都未部署 <!-- memory_record_projection:active-task-summary:0fa6a11214e5dedf00722ee8873247bfd74c13712aabc211a5f3c218e226ab60 -->
 
 - 班級詞庫鎖定訊息與入口說明已修正，等 owner 決定合併；登入後使用班級詞庫仍未支援 <!-- memory_record_projection:active-task-summary:2a03dbf81daf79c1bec9405fed70b779616f56acaadc36db04de9f6880198229 -->
+
+- 數學考卷編號改由內容算出，等 owner 決定合併；PR 192、193 已合併但尚未部署 <!-- memory_record_projection:active-task-summary:cfa9e7269e1f3e670203f81ef8f338ed5b08cc218178f912fc6a24095a7b1942 -->
