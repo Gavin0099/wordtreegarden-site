@@ -24,6 +24,46 @@
         "powershell": "python additional/ai-governance-framework/runtime_hooks/adapters/shared_tool_hook.py --platform copilot --event permission_request",
         "timeoutSec": 10
       }
+    ],
+    "postToolUse": [
+      {
+        "type": "command",
+        "bash": "python additional/ai-governance-framework/runtime_hooks/adapters/shared_tool_hook.py --platform copilot --event post_tool_use",
+        "powershell": "python additional/ai-governance-framework/runtime_hooks/adapters/shared_tool_hook.py --platform copilot --event post_tool_use",
+        "timeoutSec": 10
+      }
+    ],
+    "preCompact": [
+      {
+        "type": "command",
+        "bash": "python additional/ai-governance-framework/runtime_hooks/adapters/shared_lifecycle_ext.py --platform copilot --event pre_compact",
+        "powershell": "python additional/ai-governance-framework/runtime_hooks/adapters/shared_lifecycle_ext.py --platform copilot --event pre_compact",
+        "timeoutSec": 10
+      }
+    ],
+    "preToolUse": [
+      {
+        "type": "command",
+        "bash": "python additional/ai-governance-framework/runtime_hooks/adapters/shared_tool_hook.py --platform copilot --event pre_tool_use --enable-destructive-guard",
+        "powershell": "python additional/ai-governance-framework/runtime_hooks/adapters/shared_tool_hook.py --platform copilot --event pre_tool_use --enable-destructive-guard",
+        "timeoutSec": 10
+      }
+    ],
+    "subagentStart": [
+      {
+        "type": "command",
+        "bash": "python additional/ai-governance-framework/runtime_hooks/adapters/shared_lifecycle_ext.py --platform copilot --event subagent_start",
+        "powershell": "python additional/ai-governance-framework/runtime_hooks/adapters/shared_lifecycle_ext.py --platform copilot --event subagent_start",
+        "timeoutSec": 10
+      }
+    ],
+    "subagentStop": [
+      {
+        "type": "command",
+        "bash": "python additional/ai-governance-framework/runtime_hooks/adapters/shared_lifecycle_ext.py --platform copilot --event subagent_stop",
+        "powershell": "python additional/ai-governance-framework/runtime_hooks/adapters/shared_lifecycle_ext.py --platform copilot --event subagent_stop",
+        "timeoutSec": 10
+      }
     ]
   }
 }
