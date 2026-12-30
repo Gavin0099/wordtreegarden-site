@@ -298,10 +298,11 @@ def build_hub(photo_assets=None, english_trial_dir=None, english_app_url=None,
         for structured in structured_data(item, route, page):
             data = json.dumps(structured, ensure_ascii=False).replace('<', '\\u003c')
             html = html.replace('</head>', '<script type="application/ld+json">' + data + '</script>\n</head>', 1)
-        if item['id'] in pages.PAGES and pages.PAGES[item['id']].subject in pages.GUIDE_TOPICS:
+        if page and (page.subject in pages.GUIDE_TOPICS or page.subject == 'reading-library'):
+            entries = pages.LIBRARY_FAQ if page.subject == 'reading-library' else pages.tool_faq(page.subject)
             faq = {'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity': [
                 {'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}}
-                for q, a in pages.tool_faq(pages.PAGES[item['id']].subject)]}
+                for q, a in entries]}
             html = html.replace('</head>', '<script type="application/ld+json">' + json.dumps(faq, ensure_ascii=False).replace('<', '\\u003c') + '</script>\n</head>', 1)
         if item['category'] in ('article', 'tool'):
             html = html.replace('</head>', '<script defer src="/share.js"></script>\n</head>', 1)

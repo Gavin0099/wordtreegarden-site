@@ -60,23 +60,41 @@ GUIDE_FAQ = [("需要付費或登入嗎？", "這項工具免費使用，製作�
 TOOL_FAQ = {
     "zh": [("可以做小一到小六的生字簿嗎？", "可以。按「課本教材」選康軒、南一或翰林、年級與學期，再勾選課次，就能做出該課的國字練習紙；送印前請和孩子的課本核對。"),
            ("練習紙有注音和筆順嗎？", "有。每個字會顯示注音和逐筆筆順；多音字可以逐字改選讀音。少數字沒有筆順資料時，預覽會列出這些字並提醒。"),
-           ("可以用學校本週的生字嗎？", "可以。直接貼上或輸入本週生字即可製作，也可以拍照辨識課本或聯絡簿上的生字後再確認。")],
+           ("可以用學校本週的生字嗎？", "可以。直接貼上或輸入本週生字即可製作，也可以拍照辨識課本或聯絡簿上的生字後再確認。"),
+           ("小一國字寫不好，可以怎麼練習？", "一次選少一點字會比較好完成。可以只勾選這週的一課，或貼上孩子最常寫錯的幾個字；練習紙有逐筆筆順，讓孩子先看筆順再照著寫。這是練習建議，孩子如果長期書寫困難，請和老師討論。")],
     "exam": [("可以照課本的課次出題嗎？", "可以。按「課本教材」選康軒、南一或翰林、年級與學期，再勾選課次帶入生字；送印前請和孩子的課本核對。"),
              ("可以出國字和注音的題目嗎？", "可以。輸入詞語和注音後，可以選擇寫國字、寫注音或混合填空，答案另外列印一頁，方便家長批改。"),
-             ("題目可以用自己的詞語嗎？", "可以。每行輸入一個詞語和注音即可產生考卷。")],
+             ("題目可以用自己的詞語嗎？", "可以。每行輸入一個詞語和注音即可產生考卷。"),
+             ("如何自己製作國語期中、期末考卷？", "按「課本教材」選版本、年級與學期，再按期中或期末範圍，就會一次勾選多課；各校範圍不同，請依學校通知增減課次。接著選題型和題數，產生後分別列印孩子考卷和家長答案。"),
+             ("詞語很多，可以每次隨機出一部分嗎？", "可以。一份最多可以放 300 個詞語，「這次出幾題」可以選全部，或隨機 10、20、30、40、50 題。"),
+             ("輸入的詞語下次還能用嗎？", "可以。按「儲存這些詞語」就能存成詞單或存到課次，資料留在這台裝置的瀏覽器；清除瀏覽器資料或換裝置就看不到。"),
+             ("孩子分不清二聲和三聲，可以用考卷練習嗎？", "可以把容易弄錯的詞語輸入進來，題型選「注音填空」，讓孩子看國字寫注音和聲調，再用答案核對。考卷不會播放聲音，建議先由大人念一次給孩子聽。")],
     "math-exam": [("可以照學校教到的單元出題嗎？", "可以。選康軒、南一或翰林的單元順序，再勾選孩子學過的單元。單元順序參考各校公開的課程計畫，各校進度可能不同，請以孩子的課本為準。"),
                   ("題目是課本或習作的題目嗎？", "不是。題目由字樹花園原創，沒有使用課本、習作或考古題；題目仍待教師審閱，發現問題歡迎來信告訴我們。"),
                   ("有答案嗎？", "有。答案卷會列出答案、想法、給分方式和常見錯誤，可以和孩子的考卷分開列印。"),
-                  ("難度可以調整嗎？", "可以選基礎、進階、挑戰或混合。難度改變的是計算、應用、看圖和推理題的比例，數字範圍不會超過該年級。")],
+                  ("難度可以調整嗎？", "可以選基礎、進階、挑戰或混合。難度改變的是計算、應用、看圖和推理題的比例，數字範圍不會超過該年級。"),
+                  ("康軒三年級數學要怎麼複習？", "選康軒、三年級和學期，再選期中或期末複習，或自己勾選學過的單元。建議先出 10 題看看哪些單元不熟，再針對那些單元出一份。南一和翰林的做法相同。單元順序參考公開的課程計畫，請以孩子的課本為準。"),
+                  ("可以出期中考和期末考的範圍嗎？", "可以。出卷範圍有單元練習、期中複習、期末複習和自訂範圍。期中只先選前半的單元，各校範圍不同，請依學校通知調整。")],
     "chinese-idioms": [("題目有老師審過嗎？", "沒有請學校老師正式審查。題目由字樹花園原創，經過多次 AI 檢查，並由網站負責人看過；送印前建議先看一次，發現問題歡迎來信告訴我們。"),
                        ("年段是照課本分的嗎？", "不是。課綱沒有指定成語清單，年段是字樹花園依用字難度和意思給的建議，和出版社無關。"),
                        ("低年級看得懂題目嗎？", "低年級練習單的題目和選項每個字都有注音，寫國字的格子只給注音。"),
-                       ("可以再印同一份嗎？", "可以。練習單左下角有編號，輸入編號就能找回同一份；題庫更新後，舊編號不能再用。")],
+                       ("可以再印同一份嗎？", "可以。練習單左下角有編號，輸入編號就能找回同一份；題庫更新後，舊編號不能再用。"),
+                       ("小學生有哪些常用成語可以練習？", "這一頁列出低、中、高年級各 40 則，共 120 則，每則都能出題。這是字樹花園整理的練習清單，不是課綱規定的必背成語。")],
     "en": [("家長要怎麼唸題目？", "工具會另外產生題號一致的家長朗讀表，照表唸給孩子聽，孩子寫在聽寫卷上。"),
            ("可以打亂題目順序嗎？", "可以。製作前可以選擇題數與題目順序。")],
     "spelling": [("拼字練習單怎麼練習？", "先照範例抄寫單字，再遮住範例默寫，適合複習學校的英文單字。")],
     "cards": [("單字卡怎麼使用？", "單字與中文提示印在同一面，用 A4 列印後沿線剪下，可以帶著隨時複習。")],
 }
+
+LIBRARY_FAQ = [
+    ("適合哪些年級？", "文章分低、中、高年級，有故事、科普和生活資訊。低年級文章適合一、二年級，中年級適合三、四年級，高年級適合五、六年級；可以依孩子程度往上或往下選。"),
+    ("每篇都有題目和解答嗎？", "有。每篇有 4 題，可以在網頁上作答，也可以列印孩子練習單和家長解答。"),
+    ("需要付費或登入嗎？", "不用。閱讀和列印都免費，也不需要登入。"),
+]
+
+
+def faq_markup(entries):
+    return ''.join(f'<details><summary>{escape(q)}</summary><p>{escape(a)}</p></details>' for q, a in entries)
 
 
 def tool_faq(subject):
@@ -85,7 +103,7 @@ def tool_faq(subject):
 def tool_guide(subject):
     topic = GUIDE_TOPICS[subject]
     steps = {"zh": "選擇教材或輸入生字，並檢查注音", "exam": "輸入詞語和注音，選擇題型", "en": "輸入單字與選填的中文提示", "spelling": "輸入或選用要練習的英文單字", "cards": "輸入英文單字與選填的中文提示", "math-exam": "選擇教材版本、年級、學期和學過的單元", "chinese-idioms": "選擇年段、題型、主題和題數"}
-    faq = ''.join(f'<details><summary>{escape(q)}</summary><p>{escape(a)}</p></details>' for q, a in tool_faq(subject))
+    faq = faq_markup(tool_faq(subject))
     return (f'<section class="tool-seo-guide" aria-label="使用說明與常見問題"><h2>使用說明與常見問題</h2>'
             f'<p>想在家陪孩子複習時，可以用這個免費工具製作{topic}。免登入即可開始，完成後可用 A4 列印，或透過瀏覽器儲存為 PDF。家長可以依孩子目前的學習內容準備材料，先檢查預覽，再決定列印份數。</p>'
             f'<h3>快速使用</h3><ol><li>{steps[subject]}。</li><li>調整需要的設定並檢查預覽內容。</li><li>選擇列印或在列印視窗存成 PDF。</li></ol><h3>家長常見問題</h3>{faq}</section>')
@@ -100,14 +118,25 @@ def week_plan():
             '<script defer src="/week-plan.js"></script>')
 
 
-def math_topics():
-    """Topic names by grade from math-topics.js, so the page text always matches what the tool can make."""
+def math_topic_names():
     source = (Path(__file__).parent / "math-topics.js").read_text(encoding="utf-8")
-    grades = {}
-    for grade, name in re.findall(r"^  topic\('[^']+', (\d), '([^']+)'", source, re.M):
-        grades.setdefault(grade, []).append(name)
-    names = {"1": "一", "2": "二", "3": "三", "4": "四"}
-    return "".join(f'<h3>{names[grade]}年級數學考卷可以出的單元</h3><p>{escape("、".join(topics))}。</p>' for grade, topics in grades.items())
+    upper = (Path(__file__).parent / "math-upper.js").read_text(encoding="utf-8")
+    books = (Path(__file__).parent / "math-textbooks.js").read_text(encoding="utf-8") + upper.partition("export const UPPER_BOOKS = [")[2]
+    offered = set(re.findall(r"'([a-f]-[a-z0-9-]+)'", books))
+    entries = re.findall(r"^  topic\('([^']+)', (\d), '([^']+)'", source, re.M)
+    entries += re.findall(r"^  '([^']+)': \[(\d), '([^']+)'", upper, re.M)
+    grades = {str(grade): [] for grade in range(1, 7)}
+    for topic_id, grade, name in entries:
+        if topic_id in offered:
+            grades[grade].append(name)
+    if any(not topics for topics in grades.values()):
+        raise ValueError("Missing math topics for a grade")
+    return grades
+
+
+def math_topics():
+    names = dict(zip("123456", "一二三四五六"))
+    return "".join(f'<h3>{names[grade]}年級數學考卷可以出的單元</h3><p>{escape("、".join(topics))}。</p>' for grade, topics in math_topic_names().items())
 
 
 def idiom_list():
@@ -469,11 +498,14 @@ def render_page(site, route, origin=None, *, static=False):
             html = html.replace('<div id="questions"></div>', f'<div id="questions">{preview}</div>{reading_diagram(slug)}', 1)
         return html
     if page.subject == "reading-library":
+        html = html.replace('</head>', '<link rel="stylesheet" href="/print-system.css">\n</head>', 1)
         bands = {"low": "低年級", "middle": "中年級", "high": "高年級"}
         genre_labels = {"科學": "科普"}
         html = html.replace('data-slug="bookshelf"', f'data-topic="{escape(LEGACY_READING_TOPICS["bookshelf"], quote=True)}" data-slug="bookshelf"', 1)
         cards = "".join(f'<article class="lesson-card text-card" data-grade="{escape(item.get("gradeBand", "low"), quote=True)}" data-genre="{escape(item["genre"], quote=True)}" data-topic="{escape(item.get("topicGroup") or LEGACY_READING_TOPICS[slug], quote=True)}" data-slug="{slug}"><div><p class="eyebrow">{bands[item.get("gradeBand", "low")]} · {escape(genre_labels.get(item["genre"], item["genre"]))}</p><h2>{escape(item["title"])}</h2><p>{escape(item["intro"])}</p><a class="primary" href="/reading/{slug}/">開始閱讀 →</a></div></article>' for slug, item in READING_LESSONS.items())
-        return html.replace('      <div class="library-empty" hidden>', cards + '\n      <div class="library-empty" hidden>', 1)
+        html = html.replace('      <div class="library-empty" hidden>', cards + '\n      <div class="library-empty" hidden>', 1)
+        faq = f'<section class="tool-seo-guide" aria-label="家長常見問題"><h2>家長常見問題</h2>{faq_markup(LIBRARY_FAQ)}</section>'
+        return html.replace('  </main>', faq + '\n  </main>', 1)
     if page.subject == "exam":
         html = html.replace('<div class="layout">', '<ol class="tool-steps" aria-label="製作流程"><li>1 教材</li><li>2 設定</li><li>3 預覽</li><li>4 列印 / PDF</li></ol><div class="layout">', 1)
         html = html.replace('<!-- page tools -->', tool_guide(page.subject) + '<!-- page tools -->', 1)
