@@ -1,6 +1,6 @@
 """Math exam page: 12 textbook choices, A4 pages, answer separation, printing, phones, in-app browsers, not listed.
 
-Usage: python tests/math_exam_e2e.py <hub directory> chrome|msedge|chromium|webkit [--group controls|papers|units|phones] [--out directory]
+Usage: python tests/math_exam_e2e.py <hub directory> chrome|msedge|chromium|webkit [--group controls|papers|units|phones|drills] [--out directory]
 Without --group every group runs. The groups are independent, so they can run at the same time.
 """
 import argparse, functools, http.server, json, re, tempfile, threading, unicodedata
@@ -8,7 +8,7 @@ from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 from pypdf import PdfReader
 
-GROUPS = ('controls', 'papers', 'units', 'phones')
+GROUPS = ('controls', 'papers', 'units', 'phones', 'drills')
 parser = argparse.ArgumentParser()
 parser.add_argument('hub'); parser.add_argument('channel'); parser.add_argument('--group', choices=GROUPS); parser.add_argument('--out')
 parser.add_argument('--wide', action='store_true', help='wider letters, like the fonts on some devices')
@@ -22,6 +22,13 @@ BOOKS = [(p, g, s) for grades in ((1, 2), (3, 4), (5, 6)) for p in ('kang-xuan',
 
 class Handler(http.server.SimpleHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'  # keeps connections open, so tests side by side do not run out of ports
+
+    def handle(self):
+        # WebKit on Windows can reset idle HTTP/1.1 connections as the context closes.
+        try:
+            super().handle()
+        except (ConnectionResetError, ConnectionAbortedError, BrokenPipeError):
+            pass
 
     def log_message(self, *_): pass
 
@@ -132,6 +139,63 @@ def check_pair(page, student, where):
     assert student['id'] == answers['id'] == model['id'], (where, 'paper number mismatch')
     assert student['rows'] == model['studentRows'], (where, 'student question mismatch')
     assert answers['rows'] == model['answerRows'], (where, 'answer or solution mismatch')
+
+
+def drills(page, browser):
+    for width in (1360, 390, 360):
+        page.set_viewport_size({'width': width, 'height': 900})
+        choose(page, ('kang-xuan', 6, 1), count=40)
+        pick(page, 'mode', 'drill')
+        assert page.locator('input[name=math-grade]:visible').count() == 2
+        assert page.locator('input[name=math-count]').count() == 2
+        page.locator('#math-generate').click()
+        expect(page.locator('#math-status')).to_contain_text('請先選一項')
+        for grade, drill in [(1, 'mix10'), (1, 'mix18'), (2, 'mix2')]:
+            pick(page, 'grade', grade)
+            pick(page, 'drill', drill)
+            for count in (10, 20):
+                pick(page, 'count', count)
+                make(page)
+                assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
+                student = page.evaluate(PAPER_ROWS, False)
+                assert len(set(row['prompt'] for row in student['rows'])) == count
+                for part in ('student', 'answers'):
+                    show(page, part)
+                    where = (width, drill, count, part)
+                    check(page, part, where)
+                    expect(page.locator('.math-head h2')).to_contain_text('數學計算練習單')
+                    if part == 'answers':
+                        key = page.evaluate(PAPER_ROWS, True)
+                        assert student['id'] == key['id']
+                        for q, k in zip(student['rows'], key['rows'], strict=True):
+                            a, op, b = re.search(r'(\d+)([+-])(\d+)', q['prompt']).groups()
+                            result = int(a) + int(b) if op == '+' else int(a) - int(b)
+                            assert k['number'] == q['number'] and k['answer'] == f'答案:{result}', where
+                    calls = page.evaluate('window.printed')
+                    page.locator('#math-print-' + part).click()
+                    assert page.evaluate('window.printed') == calls + 1
+                    page.emulate_media(media='print')
+                    assert page.evaluate("""() => [...document.querySelectorAll('.math-body')].every(
+                        el => el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1)"""), where
+                    if not WEBKIT and count == 20:
+                        path = OUT / f'drill-{width}-{drill}-{part}.pdf'
+                        page.pdf(path=path, prefer_css_page_size=True, print_background=False)
+                        sheets = PdfReader(path).pages
+                        assert len(sheets) == page.locator('.math-page').count(), where
+                        assert all(abs(float(sheet.mediabox.width) - 595) < 2 and
+                                   abs(float(sheet.mediabox.height) - 842) < 2 for sheet in sheets)
+                    page.emulate_media(media='screen')
+                page.locator('#math-again').click()
+                expect(page.locator('#math-status')).to_contain_text('學生卷共')
+                assert page.evaluate(PAPER_ROWS, False)['id'] != student['id']
+        pick(page, 'publisher', 'nan-yi')
+        expect(page.locator('#math-result')).to_be_hidden()
+        assert page.locator('input[name=math-drill]:checked').count() == 0
+        pick(page, 'mode', 'unit')
+        expect(page.locator('#math-units')).to_be_visible()
+        assert page.locator('input[name=math-count]').count() == 4
+        choose(page, ('han-lin', 5, 2))
+        make(page)
 
 
 def controls(page, browser):
@@ -306,3 +370,6 @@ with sync_playwright() as p:
         assert not outside, outside
         context.close(); print(group.upper(), 'PASS', flush=True)
     browser.close()
+
+server.shutdown()
+server.server_close()

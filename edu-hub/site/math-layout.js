@@ -139,12 +139,16 @@ export function scopeText(units, names = []) {
 }
 function header(data, answers, unitNames) {
   const field = name => el('span', '', name, blank());
+  const title = data.config.drill ? '數學計算練習單' : '國小數學考卷';
+  const instruction = data.config.drill
+    ? `${data.config.drillName}。請把答案寫在括號裡。`
+    : '應用題請寫出你的想法，算式、畫圖或文字都可以。';
   const count = data.blocks.reduce((n, b) => n + b.items.length, 0);
-  return el('header', 'math-head', el('p', 'print-brand', '字樹花園 · 字樹學習園地 · wordtreegarden.com'), el('h2', '', `國小數學考卷${answers ? '　答案與評分' : ''}`),
+  return el('header', 'math-head', el('p', 'print-brand', '字樹花園 · 字樹學習園地 · wordtreegarden.com'), el('h2', '', `${title}${answers ? '　答案與評分' : ''}`),
     el('p', 'math-subtitle', `${GRADES[data.config.grade]}（單元順序參考${MATH_PUBLISHERS.find(p => p.id === data.config.publisher)?.name || ''}版）`), el('p', 'math-units', `範圍：${scopeText(data.config.units, unitNames)}`),
-    ...(answers ? [el('p', 'math-note', '請和孩子的考卷分開列印。給分原則：算式、畫圖、記號和文字說明都可給分，依各題給分項目評分。只有錯誤答案或空白，給 0 分。')] : [
+    ...(answers ? [el('p', 'math-note', data.config.drill ? `${data.config.drillName}。每題答對得 ${100 / count} 分，答錯或空白得 0 分。` : '請和孩子的考卷分開列印。給分原則：算式、畫圖、記號和文字說明都可給分，依各題給分項目評分。只有錯誤答案或空白，給 0 分。')] : [
       el('p', 'math-fields', ...['班級', '座號', '姓名', '日期', '得分'].map(field)),
-      el('p', 'math-note', `共 ${count} 小題，滿分 ${data.totalPoints} 分。應用題請寫出你的想法，算式、畫圖或文字都可以。`)]));
+      el('p', 'math-note', `共 ${count} 小題，滿分 ${data.totalPoints} 分。${instruction}`)]));
 }
 
 // Each chunk stays on one page. A literacy group may split between questions only when it is taller than a page.

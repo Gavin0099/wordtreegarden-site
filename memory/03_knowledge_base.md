@@ -267,3 +267,11 @@
 - fix: 編號改由考卷上的題目、圖、配分與答案算出，檢查時會重算比對；改說明文字不會換編號。出題結果不變
 - fix_commit: 4e8475c90507d4b37bcbe93c8e32a1e546fe701f
 - test_evidence: 前後兩版的五、六年級同編號 240 份有 218 份題目不同；修正後 5760 份考卷除編號外與舊引擎相同，樣本內沒有編號相撞。NOT CLAIMED：編號只有 32 位元，不能保證永不相撞；網站沒有用編號找回考卷的功能
+
+### 離線批改原型切換年級後仍能操作原卷
+
+- status: CANDIDATE / UNREVIEWED
+- root_cause: 年級選擇只更新可選單元，原卷及草稿仍留在操作區
+- fix: 切年級前確認未存批改，取消時復原年級，確認後清空原卷並依年級篩選卷單
+- fix_commit: f959a05eaf60dbf0ba236886f52d2763e8f1a995
+- test_evidence: tests/math_loop_e2e.py 在 Chromium、WebKit 各三種寬度通過，重開已放棄草稿的原卷仍未批改。僅限離線原型

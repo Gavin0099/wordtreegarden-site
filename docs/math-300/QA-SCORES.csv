@@ -947,3 +947,9 @@ d-volume-r2,4,d-volume,reason,agree,無意見,yes,無意見,,,no,no
 d-volume-r3,4,d-volume,reason,agree,應修,yes,無意見,,,no,no
 d-volume-d3,4,d-volume,data,agree,第一次審題後新增,新增,無意見,一致,中,no,no
 d-volume-d4,4,d-volume,data,agree,第一次審題後新增,新增,無意見,一致,中,no,no
+drill-add10,1,a-add10,basic,agree,無意見,no,無意見,一致,見 QA.md,no,yes
+drill-sub10,1,a-sub10,basic,agree,無意見,no,無意見,一致,見 QA.md,no,yes
+drill-add18,1,a-add18,basic,agree,無意見,no,無意見,一致,見 QA.md,no,yes
+drill-sub18,1,a-sub18,basic,agree,無意見,no,無意見,一致,見 QA.md,no,yes
+drill-carry,2,b-calc2,basic,agree,無意見,no,無意見,一致,見 QA.md,no,yes
+drill-borrow,2,b-calc2,basic,agree,無意見,no,無意見,一致,見 QA.md,no,yes

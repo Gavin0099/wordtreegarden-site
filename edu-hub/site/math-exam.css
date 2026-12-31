@@ -139,3 +139,4 @@
   .math-page { height:285.5mm; padding-bottom:.5mm; margin:0; border:0; break-after:page; break-inside:avoid; }
   .math-page:last-child { break-after:auto; }
 }
+.math-controls [hidden] { display:none; }

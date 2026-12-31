@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>數學批改與再測（離線原型）</title>
+  <link rel="stylesheet" href="/edu-hub/site/print-system.css">
+  <link rel="stylesheet" href="/edu-hub/site/math-exam.css">
+  <link rel="stylesheet" href="./loop.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>數學批改與再測（離線原型）</h1>
+      <p>示範用的合成資料，不會存檔，重新整理就清空。</p>
+    </header>
+
+    <section>
+      <h2>示範家庭</h2>
+      <div class="actions">
+        <button id="sign-in-a" type="button">登入示範家庭一</button>
+        <button id="sign-in-b" type="button">登入示範家庭二</button>
+        <button id="sign-out" type="button">登出</button>
+        <button id="expire" type="button">模擬登入過期</button>
+      </div>
+      <label for="child">選擇孩子</label>
+      <select id="child" disabled>
+        <option value="">請先登入</option>
+      </select>
+    </section>
+
+    <section>
+      <h2>出第一份考卷</h2>
+      <label for="grade">年級與單元</label>
+      <select id="grade" disabled>
+        <option value="3">三年級下學期：兩步驟應用</option>
+        <option value="4">四年級上學期：整數四則與乘除兩步驟</option>
+      </select>
+      <label for="publisher">版本</label>
+      <select id="publisher" disabled></select>
+      <button id="start" type="button" disabled>出一份考卷</button>
+    </section>
+
+    <section>
+      <h2>考卷列表</h2>
+      <div id="papers"></div>
+    </section>
+
+    <section>
+      <h2>目前考卷</h2>
+      <div class="actions">
+        <button id="show-student" type="button" disabled aria-pressed="true">看學生卷</button>
+        <button id="show-answers" type="button" disabled aria-pressed="false">看答案卷</button>
+        <button id="print" type="button" disabled>列印這一份</button>
+      </div>
+      <div id="preview"></div>
+    </section>
+
+    <section>
+      <h2>批改</h2>
+      <p>部分對與未批改不算對也不算錯。</p>
+      <div id="marks"></div>
+      <div class="actions">
+        <button id="save" type="button" disabled>儲存批改</button>
+        <button id="reload" type="button" hidden>重新載入批改</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>能力狀態</h2>
+      <p>這只說明哪一種題要再練，不是診斷，也不代表已經精熟。</p>
+      <div id="status"></div>
+      <h3>下一步可以做什麼</h3>
+      <ul id="suggest"></ul>
+      <button id="retest" type="button" disabled>用新題再測</button>
+    </section>
+
+    <p id="message" role="status" aria-live="polite"></p>
+  </main>
+  <script type="module" src="./app.mjs"></script>
+</body>
+</html>
