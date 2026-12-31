@@ -2,7 +2,7 @@
 <!-- governance-baseline: overridable -->
 <!-- baseline_version: 1.0.0 -->
 
-> **最後更新**: 2026-12-28
+> **最後更新**: 2027-01-01
 > **Owner**: Gavin0099
 > **Freshness**: Sprint (7d)
 
@@ -14,6 +14,8 @@
 - [ ] Phase R1：持續發布收斂；候選項目須符合適用 Gate 並取得 owner 核准，才能合併或部署。
 
 ## Active Sprint
+
+- [EDU-NEXT-12H 本機候選與驗收](docs/math-300/EDU-NEXT-12H.md) 以 [#24](https://github.com/Gavin0099/wordtreegarden-site/issues/24) 為唯一主表。12/29 family-beta 最後成功部署 7fd1c1ab。第一批 main de34cbf3 含 #192、#193、#196、#198，第二批計算專卷與離線驗收分開追蹤。兩批均待 Owner 核准，#177 保留離線，Q8 待真人。
 
 - EDU-NEXT-10H-R5 教材品質與驗收候選依既有 Q1～Q8 執行，結果及待真人驗收項目見 [R5 驗收報告](docs/math-300/EDU-NEXT-10H-R5.md)；教材品質收斂與更正見 [R6 驗收](docs/math-300/EDU-NEXT-10H-R6.md)。
 

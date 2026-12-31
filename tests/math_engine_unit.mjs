@@ -156,3 +156,70 @@ test('the answer key prints every value under the name shown on the student pape
   }
   assert.ok(named > 100);
 });
+
+import {drillChoices, generateMathDrill} from '../edu-hub/site/math-drill.js';
+import {solveDrill} from './math_oracle/drill.mjs';
+
+test('grade 1–2 calculation papers stay in learned topics and match independent solutions', () => {
+  const scopes = {
+    add10: 'a-add10', sub10: 'a-sub10', add18: 'a-add18', sub18: 'a-sub18',
+    carry: 'b-calc2', borrow: 'b-calc2',
+  };
+  const mixed = {mix10: ['add10', 'sub10'], mix18: ['add18', 'sub18'], mix2: ['carry', 'borrow']};
+  const solved = new Map();
+  for (const publisher of ['kang-xuan', 'nan-yi', 'han-lin']) {
+    for (const grade of [1, 2]) {
+      const units = mathUnits(publisher, grade);
+      const choices = drillChoices(publisher, grade);
+      assert.deepEqual(choices.map(c => c.id), grade === 1
+        ? ['add10', 'sub10', 'mix10', 'add18', 'sub18', 'mix18'] : ['carry', 'borrow', 'mix2']);
+      for (const {id: drill} of choices) {
+        const skills = mixed[drill] ?? [drill];
+        for (let i = 0; i < 24; i++) {
+          const count = i % 2 ? 10 : 20, config = {publisher, grade, drill, count};
+          const paper = generateMathDrill(config, seed(i));
+          const student = studentView(paper);
+          noSecrets(student);
+          assert.equal(paper.blocks.length, count);
+          assert.equal(new Set(student.blocks.map(b => b.items[0].prompt)).size, count);
+          assert.equal(student.examId, paper.examId);
+          assert.equal(paper.examId, generateMathDrill(config, seed(i)).examId);
+          assert.notEqual(paper.examId, generateMathDrill(config, seed(i + 1)).examId);
+          const tally = new Map(skills.map(id => [id, 0]));
+          student.blocks.forEach(({items}, index) => {
+            const {skill, answer} = solveDrill(items[0].prompt);
+            assert.ok(tally.has(skill));
+            tally.set(skill, tally.get(skill) + 1);
+            solved.set(skill, (solved.get(skill) ?? 0) + 1);
+            const block = paper.blocks[index], [item] = block.items;
+            assert.equal(block.templateId, 'drill-' + skill);
+            assert.equal(block.topic, scopes[skill]);
+            assert.ok(units.some(u => paper.config.units.includes(u.id) && u.topics.includes(block.topic)));
+            assert.deepEqual(block.curriculumCodes, [grade === 1 ? 'N-1-3' : 'N-2-2']);
+            assert.equal(item.number, index + 1);
+            assert.equal(item.answer.value, answer);
+            assert.equal(item.points, 100 / count);
+            assert.equal(item.rubric[0].points, item.points);
+          });
+          for (const n of tally.values()) assert.equal(n, count / skills.length);
+        }
+      }
+    }
+  }
+  for (const id of Object.keys(scopes)) assert.equal(solved.get(id), 1620);
+});
+
+test('drill boundaries, invalid scopes and malformed equations', () => {
+  const config = {publisher: 'kang-xuan', grade: 1, drill: 'add10', count: 10};
+  for (const change of [{grade: 3}, {publisher: 'other'}, {grade: 2}, {drill: 'carry'}, {count: 30}, {count: 0}]) {
+    assert.throws(() => generateMathDrill({...config, ...change}, seed(1)), {code: 'BAD_CONFIG'});
+  }
+  assert.throws(() => generateMathDrill({...config, drill: ''}, seed(1)), {code: 'NO_DRILL'});
+  assert.throws(() => generateMathDrill(config, '1'), {code: 'BAD_SEED'});
+  assert.equal(solveDrill('9 ＋ 1 ＝（　　）').skill, 'add10');
+  assert.equal(solveDrill('18 － 9 ＝（　　）').answer, 9);
+  assert.equal(solveDrill('用直式算算看：90 － 11 ＝（　　）').answer, 79);
+  for (const prompt of ['9 ＋ 10', '4 － 6', '用直式算算看：20 － 10', '用直式算算看：99 ＋ 12']) {
+    assert.throws(() => solveDrill(prompt + ' ＝（　　）'));
+  }
+});

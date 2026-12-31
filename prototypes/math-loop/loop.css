@@ -1,0 +1,44 @@
+* { box-sizing:border-box; }
+html, body { margin:0; max-width:100%; }
+body { background:#f4f6f8; color:#17212b; font:16px/1.6 system-ui, sans-serif; }
+main { width:min(100% - 2rem, 52rem); margin:1rem auto 3rem; }
+h1 { font-size:1.6rem; line-height:1.3; }
+h2 { font-size:1.2rem; }
+h3 { font-size:1rem; }
+section { min-width:0; margin:1rem 0; padding:1rem; background:#fff; border:1px solid #d5dce2; border-radius:.5rem; }
+button, select { min-height:44px; max-width:100%; font:inherit; }
+button { padding:.5rem .8rem; cursor:pointer; }
+button:disabled { cursor:default; }
+button[aria-pressed="true"] { outline:2px solid #245b83; outline-offset:-3px; }
+select { display:block; width:100%; margin:.3rem 0 .75rem; padding:.4rem; }
+.actions, #papers { display:flex; flex-wrap:wrap; gap:.5rem; }
+#papers button { text-align:left; overflow-wrap:anywhere; }
+#preview { width:100%; overflow:hidden; margin-top:1rem; }
+#preview .math-paper { width:210mm; margin:0; transform:scale(var(--math-zoom, 1)); transform-origin:0 0; }
+.mark-row { min-width:0; margin:1rem 0; padding:.75rem; border:1px solid #bbc7d0; }
+.mark-row legend { font-weight:700; overflow-wrap:anywhere; }
+.mark-row p { margin:.4rem 0; }
+.choices { display:flex; flex-wrap:wrap; gap:0 1rem; }
+.choices label { display:flex; align-items:center; gap:.4rem; min-height:44px; cursor:pointer; }
+.choice { display:flex; align-items:center; gap:.4rem; min-height:44px; }
+.choice input, .choices input { width:1.2rem; height:1.2rem; }
+summary { min-height:44px; padding:.55rem 0; cursor:pointer; }
+.skill-card { margin:.6rem 0; padding:.75rem; border:1px solid #bbc7d0; border-radius:.4rem; }
+.skill-card h3, .skill-card p { margin:.2rem 0; }
+.skill-card[data-state="review"] { border-color:#9a4c1d; background:#fff5e9; }
+#message { min-height:1.6em; overflow-wrap:anywhere; }
+#message.error { color:#9b241b; font-weight:700; }
+:focus-visible { outline:3px solid #1266a3; outline-offset:2px; }
+
+@page { size:A4; margin:0; }
+@media print {
+  body { margin:0; background:#fff; }
+  body > main { width:auto; margin:0; }
+  main > :not(section:has(#preview)) { display:none !important; }
+  section:has(#preview) { display:block; margin:0; padding:0; border:0; }
+  section:has(#preview) > :not(#preview) { display:none !important; }
+  #preview { width:auto; height:auto !important; margin:0; overflow:visible; }
+  #preview .math-paper { margin:0; transform:none; }
+  #preview .math-page { height:285.5mm; margin:0; padding-bottom:.5mm; border:0; break-after:page; break-inside:avoid; }
+  #preview .math-page:last-child { break-after:auto; }
+}

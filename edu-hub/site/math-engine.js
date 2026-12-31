@@ -189,6 +189,14 @@ export function generateMathExam(input, seed) {
     const smaller = MATH_COUNTS.filter(n => n < config.count && composeWithRetry({...config, count: n}, seed));
     throw new MathExamError('NOT_ENOUGH', smaller.at(-1) ?? 0);
   }
+  const exam = assembleMathPaper(config, seed, chosen, mixOf(config));
+  const problems = checkMathExam(exam);
+  if (problems.length) throw new Error(`考卷檢查失敗：${problems.join('、')}`);
+  return exam;
+}
+
+// Both paper modes use the same numbering, scoring, student projection and content ID.
+export function assembleMathPaper(config, seed, chosen, mix) {
   const points = pointsFor(config.count);
   let number = 0;
   const blocks = chosen.map(({template: t, topic, data}, i) => {
@@ -197,10 +205,8 @@ export function generateMathExam(input, seed) {
     return {blockId: `b${i + 1}`, templateId: t.id, templateVersion: t.version, topic, kind: t.kind, curriculumCodes, performanceCodes, evidence: t.evidence, context: data.context, figure: data.figure,
       items: data.items.map(item => { const mine = points[number++]; return {id: `q${number}`, number, ...item, points: mine, rubric: scaleRubric(item.rubric, mine)}; })};
   });
-  const exam = {schema: 2, engineVersion: MATH_ENGINE_VERSION, examId: '', seed, config, totalPoints: 100, mix: mixOf(config), blocks};
+  const exam = {schema: 2, engineVersion: MATH_ENGINE_VERSION, examId: '', seed, config, totalPoints: 100, mix, blocks};
   exam.examId = paperId(exam);
-  const problems = checkMathExam(exam);
-  if (problems.length) throw new Error(`考卷檢查失敗：${problems.join('、')}`);
   return freeze(exam);
 }
 

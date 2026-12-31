@@ -18,6 +18,11 @@
       </header>
       <div class="math-layout">
         <section class="math-controls wtg-card" aria-label="考卷設定">
+          <fieldset>
+            <legend>出卷模式</legend>
+            <label><input type="radio" name="math-mode" value="unit" checked>單元考卷</label>
+            <label><input type="radio" name="math-mode" value="drill">計算加強練習（一、二年級）</label>
+          </fieldset>
           <fieldset><legend>1. 教材版本</legend><div id="math-publishers" class="math-choice-row"><p>題庫載入中。如果一直停在這裡，請重新整理頁面。</p></div></fieldset>
           <fieldset>
             <legend>2. 年級</legend>
@@ -30,11 +35,16 @@
               <label><input type="radio" name="math-grade" value="6">六年級</label>
             </div>
           </fieldset>
-          <fieldset>
+          <fieldset id="math-practice" hidden>
+            <legend>3. 孩子已學過的計算</legend>
+            <small>請依進度選一項。混合練習會各出一半加法和減法。</small>
+            <div id="math-drills"></div>
+          </fieldset>
+          <fieldset class="math-unit-option">
             <legend>3. 學期</legend>
             <div class="math-choice-row"><label><input type="radio" name="math-semester" value="1">上學期</label><label><input type="radio" name="math-semester" value="2">下學期</label></div>
           </fieldset>
-          <fieldset>
+          <fieldset class="math-unit-option">
             <legend>4. 出卷範圍</legend>
             <label><input type="radio" name="math-range" value="unit" checked>單元練習</label>
             <label><input type="radio" name="math-range" value="midterm">期中複習</label>
@@ -43,8 +53,8 @@
             <label><input type="radio" name="math-range" value="custom">自訂範圍</label>
             <div id="math-units"></div>
           </fieldset>
-          <fieldset><legend>5. 難度</legend><div id="math-levels" class="math-choice-row"></div><small>改變的是題型比例，數字範圍一樣</small><small id="math-ratio"></small></fieldset>
-          <fieldset><legend>6. 題數</legend><div id="math-counts" class="math-choice-row"></div></fieldset>
+          <fieldset class="math-unit-option"><legend>5. 難度</legend><div id="math-levels" class="math-choice-row"></div><small>改變的是題型比例，數字範圍一樣</small><small id="math-ratio"></small></fieldset>
+          <fieldset><legend id="math-count-label">6. 題數</legend><div id="math-counts" class="math-choice-row"></div></fieldset>
           <p id="math-settings" aria-live="polite"></p>
           <button type="button" id="math-generate" class="wtg-action wtg-primary" disabled>產生考卷</button>
           <p id="math-status" role="status"></p>
